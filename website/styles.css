@@ -809,6 +809,11 @@ kbd {
 .trust-paper h2 {
   font-size: clamp(1.8rem, 3.2vw, 2.4rem);
 }
+.lt3 {
+  color: var(--red);
+  font-family: var(--hand);
+  white-space: nowrap;
+}
 .trust-list {
   list-style: none;
   margin: 0;
