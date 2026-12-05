@@ -1021,11 +1021,101 @@ kbd {
   z-index: 60;
 }
 
+/* ---------- android ---------- */
+.android-section {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 60px 24px 90px;
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 72px;
+  align-items: center;
+}
+.phone-stage {
+  position: relative;
+  margin: 0;
+  justify-self: center;
+  width: min(300px, 76vw);
+}
+.phone {
+  position: relative;
+  background: #1f1c27;
+  padding: 10px;
+  border-radius: 40px;
+  box-shadow: var(--shadow-lg);
+}
+.phone::before {
+  content: "";
+  position: absolute;
+  top: 19px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #3a3646;
+  transform: translateX(-50%);
+}
+.phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 31px;
+  background: var(--paper);
+}
+.phone-note {
+  position: absolute;
+  left: -48px;
+  bottom: 70px;
+  transform: rotate(-5deg);
+  max-width: 180px;
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+.android-copy .cta-row {
+  margin-top: 26px;
+}
+.install {
+  margin: 20px 0 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.install summary {
+  cursor: pointer;
+  padding: 14px 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.install ol {
+  margin: 0;
+  padding: 0 18px 0 40px;
+}
+.install li {
+  margin-bottom: 8px;
+}
+.install p {
+  margin: 0;
+  padding: 4px 18px 16px;
+}
+.also-on {
+  margin-top: -4px;
+}
+/* The hero button shows a phone instead of the Windows logo on Android (set by main.js). */
+.icon-phone,
+.is-android .icon-windows {
+  display: none;
+}
+.is-android .icon-phone {
+  display: block;
+}
+
 /* Grid children may shrink below their content width, so a long button or word never
    pushes a card wider than the screen. */
 .hero > *,
 .feature > *,
 .pin-section > *,
+.android-section > *,
 .trust > *,
 .support-card > *,
 .cards > *,
@@ -1045,9 +1135,13 @@ kbd {
   .hero,
   .feature,
   .pin-section,
+  .android-section,
   .trust {
     grid-template-columns: 1fr;
     gap: 40px;
+  }
+  .android-section .phone-stage {
+    order: 2;
   }
   .hero {
     padding-top: 44px;
@@ -1125,6 +1219,12 @@ kbd {
     right: auto;
     bottom: auto;
     margin: -10px 0 0 auto;
+  }
+  .phone-note {
+    left: -14px;
+    bottom: 40px;
+    max-width: 150px;
+    font-size: 1.2rem;
   }
 }
 @media (max-width: 400px) {
