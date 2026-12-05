@@ -1,0 +1,664 @@
+import { ERASER_SIZES, NOTE_COLORS, PEN_COLORS, PEN_WIDTHS, type Editor, type Tool } from "../editor/editor";
+import { worldToScreen } from "../editor/camera";
+import type { InputController } from "../editor/input";
+import type { ShapeKind } from "../model/types";
+import type { Renderer } from "../render/renderer";
+import { NOTE_PAD } from "../render/renderer";
+import { ICONS, LOGO, type IconName } from "./icons";
+
+export interface AppActions {
+  saveNow(): void;
+  openBoard(): void;
+  saveCopy(): void;
+  showBackups(): void;
+  checkForUpdates(manual: boolean): void;
+  togglePin(): void;
+  isPinned(): boolean;
+  showAbout(): void;
+  onToolPrefsChanged(): void;
+}
+
+const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
+
+const SHAPE_LABEL: Record<ShapeKind, string> = { rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" };
+const SHAPE_KEY: Record<ShapeKind, string> = { rect: "R", ellipse: "O", line: "I", arrow: "A" };
+
+export const SHORTCUTS: [string, string][] = [
+  ["Pen", "P"],
+  ["Eraser", "E"],
+  ["Lasso select", "L"],
+  ["Hand (pan)", "H, or hold Space"],
+  ["Rectangle / Ellipse / Line / Arrow", "R / O / I / A"],
+  ["Sticky note", "N"],
+  ["Thinner / thicker", "[ / ]"],
+  ["Undo / Redo", "Ctrl+Z / Ctrl+Y"],
+  ["Select all", "Ctrl+A"],
+  ["Delete selection", "Delete"],
+  ["Group / Ungroup", "Ctrl+G / Ctrl+Shift+G"],
+  ["Duplicate", "Ctrl+D"],
+  ["Bring to front / Send to back", "Ctrl+] / Ctrl+["],
+  ["Zoom in / out", "Ctrl+= / Ctrl+-  or Ctrl+wheel"],
+  ["Fit to content", "Shift+1"],
+  ["Zoom to 100%", "Ctrl+0"],
+  ["Keep on top (pin)", "Ctrl+T"],
+  ["Save now / Open / Save a copy", "Ctrl+S / Ctrl+O / Ctrl+Shift+S"],
+  ["Pan", "Wheel, middle or right drag, pen barrel button"],
+  ["Pen eraser end", "Erases while held (if your driver reports it)"],
+];
+
+function button(icon: IconName, tip: string, key: string | null, onClick: () => void, extraClass = ""): HTMLButtonElement {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = `btn ${extraClass}`.trim();
+  b.innerHTML = ICONS[icon];
+  b.dataset.tip = tip;
+  if (key) b.dataset.key = key;
+  b.setAttribute("aria-label", tip);
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+function sep(): HTMLElement {
+  const s = document.createElement("div");
+  s.className = "sep";
+  return s;
+}
+
+export class WhiteyUI {
+  private toolbar = $("#toolbar");
+  private contextbar = $("#contextbar");
+  private statusbar = $("#statusbar");
+  private stage = $("#stage");
+  private noteEditor = $<HTMLTextAreaElement>("#note-editor");
+  private tooltip = $("#tooltip");
+  private toastBox = $("#toast");
+  private popLayer = $("#popover-layer");
+  readonly dialog = $<HTMLDialogElement>("#dialog");
+  private banner = $("#banner");
+
+  private toolButtons = new Map<Tool, HTMLButtonElement>();
+  private shapeBtn!: HTMLButtonElement;
+  private eraserBtn!: HTMLButtonElement;
+  private undoBtn!: HTMLButtonElement;
+  private redoBtn!: HTMLButtonElement;
+  private pinBtn!: HTMLButtonElement;
+  private menuBtn!: HTMLButtonElement;
+  private zoomLabel!: HTMLButtonElement;
+  private saveState!: HTMLElement;
+  private updatePill!: HTMLButtonElement;
+  private paletteCompactBtn!: HTMLButtonElement;
+  private openPopover: HTMLElement | null = null;
+  private tipTimer: ReturnType<typeof setTimeout> | null = null;
+  private editingId: string | null = null;
+  input!: InputController;
+
+  constructor(
+    private readonly editor: Editor,
+    private readonly renderer: Renderer,
+    private readonly actions: AppActions,
+  ) {
+    this.buildToolbar();
+    this.buildStatusbar();
+    this.setupTooltips();
+    this.setupNoteEditor();
+    editor.onChange((kinds) => {
+      if (kinds.has("tool") || kinds.has("history") || kinds.has("selection")) this.refreshToolbar();
+      if (kinds.has("view")) this.refreshZoom();
+      if (kinds.has("selection") || kinds.has("view") || kinds.has("items")) this.refreshContextbar();
+      if (kinds.has("view") || kinds.has("items")) this.positionNoteEditor();
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (this.openPopover && !this.openPopover.contains(e.target as Node) && !(e.target as HTMLElement).closest?.("[data-popover-owner]"))
+        this.closePopover();
+    });
+    this.refreshToolbar();
+    this.refreshZoom();
+  }
+
+  // ---------------------------------------------------------------- toolbar
+
+  private buildToolbar(): void {
+    const ed = this.editor;
+    const tb = this.toolbar;
+    const tools = document.createElement("div");
+    tools.className = "group";
+
+    const toolBtn = (tool: Tool, icon: IconName, tip: string, key: string) => {
+      const b = button(icon, tip, key, () => {
+        ed.setTool(tool);
+        this.actions.onToolPrefsChanged();
+      });
+      this.toolButtons.set(tool, b);
+      return b;
+    };
+    tools.append(toolBtn("pen", "pen", "Pen", "P"));
+
+    this.eraserBtn = button("eraser", "Eraser", "E", () => {
+      if (ed.tool === "eraser") this.showEraserMenu();
+      else {
+        ed.setTool("eraser");
+        this.actions.onToolPrefsChanged();
+      }
+    });
+    this.eraserBtn.dataset.popoverOwner = "eraser";
+    this.eraserBtn.insertAdjacentHTML("beforeend", `<span class="caret">${ICONS.chevron}</span>`);
+    this.eraserBtn.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      ed.setTool("eraser");
+      this.showEraserMenu();
+    });
+    this.toolButtons.set("eraser", this.eraserBtn);
+    tools.append(this.eraserBtn);
+    tools.append(toolBtn("lasso", "lasso", "Lasso select", "L"));
+    tools.append(toolBtn("hand", "hand", "Hand: drag to move around", "H / Space"));
+
+    this.shapeBtn = button(ed.shapeKind, SHAPE_LABEL[ed.shapeKind], SHAPE_KEY[ed.shapeKind], () => {
+      if (ed.tool === "shape") this.showShapeMenu();
+      else ed.setTool("shape");
+    });
+    this.shapeBtn.dataset.popoverOwner = "shape";
+    this.shapeBtn.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      this.showShapeMenu();
+    });
+    this.toolButtons.set("shape", this.shapeBtn);
+    tools.append(this.shapeBtn);
+    tools.append(toolBtn("note", "note", "Sticky note: click to place", "N"));
+    tb.append(tools, sep());
+
+    // palette (inline on wide windows, in a popover on narrow ones)
+    const inline = document.createElement("div");
+    inline.className = "group";
+    inline.id = "palette-inline";
+    inline.append(...this.paletteSwatches(), sep(), ...this.widthButtons());
+    const compact = document.createElement("div");
+    compact.className = "group";
+    compact.id = "palette-compact";
+    this.paletteCompactBtn = button("palette", "Colors and sizes", null, () => this.showPaletteMenu());
+    this.paletteCompactBtn.dataset.popoverOwner = "palette";
+    compact.append(this.paletteCompactBtn);
+    tb.append(inline, compact, sep());
+
+    const hist = document.createElement("div");
+    hist.className = "group";
+    this.undoBtn = button("undo", "Undo", "Ctrl+Z", () => ed.undo());
+    this.redoBtn = button("redo", "Redo", "Ctrl+Y", () => ed.redo());
+    hist.append(this.undoBtn, this.redoBtn, button("fit", "Fit everything in view", "Shift+1", () => ed.fitToContent()));
+    tb.append(hist, sep());
+
+    const win = document.createElement("div");
+    win.className = "group";
+    this.pinBtn = button("pinOff", "Keep Whitey on top of other windows", "Ctrl+T", () => this.actions.togglePin(), "pin-btn");
+    this.menuBtn = button("menu", "Menu", null, () => this.showMainMenu());
+    this.menuBtn.dataset.popoverOwner = "menu";
+    win.append(this.pinBtn, this.menuBtn);
+    tb.append(win);
+  }
+
+  private paletteSwatches(): HTMLElement[] {
+    return PEN_COLORS.map((c) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch";
+      b.dataset.color = c.value;
+      b.dataset.tip = c.name;
+      b.setAttribute("aria-label", `${c.name} color`);
+      b.style.setProperty("--c", c.value);
+      b.innerHTML = "<span></span>";
+      b.addEventListener("click", () => {
+        this.editor.setColor(c.value);
+        this.actions.onToolPrefsChanged();
+      });
+      return b;
+    });
+  }
+
+  private widthButtons(): HTMLElement[] {
+    const names = ["Fine", "Medium", "Bold"];
+    return PEN_WIDTHS.map((w, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn width-btn";
+      b.dataset.width = String(i);
+      b.dataset.tip = `${names[i]} (pen ${w}px, eraser ${ERASER_SIZES[i]}px)`;
+      b.dataset.key = i === 0 ? "[" : i === 2 ? "]" : "";
+      b.setAttribute("aria-label", `${names[i]} size`);
+      const d = Math.max(4, w * 1.5 + 2);
+      b.innerHTML = `<span style="width:${d}px;height:${d}px"></span>`;
+      b.addEventListener("click", () => {
+        this.editor.setWidthIndex(i);
+        this.actions.onToolPrefsChanged();
+      });
+      return b;
+    });
+  }
+
+  refreshToolbar(): void {
+    const ed = this.editor;
+    for (const [tool, b] of this.toolButtons) {
+      b.setAttribute("aria-pressed", String(ed.tool === tool));
+    }
+    this.shapeBtn.innerHTML = ICONS[ed.shapeKind] + `<span class="caret">${ICONS.chevron}</span>`;
+    this.shapeBtn.dataset.tip = `${SHAPE_LABEL[ed.shapeKind]} (click again for other shapes)`;
+    this.shapeBtn.dataset.key = SHAPE_KEY[ed.shapeKind];
+    this.eraserBtn.dataset.tip =
+      ed.eraserMode === "precise" ? "Eraser: cuts through ink (click again for options)" : "Eraser: removes whole strokes (click again for options)";
+    for (const s of document.querySelectorAll<HTMLElement>("[data-color]"))
+      s.setAttribute("aria-pressed", String(s.dataset.color === ed.color));
+    for (const s of document.querySelectorAll<HTMLElement>("[data-width]"))
+      s.setAttribute("aria-pressed", String(Number(s.dataset.width) === ed.widthIndex));
+    this.paletteCompactBtn.innerHTML = `<span style="width:20px;height:20px;border-radius:50%;background:${ed.color};box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)"></span>`;
+    this.undoBtn.disabled = !ed.history.canUndo || ed.readOnly;
+    this.redoBtn.disabled = !ed.history.canRedo || ed.readOnly;
+    const pinned = this.actions.isPinned();
+    this.pinBtn.innerHTML = pinned ? ICONS.pin : ICONS.pinOff;
+    this.pinBtn.setAttribute("aria-pressed", String(pinned));
+    this.pinBtn.dataset.tip = pinned ? "Pinned on top: click to unpin" : "Keep Whitey on top of other windows";
+    this.stage.dataset.tool = ed.tool;
+  }
+
+  setUpdateBadge(on: boolean): void {
+    this.menuBtn.classList.toggle("badge-dot", on);
+  }
+
+  // --------------------------------------------------------------- popovers
+
+  private popover(anchor: HTMLElement, build: (p: HTMLElement) => void): void {
+    this.closePopover();
+    const p = document.createElement("div");
+    p.className = "popover";
+    build(p);
+    this.popLayer.append(p);
+    const r = anchor.getBoundingClientRect();
+    const pw = p.offsetWidth;
+    const left = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), window.innerWidth - pw - 8);
+    p.style.left = `${left}px`;
+    p.style.top = `${r.bottom + 8}px`;
+    this.openPopover = p;
+    this.hideTip();
+  }
+
+  closePopover(): void {
+    this.openPopover?.remove();
+    this.openPopover = null;
+  }
+
+  private menuItem(icon: IconName | null, label: string, key: string | null, onClick: () => void): HTMLButtonElement {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "menu-item";
+    b.innerHTML = `${icon ? ICONS[icon] : ""}<span>${label}</span>${key ? `<kbd>${key}</kbd>` : ""}`;
+    b.addEventListener("click", () => {
+      this.closePopover();
+      onClick();
+    });
+    return b;
+  }
+
+  private showShapeMenu(): void {
+    const ed = this.editor;
+    this.popover(this.shapeBtn, (p) => {
+      for (const k of ["rect", "ellipse", "line", "arrow"] as ShapeKind[]) {
+        p.append(
+          this.menuItem(k, SHAPE_LABEL[k], SHAPE_KEY[k], () => {
+            ed.shapeKind = k;
+            ed.setTool("shape");
+            ed.emit("tool");
+          }),
+        );
+      }
+      const sepEl = document.createElement("div");
+      sepEl.className = "menu-sep";
+      p.append(sepEl);
+      p.append(
+        this.menuItem(ed.shapeFill ? "fill" : "noFill", ed.shapeFill ? "Soft fill: on" : "Soft fill: off", null, () => {
+          ed.shapeFill = !ed.shapeFill;
+          ed.emit("tool");
+          this.toast(ed.shapeFill ? "New rectangles and ellipses get a soft fill" : "New shapes are outlines only");
+        }),
+      );
+    });
+  }
+
+  private showEraserMenu(): void {
+    const ed = this.editor;
+    this.popover(this.eraserBtn, (p) => {
+      p.append(
+        this.menuItem(null, `${ed.eraserMode === "precise" ? "● " : ""}Precise: cut through ink`, null, () => {
+          ed.eraserMode = "precise";
+          ed.emit("tool");
+          this.actions.onToolPrefsChanged();
+        }),
+        this.menuItem(null, `${ed.eraserMode === "whole" ? "● " : ""}Whole strokes`, null, () => {
+          ed.eraserMode = "whole";
+          ed.emit("tool");
+          this.actions.onToolPrefsChanged();
+        }),
+      );
+    });
+  }
+
+  private showPaletteMenu(): void {
+    this.popover(this.paletteCompactBtn, (p) => {
+      const row1 = document.createElement("div");
+      row1.className = "row";
+      row1.append(...this.paletteSwatches());
+      const row2 = document.createElement("div");
+      row2.className = "row";
+      row2.append(...this.widthButtons());
+      p.append(row1, row2);
+      p.style.maxWidth = "290px";
+    });
+    this.refreshToolbar();
+  }
+
+  private showMainMenu(): void {
+    const a = this.actions;
+    this.popover(this.menuBtn, (p) => {
+      const s = () => {
+        const d = document.createElement("div");
+        d.className = "menu-sep";
+        return d;
+      };
+      p.append(
+        this.menuItem("save", "Save now", "Ctrl+S", () => a.saveNow()),
+        this.menuItem("open", "Open a board file…", "Ctrl+O", () => a.openBoard()),
+        this.menuItem("duplicate", "Save a copy as…", "Ctrl+Shift+S", () => a.saveCopy()),
+        this.menuItem("backup", "Restore from a backup…", null, () => a.showBackups()),
+        s(),
+        this.menuItem("update", this.menuBtn.classList.contains("badge-dot") ? "Update available…" : "Check for updates", null, () =>
+          a.checkForUpdates(true),
+        ),
+        this.menuItem("keyboard", "Keyboard shortcuts", "?", () => this.showShortcuts()),
+        this.menuItem("info", "About Whitey", null, () => a.showAbout()),
+      );
+      p.style.minWidth = "260px";
+    });
+    // keep the menu inside the window on the right edge
+    const pop = this.openPopover!;
+    const r = this.menuBtn.getBoundingClientRect();
+    pop.style.left = `${Math.max(8, Math.min(r.right - pop.offsetWidth, window.innerWidth - pop.offsetWidth - 8))}px`;
+  }
+
+  // ------------------------------------------------------------- contextbar
+
+  refreshContextbar(): void {
+    const ed = this.editor;
+    const bar = this.contextbar;
+    const box = this.renderer.selectionScreenBox();
+    if (!box || this.input?.busy || ed.tool !== "lasso") {
+      bar.hidden = true;
+      return;
+    }
+    const sel = ed.selectedItems();
+    bar.replaceChildren();
+    const grouped = ed.selectionIsGrouped;
+    if (sel.length > 1 && !grouped) bar.append(button("group", "Group", "Ctrl+G", () => ed.groupSelection()));
+    if (grouped) bar.append(button("ungroup", "Ungroup", "Ctrl+Shift+G", () => ed.ungroupSelection()));
+    bar.append(
+      button("front", "Bring to front", "Ctrl+]", () => ed.bringSelectionToFront()),
+      button("back", "Send to back", "Ctrl+[", () => ed.sendSelectionToBack()),
+      button("duplicate", "Duplicate", "Ctrl+D", () => ed.duplicateSelection()),
+    );
+    if (sel.some((i) => i.type === "note")) {
+      bar.append(sep());
+      for (const c of NOTE_COLORS) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "swatch note-swatch";
+        b.style.setProperty("--c", c.value);
+        b.dataset.tip = `${c.name} note`;
+        b.innerHTML = "<span></span>";
+        b.addEventListener("click", () => ed.setNoteColor(c.id));
+        bar.append(b);
+      }
+    }
+    bar.append(sep(), button("trash", "Delete", "Delete", () => ed.deleteSelection()));
+    bar.hidden = false;
+    const bw = bar.offsetWidth;
+    const bh = bar.offsetHeight;
+    let top = box.minY - bh - 12;
+    if (top < 70) top = box.maxY + 12;
+    if (top + bh > window.innerHeight - 56) top = Math.max(70, Math.min(box.minY + 8, window.innerHeight - bh - 56));
+    const left = Math.min(Math.max(8, (box.minX + box.maxX) / 2 - bw / 2), window.innerWidth - bw - 8);
+    bar.style.left = `${left}px`;
+    bar.style.top = `${top}px`;
+  }
+
+  // --------------------------------------------------------------- statusbar
+
+  private buildStatusbar(): void {
+    const left = document.createElement("div");
+    left.className = "status-left";
+    left.innerHTML = `<span class="logo">${LOGO}</span><span class="wordmark">whitey</span>`;
+    this.saveState = document.createElement("span");
+    this.saveState.className = "save-state";
+    this.saveState.textContent = "Loading…";
+    this.updatePill = document.createElement("button");
+    this.updatePill.className = "update-pill";
+    this.updatePill.hidden = true;
+    this.updatePill.addEventListener("click", () => this.actions.checkForUpdates(true));
+    left.append(this.saveState, this.updatePill);
+
+    const zoom = document.createElement("div");
+    zoom.className = "zoom-box";
+    this.zoomLabel = document.createElement("button");
+    this.zoomLabel.className = "zoom-label";
+    this.zoomLabel.dataset.tip = "Zoom to 100%";
+    this.zoomLabel.dataset.key = "Ctrl+0";
+    this.zoomLabel.addEventListener("click", () => this.editor.resetZoom());
+    zoom.append(
+      button("zoomOut", "Zoom out", "Ctrl+-", () => this.editor.zoomBy(1 / 1.25)),
+      this.zoomLabel,
+      button("zoomIn", "Zoom in", "Ctrl+=", () => this.editor.zoomBy(1.25)),
+      button("fit", "Fit everything in view", "Shift+1", () => this.editor.fitToContent()),
+    );
+    this.statusbar.append(left, zoom);
+  }
+
+  private refreshZoom(): void {
+    this.zoomLabel.textContent = `${Math.round(this.editor.view.zoom * 100)}%`;
+  }
+
+  setSaveState(text: string, state: string): void {
+    this.saveState.textContent = text;
+    this.saveState.dataset.state = state;
+  }
+
+  setUpdatePill(version: string | null): void {
+    this.updatePill.hidden = !version;
+    if (version) this.updatePill.textContent = `Update ${version} ready`;
+    this.setUpdateBadge(!!version);
+  }
+
+  showBanner(text: string | null): void {
+    this.banner.hidden = !text;
+    this.banner.textContent = text ?? "";
+  }
+
+  // ---------------------------------------------------------- note editing
+
+  private setupNoteEditor(): void {
+    const ta = this.noteEditor;
+    ta.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        this.commitNoteEdit();
+      }
+    });
+    ta.addEventListener("blur", () => this.commitNoteEdit());
+    ta.addEventListener("pointerdown", (e) => e.stopPropagation());
+  }
+
+  editNote(id: string): void {
+    if (this.editingId) this.commitNoteEdit();
+    const note = this.editor.items.find((i) => i.id === id);
+    if (!note || note.type !== "note" || this.editor.readOnly) return;
+    this.editingId = id;
+    this.editor.setEditingNote(id);
+    this.noteEditor.value = note.text;
+    this.noteEditor.hidden = false;
+    this.positionNoteEditor();
+    // Focus only in response to her own click/tap on the note.
+    this.noteEditor.focus();
+    this.noteEditor.setSelectionRange(note.text.length, note.text.length);
+  }
+
+  commitNoteEdit(): void {
+    const id = this.editingId;
+    if (!id) return;
+    this.editingId = null;
+    const text = this.noteEditor.value;
+    this.noteEditor.hidden = true;
+    this.noteEditor.blur();
+    const ed = this.editor;
+    ed.setEditingNote(null);
+    const idx = ed.items.findIndex((i) => i.id === id);
+    if (idx < 0) return;
+    const note = ed.items[idx];
+    if (note.type !== "note" || note.text === text) return;
+    const next = ed.items.slice();
+    next[idx] = { ...note, text };
+    ed.commit(next, "Edit note");
+  }
+
+  private positionNoteEditor(): void {
+    const id = this.editingId;
+    if (!id) return;
+    const note = this.editor.items.find((i) => i.id === id);
+    if (!note || note.type !== "note") {
+      this.editingId = null;
+      this.noteEditor.hidden = true;
+      return;
+    }
+    const v = this.editor.view;
+    const tl = worldToScreen(v, note.x, note.y);
+    const ta = this.noteEditor;
+    ta.style.left = `${tl.x}px`;
+    ta.style.top = `${tl.y}px`;
+    ta.style.width = `${note.w * v.zoom}px`;
+    ta.style.height = `${note.h * v.zoom}px`;
+    ta.style.fontSize = `${note.fontSize * v.zoom}px`;
+    ta.style.padding = `${NOTE_PAD * v.zoom}px`;
+  }
+
+  get isEditingNote(): boolean {
+    return this.editingId !== null;
+  }
+
+  // ---------------------------------------------------------------- tooltips
+
+  private setupTooltips(): void {
+    document.addEventListener("pointerover", (e) => {
+      const t = (e.target as HTMLElement).closest?.<HTMLElement>("[data-tip]");
+      if (!t || this.openPopover?.contains(t)) return;
+      if (this.tipTimer) clearTimeout(this.tipTimer);
+      this.tipTimer = setTimeout(() => this.showTip(t), 450);
+    });
+    document.addEventListener("pointerout", (e) => {
+      const t = (e.target as HTMLElement).closest?.("[data-tip]");
+      if (t) this.hideTip();
+    });
+    document.addEventListener("pointerdown", () => this.hideTip(), true);
+  }
+
+  private showTip(t: HTMLElement): void {
+    if (!t.isConnected) return;
+    const key = t.dataset.key;
+    this.tooltip.innerHTML = `<span>${t.dataset.tip}</span>${key ? `<kbd>${key}</kbd>` : ""}`;
+    this.tooltip.hidden = false;
+    const r = t.getBoundingClientRect();
+    const tw = this.tooltip.offsetWidth;
+    const th = this.tooltip.offsetHeight;
+    let top = r.bottom + 8;
+    if (top + th > window.innerHeight - 8) top = r.top - th - 8;
+    this.tooltip.style.top = `${top}px`;
+    this.tooltip.style.left = `${Math.min(Math.max(8, r.left + r.width / 2 - tw / 2), window.innerWidth - tw - 8)}px`;
+  }
+
+  private hideTip(): void {
+    if (this.tipTimer) clearTimeout(this.tipTimer);
+    this.tipTimer = null;
+    this.tooltip.hidden = true;
+  }
+
+  // ----------------------------------------------------------------- toasts
+
+  toast(msg: string, ms = 2600): void {
+    const el = document.createElement("div");
+    el.className = "toast-msg";
+    el.textContent = msg;
+    this.toastBox.append(el);
+    setTimeout(() => el.remove(), ms);
+    while (this.toastBox.children.length > 3) this.toastBox.firstElementChild?.remove();
+  }
+
+  // ---------------------------------------------------------------- dialogs
+
+  openDialog(build: (root: HTMLElement, close: () => void) => void): void {
+    const d = this.dialog;
+    if (d.open) d.close();
+    d.replaceChildren();
+    const root = document.createElement("div");
+    root.className = "dlg";
+    const close = () => d.close();
+    build(root, close);
+    d.append(root);
+    d.showModal();
+  }
+
+  showShortcuts(): void {
+    this.openDialog((root, close) => {
+      root.innerHTML = `<h2>${ICONS.keyboard} Keyboard shortcuts</h2>`;
+      const grid = document.createElement("div");
+      grid.className = "shortcut-grid";
+      for (const [label, key] of SHORTCUTS) grid.insertAdjacentHTML("beforeend", `<span>${label}</span><kbd>${key}</kbd>`);
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const ok = document.createElement("button");
+      ok.className = "primary";
+      ok.textContent = "Close";
+      ok.onclick = close;
+      actions.append(ok);
+      root.append(grid, actions);
+    });
+  }
+
+  confirm(title: string, body: string, okLabel: string): Promise<boolean> {
+    return new Promise((resolve) => {
+      let answered = false;
+      this.openDialog((root, close) => {
+        root.innerHTML = `<h2>${title}</h2><p></p>`;
+        root.querySelector("p")!.textContent = body;
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        const cancel = document.createElement("button");
+        cancel.className = "secondary";
+        cancel.textContent = "Cancel";
+        const ok = document.createElement("button");
+        ok.className = "primary";
+        ok.textContent = okLabel;
+        cancel.onclick = () => {
+          answered = true;
+          close();
+          resolve(false);
+        };
+        ok.onclick = () => {
+          answered = true;
+          close();
+          resolve(true);
+        };
+        actions.append(cancel, ok);
+        root.append(actions);
+      });
+      this.dialog.addEventListener(
+        "close",
+        () => {
+          if (!answered) resolve(false);
+        },
+        { once: true },
+      );
+    });
+  }
+}

@@ -1,0 +1,452 @@
+import { panBy, screenToWorld, zoomAt } from "./camera";
+import type { Editor } from "./editor";
+import { eraseAlong } from "../model/erase";
+import { itemInLasso, itemsBBox, scaleItem, topItemAt, translateItem } from "../model/geometry";
+import { newId } from "../model/ids";
+import type { BBox, Item, NoteItem, ShapeItem, StrokeItem, Vec } from "../model/types";
+import { selectionHandles, type HandleId, type Renderer } from "../render/renderer";
+
+type Gesture =
+  | { kind: "pan"; lastX: number; lastY: number; inert?: boolean }
+  | { kind: "draw"; stroke: StrokeItem; lastSX: number; lastSY: number }
+  | { kind: "erase"; last: Vec }
+  | { kind: "lasso"; points: number[]; additive: boolean; startSX: number; startSY: number }
+  | { kind: "move"; start: Vec; base: Map<string, Item>; moved: boolean }
+  | { kind: "resize"; handle: HandleId; anchor: Vec; box: BBox; base: Map<string, Item>; reflow: boolean }
+  | { kind: "shape"; start: Vec; shape: ShapeItem }
+  | { kind: "note"; start: Vec };
+
+export interface InputCallbacks {
+  /** Open the inline editor for a sticky note. */
+  editNote(id: string): void;
+  /** Commit the open note editor (called before most other interactions). */
+  commitNoteEdit(): void;
+}
+
+const TAP_SLOP = 4; // screen px
+const HANDLE_HIT = 14; // screen px, generous for a stylus
+
+/**
+ * Translates pointer, wheel and keyboard-modifier input into editor operations.
+ * Exactly one pointer drives a gesture at a time; extra pointers are ignored,
+ * which prevents duplicate strokes when a pen also generates mouse/touch input.
+ */
+export class InputController {
+  private active: { id: number; gesture: Gesture; temporaryEraser: boolean } | null = null;
+  spaceHeld = false;
+  private lastTap = { time: -Infinity, x: 0, y: 0 };
+
+  constructor(
+    private readonly editor: Editor,
+    private readonly renderer: Renderer,
+    private readonly el: HTMLElement,
+    private readonly cb: InputCallbacks,
+  ) {
+    el.addEventListener("pointerdown", this.onDown);
+    el.addEventListener("pointermove", this.onMove);
+    el.addEventListener("pointerup", this.onUp);
+    el.addEventListener("pointercancel", this.onCancel);
+    el.addEventListener("lostpointercapture", this.onLostCapture);
+    el.addEventListener("pointerleave", this.onLeave);
+    el.addEventListener("wheel", this.onWheel, { passive: false });
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+    el.addEventListener("dblclick", (e) => e.preventDefault());
+  }
+
+  get busy(): boolean {
+    return this.active !== null;
+  }
+
+  private local(e: PointerEvent | WheelEvent): { sx: number; sy: number } {
+    const r = this.el.getBoundingClientRect();
+    return { sx: e.clientX - r.left, sy: e.clientY - r.top };
+  }
+
+  private world(e: PointerEvent): Vec {
+    const { sx, sy } = this.local(e);
+    return screenToWorld(this.editor.view, sx, sy);
+  }
+
+  private pressureOf(e: PointerEvent): number {
+    if (e.pointerType !== "pen") return 0.5;
+    // Some drivers report 0 on the first contact sample; never store zero-width ink.
+    return e.pressure > 0 ? e.pressure : 0.15;
+  }
+
+  private onDown = (e: PointerEvent) => {
+    if (this.active) return; // ignore extra pointers mid-gesture
+    const ed = this.editor;
+    const { sx, sy } = this.local(e);
+    const isPenEraser = e.pointerType === "pen" && (e.button === 5 || (e.buttons & 32) !== 0);
+    const wantsPan =
+      e.button === 1 || e.button === 2 || this.spaceHeld || ed.tool === "hand" || e.pointerType === "touch";
+    if (e.button !== 0 && !wantsPan && !isPenEraser) return;
+    e.preventDefault();
+
+    if (ed.editingNoteId && !wantsPan) {
+      // The first tap outside an open note just closes it, so it never
+      // accidentally creates a new note or a stray mark.
+      this.cb.commitNoteEdit();
+      return;
+    }
+
+    let gesture: Gesture | null = null;
+    if (wantsPan && !isPenEraser) {
+      gesture = { kind: "pan", lastX: sx, lastY: sy };
+      this.el.dataset.panning = "true";
+    } else if (isPenEraser || ed.tool === "eraser") {
+      if (ed.readOnly) return;
+      const at = this.world(e);
+      ed.beginTransient();
+      ed.updateTransient(eraseAlong(ed.items, at, at, ed.eraserWorldRadius(), ed.eraserMode));
+      ed.setLive({ eraser: { at, radius: ed.eraserWorldRadius() } });
+      gesture = { kind: "erase", last: at };
+    } else if (ed.readOnly) {
+      gesture = { kind: "pan", lastX: sx, lastY: sy };
+      this.el.dataset.panning = "true";
+    } else {
+      gesture = this.toolGesture(e, sx, sy);
+    }
+    if (!gesture) return;
+    this.active = { id: e.pointerId, gesture, temporaryEraser: isPenEraser };
+    try {
+      this.el.setPointerCapture(e.pointerId);
+    } catch {
+      /* capture can fail for synthetic events; the gesture still works */
+    }
+  };
+
+  private toolGesture(e: PointerEvent, sx: number, sy: number): Gesture | null {
+    const ed = this.editor;
+    const p = this.world(e);
+    switch (ed.tool) {
+      case "pen": {
+        const stroke: StrokeItem = {
+          id: newId("s"),
+          type: "stroke",
+          color: ed.color,
+          width: ed.penWorldWidth(),
+          pressure: e.pointerType === "pen",
+          points: [p.x, p.y, this.pressureOf(e)],
+        };
+        ed.setLive({ stroke });
+        return { kind: "draw", stroke, lastSX: sx, lastSY: sy };
+      }
+      case "shape": {
+        const shape: ShapeItem = {
+          id: newId("h"),
+          type: "shape",
+          kind: ed.shapeKind,
+          x1: p.x,
+          y1: p.y,
+          x2: p.x,
+          y2: p.y,
+          color: ed.color,
+          width: ed.penWorldWidth(),
+          fill: ed.shapeFill,
+        };
+        return { kind: "shape", start: p, shape };
+      }
+      case "note":
+        return { kind: "note", start: p };
+      case "lasso":
+        return this.selectGesture(e, p, sx, sy);
+      default:
+        return null;
+    }
+  }
+
+  private selectGesture(e: PointerEvent, p: Vec, sx: number, sy: number): Gesture {
+    const ed = this.editor;
+    const tol = 6 / ed.view.zoom;
+    const box = this.renderer.selectionScreenBox();
+
+    // double-tap on a note opens the editor
+    const now = performance.now();
+    const isDouble = now - this.lastTap.time < 400 && Math.hypot(sx - this.lastTap.x, sy - this.lastTap.y) < 10;
+    this.lastTap = { time: now, x: sx, y: sy };
+    if (isDouble) {
+      const hit = topItemAt(ed.items, p, tol);
+      if (hit && hit.type === "note") {
+        this.lastTap.time = -Infinity;
+        ed.select([hit.id]);
+        this.cb.editNote(hit.id);
+        return { kind: "pan", lastX: sx, lastY: sy, inert: true }; // nothing until release
+      }
+    }
+
+    if (box) {
+      for (const h of selectionHandles(box)) {
+        if (Math.hypot(h.x - sx, h.y - sy) <= HANDLE_HIT) return this.startResize(h.id);
+      }
+      if (sx >= box.minX && sx <= box.maxX && sy >= box.minY && sy <= box.maxY && !e.shiftKey) {
+        return this.startMove(p);
+      }
+    }
+    const hit = topItemAt(ed.items, p, tol);
+    if (hit) {
+      if (e.shiftKey) ed.select([hit.id], true);
+      else if (!ed.selection.has(hit.id)) ed.select([hit.id]);
+      return this.startMove(p);
+    }
+    if (!e.shiftKey) ed.clearSelection();
+    return { kind: "lasso", points: [p.x, p.y], additive: e.shiftKey, startSX: sx, startSY: sy };
+  }
+
+  private startMove(p: Vec): Gesture {
+    const ed = this.editor;
+    const base = new Map<string, Item>();
+    for (const it of ed.selectedItems()) base.set(it.id, it);
+    ed.beginTransient();
+    return { kind: "move", start: p, base, moved: false };
+  }
+
+  private startResize(handle: HandleId): Gesture {
+    const ed = this.editor;
+    const sel = ed.selectedItems();
+    const box = itemsBBox(sel);
+    const anchor = {
+      x: handle.includes("w") ? box.maxX : handle.includes("e") ? box.minX : (box.minX + box.maxX) / 2,
+      y: handle.includes("n") ? box.maxY : handle.includes("s") ? box.minY : (box.minY + box.maxY) / 2,
+    };
+    const base = new Map<string, Item>();
+    for (const it of sel) base.set(it.id, it);
+    ed.beginTransient();
+    return { kind: "resize", handle, anchor, box, base, reflow: sel.length === 1 && sel[0].type === "note" };
+  }
+
+  private onMove = (e: PointerEvent) => {
+    const ed = this.editor;
+    if (!this.active) {
+      // hover feedback: show the eraser ring when hovering with the eraser
+      if (ed.tool === "eraser" || (e.pointerType === "pen" && (e.buttons & 32) !== 0)) {
+        ed.setLive({ eraser: { at: this.world(e), radius: ed.eraserWorldRadius() } });
+      }
+      return;
+    }
+    if (e.pointerId !== this.active.id) return;
+    const g = this.active.gesture;
+    const { sx, sy } = this.local(e);
+    switch (g.kind) {
+      case "pan": {
+        if (!g.inert) {
+          ed.setView(panBy(ed.view, sx - g.lastX, sy - g.lastY));
+          g.lastX = sx;
+          g.lastY = sy;
+        }
+        break;
+      }
+      case "draw": {
+        // Coalesced events give every sample the digitizer reported, for smooth ink.
+        const events = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
+        const samples = events.length > 0 ? events : [e];
+        const r = this.el.getBoundingClientRect();
+        const pts = g.stroke.points.slice();
+        for (const ce of samples) {
+          const csx = ce.clientX - r.left;
+          const csy = ce.clientY - r.top;
+          if (Math.hypot(csx - g.lastSX, csy - g.lastSY) < 0.75) continue;
+          const w = screenToWorld(ed.view, csx, csy);
+          pts.push(w.x, w.y, this.pressureOf(ce));
+          g.lastSX = csx;
+          g.lastSY = csy;
+        }
+        if (pts.length !== g.stroke.points.length) {
+          g.stroke = { ...g.stroke, points: pts };
+          ed.setLive({ stroke: g.stroke });
+        }
+        break;
+      }
+      case "erase": {
+        const at = this.world(e);
+        ed.updateTransient(eraseAlong(ed.items, g.last, at, ed.eraserWorldRadius(), ed.eraserMode));
+        g.last = at;
+        ed.setLive({ eraser: { at, radius: ed.eraserWorldRadius() } });
+        break;
+      }
+      case "lasso": {
+        const p = this.world(e);
+        g.points.push(p.x, p.y);
+        ed.setLive({ lasso: g.points });
+        break;
+      }
+      case "move": {
+        const p = this.world(e);
+        const dx = p.x - g.start.x;
+        const dy = p.y - g.start.y;
+        if (!g.moved && Math.hypot(dx, dy) * ed.view.zoom < TAP_SLOP) break;
+        g.moved = true;
+        ed.updateTransient(ed.items.map((it) => (g.base.has(it.id) ? translateItem(g.base.get(it.id)!, dx, dy) : it)));
+        break;
+      }
+      case "resize": {
+        const p = this.world(e);
+        const { box, anchor, handle } = g;
+        const bw = Math.max(1e-6, box.maxX - box.minX);
+        const bh = Math.max(1e-6, box.maxY - box.minY);
+        let sxScale = 1;
+        let syScale = 1;
+        if (handle.includes("e")) sxScale = (p.x - anchor.x) / bw;
+        if (handle.includes("w")) sxScale = (anchor.x - p.x) / bw;
+        if (handle.includes("s")) syScale = (p.y - anchor.y) / bh;
+        if (handle.includes("n")) syScale = (anchor.y - p.y) / bh;
+        // Minimum size and no mirroring keep resize predictable.
+        const minS = 8 / ed.view.zoom;
+        sxScale = Math.max(minS / bw, sxScale);
+        syScale = Math.max(minS / bh, syScale);
+        const corner = handle.length === 2;
+        if (corner && (e.shiftKey || !g.reflow)) {
+          // Corners keep proportions (Shift does the same for a single note).
+          const s = Math.max(sxScale, syScale);
+          sxScale = syScale = s;
+        }
+        ed.updateTransient(
+          ed.items.map((it) =>
+            g.base.has(it.id) ? scaleItem(g.base.get(it.id)!, anchor.x, anchor.y, sxScale, syScale, g.reflow) : it,
+          ),
+        );
+        break;
+      }
+      case "shape": {
+        const p = this.world(e);
+        let x2 = p.x;
+        let y2 = p.y;
+        const s = g.shape;
+        if (e.shiftKey) {
+          const dx = x2 - g.start.x;
+          const dy = y2 - g.start.y;
+          if (s.kind === "line" || s.kind === "arrow") {
+            const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+            const len = Math.hypot(dx, dy);
+            x2 = g.start.x + len * Math.cos(ang);
+            y2 = g.start.y + len * Math.sin(ang);
+          } else {
+            const m = Math.max(Math.abs(dx), Math.abs(dy));
+            x2 = g.start.x + Math.sign(dx || 1) * m;
+            y2 = g.start.y + Math.sign(dy || 1) * m;
+          }
+        }
+        g.shape = { ...s, x2, y2 };
+        ed.setLive({ shape: g.shape });
+        break;
+      }
+      case "note":
+        break;
+    }
+  };
+
+  private onUp = (e: PointerEvent) => {
+    if (!this.active || e.pointerId !== this.active.id) return;
+    this.finish(false, e);
+  };
+
+  private onCancel = (e: PointerEvent) => {
+    if (!this.active || e.pointerId !== this.active.id) return;
+    this.finish(true, e);
+  };
+
+  private onLostCapture = (e: PointerEvent) => {
+    if (!this.active || e.pointerId !== this.active.id) return;
+    // Treat a lost capture like a release so no gesture can get stuck.
+    this.finish(false, e);
+  };
+
+  private onLeave = () => {
+    if (!this.active && this.editor.live.eraser) this.editor.setLive({});
+  };
+
+  /** Abort the current gesture (used by Escape). */
+  cancel(): void {
+    if (this.active) this.finish(true, null);
+  }
+
+  private finish(cancelled: boolean, e: PointerEvent | null) {
+    const ed = this.editor;
+    const act = this.active!;
+    this.active = null;
+    delete this.el.dataset.panning;
+    const g = act.gesture;
+    switch (g.kind) {
+      case "draw":
+        if (!cancelled) ed.commit([...ed.items, g.stroke], "Draw");
+        ed.setLive({});
+        break;
+      case "erase":
+        if (cancelled) ed.cancelTransient();
+        else ed.endTransient("Erase");
+        ed.setLive(ed.tool === "eraser" ? { eraser: { at: g.last, radius: ed.eraserWorldRadius() } } : {});
+        break;
+      case "lasso": {
+        ed.setLive({});
+        if (cancelled) break;
+        const sx = e ? this.local(e).sx : g.startSX;
+        const sy = e ? this.local(e).sy : g.startSY;
+        const isTap = g.points.length <= 6 && Math.hypot(sx - g.startSX, sy - g.startSY) < TAP_SLOP;
+        if (isTap) break;
+        const hits = ed.items.filter((it) => itemInLasso(it, g.points)).map((it) => it.id);
+        ed.select(hits, g.additive);
+        break;
+      }
+      case "move":
+        if (cancelled) ed.cancelTransient();
+        else ed.endTransient("Move");
+        break;
+      case "resize":
+        if (cancelled) ed.cancelTransient();
+        else ed.endTransient("Resize");
+        break;
+      case "shape": {
+        ed.setLive({});
+        if (cancelled) break;
+        const s = g.shape;
+        const sizePx = Math.hypot(s.x2 - s.x1, s.y2 - s.y1) * ed.view.zoom;
+        if (sizePx < 6) break;
+        ed.commit([...ed.items, s], "Shape");
+        break;
+      }
+      case "note": {
+        if (cancelled) break;
+        const hit = topItemAt(ed.items, g.start, 2 / ed.view.zoom);
+        if (hit && hit.type === "note") {
+          ed.select([hit.id]);
+          this.cb.editNote(hit.id);
+          break;
+        }
+        const w = 220 / ed.view.zoom;
+        const h = 160 / ed.view.zoom;
+        const note: NoteItem = {
+          id: newId("n"),
+          type: "note",
+          x: g.start.x - 20 / ed.view.zoom,
+          y: g.start.y - 20 / ed.view.zoom,
+          w,
+          h,
+          text: "",
+          color: ed.noteColor,
+          fontSize: 20 / ed.view.zoom,
+        };
+        ed.commit([...ed.items, note], "Add note");
+        this.cb.editNote(note.id);
+        break;
+      }
+      case "pan":
+        break;
+    }
+  }
+
+  private onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    const ed = this.editor;
+    const { sx, sy } = this.local(e);
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? ed.viewportH : 1;
+    if (e.ctrlKey || e.metaKey) {
+      // Mouse wheel with Ctrl, or a touchpad pinch, zooms around the cursor.
+      const factor = Math.exp(-e.deltaY * unit * 0.0025);
+      ed.setView(zoomAt(ed.view, sx, sy, factor));
+    } else {
+      const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+      const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+      ed.setView(panBy(ed.view, -dx * unit, -dy * unit));
+    }
+  };
+}

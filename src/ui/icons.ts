@@ -1,0 +1,135 @@
+// Original icon set for Whitey, drawn for this project (24x24, colored with a
+// dark outline). They take visual cues from the clarity of the Xournal++ color
+// icon theme but share no artwork with it; see docs/ICONS.md for why.
+
+const O = "#3b3833"; // outline
+const svg = (body: string) =>
+  `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+export const ICONS = {
+  pen: svg(
+    `<path d="M5 19l1.2-4.3L15.9 5a2 2 0 0 1 2.8 0l.3.3a2 2 0 0 1 0 2.8L9.3 17.8z" fill="#f5b83d" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M14.5 6.4l3.1 3.1" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M6.2 14.7l3.1 3.1L5 19z" fill="#f6dcb4" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M5 19l1.1-1.1" stroke="${O}" stroke-width="2"/>` +
+      `<path d="M16.8 4.5l2.7 2.7" stroke="#e66a7a" stroke-width="2.6"/>`,
+  ),
+  eraser: svg(
+    `<path d="M3.8 14.6l8.6-8.6a2 2 0 0 1 2.8 0l3.8 3.8a2 2 0 0 1 0 2.8l-6.4 6.4H8.4z" fill="#f4b9c1" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M3.8 14.6l4.6 4.4h4.2l2-2-6.2-6.4z" fill="#ec6f83" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M12.6 19H20" stroke="${O}" stroke-width="1.4"/>`,
+  ),
+  lasso: svg(
+    `<ellipse cx="12.5" cy="9.5" rx="7.5" ry="5.2" stroke="#7466e8" stroke-width="2" stroke-dasharray="3 2.6"/>` +
+      `<path d="M7.6 13.4c-1.3 1-1.6 2.6-.4 3.5 1.1.8 2.6.2 2.6-1.2 0-1.1-1.3-1.6-2.1-.9" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M7.4 16.8c-.6 1.4-1.6 2.5-3 3.2" stroke="${O}" stroke-width="1.4"/>`,
+  ),
+  hand: svg(
+    `<path d="M8 12V6.2a1.4 1.4 0 0 1 2.8 0V11V4.8a1.4 1.4 0 0 1 2.8 0V11V5.8a1.4 1.4 0 0 1 2.8 0V12V8.6a1.4 1.4 0 0 1 2.8 0v5.6c0 3.9-2.7 6.8-6.4 6.8-2.4 0-3.9-.9-5.2-2.6l-3-4a1.5 1.5 0 0 1 2.3-1.9L8 14z" fill="#f6d2ad" stroke="${O}" stroke-width="1.35"/>`,
+  ),
+  rect: svg(`<rect x="4" y="5.5" width="16" height="13" rx="2.2" fill="#a9c9f3" stroke="#2f6fc2" stroke-width="1.6"/>`),
+  ellipse: svg(`<ellipse cx="12" cy="12" rx="8.5" ry="6.5" fill="#bfe3c9" stroke="#2f8a52" stroke-width="1.6"/>`),
+  line: svg(`<path d="M5 19L19 5" stroke="#3b3833" stroke-width="2"/><circle cx="5" cy="19" r="1.6" fill="${O}"/><circle cx="19" cy="5" r="1.6" fill="${O}"/>`),
+  arrow: svg(`<path d="M5 19L18.5 5.5" stroke="#d9435a" stroke-width="2"/><path d="M11.5 5.2h7.3v7.3" stroke="#d9435a" stroke-width="2"/>`),
+  note: svg(
+    `<path d="M5 4.5h14v10.2L14.2 19.5H5z" fill="#ffe57a" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M14.2 19.5v-4.8H19" fill="#f2c94c" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M8 9h8M8 12h5" stroke="#b58a1c" stroke-width="1.4"/>`,
+  ),
+  undo: svg(
+    `<path d="M9.5 6L4.5 10.5l5 4.5" fill="#f3b23c" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M5 10.5h8.5a5.5 5.5 0 0 1 0 11H10" stroke="#f3b23c" stroke-width="3.2"/>` +
+      `<path d="M5 10.5h8.5a5.5 5.5 0 0 1 0 11H10" stroke="${O}" stroke-width="0.9" stroke-opacity=".35"/>`,
+  ),
+  redo: svg(
+    `<path d="M14.5 6l5 4.5-5 4.5" fill="#7cc36b" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M19 10.5h-8.5a5.5 5.5 0 0 0 0 11H14" stroke="#7cc36b" stroke-width="3.2"/>` +
+      `<path d="M19 10.5h-8.5a5.5 5.5 0 0 0 0 11H14" stroke="${O}" stroke-width="0.9" stroke-opacity=".35"/>`,
+  ),
+  fit: svg(
+    `<rect x="7.5" y="7.5" width="9" height="9" rx="1.5" fill="#fde7d3" stroke="${O}" stroke-width="1.2"/>` +
+      `<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5" stroke="#ee7d2d" stroke-width="2"/>`,
+  ),
+  pin: svg(
+    `<path d="M9 3.8h6l-.9 5.2 3.4 3.2v1.6H6.5v-1.6L9.9 9z" fill="#ec5a6e" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M12 13.8V20.5" stroke="${O}" stroke-width="1.6"/>`,
+  ),
+  pinOff: svg(
+    `<g transform="rotate(35 12 12)"><path d="M9 3.8h6l-.9 5.2 3.4 3.2v1.6H6.5v-1.6L9.9 9z" fill="#fff" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M12 13.8V20.5" stroke="${O}" stroke-width="1.6"/></g>`,
+  ),
+  menu: svg(`<path d="M5 7h14M5 12h14M5 17h14" stroke="${O}" stroke-width="1.8"/>`),
+  group: svg(
+    `<rect x="3.5" y="3.5" width="17" height="17" rx="2.5" stroke="#7466e8" stroke-width="1.5" stroke-dasharray="3 2.4"/>` +
+      `<rect x="6.5" y="7" width="6" height="5" rx="1" fill="#a9c9f3" stroke="${O}" stroke-width="1.2"/>` +
+      `<rect x="11" y="12" width="6.5" height="5" rx="1" fill="#ffe57a" stroke="${O}" stroke-width="1.2"/>`,
+  ),
+  ungroup: svg(
+    `<rect x="3.5" y="4" width="8" height="7" rx="1.3" fill="#a9c9f3" stroke="${O}" stroke-width="1.2"/>` +
+      `<rect x="12.5" y="13" width="8" height="7" rx="1.3" fill="#ffe57a" stroke="${O}" stroke-width="1.2"/>` +
+      `<path d="M14 6.5h5v4M10 17.5H5v-4" stroke="#7466e8" stroke-width="1.5" stroke-dasharray="2.4 2"/>`,
+  ),
+  front: svg(
+    `<rect x="3.5" y="3.5" width="10" height="10" rx="1.5" fill="#e9e5dc" stroke="${O}" stroke-width="1.2"/>` +
+      `<rect x="10" y="10" width="10.5" height="10.5" rx="1.5" fill="#8fb8ef" stroke="${O}" stroke-width="1.4"/>`,
+  ),
+  back: svg(
+    `<rect x="10" y="10" width="10.5" height="10.5" rx="1.5" fill="#e9e5dc" stroke="${O}" stroke-width="1.2"/>` +
+      `<rect x="3.5" y="3.5" width="10" height="10" rx="1.5" fill="#8fb8ef" stroke="${O}" stroke-width="1.4" stroke-dasharray="2.5 1.8"/>`,
+  ),
+  duplicate: svg(
+    `<rect x="4" y="4" width="11" height="11" rx="2" fill="#efeae1" stroke="${O}" stroke-width="1.3"/>` +
+      `<rect x="9" y="9" width="11" height="11" rx="2" fill="#fff" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M14.5 12v5M12 14.5h5" stroke="#3b9a5e" stroke-width="1.6"/>`,
+  ),
+  trash: svg(
+    `<path d="M6 7.5h12l-1 12a1.6 1.6 0 0 1-1.6 1.5H8.6A1.6 1.6 0 0 1 7 19.5z" fill="#f4c6cc" stroke="${O}" stroke-width="1.35"/>` +
+      `<path d="M4.5 7.5h15M9.5 7.5V5h5v2.5M10 11v6M14 11v6" stroke="${O}" stroke-width="1.35"/>`,
+  ),
+  save: svg(
+    `<path d="M5 4h11.5L20 7.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" fill="#5b93dd" stroke="${O}" stroke-width="1.3"/>` +
+      `<rect x="7.5" y="4" width="8" height="5" fill="#eef3fb" stroke="${O}" stroke-width="1.1"/>` +
+      `<rect x="7" y="12.5" width="10" height="7.5" rx=".8" fill="#fff" stroke="${O}" stroke-width="1.1"/>`,
+  ),
+  open: svg(
+    `<path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4.2l2 2H19a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z" fill="#f2c14e" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M3.5 10.5h17" stroke="${O}" stroke-width="1.1" stroke-opacity=".5"/>`,
+  ),
+  backup: svg(
+    `<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" stroke="${O}" stroke-width="1.5"/>` +
+      `<path d="M4 4.5v4h4" stroke="${O}" stroke-width="1.5"/>` +
+      `<circle cx="12" cy="12" r="5.2" fill="#d6ecff"/>` +
+      `<path d="M12 8.8V12l2.4 1.6" stroke="#2e7bd6" stroke-width="1.7"/>`,
+  ),
+  update: svg(
+    `<circle cx="12" cy="12" r="8.5" fill="#cfeedc" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M12 7v8M8.6 11.8L12 15.2l3.4-3.4" stroke="#2f8a52" stroke-width="1.9"/>`,
+  ),
+  keyboard: svg(
+    `<rect x="3" y="6.5" width="18" height="11" rx="2" fill="#f1ede6" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M6.5 10h1M10 10h1M13.5 10h1M17 10h.5M6.5 13.5h1M9.5 13.5h5M17 13.5h.5" stroke="${O}" stroke-width="1.5"/>`,
+  ),
+  info: svg(
+    `<circle cx="12" cy="12" r="8.5" fill="#e4dafb" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M12 11v5.5M12 7.8v.2" stroke="${O}" stroke-width="2"/>`,
+  ),
+  zoomIn: svg(`<path d="M12 6v12M6 12h12" stroke="${O}" stroke-width="1.8"/>`),
+  zoomOut: svg(`<path d="M6 12h12" stroke="${O}" stroke-width="1.8"/>`),
+  chevron: `<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4" fill="none" stroke="${O}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  fill: svg(
+    `<rect x="4" y="5.5" width="16" height="13" rx="2.2" fill="#7466e8" fill-opacity=".25" stroke="#7466e8" stroke-width="1.6"/>`,
+  ),
+  noFill: svg(`<rect x="4" y="5.5" width="16" height="13" rx="2.2" stroke="#7466e8" stroke-width="1.6"/>`),
+  palette: svg(
+    `<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.1-1.7-1.1-2.8 0-1 .8-1.6 1.8-1.6h2.2c2.2 0 3.8-1.6 3.8-3.9C20.5 6.6 16.7 3.5 12 3.5z" fill="#fbf4e8" stroke="${O}" stroke-width="1.3"/>` +
+      `<circle cx="8" cy="10" r="1.5" fill="#d9435a"/><circle cx="11.5" cy="7.3" r="1.5" fill="#ee8427"/><circle cx="15.5" cy="8.2" r="1.5" fill="#2e7bd6"/><circle cx="7.8" cy="14.2" r="1.5" fill="#3b9a5e"/>`,
+  ),
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+/** Small app mark used in the status bar and About box. */
+export const LOGO = svg(
+  `<rect x="2.5" y="3.5" width="19" height="17" rx="4" fill="#fffdf8" stroke="${O}" stroke-width="1.3"/>` +
+    `<path d="M6 14c1.6-3 3-4.4 4-4.1 1.2.4-.6 3.6.6 3.9 1.1.3 2.4-3.4 3.6-3.1 1 .3.3 2.5 1.3 2.7.8.2 1.6-.8 2.4-1.9" stroke="#7466e8" stroke-width="1.6"/>`,
+);

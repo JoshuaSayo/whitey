@@ -1,0 +1,13 @@
+# What graphify must NOT read (gitignore syntax). Scan root: the whitey project folder.
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/
+test-results/
+playwright-report/
+package-lock.json
+# The brain is notes about the code, and brain/graph is graphify's own export.
+brain/
+CLAUDE.md
+AGENTS.md
