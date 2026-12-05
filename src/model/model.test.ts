@@ -13,7 +13,32 @@ import {
   ungroupItems,
 } from "./operations";
 import { createDocument, DocumentError, migrate, parseDocument, serializeDocument } from "./document";
-import type { Item, NoteItem, ShapeItem, StrokeItem } from "./types";
+import { assetMime, hexOf, isAssetName, referencedAssets, sanitizeAssets } from "./assets";
+import type { ImageItem, Item, NoteItem, ShapeItem, StrokeItem, TextItem } from "./types";
+
+const PIC = "0123456789abcdef0123456789abcdef.png";
+const image = (id: string, extra: Partial<ImageItem> = {}): ImageItem => ({
+  id,
+  type: "image",
+  x: 10,
+  y: 20,
+  w: 200,
+  h: 100,
+  src: PIC,
+  ...extra,
+});
+const text = (id: string, extra: Partial<TextItem> = {}): TextItem => ({
+  id,
+  type: "text",
+  x: 0,
+  y: 0,
+  w: 120,
+  h: 31,
+  text: "Hello",
+  color: "#26262e",
+  fontSize: 24,
+  ...extra,
+});
 
 const stroke = (id: string, pts: [number, number][], extra: Partial<StrokeItem> = {}): StrokeItem => ({
   id,
@@ -183,6 +208,65 @@ describe("operations", () => {
   });
 });
 
+describe("picture and text layers", () => {
+  it("have box bounds, hit tests and lasso points", () => {
+    const p = image("p");
+    expect(itemBBox(p)).toEqual({ minX: 10, minY: 20, maxX: 210, maxY: 120 });
+    expect(hitTest(p, { x: 100, y: 60 }, 1)).toBe(true);
+    expect(hitTest(p, { x: 300, y: 60 }, 1)).toBe(false);
+    expect(itemInLasso(text("t"), [-10, -10, 200, -10, 200, 60, -10, 60])).toBe(true);
+  });
+
+  it("move and scale as new objects; text font follows unless reflowing", () => {
+    const p = image("p");
+    const moved = translateItem(p, 5, 5) as ImageItem;
+    expect(moved).not.toBe(p);
+    expect([moved.x, moved.y, p.x]).toEqual([15, 25, 10]);
+    const big = scaleItem(p, 10, 20, 2, 2) as ImageItem;
+    expect([big.x, big.y, big.w, big.h, big.src]).toEqual([10, 20, 400, 200, PIC]);
+    const t = text("t");
+    expect((scaleItem(t, 0, 0, 2, 2) as TextItem).fontSize).toBe(48);
+    const wider = scaleItem(t, 0, 0, 2, 1, true) as TextItem;
+    expect([wider.w, wider.fontSize]).toEqual([240, 24]);
+  });
+
+  it("are never erased", () => {
+    const items = [image("p"), text("t", { x: 10, y: 20 })];
+    expect(eraseAt(items, { x: 50, y: 50 }, 30, "whole")).toBe(items);
+    expect(eraseAt(items, { x: 50, y: 50 }, 30, "precise")).toBe(items);
+  });
+
+  it("duplicate keeps the picture file and gets new ids", () => {
+    const r = duplicateItems([image("p")], new Set(["p"]), 10);
+    const copy = r.items[1] as ImageItem;
+    expect(copy.id).not.toBe("p");
+    expect(copy.src).toBe(PIC);
+    expect(copy.x).toBe(20);
+  });
+});
+
+describe("asset names", () => {
+  it("accept only hash.ext names", () => {
+    expect(isAssetName(PIC)).toBe(true);
+    expect(isAssetName("abc.png")).toBe(false);
+    expect(isAssetName("0123456789abcdef.exe")).toBe(false);
+    expect(isAssetName("../0123456789abcdef.png")).toBe(false);
+    expect(isAssetName("0123456789ABCDEF.png")).toBe(false);
+    expect(assetMime("0123456789abcdef.jpg")).toBe("image/jpeg");
+    expect(hexOf(new Uint8Array([0, 15, 255]))).toBe("000fff");
+  });
+
+  it("list the pictures used by items, once each", () => {
+    expect(referencedAssets([image("a"), image("b"), text("t"), hline("s")])).toEqual([PIC]);
+  });
+
+  it("sanitize embedded maps", () => {
+    expect(sanitizeAssets(null)).toEqual({});
+    expect(sanitizeAssets(["x"])).toEqual({});
+    expect(sanitizeAssets({ [PIC]: "AAA" })).toEqual({});
+  });
+});
+
 describe("history", () => {
   it("undoes and redoes snapshots", () => {
     const h = new History(3);
@@ -221,7 +305,49 @@ describe("document format", () => {
     expect(droppedItems).toBe(0);
     expect(back.items).toEqual(doc.items);
     expect(back.view).toEqual({ x: 12.35, y: -7, zoom: 1.5 });
-    expect(JSON.parse(json).version).toBe(1);
+    expect(JSON.parse(json).version).toBe(2);
+  });
+
+  it("round-trips picture and text layers, and embeds pictures only when asked", () => {
+    const doc = createDocument();
+    doc.items = [image("p", { groupId: "g" }), text("t", { groupId: "g" })];
+    const plain = serializeDocument(doc);
+    expect(JSON.parse(plain).assets).toBeUndefined();
+    const res = parseDocument(plain);
+    expect(res.doc.items).toEqual(doc.items);
+    expect(res.assets).toEqual({});
+
+    const withPics = serializeDocument(doc, new Date(), { [PIC]: "iVBORw0K" });
+    const back = parseDocument(withPics);
+    expect(back.assets).toEqual({ [PIC]: "iVBORw0K" });
+    expect(back.doc).not.toHaveProperty("assets");
+  });
+
+  it("drops picture layers with unsafe or missing file names", () => {
+    const doc = createDocument();
+    const raw = JSON.parse(serializeDocument(doc));
+    raw.items = [
+      image("ok"),
+      { ...image("a"), src: "../../evil.png" },
+      { ...image("b"), src: "C:\\Windows\\x.png" },
+      { ...image("c"), src: undefined },
+      { ...image("d"), w: 0 },
+      { ...text("t2"), text: 5 },
+    ];
+    raw.assets = { [PIC]: "AAAA", "../x.png": "AAAA", "abcdefabcdefabcd.png": "not base64!" };
+    const res = parseDocument(JSON.stringify(raw));
+    expect(res.doc.items.map((i) => i.id)).toEqual(["ok"]);
+    expect(res.droppedItems).toBe(5);
+    expect(Object.keys(res.assets)).toEqual([PIC]);
+  });
+
+  it("upgrades a version 1 board without changing its items", () => {
+    const v1 = { format: "whitey", version: 1, items: [hline("a"), note("n")], view: { x: 1, y: 2, zoom: 1 }, meta: {} };
+    const res = parseDocument(JSON.stringify(v1));
+    expect(res.migratedFrom).toBe(1);
+    expect(res.doc.version).toBe(2);
+    expect(res.doc.items).toEqual(v1.items);
+    expect(res.droppedItems).toBe(0);
   });
 
   it("drops invalid and duplicate items instead of failing", () => {

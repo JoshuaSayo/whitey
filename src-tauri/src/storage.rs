@@ -5,6 +5,8 @@
 //!   workspace.previous.whitey  a recent known-good save (refreshed at most once a minute)
 //!   backups\*.whitey           timestamped snapshots (newest `MAX_BACKUPS` kept)
 //!   workspace.corrupt-*.whitey an unreadable board moved aside, never deleted
+//!   assets\<hash>.<ext>        pasted pictures, named by a hash of their bytes and never
+//!                              deleted (undo, backups and copies of the board refer to them)
 
 use serde::Serialize;
 use std::fs::{self, File};
@@ -17,6 +19,9 @@ pub const MAIN_FILE: &str = "workspace.whitey";
 pub const PREVIOUS_FILE: &str = "workspace.previous.whitey";
 pub const BACKUP_DIR: &str = "backups";
 pub const MAX_BACKUPS: usize = 60;
+pub const ASSET_DIR: &str = "assets";
+/// Same limit as MAX_ASSET_BYTES in src/model/assets.ts.
+pub const MAX_ASSET_BYTES: usize = 40 * 1024 * 1024;
 const PREVIOUS_REFRESH: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -37,6 +42,8 @@ pub struct Storage {
     last_previous: Mutex<Option<SystemTime>>,
     /// Serializes writes so two saves can never interleave.
     write_lock: Mutex<()>,
+    /// Serializes picture writes separately, so a big picture never delays a board save.
+    asset_lock: Mutex<()>,
 }
 
 pub type Result<T> = std::result::Result<T, String>;
@@ -97,12 +104,27 @@ fn valid_backup_name(name: &str) -> bool {
         && name.len() < 120
 }
 
+/// Picture names are a lowercase hex hash plus an image extension, nothing else, so
+/// they can never point outside the assets folder. Same rule as ASSET_NAME_RE in
+/// src/model/assets.ts.
+pub fn valid_asset_name(name: &str) -> bool {
+    let Some((stem, ext)) = name.split_once('.') else {
+        return false;
+    };
+    (16..=64).contains(&stem.len())
+        && stem
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        && matches!(ext, "png" | "jpg" | "gif" | "webp")
+}
+
 impl Storage {
     pub fn new(root: PathBuf) -> Self {
         Storage {
             root,
             last_previous: Mutex::new(None),
             write_lock: Mutex::new(()),
+            asset_lock: Mutex::new(()),
         }
     }
 
@@ -118,6 +140,34 @@ impl Storage {
     }
     fn backup_dir(&self) -> PathBuf {
         self.root.join(BACKUP_DIR)
+    }
+    fn asset_path(&self, name: &str) -> Result<PathBuf> {
+        if !valid_asset_name(name) {
+            return Err("invalid picture name".into());
+        }
+        Ok(self.root.join(ASSET_DIR).join(name))
+    }
+
+    /// Store a picture. Names are content hashes, so when the file already exists
+    /// it holds these bytes and nothing is written.
+    pub fn save_asset(&self, name: &str, data: &[u8]) -> Result<()> {
+        let path = self.asset_path(name)?;
+        if data.is_empty() || data.len() > MAX_ASSET_BYTES {
+            return Err("picture is empty or too large".into());
+        }
+        let _guard = self
+            .asset_lock
+            .lock()
+            .map_err(|_| "storage lock poisoned")?;
+        if path.is_file() {
+            return Ok(());
+        }
+        atomic_write(&path, data)
+    }
+
+    pub fn read_asset(&self, name: &str) -> Result<Vec<u8>> {
+        let path = self.asset_path(name)?;
+        fs::read(path).map_err(err("read picture"))
     }
 
     pub fn load(&self) -> Result<WorkspaceFiles> {
@@ -314,6 +364,44 @@ mod tests {
         assert!(s.read_backup("../workspace.whitey").is_err());
         assert!(s.read_backup("..\\x.whitey").is_err());
         assert!(s.read_backup("notes.txt").is_err());
+    }
+
+    #[test]
+    fn pictures_are_stored_once_and_read_back() {
+        let (_d, s) = store();
+        let name = "0123456789abcdef0123456789abcdef.png";
+        s.save_asset(name, b"first").unwrap();
+        assert_eq!(s.read_asset(name).unwrap(), b"first");
+        // same name means same content: an existing file is left alone
+        s.save_asset(name, b"other").unwrap();
+        assert_eq!(s.read_asset(name).unwrap(), b"first");
+        assert!(s.root().join(ASSET_DIR).join(name).is_file());
+        assert!(s.read_asset("fedcba9876543210.png").is_err());
+    }
+
+    #[test]
+    fn rejects_bad_picture_names_and_sizes() {
+        let (_d, s) = store();
+        for bad in [
+            "../0123456789abcdef.png",
+            "..\\0123456789abcdef.png",
+            "0123456789abcdef.png/../x",
+            "C:0123456789abcdef.png",
+            "0123456789ABCDEF.png",
+            "0123456789abcdef.exe",
+            "0123456789abcdef.png.exe",
+            "abc.png",
+            "",
+        ] {
+            assert!(!valid_asset_name(bad), "{bad}");
+            assert!(s.save_asset(bad, b"x").is_err(), "{bad}");
+            assert!(s.read_asset(bad).is_err(), "{bad}");
+        }
+        assert!(valid_asset_name("0123456789abcdef.webp"));
+        let name = "0123456789abcdef.jpg";
+        assert!(s.save_asset(name, b"").is_err());
+        assert!(s.save_asset(name, &vec![0u8; MAX_ASSET_BYTES + 1]).is_err());
+        assert!(!s.root().join(ASSET_DIR).join(name).exists());
     }
 
     #[test]

@@ -46,6 +46,43 @@ fn read_backup(store: State<Storage>, name: String) -> Result<String, String> {
     store.read_backup(&name)
 }
 
+/// Store a pasted picture. The body is the raw file bytes (no JSON or base64
+/// overhead); the `x-asset-name` header carries its content-hash name.
+#[tauri::command]
+async fn save_asset(
+    store: State<'_, Storage>,
+    request: tauri::ipc::Request<'_>,
+) -> Result<(), String> {
+    let name = request
+        .headers()
+        .get("x-asset-name")
+        .and_then(|v| v.to_str().ok())
+        .ok_or("missing picture name")?;
+    match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => store.save_asset(name, bytes),
+        // If WebView2 blocks the custom IPC protocol, Tauri falls back to postMessage,
+        // which sends the bytes as a JSON array of numbers.
+        tauri::ipc::InvokeBody::Json(serde_json::Value::Array(values)) => {
+            let bytes = values
+                .iter()
+                .map(|v| v.as_u64().and_then(|n| u8::try_from(n).ok()))
+                .collect::<Option<Vec<u8>>>()
+                .ok_or("expected picture bytes")?;
+            store.save_asset(name, &bytes)
+        }
+        _ => Err("expected picture bytes".into()),
+    }
+}
+
+/// Read a stored picture as raw bytes.
+#[tauri::command]
+async fn read_asset(
+    store: State<'_, Storage>,
+    name: String,
+) -> Result<tauri::ipc::Response, String> {
+    store.read_asset(&name).map(tauri::ipc::Response::new)
+}
+
 /// Read a board file the user picked in the Open dialog.
 #[tauri::command]
 fn read_board_file(path: String) -> Result<String, String> {
@@ -133,6 +170,8 @@ pub fn run() {
             snapshot_backup,
             list_backups,
             read_backup,
+            save_asset,
+            read_asset,
             read_board_file,
             write_board_file,
             load_settings,

@@ -118,6 +118,15 @@ export const ICONS = {
       `<path d="M5.6 12.6L3.8 13.5 12 17.6l8.2-4.1-1.8-.9" fill="#fff1a6" stroke="${O}" stroke-width="1.3"/>` +
       `<path d="M5.6 16.4l-1.8.9L12 21.4l8.2-4.1-1.8-.9" stroke="#7466e8" stroke-width="1.4"/>`,
   ),
+  picture: svg(
+    `<rect x="3.5" y="5" width="17" height="14" rx="2.2" fill="#cfe5fb" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M4 17.5l5.2-5.4 3.6 3.7 2.4-2.4 4.6 4.6" fill="#bfe3c9" stroke="#2f8a52" stroke-width="1.3"/>` +
+      `<circle cx="15.8" cy="9.4" r="1.7" fill="#ffd56b" stroke="#d9a514" stroke-width="1.1"/>`,
+  ),
+  text: svg(
+    `<rect x="3.5" y="4" width="17" height="16" rx="2.4" fill="#fff1a6" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M8 8.2h8M12 8.2v8.3" stroke="${O}" stroke-width="2"/>`,
+  ),
   dragHandle: svg(
     `<circle cx="9" cy="7" r="1.3" fill="${O}"/><circle cx="15" cy="7" r="1.3" fill="${O}"/>` +
       `<circle cx="9" cy="12" r="1.3" fill="${O}"/><circle cx="15" cy="12" r="1.3" fill="${O}"/>` +

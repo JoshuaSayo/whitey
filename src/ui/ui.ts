@@ -1,9 +1,9 @@
 import { ERASER_SIZES, NOTE_COLORS, PEN_COLORS, PEN_WIDTHS, type Editor, type Tool } from "../editor/editor";
 import { worldToScreen } from "../editor/camera";
 import type { InputController } from "../editor/input";
-import type { ShapeKind } from "../model/types";
+import type { ShapeKind, TextItem } from "../model/types";
 import type { Renderer } from "../render/renderer";
-import { NOTE_PAD } from "../render/renderer";
+import { NOTE_PAD, TEXT_FONT, TEXT_LINE } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
 import { SHORTCUTS } from "./shortcuts-list";
 
@@ -19,6 +19,8 @@ export interface AppActions {
   onToolPrefsChanged(): void;
   openManual(topic?: string): void;
   toggleLayers(): void;
+  /** Choose picture files and add them to the board. */
+  insertPicture(): void;
   startTour(): void;
   /** Close the tour or the help guide if one is open. Returns true if it did. */
   dismissOverlays(): boolean;
@@ -370,6 +372,7 @@ export class WhiteyUI {
         this.menuItem("duplicate", "Save a copy as…", "Ctrl+Shift+S", () => a.saveCopy()),
         this.menuItem("backup", "Restore from a backup…", null, () => a.showBackups()),
         s(),
+        this.menuItem("picture", "Add a picture…", "Ctrl+V", () => a.insertPicture()),
         this.menuItem("update", this.menuBtn.classList.contains("badge-dot") ? "Update available…" : "Check for updates", null, () =>
           a.checkForUpdates(true),
         ),
@@ -403,6 +406,10 @@ export class WhiteyUI {
     // Bring to front / Send to back stay as keyboard shortcuts only (Ctrl+] / Ctrl+[).
     if (sel.length > 1 && !ed.selectionIsOneGroup) bar.append(labeledButton("group", "Group", "Ctrl+G", () => ed.groupSelection()));
     if (ed.selectionIsGrouped) bar.append(labeledButton("ungroup", "Ungroup", "Ctrl+Shift+G", () => ed.ungroupSelection()));
+    if (sel.length === 1 && (sel[0].type === "text" || sel[0].type === "note")) {
+      const id = sel[0].id;
+      bar.append(labeledButton("text", "Edit text", "Double-tap", () => this.editNote(id)));
+    }
     if (bar.childElementCount) bar.append(sep());
     bar.append(button("duplicate", "Duplicate", "Ctrl+D", () => ed.duplicateSelection()));
     if (sel.some((i) => i.type === "note")) {
@@ -489,6 +496,9 @@ export class WhiteyUI {
 
   private setupNoteEditor(): void {
     const ta = this.noteEditor;
+    ta.addEventListener("input", () => {
+      if (ta.dataset.mode === "text") this.positionNoteEditor();
+    });
     ta.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.key === "Escape") {
@@ -500,12 +510,14 @@ export class WhiteyUI {
     ta.addEventListener("pointerdown", (e) => e.stopPropagation());
   }
 
+  /** Open the inline editor for a sticky note or a text layer. */
   editNote(id: string): void {
     if (this.editingId) this.commitNoteEdit();
     const note = this.editor.items.find((i) => i.id === id);
-    if (!note || note.type !== "note" || this.editor.readOnly) return;
+    if (!note || (note.type !== "note" && note.type !== "text") || this.editor.readOnly) return;
     this.editingId = id;
     this.editor.setEditingNote(id);
+    this.noteEditor.dataset.mode = note.type;
     this.noteEditor.value = note.text;
     this.noteEditor.hidden = false;
     this.positionNoteEditor();
@@ -526,6 +538,18 @@ export class WhiteyUI {
     const idx = ed.items.findIndex((i) => i.id === id);
     if (idx < 0) return;
     const note = ed.items[idx];
+    if (note.type === "text") {
+      // A text layer with nothing left in it is removed, like in a design tool.
+      if (!text.trim()) {
+        ed.commit(ed.items.filter((i) => i.id !== id), "Delete text", []);
+        return;
+      }
+      if (note.text === text) return;
+      const next = ed.items.slice();
+      next[idx] = this.renderer.fitText({ ...note, text, w: this.textWidth(note, text) });
+      ed.commit(next, "Edit text");
+      return;
+    }
     if (note.type !== "note" || note.text === text) return;
     const next = ed.items.slice();
     next[idx] = { ...note, text };
@@ -536,7 +560,7 @@ export class WhiteyUI {
     const id = this.editingId;
     if (!id) return;
     const note = this.editor.items.find((i) => i.id === id);
-    if (!note || note.type !== "note") {
+    if (!note || (note.type !== "note" && note.type !== "text")) {
       this.editingId = null;
       this.noteEditor.hidden = true;
       return;
@@ -546,10 +570,36 @@ export class WhiteyUI {
     const ta = this.noteEditor;
     ta.style.left = `${tl.x}px`;
     ta.style.top = `${tl.y}px`;
+    ta.style.fontSize = `${note.fontSize * v.zoom}px`;
+    if (note.type === "text") {
+      // Same font, size, color and wrap width as the text drawn on the board.
+      ta.style.width = `${this.textWidth(note, ta.value) * v.zoom + 1}px`;
+      ta.style.padding = "0";
+      ta.style.color = note.color;
+      ta.style.fontFamily = TEXT_FONT;
+      ta.style.lineHeight = String(TEXT_LINE);
+      this.fitTextEditor();
+      return;
+    }
     ta.style.width = `${note.w * v.zoom}px`;
     ta.style.height = `${note.h * v.zoom}px`;
-    ta.style.fontSize = `${note.fontSize * v.zoom}px`;
     ta.style.padding = `${NOTE_PAD * v.zoom}px`;
+    ta.style.color = "";
+    ta.style.fontFamily = "";
+    ta.style.lineHeight = "";
+  }
+
+  /** A text layer widens as she types a longer line (up to a comfortable width), then wraps. */
+  private textWidth(t: TextItem, text: string): number {
+    const cap = Math.max(t.w, 560 / this.editor.view.zoom);
+    return Math.max(t.w, this.renderer.measureText(text, t.fontSize, cap).w);
+  }
+
+  /** Grow or shrink the text editor to fit what she has typed. */
+  private fitTextEditor(): void {
+    const ta = this.noteEditor;
+    ta.style.height = "auto";
+    ta.style.height = `${ta.scrollHeight}px`;
   }
 
   get isEditingNote(): boolean {

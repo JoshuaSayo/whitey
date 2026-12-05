@@ -10,6 +10,7 @@ export interface ManualHooks {
   checkForUpdates(): void;
   togglePin(): void;
   openLayers(): void;
+  insertPicture(): void;
 }
 
 interface TopicAction {
@@ -131,12 +132,28 @@ export const TOPICS: Topic[] = [
     steps: [
       "Pick the sticky note (N), then click where you want it and type.",
       "Tap outside the note (or press Esc) when you're done.",
-      "To edit it later, double-tap it with the lasso.",
+      "To edit it later, double-tap it with the lasso, or select it and tap Edit text.",
       "Select a note to change its paper color in the little bar.",
       "Resize a note with its corner handles to give the text more room.",
     ],
     showMe: '[data-tour="note"]',
     actions: [{ label: "Add a note", run: tool("note"), close: true }],
+  },
+  {
+    id: "paste",
+    icon: "picture",
+    title: "Pictures and text (copy and paste)",
+    keywords:
+      "paste copy cut ctrl+v ctrl+c ctrl+x picture image photo screenshot snip text type words layer drag drop file insert add canva font bigger",
+    steps: [
+      "Copy a picture or a screenshot anywhere (for example with Windows + Shift + S), click on Whitey and press Ctrl + V. It lands in the middle of your view as its own layer.",
+      "You can also drag picture files onto the board, or use the menu: Add a picture.",
+      "Copied text becomes a text layer. Double-tap it (or tap Edit text) to change the words. Delete all the words to remove it.",
+      "Drag a corner to make a picture or text bigger or smaller. The side handles of text make the text box wider or narrower.",
+      "With text selected, tap a color in the toolbar to color it.",
+      "Ctrl + C and Ctrl + V copy and paste things on your board too, and Ctrl + X cuts. Ctrl + Z undoes any paste.",
+    ],
+    actions: [{ label: "Add a picture", run: (_e, h) => h.insertPicture(), close: true }],
   },
   {
     id: "shapes",

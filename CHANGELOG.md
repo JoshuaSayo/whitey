@@ -2,6 +2,13 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.3
+
+- Paste pictures: copy a picture or take a screenshot (Windows + Shift + S), then press Ctrl + V in Whitey. It becomes its own layer. You can also drag picture files onto the board, or use the menu: Add a picture.
+- Paste text: copied text becomes a text layer. Double-tap it, or tap Edit text, to change the words. Drag a corner to make it bigger, or a side to make it wider.
+- Ctrl + C, Ctrl + X and Ctrl + V copy, cut and paste things on your board, and Ctrl + Z undoes any paste.
+- Pictures are kept in Documents\Whitey\assets, next to your board. "Save a copy as…" takes the pictures along.
+
 ## 0.1.2
 
 - New Layers panel, like in Canva (the stack button next to Help): see everything on your board as a list with little previews, top first. Tap a layer to select it, drag it up or down to put it in front or behind, and open a group to pick just one thing inside it. "Overlapping" shows only what touches your selection.
