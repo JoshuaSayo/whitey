@@ -1,0 +1,90 @@
+import { bboxIntersects, itemBBox, itemsBBox } from "./geometry";
+import type { BBox, Item } from "./types";
+
+/**
+ * One row of the Layers panel. A group is one row (with its members inside it),
+ * shown where its topmost member sits; a loose item is one row.
+ */
+export interface LayerEntry {
+  /** Stable key: the item id, or "group:<groupId>". */
+  key: string;
+  kind: "item" | "group";
+  /** Member ids, topmost first. */
+  ids: string[];
+  groupId?: string;
+}
+
+/** Layers in the order the panel shows them: the top of the stack first. */
+export function layerEntries(items: readonly Item[]): LayerEntry[] {
+  const groups = new Map<string, LayerEntry>();
+  const out: LayerEntry[] = [];
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.groupId) {
+      const g = groups.get(it.groupId);
+      if (g) g.ids.push(it.id);
+      else {
+        const e: LayerEntry = { key: `group:${it.groupId}`, kind: "group", ids: [it.id], groupId: it.groupId };
+        groups.set(it.groupId, e);
+        out.push(e);
+      }
+    } else out.push({ key: it.id, kind: "item", ids: [it.id] });
+  }
+  return out;
+}
+
+/**
+ * Move one layer (an item or a whole group) so it ends up at `toIndex` in the
+ * top-first list. Group members end up next to each other. Returns the same
+ * array when nothing moves.
+ */
+export function moveLayer(items: readonly Item[], key: string, toIndex: number): readonly Item[] {
+  const entries = layerEntries(items);
+  const from = entries.findIndex((e) => e.key === key);
+  if (from < 0) return items;
+  const to = Math.max(0, Math.min(entries.length - 1, toIndex));
+  if (to === from) return items;
+  const order = entries.slice();
+  const [moved] = order.splice(from, 1);
+  order.splice(to, 0, moved);
+  const byId = new Map(items.map((it) => [it.id, it]));
+  const out: Item[] = [];
+  for (let i = order.length - 1; i >= 0; i--) {
+    const ids = order[i].ids;
+    for (let j = ids.length - 1; j >= 0; j--) out.push(byId.get(ids[j])!);
+  }
+  return out;
+}
+
+/** Layers whose area touches `area` (the "Overlapping" tab). */
+export function overlappingEntries(items: readonly Item[], entries: readonly LayerEntry[], area: BBox): LayerEntry[] {
+  const byId = new Map(items.map((it) => [it.id, it]));
+  return entries.filter((e) => e.ids.some((id) => bboxIntersects(itemBBox(byId.get(id)!), area)));
+}
+
+const SHAPE_NAMES = { rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" } as const;
+
+/** A short, friendly name for a layer row. */
+export function layerLabel(entry: LayerEntry, byId: ReadonlyMap<string, Item>): string {
+  if (entry.kind === "group") return `Group · ${entry.ids.length} items`;
+  return itemLabel(byId.get(entry.ids[0])!);
+}
+
+export function itemLabel(it: Item): string {
+  switch (it.type) {
+    case "stroke":
+      return "Drawing";
+    case "shape":
+      return SHAPE_NAMES[it.kind];
+    case "note": {
+      const text = it.text.trim().replace(/\s+/g, " ");
+      if (!text) return "Empty note";
+      return `Note: ${text.length > 28 ? `${text.slice(0, 27)}…` : text}`;
+    }
+  }
+}
+
+/** Bounding box of a layer, for highlighting and thumbnails. */
+export function entryBBox(entry: LayerEntry, byId: ReadonlyMap<string, Item>): BBox {
+  return itemsBBox(entry.ids.map((id) => byId.get(id)!));
+}

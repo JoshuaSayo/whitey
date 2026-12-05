@@ -18,6 +18,7 @@ export interface AppActions {
   showAbout(): void;
   onToolPrefsChanged(): void;
   openManual(topic?: string): void;
+  toggleLayers(): void;
   startTour(): void;
   /** Close the tour or the help guide if one is open. Returns true if it did. */
   dismissOverlays(): boolean;
@@ -39,6 +40,15 @@ function button(icon: IconName, tip: string, key: string | null, onClick: () => 
   if (key) b.dataset.key = key;
   b.setAttribute("aria-label", tip);
   b.addEventListener("click", onClick);
+  return b;
+}
+
+/** A button with an icon and a visible word, for actions she should spot at a glance. */
+function labeledButton(icon: IconName, label: string, key: string | null, onClick: () => void): HTMLButtonElement {
+  const b = button(icon, label, key, onClick, "wide labeled");
+  const text = document.createElement("span");
+  text.textContent = label;
+  b.append(text);
   return b;
 }
 
@@ -64,6 +74,7 @@ export class WhiteyUI {
   private shapeBtn!: HTMLButtonElement;
   private eraserBtn!: HTMLButtonElement;
   private undoBtn!: HTMLButtonElement;
+  private layersBtn!: HTMLButtonElement;
   private redoBtn!: HTMLButtonElement;
   private pinBtn!: HTMLButtonElement;
   private menuBtn!: HTMLButtonElement;
@@ -179,9 +190,12 @@ export class WhiteyUI {
     this.pinBtn = button("pinOff", "Keep Whitey on top of other windows", "Ctrl+T", () => this.actions.togglePin(), "pin-btn");
     this.menuBtn = button("menu", "Menu", null, () => this.showMainMenu());
     this.menuBtn.dataset.popoverOwner = "menu";
+    this.layersBtn = button("layers", "Layers: see everything as a list", null, () => this.actions.toggleLayers());
+    this.layersBtn.dataset.tour = "layers";
+    this.layersBtn.setAttribute("aria-pressed", "false");
     const help = button("help", "Help: how to use Whitey", "F1", () => this.actions.openManual());
     help.dataset.tour = "help";
-    win.append(this.pinBtn, help, this.menuBtn);
+    win.append(this.pinBtn, this.layersBtn, help, this.menuBtn);
     tb.append(win);
   }
 
@@ -359,6 +373,7 @@ export class WhiteyUI {
         this.menuItem("update", this.menuBtn.classList.contains("badge-dot") ? "Update available…" : "Check for updates", null, () =>
           a.checkForUpdates(true),
         ),
+        this.menuItem("layers", "Layers", null, () => a.toggleLayers()),
         this.menuItem("help", "How to use Whitey", "F1", () => a.openManual()),
         this.menuItem("tour", "Replay the welcome tour", null, () => a.startTour()),
         this.menuItem("keyboard", "Keyboard shortcuts", null, () => this.showShortcuts()),
@@ -384,14 +399,12 @@ export class WhiteyUI {
     }
     const sel = ed.selectedItems();
     bar.replaceChildren();
-    const grouped = ed.selectionIsGrouped;
-    if (sel.length > 1 && !grouped) bar.append(button("group", "Group", "Ctrl+G", () => ed.groupSelection()));
-    if (grouped) bar.append(button("ungroup", "Ungroup", "Ctrl+Shift+G", () => ed.ungroupSelection()));
-    bar.append(
-      button("front", "Bring to front", "Ctrl+]", () => ed.bringSelectionToFront()),
-      button("back", "Send to back", "Ctrl+[", () => ed.sendSelectionToBack()),
-      button("duplicate", "Duplicate", "Ctrl+D", () => ed.duplicateSelection()),
-    );
+    // Group and Ungroup come first, with words, so they are easy to find.
+    // Bring to front / Send to back stay as keyboard shortcuts only (Ctrl+] / Ctrl+[).
+    if (sel.length > 1 && !ed.selectionIsOneGroup) bar.append(labeledButton("group", "Group", "Ctrl+G", () => ed.groupSelection()));
+    if (ed.selectionIsGrouped) bar.append(labeledButton("ungroup", "Ungroup", "Ctrl+Shift+G", () => ed.ungroupSelection()));
+    if (bar.childElementCount) bar.append(sep());
+    bar.append(button("duplicate", "Duplicate", "Ctrl+D", () => ed.duplicateSelection()));
     if (sel.some((i) => i.type === "note")) {
       bar.append(sep());
       for (const c of NOTE_COLORS) {
@@ -450,6 +463,10 @@ export class WhiteyUI {
 
   private refreshZoom(): void {
     this.zoomLabel.textContent = `${Math.round(this.editor.view.zoom * 100)}%`;
+  }
+
+  setLayersOpen(open: boolean): void {
+    this.layersBtn.setAttribute("aria-pressed", String(open));
   }
 
   setSaveState(text: string, state: string): void {
