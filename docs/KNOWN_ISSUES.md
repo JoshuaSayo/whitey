@@ -14,4 +14,9 @@
 - **A stroke inside a Drawing row cannot be dragged out on its own** in Layers (open the row and select it, then use Ctrl+] / Ctrl+[ to move it to the front or back).
 - **No export to PNG/PDF, multiple boards, tray icon or global hotkey** in v1.
 - **Update notifications only while Whitey is open.** Whitey checks for updates 20 s after it starts and every 6 hours while it runs; there is no background service. Clicking the Windows notification does not bring Whitey to the front by itself.
+- **Android: uninstalling deletes the board.** Boards live in the app's private folder. Installing a new APK keeps them; uninstalling (or "Clear storage") removes them. Use Menu > Save a copy as… first.
+- **Android: no update check.** New versions are installed from the APK on the releases page; the app doesn't tell her when one exists.
+- **Android: not yet tried on a real phone, tablet or S Pen.** Pinch, palm rejection and the layouts are tested with Chromium touch emulation, and the APK is built in CI, but Android's WebView, Samsung's S Pen button/eraser mapping, the on-screen keyboard over notes and the system bar insets have only been checked by building, not by hand.
+- **Android: the Layers panel can't pick several layers at once** (that needs Ctrl + tap). Use the lasso to select several things, then group from the bar.
+- **Android: copy and paste of pictures from other apps is untested**; Menu > Add a picture uses Android's picker.
 - **Undo history is not saved** between sessions (the board and backups are).

@@ -34,7 +34,7 @@ src/                      web layer (runs in WebView2)
   editor/
     editor.ts             editor state (items, selection, tool, view) + commands
     input.ts              pointer/wheel gestures -> editor operations
-    camera.ts             screen <-> world transforms, zoom, fit
+    camera.ts             screen <-> world transforms, zoom, fit, two-finger pinch
     autosave.ts           debounced saving + periodic backups
     assets.ts             AssetStore: stores pasted pictures, decodes and caches bitmaps for drawing
   render/renderer.ts      two canvases: board (items) and overlay (live ink, lasso, selection)
@@ -43,13 +43,15 @@ src/                      web layer (runs in WebView2)
                           clipboard.ts (Ctrl+C/X/V, drag-and-drop, "Add a picture…")
   platform/               the only code that touches the OS
     platform.ts           interface
-    tauri.ts              desktop implementation (IPC to Rust, plugins)
+    tauri.ts              desktop and Android implementation (IPC to Rust, plugins; Android uses the fs plugin for picked files)
     browser.ts            localStorage stand-in for development and UI tests
   app.ts                  wires everything; load/recovery, pin, updates
 src-tauri/                desktop shell (Rust)
   src/storage.rs          atomic saves, previous copy, backups, quarantine, picture files: unit-tested
   src/lib.rs              commands, plugins (single-instance, window-state, dialog, process, updater)
   tauri.conf.json         window, bundle (NSIS, per-user), updater endpoint + public key
+  capabilities/           default (all), desktop (pin, updater, window state, notification), mobile (fs)
+  gen/android/            Android Studio project: insets, theme, release signing (see ANDROID.md)
 ```
 
 Drawing, document state, persistence, OS integration and updating are separate modules, but there is no framework or dependency-injection layer: the app is small enough that plain classes are clearer.
@@ -60,6 +62,7 @@ Drawing, document state, persistence, OS integration and updating are separate m
 - **Two canvases.** The live stroke, lasso, eraser ring and selection handles draw on an overlay; the board only redraws when items or the view change. Items outside the viewport are culled by bounds.
 - **Ink rendering.** Raw samples `[x, y, pressure]` are stored; outlines are generated with `perfect-freehand` (MIT). Mouse strokes use uniform width, pen strokes use pressure. Stroke widths are chosen in screen pixels and stored in world units, so ink looks the same size on screen at whatever zoom she writes.
 - **Eraser.** "Precise" mode intersects each stroke segment with the eraser disk and splits the stroke into the remaining pieces (true vector removal, no painting over). "Whole strokes" removes any stroke it touches. Shapes are removed when the eraser touches their outline; sticky notes are never erased (delete them with the lasso) so brushing across a note can't destroy it. The eraser path is sampled every half-radius so fast motion leaves no gaps. A whole eraser drag is one undo step.
+- **Touch screens (Android).** Two fingers pinch-zoom and pan; one finger draws until a pen is used, then pans; fingers near an active pen are ignored as palms. Phones get a bottom tool bar (upright) or a left rail (sideways). See [ANDROID.md](ANDROID.md).
 - **Input safety.** One pointer drives a gesture at a time (extra pointers are ignored), the pointer is captured, a lost capture ends the gesture, temporary tools (Space-pan, pen eraser end) never change the selected tool, and a tap outside an open note only closes it.
 
 ## Data and file format

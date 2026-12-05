@@ -4,6 +4,7 @@
 
 1. You push a tag such as `v0.2.0`.
 2. `.github/workflows/release.yml` builds the Windows installer on GitHub's Windows runner, signs the update package with the updater private key, and creates a **draft** GitHub Release containing `Whitey_0.2.0_x64-setup.exe`, its `.sig`, and `latest.json`.
+   Its `android` job then builds the signed Android APK and attaches `Whitey_0.2.0_android.apk` to the same draft (needs the `ANDROID_KEYSTORE_*` secrets; see [ANDROID.md](ANDROID.md#signing)).
 3. You review the draft and click **Publish release**.
 4. Her Whitey checks `https://github.com/JoshuaSayo/whitey/releases/latest/download/latest.json` (20 s after start, then every 6 hours, only when online). It shows "Update 0.2.0 ready" in the status bar and pops up the release notes with **Update now** / **Update later** (from v0.1.4 on; a Windows notification too when Whitey is in the background). When she chooses **Update now**, Whitey saves and backs up her board, downloads the installer, verifies its signature against the public key built into the app, runs the installer in passive mode and reopens.
 
@@ -34,7 +35,7 @@ Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whi
    git push origin v0.2.0
    ```
    The workflow fails early if the tag does not match `package.json` or the signing secret is missing.
-4. Open the draft release on GitHub, check the assets (`.exe`, `.exe.sig`, `latest.json`), and publish it.
+4. Open the draft release on GitHub, check the assets (`.exe`, `.exe.sig`, `latest.json`, `_android.apk`; wait for the Android job, which finishes after the Windows one), and publish it.
    From a terminal with the GitHub CLI signed in: `gh release edit vX.Y.Z --repo JoshuaSayo/whitey --draft=false --latest`.
 
 ## First install on her PC

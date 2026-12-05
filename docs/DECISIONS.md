@@ -76,3 +76,12 @@ Josh wants to share Whitey publicly, aimed at people who use Canva, Obsidian and
 - **No analytics or cookies** on the site, matching the app's "no tracking" claim.
 - **Kept apart from the app** (Josh asked whether it should be separate): CI skips changes that only touch `website/**`, and Vercel's `ignoreCommand` skips deploys when nothing in `website/` changed. App releases are tag-based and never include the folder. A separate branch was not used because it would never merge into main and its clips would drift from the app.
 - **License: MIT** (Josh's choice), so the site can honestly say open source.
+
+## D16. Whitey for Android with the same code (2026-12-05)
+Josh asked for an Android version that works across phone and tablet screen sizes and ratios.
+- **Same Tauri 2 app, Android target**, not a rewrite or a PWA: one editor, one document format, and the board file opens on both. Desktop-only plugins (updater, window state, notification, single instance) are behind `cfg(desktop)`; the generated Android Studio project (`src-tauri/gen/android`) is committed because it carries Whitey's insets, theme and signing changes.
+- **Storage in the app's private folder.** Shared Documents would need broad storage permissions on modern Android. Uninstalling deletes the board, so About and Help say to save a copy first; installing a new APK keeps it.
+- **Fingers vs pen:** two fingers always zoom/pan (what every drawing app does). One finger draws until a pen is seen on a touch screen, then pans, because pen users rest their hand on the glass; Menu > Draw with finger overrides. Palm rejection ignores fingers while the pen is down or was near in the last 0.6 s, and a pen cancels a finger gesture in progress.
+- **Layouts by screen shape, not by device:** phones upright get tools along the bottom (thumb reach, like Canva on phones) with undo/menu on top; phones sideways get a left rail; tablets keep the desktop row with 44 px touch targets. Done with CSS on two wrappers that are `display: contents` on desktop, so Windows looks the same.
+- **Distribution: a signed APK on each GitHub release** (Josh's choice on 2026-12-05), not the Play Store yet. The keystore was made on Josh's PC next to the updater key and added as repository secrets; PR builds give test APKs. No in-app updater on Android for now: she installs the new APK over the old one.
+- See [ANDROID.md](ANDROID.md).
