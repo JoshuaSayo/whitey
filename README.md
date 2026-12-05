@@ -21,6 +21,10 @@ Whitey is a calm, offline, infinite whiteboard for Windows, made for an XP-Pen t
 
 New to it? A short welcome tour runs the first time, and the Help guide (book button or F1) explains every tool, with search, "Show me where" and "Try it".
 
+## Website
+
+The public site lives in [`website/`](website/) (static HTML/CSS/JS, deployed on Vercel). See [website/README.md](website/README.md).
+
 ## Install
 
 Download `Whitey_<version>_x64-setup.exe` from [Releases](https://github.com/JoshuaSayo/whitey/releases) and run it (no admin needed). Her board is kept in `Documents\Whitey`. Test builds from pull requests are attached to the CI run as the `whitey-windows-installer` artifact.
@@ -54,3 +58,7 @@ Build an installer: `npm run app:build -- --config src-tauri/tauri.ci.conf.json`
 ## License
 
 No license has been chosen yet; all rights reserved by the repository owner. Bundled third-party code: Tauri (MIT/Apache-2.0), perfect-freehand (MIT). Icons are original (see docs/ICONS.md).
+
+## License
+
+[MIT](LICENSE). Support development on [Ko-fi](https://ko-fi.com/deuswa).
