@@ -1,0 +1,15 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+# Development second brain (Obsidian vault + Graphify output) stays on the developer's PC
+brain/
+graphify-out/
+# Never commit signing keys
+*.key
+*.key.pub
+.env

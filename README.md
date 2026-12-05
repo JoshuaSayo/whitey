@@ -1,3 +1,53 @@
 # Whitey
 
-A personal infinite whiteboard for Windows. The first version is being built in a pull request.
+**A personal whiteboard that's always there when you need it.**
+
+Whitey is a calm, offline, infinite whiteboard for Windows, made for an XP-Pen tablet (and a mouse): handwritten notes, sketches, sticky notes and simple shapes to organize ideas. It can sit on top of other windows, saves everything automatically, and updates itself when you say so.
+
+## What she can do
+
+- Write and draw on an endless canvas; zoom in for detail and ink stays sharp. Pen pressure works when the tablet driver reports it (Windows Ink).
+- 8 hand-picked colors, 3 sizes. An eraser that cuts through ink, or removes whole strokes.
+- Lasso to select, then move, resize, group, duplicate, bring to front / send to back, or delete.
+- Sticky notes in five paper colors; rectangles, ellipses, lines and arrows to frame and connect ideas.
+- Undo and redo everything.
+- Pin Whitey above other windows (pushpin button, Ctrl+T). Window size, position and pin are remembered.
+- Autosave, a backup at every start and every 10 minutes, and Menu > Restore from a backup.
+- Save a copy / open a `.whitey` file.
+- Updates: checks quietly when online, shows what's new, installs only on "Install and restart".
+
+Press `?` in the app for keyboard shortcuts.
+
+## Install
+
+Download `Whitey_<version>_x64-setup.exe` from [Releases](https://github.com/JoshuaSayo/whitey/releases) and run it (no admin needed). Her board is kept in `Documents\Whitey`. Test builds from pull requests are attached to the CI run as the `whitey-windows-installer` artifact.
+
+## Develop
+
+Prerequisites: Node.js LTS and Rust stable. On Windows also the Visual Studio Build Tools "Desktop development with C++" workload; on Linux the WebKitGTK packages listed in `.github/workflows/ci.yml`.
+
+```bash
+npm ci
+npm run dev        # editor in a browser at http://localhost:1420 (localStorage stand-in, no window features)
+npm run app:dev    # the real desktop app with hot reload
+npm test           # unit tests
+npm run e2e        # UI tests (npx playwright install chromium first)
+cd src-tauri && cargo test
+```
+
+Build an installer: `npm run app:build -- --config src-tauri/tauri.ci.conf.json` (unsigned, no updater artifacts) or see [docs/RELEASING.md](docs/RELEASING.md) for signed releases.
+
+## Documentation
+
+- [Architecture and stack decision](docs/ARCHITECTURE.md)
+- [Requirements, assumptions and acceptance status](docs/REQUIREMENTS.md)
+- [Decision log](docs/DECISIONS.md)
+- [Testing (automated, results, manual checklist)](docs/TESTING.md)
+- [Releasing and updates](docs/RELEASING.md)
+- [Known issues](docs/KNOWN_ISSUES.md)
+- [Icons and licensing](docs/ICONS.md)
+- [Changelog](CHANGELOG.md)
+
+## License
+
+No license has been chosen yet; all rights reserved by the repository owner. Bundled third-party code: Tauri (MIT/Apache-2.0), perfect-freehand (MIT). Icons are original (see docs/ICONS.md).

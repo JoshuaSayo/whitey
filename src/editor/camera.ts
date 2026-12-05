@@ -1,0 +1,41 @@
+import type { BBox, Vec, View } from "../model/types";
+
+export const MIN_ZOOM = 0.05;
+export const MAX_ZOOM = 16;
+
+export function clampZoom(z: number): number {
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+}
+
+export function screenToWorld(view: View, sx: number, sy: number): Vec {
+  return { x: view.x + sx / view.zoom, y: view.y + sy / view.zoom };
+}
+
+export function worldToScreen(view: View, wx: number, wy: number): Vec {
+  return { x: (wx - view.x) * view.zoom, y: (wy - view.y) * view.zoom };
+}
+
+/** Zoom by `factor` keeping the world point under screen point (sx, sy) fixed. */
+export function zoomAt(view: View, sx: number, sy: number, factor: number): View {
+  const zoom = clampZoom(view.zoom * factor);
+  const w = screenToWorld(view, sx, sy);
+  return { zoom, x: w.x - sx / zoom, y: w.y - sy / zoom };
+}
+
+export function panBy(view: View, dsx: number, dsy: number): View {
+  return { ...view, x: view.x - dsx / view.zoom, y: view.y - dsy / view.zoom };
+}
+
+/** View that fits `b` into a viewport of size (w, h) with a margin, never zooming past `maxZoom`. */
+export function fitView(b: BBox, w: number, h: number, margin = 48, maxZoom = 2): View {
+  const bw = Math.max(1, b.maxX - b.minX);
+  const bh = Math.max(1, b.maxY - b.minY);
+  const zoom = clampZoom(Math.min((w - margin * 2) / bw, (h - margin * 2) / bh, maxZoom));
+  const cx = (b.minX + b.maxX) / 2;
+  const cy = (b.minY + b.maxY) / 2;
+  return { zoom, x: cx - w / 2 / zoom, y: cy - h / 2 / zoom };
+}
+
+export function visibleWorldRect(view: View, w: number, h: number): BBox {
+  return { minX: view.x, minY: view.y, maxX: view.x + w / view.zoom, maxY: view.y + h / view.zoom };
+}

@@ -1,0 +1,427 @@
+import { Autosaver, type SaveStatus } from "./editor/autosave";
+import { Editor, PEN_COLORS, PEN_WIDTHS, type Tool } from "./editor/editor";
+import { InputController } from "./editor/input";
+import { createDocument, DocumentError, parseDocument, serializeDocument } from "./model/document";
+import type { WhiteyDocument } from "./model/types";
+import type { Platform, Settings, UpdateInfo } from "./platform/platform";
+import { Renderer } from "./render/renderer";
+import { ICONS, LOGO } from "./ui/icons";
+import { installShortcuts } from "./ui/shortcuts";
+import { WhiteyUI, type AppActions } from "./ui/ui";
+
+const UPDATE_FIRST_CHECK_MS = 20_000;
+const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+/** Wires the editor, renderer, UI, persistence and OS integration together. */
+export class WhiteyApp implements AppActions {
+  readonly editor = new Editor();
+  readonly renderer: Renderer;
+  readonly ui: WhiteyUI;
+  readonly input: InputController;
+  private settings!: Settings;
+  private doc: WhiteyDocument = createDocument();
+  private autosaver: Autosaver;
+  private pendingUpdate: UpdateInfo | null = null;
+  private checkingUpdate = false;
+  private settingsTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(private readonly platform: Platform) {
+    const board = document.getElementById("board") as HTMLCanvasElement;
+    const overlay = document.getElementById("overlay") as HTMLCanvasElement;
+    this.renderer = new Renderer(this.editor, board, overlay);
+    this.ui = new WhiteyUI(this.editor, this.renderer, this);
+    this.input = new InputController(this.editor, this.renderer, document.getElementById("stage")!, {
+      editNote: (id) => this.ui.editNote(id),
+      commitNoteEdit: () => this.ui.commitNoteEdit(),
+    });
+    this.ui.input = this.input;
+    this.autosaver = new Autosaver(platform, () => this.serialize(), (s, err) => this.onSaveStatus(s, err));
+  }
+
+  async start(): Promise<void> {
+    const resize = () => this.renderer.resize(window.innerWidth, window.innerHeight);
+    window.addEventListener("resize", resize);
+    resize();
+
+    this.settings = await this.platform.loadSettings();
+    this.applyToolSettings();
+    if (this.settings.alwaysOnTop) await this.applyPin(true, false);
+
+    await this.loadWorkspace();
+
+    this.editor.onChange((kinds) => {
+      if (kinds.has("items")) this.autosaver.markDirty(true);
+      else if (kinds.has("view")) this.autosaver.markDirty(false);
+    });
+    installShortcuts(this.editor, this.input, this.ui, this);
+    this.platform.onCloseRequested(async () => {
+      this.ui.commitNoteEdit();
+      await this.autosaver.flush();
+      await this.saveSettingsNow();
+    });
+    // Saving when the window is hidden protects against power loss while minimized.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") void this.autosaver.flush();
+    });
+
+    if (this.settings.autoUpdate && this.platform.kind === "tauri") {
+      setTimeout(() => void this.checkForUpdates(false), UPDATE_FIRST_CHECK_MS);
+      setInterval(() => void this.checkForUpdates(false), UPDATE_INTERVAL_MS);
+    }
+  }
+
+  // ------------------------------------------------------------- persistence
+
+  private serialize(): string {
+    this.doc = { ...this.doc, items: this.editor.items as WhiteyDocument["items"], view: this.editor.view };
+    return serializeDocument(this.doc);
+  }
+
+  /**
+   * Load order: main workspace file, then the previous save, then the newest backup.
+   * An unreadable main file is moved aside (never overwritten) before anything is saved.
+   */
+  private async loadWorkspace(): Promise<void> {
+    let files;
+    try {
+      files = await this.platform.loadWorkspace();
+    } catch (err) {
+      console.error(err);
+      this.ui.showBanner("Whitey could not open its save folder. Your drawing will not be saved until this is fixed.");
+      this.editor.readOnly = false;
+      this.autosaver.enabled = false;
+      this.editor.load([], this.doc.view);
+      this.onSaveStatus("error", err);
+      return;
+    }
+    if (files.main === null && files.previous !== null) {
+      // The main file is missing but a previous save exists (e.g. it was deleted
+      // by hand): start from the previous save rather than an empty board.
+      files = { main: files.previous, previous: null };
+    }
+    if (files.main === null) {
+      // first run
+      this.doc = createDocument();
+      this.editor.load([], this.doc.view);
+      this.editor.resetView();
+      this.ui.setSaveState("New board", "saved");
+      return;
+    }
+    try {
+      const res = parseDocument(files.main);
+      this.adopt(res.doc);
+      if (res.migratedFrom !== null) {
+        await this.autosaver.snapshot(`before-upgrade-from-v${res.migratedFrom}`, files.main);
+        this.ui.toast("Your board was upgraded to the new format. A backup of the old one was kept.");
+      }
+      if (res.droppedItems > 0) this.ui.toast(`${res.droppedItems} damaged item(s) could not be loaded and were skipped.`, 5000);
+      await this.autosaver.snapshot("session-start", files.main);
+      this.ui.setSaveState("Saved", "saved");
+      return;
+    } catch (err) {
+      if (err instanceof DocumentError && err.code === "too-new") {
+        // Never overwrite a board written by a newer Whitey.
+        this.editor.readOnly = true;
+        this.autosaver.enabled = false;
+        this.editor.load([], this.doc.view);
+        this.ui.showBanner(`${err.message} Nothing will be changed until then.`);
+        this.ui.setSaveState("Read-only", "readonly");
+        return;
+      }
+      console.error("main workspace unreadable", err);
+    }
+    const quarantined = await this.platform.quarantineWorkspace().catch(() => null);
+    const candidates: { label: string; json: () => Promise<string | null> }[] = [
+      { label: "your previous save", json: async () => files.previous },
+      {
+        label: "the newest backup",
+        json: async () => {
+          const list = await this.platform.listBackups();
+          return list.length ? this.platform.readBackup(list[0].name) : null;
+        },
+      },
+    ];
+    for (const c of candidates) {
+      try {
+        const json = await c.json();
+        if (!json) continue;
+        const res = parseDocument(json);
+        this.adopt(res.doc);
+        this.autosaver.markDirty(true);
+        this.ui.toast(`Your board file was damaged, so Whitey restored ${c.label}.${quarantined ? ` The damaged file was kept as ${quarantined}.` : ""}`, 8000);
+        return;
+      } catch {
+        /* try the next candidate */
+      }
+    }
+    this.doc = createDocument();
+    this.editor.load([], this.doc.view);
+    this.editor.resetView();
+    this.ui.toast(`Whitey could not read the saved board${quarantined ? ` (kept as ${quarantined})` : ""} and started a fresh one.`, 8000);
+  }
+
+  private adopt(doc: WhiteyDocument): void {
+    this.doc = doc;
+    this.editor.load(doc.items, doc.view);
+  }
+
+  private onSaveStatus(s: SaveStatus, err?: unknown): void {
+    const text: Record<SaveStatus, string> = {
+      saved: "Saved",
+      pending: "Editing…",
+      saving: "Saving…",
+      error: "Not saved: retrying",
+      readonly: "Read-only",
+    };
+    this.ui.setSaveState(text[s], s);
+    if (s === "error") console.error("save failed", err);
+  }
+
+  async saveNow(): Promise<void> {
+    if (this.editor.readOnly) return;
+    this.ui.commitNoteEdit();
+    this.autosaver.markDirty(true);
+    await this.autosaver.flush();
+    await this.autosaver.snapshot("manual");
+    if (this.autosaver.status === "saved") this.ui.toast("Saved, and a backup copy was made");
+  }
+
+  async openBoard(): Promise<void> {
+    if (this.editor.readOnly) return;
+    let file;
+    try {
+      file = await this.platform.openBoardFile();
+    } catch (err) {
+      this.ui.toast(`Could not open the file: ${String(err)}`);
+      return;
+    }
+    if (!file) return;
+    try {
+      const res = parseDocument(file.json);
+      const ok = await this.ui.confirm(
+        "Open this board?",
+        `“${file.name}” will replace what is on your whiteboard now. Your current board is backed up first, and you can undo this.`,
+        "Open board",
+      );
+      if (!ok) return;
+      await this.autosaver.snapshot("before-open");
+      this.editor.commit(res.doc.items, "Open board", []);
+      this.editor.setView(res.doc.view);
+      this.ui.toast(`Opened ${file.name}`);
+    } catch (err) {
+      this.ui.toast(err instanceof DocumentError ? err.message : `Could not open the file: ${String(err)}`, 5000);
+    }
+  }
+
+  async saveCopy(): Promise<void> {
+    try {
+      const name = await this.platform.saveBoardFileAs(this.serialize());
+      if (name) this.ui.toast(`Saved a copy as ${name}`);
+    } catch (err) {
+      this.ui.toast(`Could not save the copy: ${String(err)}`, 5000);
+    }
+  }
+
+  async showBackups(): Promise<void> {
+    let list;
+    try {
+      list = await this.platform.listBackups();
+    } catch (err) {
+      this.ui.toast(`Could not list backups: ${String(err)}`);
+      return;
+    }
+    const where = await this.platform.dataLocation().catch(() => "");
+    this.ui.openDialog((root, close) => {
+      root.innerHTML = `<h2>${ICONS.backup} Restore from a backup</h2><p>Whitey keeps automatic copies of your board. Restoring replaces the current board, which is backed up first, and you can undo it.</p>`;
+      const box = document.createElement("div");
+      box.className = "backup-list";
+      if (list.length === 0) box.innerHTML = "<p>No backups yet. One is made each time Whitey starts and every 10 minutes while you draw.</p>";
+      for (const b of list.slice(0, 60)) {
+        const btn = document.createElement("button");
+        const when = new Date(b.modified).toLocaleString();
+        const reason = b.name.replace(/^[\d-]+T?[\d-]*Z?-?/, "").replace(/\.whitey$/, "").replace(/-/g, " ");
+        btn.innerHTML = `<span>${when}</span><small>${reason || "backup"} · ${Math.max(1, Math.round(b.size / 1024))} KB</small>`;
+        btn.onclick = async () => {
+          try {
+            const res = parseDocument(await this.platform.readBackup(b.name));
+            await this.autosaver.snapshot("before-restore");
+            this.editor.commit(res.doc.items, "Restore backup", []);
+            this.editor.setView(res.doc.view);
+            close();
+            this.ui.toast(`Restored the backup from ${when}`);
+          } catch (err) {
+            this.ui.toast(`That backup could not be read: ${String(err)}`, 5000);
+          }
+        };
+        box.append(btn);
+      }
+      const foot = document.createElement("p");
+      foot.style.fontSize = "12.5px";
+      foot.textContent = where ? `Boards and backups are kept in ${where}` : "";
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const c = document.createElement("button");
+      c.className = "secondary";
+      c.textContent = "Close";
+      c.onclick = close;
+      actions.append(c);
+      root.append(box, foot, actions);
+    });
+  }
+
+  // ---------------------------------------------------------------- window
+
+  isPinned(): boolean {
+    return !!this.settings?.alwaysOnTop;
+  }
+
+  togglePin(): void {
+    void this.applyPin(!this.isPinned(), true);
+  }
+
+  private async applyPin(on: boolean, announce: boolean): Promise<void> {
+    try {
+      await this.platform.setAlwaysOnTop(on);
+      this.settings.alwaysOnTop = on;
+      this.scheduleSettingsSave();
+      if (announce) this.ui.toast(on ? "Pinned: Whitey stays on top of other windows" : "Unpinned: Whitey behaves like a normal window");
+    } catch (err) {
+      this.ui.toast(`Could not change the pin: ${String(err)}`);
+    }
+    this.ui.refreshToolbar();
+  }
+
+  // ---------------------------------------------------------------- settings
+
+  private applyToolSettings(): void {
+    const s = this.settings;
+    const ed = this.editor;
+    const tools: Tool[] = ["pen", "eraser", "lasso", "hand", "shape", "note"];
+    if (s.tool && tools.includes(s.tool as Tool)) ed.tool = s.tool as Tool;
+    if (s.color && PEN_COLORS.some((c) => c.value === s.color)) ed.color = s.color;
+    if (typeof s.widthIndex === "number" && s.widthIndex >= 0 && s.widthIndex < PEN_WIDTHS.length) ed.widthIndex = s.widthIndex;
+    if (s.eraserMode === "precise" || s.eraserMode === "whole") ed.eraserMode = s.eraserMode;
+    ed.emit("tool");
+  }
+
+  onToolPrefsChanged(): void {
+    const ed = this.editor;
+    Object.assign(this.settings, { tool: ed.tool, color: ed.color, widthIndex: ed.widthIndex, eraserMode: ed.eraserMode });
+    this.scheduleSettingsSave();
+  }
+
+  private scheduleSettingsSave(): void {
+    if (this.settingsTimer) clearTimeout(this.settingsTimer);
+    this.settingsTimer = setTimeout(() => void this.saveSettingsNow(), 800);
+  }
+
+  private async saveSettingsNow(): Promise<void> {
+    if (this.settingsTimer) clearTimeout(this.settingsTimer);
+    this.settingsTimer = null;
+    try {
+      await this.platform.saveSettings(this.settings);
+    } catch (err) {
+      console.warn("settings not saved", err);
+    }
+  }
+
+  // ---------------------------------------------------------------- updates
+
+  /**
+   * Automatic checks are silent: offline or failed checks never interrupt drawing.
+   * A manual check reports the outcome. Nothing is installed without her consent.
+   */
+  async checkForUpdates(manual: boolean): Promise<void> {
+    if (manual && this.pendingUpdate) {
+      this.showUpdateDialog(this.pendingUpdate);
+      return;
+    }
+    if (this.checkingUpdate) return;
+    if (!manual && !navigator.onLine) return;
+    this.checkingUpdate = true;
+    if (manual) this.ui.toast("Checking for updates…", 1500);
+    try {
+      const upd = await this.platform.checkForUpdate();
+      if (upd) {
+        this.pendingUpdate = upd;
+        this.ui.setUpdatePill(upd.version);
+        if (manual) this.showUpdateDialog(upd);
+      } else if (manual) {
+        this.ui.toast(this.platform.kind === "tauri" ? "Whitey is up to date" : "Updates are only available in the installed app");
+      }
+    } catch (err) {
+      console.warn("update check failed", err);
+      if (manual) this.ui.toast("Could not check for updates right now. Whitey works fine offline; try again later.", 4500);
+    } finally {
+      this.checkingUpdate = false;
+    }
+  }
+
+  private showUpdateDialog(upd: UpdateInfo): void {
+    this.ui.openDialog((root, close) => {
+      root.innerHTML = `<h2>${ICONS.update} Whitey ${upd.version} is ready</h2><p>You have version ${upd.currentVersion}. Your board is saved and backed up before updating, and Whitey reopens by itself afterwards.</p>`;
+      const notes = document.createElement("div");
+      notes.className = "notes";
+      notes.textContent = upd.notes.trim() || "No release notes were provided.";
+      const progress = document.createElement("progress");
+      progress.hidden = true;
+      const status = document.createElement("p");
+      status.hidden = true;
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const later = document.createElement("button");
+      later.className = "secondary";
+      later.textContent = "Later";
+      later.onclick = close;
+      const go = document.createElement("button");
+      go.className = "primary";
+      go.textContent = "Install and restart";
+      go.onclick = async () => {
+        go.disabled = later.disabled = true;
+        status.hidden = false;
+        status.textContent = "Saving your board…";
+        try {
+          this.ui.commitNoteEdit();
+          await this.autosaver.flush();
+          await this.autosaver.snapshot("before-update");
+          await this.saveSettingsNow();
+          progress.hidden = false;
+          status.textContent = "Downloading…";
+          await upd.install((got, total) => {
+            if (total) {
+              progress.max = total;
+              progress.value = got;
+            }
+          });
+          status.textContent = "Restarting…";
+          await this.platform.relaunch();
+        } catch (err) {
+          status.textContent = `The update did not complete (${String(err)}). Nothing was changed; your board is safe.`;
+          go.disabled = later.disabled = false;
+          progress.hidden = true;
+        }
+      };
+      actions.append(later, go);
+      root.append(notes, progress, status, actions);
+    });
+  }
+
+  async showAbout(): Promise<void> {
+    const version = await this.platform.appVersion().catch(() => "?");
+    const where = await this.platform.dataLocation().catch(() => "");
+    this.ui.openDialog((root, close) => {
+      root.innerHTML = `<h2>${LOGO} Whitey ${version}</h2><p>A personal whiteboard that's always there when you need it.</p>`;
+      const p = document.createElement("p");
+      p.style.fontSize = "13px";
+      p.textContent = where ? `Your board and its backups are stored in ${where}. Updating or reinstalling Whitey never touches this folder.` : "";
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const c = document.createElement("button");
+      c.className = "primary";
+      c.textContent = "Close";
+      c.onclick = close;
+      actions.append(c);
+      root.append(p, actions);
+    });
+  }
+}
