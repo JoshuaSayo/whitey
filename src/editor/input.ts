@@ -1,13 +1,14 @@
-import { panBy, screenToWorld, zoomAt } from "./camera";
+import { panBy, pinchView, screenToWorld, zoomAt } from "./camera";
 import type { Editor } from "./editor";
 import { eraseAlong } from "../model/erase";
 import { itemInLasso, itemsBBox, scaleItem, topItemAt, translateItem } from "../model/geometry";
 import { newId } from "../model/ids";
-import type { BBox, Item, NoteItem, ShapeItem, StrokeItem, Vec } from "../model/types";
+import type { BBox, Item, NoteItem, ShapeItem, StrokeItem, Vec, View } from "../model/types";
 import { selectionHandles, type HandleId, type Renderer } from "../render/renderer";
 
 type Gesture =
   | { kind: "pan"; lastX: number; lastY: number; inert?: boolean }
+  | { kind: "pinch"; ids: [number, number]; start: View; a0: Vec; b0: Vec }
   | { kind: "draw"; stroke: StrokeItem; lastSX: number; lastSY: number }
   | { kind: "erase"; last: Vec }
   | { kind: "lasso"; points: number[]; additive: boolean; startSX: number; startSY: number }
@@ -34,20 +35,38 @@ export interface InputCallbacks {
   commitNoteEdit(): void;
   /** Add a new text box at this world point and start typing in it. */
   addText(at: Vec): void;
+  /** A pen (stylus) touched or hovered the board for the first time in this session. */
+  penSeen?(): void;
 }
 
 const TAP_SLOP = 4; // screen px
 const HANDLE_HIT = 14; // screen px, generous for a stylus
+const HANDLE_HIT_TOUCH = 24; // screen px, a fingertip is wider
+/** A finger landing this soon after the pen was near the screen is a resting palm. */
+const PALM_MS = 600;
 
 /**
  * Translates pointer, wheel and keyboard-modifier input into editor operations.
  * Exactly one pointer drives a gesture at a time; extra pointers are ignored,
  * which prevents duplicate strokes when a pen also generates mouse/touch input.
+ *
+ * Touch screens (Android phones and tablets): two fingers always pinch-zoom and pan.
+ * One finger uses the current tool when `fingerDraws` is on, otherwise it pans.
+ * A pen always wins over fingers: a palm resting on the screen while the pen is
+ * near is ignored, and a pen landing during a finger gesture cancels that gesture.
  */
 export class InputController {
-  private active: { id: number; gesture: Gesture; temporaryEraser: boolean } | null = null;
+  private active: { id: number; gesture: Gesture; temporaryEraser: boolean; touch: boolean } | null = null;
   spaceHeld = false;
+  /** One finger draws with the current tool (true) or moves the board (false). */
+  fingerDraws = true;
   private lastTap = { time: -Infinity, x: 0, y: 0 };
+  /** Fingers on the board, in board-local screen pixels. */
+  private touches = new Map<number, Vec>();
+  /** Fingers that do nothing until they lift (the one left over after a pinch, a palm). */
+  private inertTouches = new Set<number>();
+  private lastPenAt = -Infinity;
+  private penSeen = false;
 
   constructor(
     private readonly editor: Editor,
@@ -86,13 +105,45 @@ export class InputController {
     return e.pressure > 0 ? e.pressure : 0.15;
   }
 
+  private notePen(e: PointerEvent): void {
+    if (e.pointerType !== "pen") return;
+    this.lastPenAt = performance.now();
+    if (!this.penSeen) {
+      this.penSeen = true;
+      this.cb.penSeen?.();
+    }
+  }
+
   private onDown = (e: PointerEvent) => {
+    const { sx, sy } = this.local(e);
+    const isTouch = e.pointerType === "touch";
+    this.notePen(e);
+    if (isTouch) {
+      this.touches.set(e.pointerId, { x: sx, y: sy });
+      e.preventDefault();
+      if (this.active && !this.active.touch) {
+        // The pen is drawing: any finger now is a palm or a stray touch.
+        this.inertTouches.add(e.pointerId);
+        return;
+      }
+      const live = [...this.touches.keys()].filter((id) => !this.inertTouches.has(id));
+      if (live.length >= 2) {
+        this.startPinch(live[0], live[1]);
+        return;
+      }
+      if (performance.now() - this.lastPenAt < PALM_MS) {
+        this.inertTouches.add(e.pointerId);
+        return;
+      }
+    } else if (e.pointerType === "pen" && this.active?.touch) {
+      // A palm got there first: the pen takes over.
+      this.finish(true, null);
+    }
     if (this.active) return; // ignore extra pointers mid-gesture
     const ed = this.editor;
-    const { sx, sy } = this.local(e);
     const isPenEraser = e.pointerType === "pen" && (e.button === 5 || (e.buttons & 32) !== 0);
     const wantsPan =
-      e.button === 1 || e.button === 2 || this.spaceHeld || ed.tool === "hand" || e.pointerType === "touch";
+      e.button === 1 || e.button === 2 || this.spaceHeld || ed.tool === "hand" || (isTouch && !this.fingerDraws);
     if (e.button !== 0 && !wantsPan && !isPenEraser) return;
     e.preventDefault();
 
@@ -121,13 +172,28 @@ export class InputController {
       gesture = this.toolGesture(e, sx, sy);
     }
     if (!gesture) return;
-    this.active = { id: e.pointerId, gesture, temporaryEraser: isPenEraser };
+    this.active = { id: e.pointerId, gesture, temporaryEraser: isPenEraser, touch: isTouch };
     try {
       this.el.setPointerCapture(e.pointerId);
     } catch {
       /* capture can fail for synthetic events; the gesture still works */
     }
   };
+
+  /** Two fingers: whatever one finger was doing is undone, and the board follows both. */
+  private startPinch(a: number, b: number): void {
+    if (this.active) this.finish(true, null);
+    this.cb.commitNoteEdit();
+    const pa = this.touches.get(a)!;
+    const pb = this.touches.get(b)!;
+    this.active = {
+      id: a,
+      gesture: { kind: "pinch", ids: [a, b], start: this.editor.view, a0: { ...pa }, b0: { ...pb } },
+      temporaryEraser: false,
+      touch: true,
+    };
+    this.el.dataset.panning = "true";
+  }
 
   private toolGesture(e: PointerEvent, sx: number, sy: number): Gesture | null {
     const ed = this.editor;
@@ -192,7 +258,8 @@ export class InputController {
 
     if (box) {
       for (const h of selectionHandles(box)) {
-        if (Math.hypot(h.x - sx, h.y - sy) <= HANDLE_HIT) return this.startResize(h.id);
+        const reach = e.pointerType === "touch" ? HANDLE_HIT_TOUCH : HANDLE_HIT;
+        if (Math.hypot(h.x - sx, h.y - sy) <= reach) return this.startResize(h.id);
       }
       if (sx >= box.minX && sx <= box.maxX && sy >= box.minY && sy <= box.maxY && !e.shiftKey) {
         return this.startMove(p);
@@ -242,6 +309,18 @@ export class InputController {
 
   private onMove = (e: PointerEvent) => {
     const ed = this.editor;
+    this.notePen(e);
+    if (e.pointerType === "touch" && this.touches.has(e.pointerId)) {
+      const { sx: tx, sy: ty } = this.local(e);
+      this.touches.set(e.pointerId, { x: tx, y: ty });
+      const g = this.active?.gesture;
+      if (g?.kind === "pinch" && g.ids.includes(e.pointerId)) {
+        const a1 = this.touches.get(g.ids[0]);
+        const b1 = this.touches.get(g.ids[1]);
+        if (a1 && b1) ed.setView(pinchView(g.start, g.a0, g.b0, a1, b1));
+        return;
+      }
+    }
     if (!this.active) {
       // hover feedback: show the eraser ring when hovering with the eraser
       if (ed.tool === "eraser" || (e.pointerType === "pen" && (e.buttons & 32) !== 0)) {
@@ -365,21 +444,39 @@ export class InputController {
       }
       case "note":
       case "text":
+      case "pinch":
         break;
     }
   };
 
+  /** A finger lifted. Ending a pinch leaves the other finger inert until it lifts too. */
+  private releaseTouch(e: PointerEvent): boolean {
+    if (e.pointerType !== "touch") return false;
+    this.touches.delete(e.pointerId);
+    this.inertTouches.delete(e.pointerId);
+    const g = this.active?.gesture;
+    if (g?.kind === "pinch" && g.ids.includes(e.pointerId)) {
+      this.finish(false, null);
+      for (const id of this.touches.keys()) this.inertTouches.add(id);
+      return true;
+    }
+    return false;
+  }
+
   private onUp = (e: PointerEvent) => {
+    if (this.releaseTouch(e)) return;
     if (!this.active || e.pointerId !== this.active.id) return;
     this.finish(false, e);
   };
 
   private onCancel = (e: PointerEvent) => {
+    if (this.releaseTouch(e)) return;
     if (!this.active || e.pointerId !== this.active.id) return;
     this.finish(true, e);
   };
 
   private onLostCapture = (e: PointerEvent) => {
+    if (this.active?.gesture.kind === "pinch") return; // pinch ends when a finger lifts
     if (!this.active || e.pointerId !== this.active.id) return;
     // Treat a lost capture like a release so no gesture can get stuck.
     this.finish(false, e);
@@ -477,6 +574,7 @@ export class InputController {
         break;
       }
       case "pan":
+      case "pinch":
         break;
     }
   }

@@ -134,6 +134,20 @@ export const TOUR_STEPS: TourStep[] = [
   },
 ];
 
+/** Touch wording for the Android app, which has no window to pin. */
+const TOUCH_BODY: Record<string, string> = {
+  pen: "Draw anywhere with your finger or a stylus. With a pen like the S Pen, pressing harder makes thicker lines.",
+  undo: "Undo takes back the last thing you did, and Redo brings it back.",
+  note: "Pick the sticky note, then tap where you want it and type. Double-tap a note with the lasso to edit it later.",
+  shapes: "Boxes, circles, lines and arrows help group and connect ideas. Tap this button again to choose another shape, or to give boxes a soft fill.",
+  move: "Pinch with two fingers to zoom, and drag with two fingers to move across the board. The corners button fits everything back into view.",
+};
+
+export function tourStepsFor(mobile: boolean): TourStep[] {
+  if (!mobile) return TOUR_STEPS;
+  return TOUR_STEPS.filter((s) => s.id !== "pin").map((s) => (TOUCH_BODY[s.id] ? { ...s, body: TOUCH_BODY[s.id] } : s));
+}
+
 /** Space between a highlighted control and the card, so the pulsing ring never touches it. */
 const RING_GAP = 24;
 

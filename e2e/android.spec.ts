@@ -1,0 +1,213 @@
+import { expect, test, type CDPSession, type Page } from "@playwright/test";
+
+// The Android app's layout and touch input, checked in Chromium with touch emulation.
+// "whitey.e2e.mobile" makes the browser stand-in report itself as the Android app
+// (src/platform/browser.ts). Real devices, the S Pen and Android's own WebView are
+// checked by hand (docs/TESTING.md).
+
+const SIZES = {
+  "phone portrait": { width: 393, height: 851 },
+  "small phone portrait": { width: 360, height: 640 },
+  "phone landscape": { width: 851, height: 393 },
+  "small phone landscape": { width: 640, height: 360 },
+  "tablet portrait": { width: 800, height: 1280 },
+  "tablet landscape": { width: 1280, height: 800 },
+  "foldable (square)": { width: 884, height: 1104 },
+} as const;
+
+type Pt = { x: number; y: number };
+
+async function open(page: Page, settings: object = { tourDone: true }) {
+  await page.addInitScript((s) => {
+    if (sessionStorage.getItem("e2e-seeded")) return;
+    sessionStorage.setItem("e2e-seeded", "1");
+    localStorage.setItem("whitey.e2e.mobile", "1");
+    localStorage.setItem("whitey.settings", JSON.stringify(s));
+  }, settings);
+  await page.goto("/");
+  await expect(page.locator(".save-state")).toHaveText(/New board|Saved/);
+}
+
+const items = (page: Page) => page.evaluate(() => (window as any).whitey.editor.items as any[]);
+const view = (page: Page) => page.evaluate(() => (window as any).whitey.editor.view as { x: number; y: number; zoom: number });
+
+/** Fingers on the screen via the DevTools protocol: real touch pointer events, several at once. */
+async function touch(cdp: CDPSession, type: "touchStart" | "touchMove" | "touchEnd", pts: Pt[]) {
+  await cdp.send("Input.dispatchTouchEvent", {
+    type,
+    touchPoints: pts.map((p, i) => ({ x: p.x, y: p.y, id: i, radiusX: 4, radiusY: 4, force: 1 })),
+  });
+}
+
+async function fingerDrag(cdp: CDPSession, from: Pt, to: Pt, steps = 8) {
+  await touch(cdp, "touchStart", [from]);
+  for (let i = 1; i <= steps; i++)
+    await touch(cdp, "touchMove", [{ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps }]);
+  await touch(cdp, "touchEnd", []);
+}
+
+async function penDrag(cdp: CDPSession, from: Pt, to: Pt, steps = 8) {
+  const ev = (type: string, p: Pt, extra: object = {}) =>
+    cdp.send("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, pointerType: "pen", button: "left", buttons: 1, force: 0.6, ...extra } as any);
+  await ev("mousePressed", from, { clickCount: 1 });
+  for (let i = 1; i <= steps; i++)
+    await ev("mouseMoved", { x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps });
+  await ev("mouseReleased", to, { clickCount: 1, buttons: 0 });
+}
+
+for (const [name, size] of Object.entries(SIZES)) {
+  test.describe(name, () => {
+    test.use({ viewport: size, hasTouch: true, isMobile: true });
+
+    test("every control is on screen, reachable, and nothing overlaps", async ({ page }) => {
+      await open(page);
+      await expect(page.locator(".pin-btn")).toBeHidden(); // no window to pin on Android
+      const boxes = await page.evaluate(() => {
+        const out: { name: string; x: number; y: number; w: number; h: number }[] = [];
+        for (const el of document.querySelectorAll<HTMLElement>("#toolbar button, .zoom-box button, .status-left")) {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || el.offsetParent === null) continue;
+          out.push({ name: el.getAttribute("aria-label") ?? el.className, x: r.left, y: r.top, w: r.width, h: r.height });
+        }
+        return out;
+      });
+      expect(boxes.length).toBeGreaterThan(12);
+      for (const b of boxes) {
+        expect(b.x, b.name).toBeGreaterThanOrEqual(0);
+        expect(b.y, b.name).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.w, b.name).toBeLessThanOrEqual(size.width);
+        expect(b.y + b.h, b.name).toBeLessThanOrEqual(size.height);
+        expect(Math.min(b.w, b.h), `${b.name} is big enough to tap`).toBeGreaterThanOrEqual(34);
+      }
+      for (let i = 0; i < boxes.length; i++)
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i];
+          const b = boxes[j];
+          const overlap = a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+          expect(overlap, `${a.name} overlaps ${b.name}`).toBe(false);
+        }
+    });
+
+    test("the colors menu, main menu, Layers and Help fit on screen", async ({ page }) => {
+      await open(page);
+      const inView = async (sel: string) => {
+        await page.waitForTimeout(250); // let the slide-in animation finish
+        const r = (await page.locator(sel).boundingBox())!;
+        expect(r.x).toBeGreaterThanOrEqual(0);
+        expect(r.y).toBeGreaterThanOrEqual(0);
+        expect(r.x + r.width).toBeLessThanOrEqual(size.width + 0.5);
+        expect(r.y + r.height).toBeLessThanOrEqual(size.height + 0.5);
+      };
+      const palette = page.locator("#palette-compact button");
+      if (await palette.isVisible()) {
+        await palette.tap();
+        await inView(".popover");
+        // The menu never covers the button that opened it.
+        const pb = (await palette.boundingBox())!;
+        const mb = (await page.locator(".popover").boundingBox())!;
+        const covers = pb.x < mb.x + mb.width && mb.x < pb.x + pb.width && pb.y < mb.y + mb.height && mb.y < pb.y + pb.height;
+        expect(covers).toBe(false);
+        await page.locator(".popover .swatch").nth(4).tap();
+      }
+      await page.getByRole("button", { name: "Menu" }).tap();
+      await inView(".popover");
+      await expect(page.locator(".popover")).toContainText("Draw with finger");
+      await expect(page.locator(".popover")).not.toContainText("Check for updates");
+      await expect(page.locator(".popover")).not.toContainText("Keyboard shortcuts");
+      await page.locator(".popover").getByText("Layers").tap();
+      await inView("#layers");
+      await page.locator('[data-tour="help"]').tap();
+      await inView("#manual");
+      await expect(page.locator("#manual")).toContainText("Pinch with two fingers");
+      await expect(page.locator("#manual")).not.toContainText("Keeping Whitey on top");
+    });
+  });
+}
+
+test.describe("touch input", () => {
+  test.use({ viewport: SIZES["phone portrait"], hasTouch: true, isMobile: true });
+
+  test("one finger draws; two fingers pinch to zoom without leaving a mark", async ({ page }) => {
+    await open(page);
+    const cdp = await page.context().newCDPSession(page);
+    await fingerDrag(cdp, { x: 80, y: 300 }, { x: 300, y: 340 });
+    let it = await items(page);
+    expect(it).toHaveLength(1);
+    expect(it[0].type).toBe("stroke");
+    expect(it[0].pressure).toBe(false);
+
+    const before = await view(page);
+    // First finger lands (starts a stroke), then a second: the stroke is dropped and the board zooms.
+    await touch(cdp, "touchStart", [{ x: 150, y: 450 }]);
+    await touch(cdp, "touchMove", [{ x: 152, y: 452 }]);
+    await touch(cdp, "touchStart", [{ x: 152, y: 452 }, { x: 250, y: 452 }]);
+    for (let i = 1; i <= 6; i++) await touch(cdp, "touchMove", [{ x: 152 - i * 15, y: 452 }, { x: 250 + i * 15, y: 452 }]);
+    await touch(cdp, "touchEnd", []);
+    const after = await view(page);
+    expect(after.zoom).toBeGreaterThan(before.zoom * 1.7);
+    // The world point that was between the fingers is still between them.
+    const mid = { x: 201, y: 452 };
+    const wb = { x: before.x + mid.x / before.zoom, y: before.y + mid.y / before.zoom };
+    const wa = { x: after.x + mid.x / after.zoom, y: after.y + mid.y / after.zoom };
+    expect(Math.abs(wa.x - wb.x)).toBeLessThan(2);
+    expect(Math.abs(wa.y - wb.y)).toBeLessThan(2);
+    it = await items(page);
+    expect(it).toHaveLength(1);
+    await expect(page.locator(".zoom-label")).not.toHaveText("100%");
+  });
+
+  test("two fingers moving together pan the board", async ({ page }) => {
+    await open(page);
+    const cdp = await page.context().newCDPSession(page);
+    const before = await view(page);
+    await touch(cdp, "touchStart", [{ x: 100, y: 400 }, { x: 200, y: 400 }]);
+    for (let i = 1; i <= 5; i++) await touch(cdp, "touchMove", [{ x: 100 + i * 10, y: 400 + i * 20 }, { x: 200 + i * 10, y: 400 + i * 20 }]);
+    await touch(cdp, "touchEnd", []);
+    const after = await view(page);
+    expect(after.zoom).toBeCloseTo(before.zoom);
+    expect(before.x - after.x).toBeCloseTo(50 / before.zoom, 0);
+    expect(before.y - after.y).toBeCloseTo(100 / before.zoom, 0);
+    expect(await items(page)).toHaveLength(0);
+  });
+
+  test("after a pen is used, a finger moves the board, and a resting palm never draws", async ({ page }) => {
+    await open(page);
+    const cdp = await page.context().newCDPSession(page);
+    await penDrag(cdp, { x: 80, y: 250 }, { x: 300, y: 260 });
+    let it = await items(page);
+    expect(it).toHaveLength(1);
+    expect(it[0].pressure).toBe(true);
+    await expect(page.locator("#toast")).toContainText("Pen found");
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("whitey.settings")!).fingerDraws)).toBe(false);
+
+    await page.waitForTimeout(700); // past the palm window
+    const before = await view(page);
+    await fingerDrag(cdp, { x: 200, y: 500 }, { x: 260, y: 560 });
+    expect(await items(page)).toHaveLength(1);
+    const after = await view(page);
+    expect(before.x - after.x).toBeCloseTo(60 / before.zoom, 0);
+
+    // A palm already on the screen when the pen lands: the pen still draws.
+    await touch(cdp, "touchStart", [{ x: 300, y: 650 }]);
+    await penDrag(cdp, { x: 80, y: 400 }, { x: 250, y: 420 });
+    await touch(cdp, "touchEnd", []);
+    it = await items(page);
+    expect(it).toHaveLength(2);
+
+    // Menu > Draw with finger turns finger drawing back on.
+    await page.getByRole("button", { name: "Menu" }).tap();
+    await page.locator(".popover").getByText("Draw with finger: Off").tap();
+    await page.waitForTimeout(700);
+    await fingerDrag(cdp, { x: 60, y: 600 }, { x: 200, y: 620 });
+    expect(await items(page)).toHaveLength(3);
+  });
+
+  test("the tour speaks about fingers and has no pin step", async ({ page }) => {
+    await open(page, {});
+    await expect(page.locator(".tour-card")).toBeVisible();
+    const ids = await page.evaluate(() => (window as any).whitey.tour.steps.map((s: any) => s.id));
+    expect(ids).not.toContain("pin");
+    const move = await page.evaluate(() => (window as any).whitey.tour.steps.find((s: any) => s.id === "move").body);
+    expect(move).toContain("two fingers");
+  });
+});

@@ -7,6 +7,8 @@ const PREV = "whitey.workspace.prev";
 const SETTINGS = "whitey.settings";
 const BACKUPS = "whitey.backups";
 const FAKE_UPDATE = "whitey.e2e.update";
+/** UI tests set this to see Whitey as the Android app shows it. */
+const FAKE_MOBILE = "whitey.e2e.mobile";
 
 interface StoredBackup extends BackupInfo {
   json: string;
@@ -37,6 +39,7 @@ async function assetTx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => 
 /** Development/test platform backed by localStorage. Window features are no-ops. */
 export class BrowserPlatform implements Platform {
   readonly kind = "browser" as const;
+  readonly mobile = localStorage.getItem(FAKE_MOBILE) !== null;
   private onTop = false;
 
   async appVersion() {

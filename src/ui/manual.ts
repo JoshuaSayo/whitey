@@ -257,6 +257,48 @@ export const TOPICS: Topic[] = [
   },
 ];
 
+/** Android wording: touch gestures, app storage and APK updates, and no pin. */
+const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
+  navigate: {
+    keywords: "pan scroll move around zoom in out fit view hand pinch two fingers lost",
+    steps: [
+      "Pinch with two fingers to zoom in and out.",
+      "Drag with two fingers to slide the board around. The hand tool lets one finger do it too.",
+      "Lost? The corners button fits everything back into view. Tap the % to go back to 100%.",
+    ],
+  },
+  saving: {
+    steps: [
+      "Everything is saved by itself as you work, and again whenever you leave the app. The bottom-left corner shows “Saved”.",
+      "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw.",
+      "Menu > Restore from a backup brings back an earlier version (and you can undo that).",
+      "Menu > Save a copy as… saves a file anywhere on your phone or tablet; Open a board file… opens one.",
+      "Your board lives inside the Whitey app. Installing a new version keeps it, but uninstalling Whitey deletes it, so save a copy first.",
+    ],
+  },
+  updates: {
+    steps: [
+      "New versions of the Android app come as an APK file from the Whitey releases page.",
+      "Open the new APK and tap Update. Your board stays where it is.",
+    ],
+    actions: [],
+  },
+  tablet: {
+    title: "Fingers, stylus and S Pen",
+    keywords: "finger touch stylus s pen spen pressure palm draw with finger",
+    steps: [
+      "One finger draws with the tool you picked. Two fingers always zoom and move the board.",
+      "Using a stylus like the S Pen? Press harder for thicker lines. Your palm can rest on the screen while the pen is near.",
+      "After a pen is used, one finger moves the board instead of drawing. Change this with Menu > Draw with finger.",
+    ],
+  },
+};
+
+export function topicsFor(mobile: boolean): Topic[] {
+  if (!mobile) return TOPICS;
+  return TOPICS.filter((t) => t.id !== "pin").map((t) => (TOUCH_TOPICS[t.id] ? { ...t, ...TOUCH_TOPICS[t.id] } : t));
+}
+
 /** Searchable, non-modal help panel with "show me" and "try it" actions. */
 export class Manual {
   private panel: HTMLElement;
@@ -269,6 +311,7 @@ export class Manual {
     private readonly editor: Editor,
     layer: HTMLElement,
     private readonly hooks: ManualHooks,
+    private readonly topics: Topic[] = TOPICS,
   ) {
     this.spotlight = new Spotlight(layer);
     this.panel = document.createElement("aside");
@@ -306,7 +349,7 @@ export class Manual {
 
     this.list = document.createElement("div");
     this.list.className = "manual-list";
-    for (const t of TOPICS) this.list.append(this.topicEl(t));
+    for (const t of this.topics) this.list.append(this.topicEl(t));
     this.list.append(this.shortcutsEl());
 
     const empty = document.createElement("p");
@@ -422,7 +465,8 @@ export class Manual {
         el.scrollIntoView({ block: "start" });
       }
     }
-    this.search.focus({ preventScroll: true });
+    // On touch screens focusing the search would pop up the keyboard over the guide.
+    if (!matchMedia("(pointer: coarse)").matches) this.search.focus({ preventScroll: true });
   }
 
   close(): void {
