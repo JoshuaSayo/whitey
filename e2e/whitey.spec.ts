@@ -597,6 +597,60 @@ test.describe("pictures and text", () => {
   });
 });
 
+test.describe("update pop-up", () => {
+  async function fakeUpdate(page: Page) {
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "whitey.e2e.update",
+        JSON.stringify({ version: "9.9.9", notes: "- Paste pictures with Ctrl+V.\n- A tidier welcome tour." }),
+      ),
+    );
+  }
+
+  test("a found update pops up what's new once she pauses; Update later keeps the pill", async ({ page }) => {
+    await fakeUpdate(page);
+    // she is drawing when the automatic check finds the update: no pop-up mid-stroke
+    await page.mouse.move(300, 300);
+    await page.mouse.down();
+    await page.evaluate(() => (window as any).whitey.checkForUpdates(false));
+    await page.mouse.move(500, 320, { steps: 5 });
+    const dlg = page.locator("#dialog");
+    await expect(dlg).toBeHidden();
+    await page.mouse.up();
+    await expect(dlg).toBeVisible({ timeout: 6000 });
+    await expect(dlg.locator("h2")).toHaveText(/Whitey 9\.9\.9 is ready/);
+    await expect(dlg.locator(".notes li")).toHaveText(["Paste pictures with Ctrl+V.", "A tidier welcome tour."]);
+    await expect(page.locator(".update-pill")).toHaveText("Update 9.9.9 ready");
+
+    await dlg.getByRole("button", { name: "Update later" }).click();
+    await expect(dlg).toBeHidden();
+    await expect(page.locator("#toast")).toContainText("Update 9.9.9 ready");
+    // the next automatic check this session does not nag again
+    await page.evaluate(() => (window as any).whitey.checkForUpdates(false));
+    await page.waitForTimeout(3500);
+    await expect(dlg).toBeHidden();
+    // the pill opens it again
+    await page.locator(".update-pill").click();
+    await expect(dlg).toBeVisible();
+    expect(await page.evaluate(() => (window as any).whiteyNotifications ?? [])).toEqual([]);
+  });
+
+  test("sends a Windows notification when Whitey is in the background, and Update now installs", async ({ page }) => {
+    await fakeUpdate(page);
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await page.evaluate(() => (window as any).whitey.checkForUpdates(false));
+    expect(await page.evaluate(() => (window as any).whiteyNotifications)).toEqual([
+      { title: "Whitey 9.9.9 is ready", body: expect.stringContaining("what's new") },
+    ]);
+    const dlg = page.locator("#dialog");
+    await expect(dlg).toBeVisible({ timeout: 6000 });
+    await dlg.getByRole("button", { name: "Update now" }).click();
+    // the stand-in "installs" and reloads, like the app restarting
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("whitey.e2e.update.installed"))).toBe("9.9.9");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("whitey.backups") ?? "")).toContain("before-update");
+  });
+});
+
 test("pin toggle is remembered between sessions", async ({ page }) => {
   const pin = page.locator(".pin-btn");
   await expect(pin).toHaveAttribute("aria-pressed", "false");
@@ -695,6 +749,48 @@ test.describe("first-run tour", () => {
     await expect(page.locator(".save-state")).toHaveText(/Saved|New board/);
     await page.waitForTimeout(800);
     await expect(page.locator(".tour-card")).toBeHidden();
+  });
+
+  test("every step's card fits its buttons and stays clear of the highlight and the toolbar", async ({ page }) => {
+    const card = page.locator(".tour-card");
+    await expect(card).toBeVisible();
+    // A wide window, a medium one, and one narrow enough that the toolbar wraps to two rows.
+    const sizes = [
+      { width: 1236, height: 760 },
+      { width: 900, height: 640 },
+      { width: 600, height: 640 },
+    ];
+    const problems: string[] = [];
+    for (;;) {
+      const step = await card.getAttribute("data-step");
+      for (const size of sizes) {
+        await page.setViewportSize(size);
+        await page.waitForTimeout(260); // the ring glides to its target in 0.18s
+        const found = await page.evaluate(() => {
+          const out: string[] = [];
+          const c = document.querySelector(".tour-card")!.getBoundingClientRect();
+          for (const el of document.querySelectorAll(".tour-card button, .tour-card .tour-dots, .tour-card .tour-task")) {
+            const e = el.getBoundingClientRect();
+            if (e.left < c.left || e.right > c.right || e.bottom > c.bottom) out.push(`"${el.textContent || el.className}" sticks out of the card`);
+          }
+          const overlaps = (a: DOMRect | { left: number; right: number; top: number; bottom: number }) =>
+            a.right > c.left && a.left < c.right && a.bottom > c.top && a.top < c.bottom;
+          const ring = document.querySelector<HTMLElement>(".spotlight")!;
+          if (!ring.hidden) {
+            const r = ring.getBoundingClientRect();
+            // 3px border plus the 12px pulse around the ring box
+            if (overlaps({ left: r.left - 15, right: r.right + 15, top: r.top - 15, bottom: r.bottom + 15 })) out.push("card touches the highlight ring");
+          }
+          if (overlaps(document.querySelector("#toolbar")!.getBoundingClientRect())) out.push("card covers the toolbar");
+          if (c.left < 0 || c.top < 0 || c.right > innerWidth || c.bottom > innerHeight) out.push("card is off screen");
+          return out;
+        });
+        for (const f of found) problems.push(`${step} at ${size.width}px: ${f}`);
+      }
+      if (step === "done") break;
+      await card.locator(".tour-primary").click();
+    }
+    expect(problems).toEqual([]);
   });
 
   test("can be skipped with the button or Esc, and replayed from Help", async ({ page }) => {

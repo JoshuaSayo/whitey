@@ -150,6 +150,8 @@ pub fn run() {
         // Remembers window size, position and maximized state between sessions.
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
+        // Windows notification when an update is found while Whitey is in the background.
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let root = data_dir(app);

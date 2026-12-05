@@ -17,6 +17,35 @@ import { WhiteyUI, type AppActions } from "./ui/ui";
 
 const UPDATE_FIRST_CHECK_MS = 20_000;
 const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
+/** The update pop-up waits for this long without a tap or key press. */
+const UPDATE_POPUP_IDLE_MS = 2500;
+
+/** Release notes (the CHANGELOG section) as a short list: "- " lines become bullets. */
+function releaseNotes(text: string): HTMLElement {
+  const box = document.createElement("div");
+  box.className = "notes";
+  const lines = text.trim().split(/\r?\n/).filter((l) => l.trim());
+  if (lines.length === 0) {
+    box.textContent = "No release notes were provided.";
+    return box;
+  }
+  let list: HTMLUListElement | null = null;
+  for (const line of lines) {
+    const bullet = line.match(/^\s*[-*]\s+(.*)$/);
+    if (bullet) {
+      list ??= box.appendChild(document.createElement("ul"));
+      const li = document.createElement("li");
+      li.textContent = bullet[1];
+      list.append(li);
+    } else {
+      list = null;
+      const p = document.createElement("p");
+      p.textContent = line.replace(/^#+\s*/, "");
+      box.append(p);
+    }
+  }
+  return box;
+}
 
 /** Wires the editor, renderer, UI, persistence and OS integration together. */
 export class WhiteyApp implements AppActions {
@@ -29,6 +58,10 @@ export class WhiteyApp implements AppActions {
   private autosaver: Autosaver;
   private pendingUpdate: UpdateInfo | null = null;
   private checkingUpdate = false;
+  /** Versions already announced with the pop-up in this session ("Update later" lasts until the next start). */
+  private announced = new Set<string>();
+  private windowFocused = document.hasFocus();
+  private lastInputAt = 0;
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
   readonly tour: Tour;
   readonly manual: Manual;
@@ -72,6 +105,11 @@ export class WhiteyApp implements AppActions {
       onVisibilityChange: (open) => this.ui.setLayersOpen(open),
     });
     this.assets.onLoaded((name) => this.layers.refreshThumbnails(name));
+    window.addEventListener("focus", () => (this.windowFocused = true));
+    window.addEventListener("blur", () => (this.windowFocused = false));
+    const touched = () => (this.lastInputAt = performance.now());
+    window.addEventListener("pointerdown", touched, true);
+    window.addEventListener("keydown", touched, true);
     this.clipboard = new ClipboardController(this.editor, this.renderer, this.assets, document.getElementById("stage")!, {
       blocked: () => this.ui.isEditingNote || this.ui.dialog.open,
       toast: (text, ms) => this.ui.toast(text, ms),
@@ -108,7 +146,7 @@ export class WhiteyApp implements AppActions {
     // First time: a short, skippable tour. Not shown over a read-only or broken board.
     if (!this.settings.tourDone && !this.editor.readOnly) setTimeout(() => this.startTour(), 500);
 
-    if (this.settings.autoUpdate && this.platform.kind === "tauri") {
+    if (this.settings.autoUpdate && this.platform.canAutoUpdate()) {
       setTimeout(() => void this.checkForUpdates(false), UPDATE_FIRST_CHECK_MS);
       setInterval(() => void this.checkForUpdates(false), UPDATE_INTERVAL_MS);
     }
@@ -435,6 +473,7 @@ export class WhiteyApp implements AppActions {
         this.pendingUpdate = upd;
         this.ui.setUpdatePill(upd.version);
         if (manual) this.showUpdateDialog(upd);
+        else this.announceUpdate(upd);
       } else if (manual) {
         this.ui.toast(this.platform.kind === "tauri" ? "Whitey is up to date" : "Updates are only available in the installed app");
       }
@@ -446,12 +485,40 @@ export class WhiteyApp implements AppActions {
     }
   }
 
-  private showUpdateDialog(upd: UpdateInfo): void {
+  /**
+   * An automatic check found an update: pop up what's new (once per version per
+   * session), and send a Windows notification if Whitey is not in front. The pop-up
+   * waits until she pauses, so it never lands in the middle of a stroke or a note.
+   */
+  private announceUpdate(upd: UpdateInfo): void {
+    if (this.announced.has(upd.version)) return;
+    this.announced.add(upd.version);
+    if (!this.windowFocused || document.visibilityState === "hidden") {
+      void this.platform.notify(`Whitey ${upd.version} is ready`, "Open Whitey to see what's new. Update now or later, it's up to you.");
+    }
+    const tryShow = () => {
+      if (this.pendingUpdate !== upd) return;
+      const idle =
+        document.visibilityState === "visible" &&
+        !this.input.busy &&
+        !this.ui.isEditingNote &&
+        !this.ui.dialog.open &&
+        !this.tour.active &&
+        performance.now() - this.lastInputAt > UPDATE_POPUP_IDLE_MS;
+      if (idle) this.showUpdateDialog(upd, true);
+      else setTimeout(tryShow, 1000);
+    };
+    tryShow();
+  }
+
+  private showUpdateDialog(upd: UpdateInfo, automatic = false): void {
     this.ui.openDialog((root, close) => {
-      root.innerHTML = `<h2>${ICONS.update} Whitey ${upd.version} is ready</h2><p>You have version ${upd.currentVersion}. Your board is saved and backed up before updating, and Whitey reopens by itself afterwards.</p>`;
-      const notes = document.createElement("div");
-      notes.className = "notes";
-      notes.textContent = upd.notes.trim() || "No release notes were provided.";
+      root.innerHTML = `<h2>${ICONS.update} Whitey ${upd.version} is ready</h2><p></p>`;
+      root.querySelector("p")!.textContent = `You have version ${upd.currentVersion}. Here's what's new:`;
+      const notes = releaseNotes(upd.notes);
+      const safe = document.createElement("p");
+      safe.className = "update-safe";
+      safe.textContent = "Updating saves and backs up your board first, and Whitey reopens by itself in a few seconds.";
       const progress = document.createElement("progress");
       progress.hidden = true;
       const status = document.createElement("p");
@@ -460,11 +527,14 @@ export class WhiteyApp implements AppActions {
       actions.className = "actions";
       const later = document.createElement("button");
       later.className = "secondary";
-      later.textContent = "Later";
-      later.onclick = close;
+      later.textContent = "Update later";
+      later.onclick = () => {
+        close();
+        if (automatic) this.ui.toast(`You can update anytime with the "Update ${upd.version} ready" button at the bottom.`, 4500);
+      };
       const go = document.createElement("button");
       go.className = "primary";
-      go.textContent = "Install and restart";
+      go.textContent = "Update now";
       go.onclick = async () => {
         go.disabled = later.disabled = true;
         status.hidden = false;
@@ -491,7 +561,8 @@ export class WhiteyApp implements AppActions {
         }
       };
       actions.append(later, go);
-      root.append(notes, progress, status, actions);
+      root.append(notes, safe, progress, status, actions);
+      root.classList.add("update-dlg");
     });
   }
 
