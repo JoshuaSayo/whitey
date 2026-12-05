@@ -4,15 +4,24 @@
 const KOFI_URL = "https://ko-fi.com/deuswa";
 const REPO = "JoshuaSayo/whitey";
 
-const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const ua = navigator.userAgent;
+const isAndroid = /Android/i.test(ua);
+const isApple = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Ko-fi links
 for (const a of document.querySelectorAll("[data-kofi]")) a.href = KOFI_URL;
 
-// Download buttons point straight at the latest installer when GitHub answers.
+// On an Android phone or tablet, the main download buttons offer the Android app.
+if (isAndroid) {
+  document.documentElement.classList.add("is-android");
+  for (const s of document.querySelectorAll("[data-download-label]")) s.textContent = "Download for Android";
+  for (const p of document.querySelectorAll("[data-also-on]")) p.textContent = "Also for Windows 10 and 11 PCs";
+}
+
+// Download buttons point straight at the latest installer and APK when GitHub answers.
 (async function latestRelease() {
-  const cacheKey = "whitey.latest";
+  const cacheKey = "whitey.latest.v2";
   let rel = null;
   try {
     rel = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
@@ -24,20 +33,29 @@ for (const a of document.querySelectorAll("[data-kofi]")) a.href = KOFI_URL;
       });
       if (!res.ok) return;
       const data = await res.json();
-      const exe = (data.assets || []).find((a) => /x64-setup\.exe$/i.test(a.name));
-      if (!exe) return;
-      rel = { version: data.tag_name.replace(/^v/, ""), url: exe.browser_download_url, size: exe.size };
+      const pick = (re) => {
+        const a = (data.assets || []).find((x) => re.test(x.name));
+        return a ? { url: a.browser_download_url, size: a.size } : null;
+      };
+      rel = { version: data.tag_name.replace(/^v/, ""), exe: pick(/x64-setup\.exe$/i), apk: pick(/android\.apk$/i) };
       sessionStorage.setItem(cacheKey, JSON.stringify(rel));
     } catch {
       return; // the links already go to the releases page
     }
   }
-  const mb = Math.max(1, Math.round(rel.size / 1e6));
-  for (const a of document.querySelectorAll("[data-download]")) a.href = rel.url;
-  for (const p of document.querySelectorAll("[data-release-line]"))
-    p.textContent = isMobile
-      ? `Whitey is for Windows PCs. Open this page on your computer to install version ${rel.version}.`
-      : `Version ${rel.version} · Windows 10 & 11 · ${mb} MB · free forever`;
+  const mb = (f) => Math.max(1, Math.round(f.size / 1e6));
+  const main = isAndroid ? rel.apk : rel.exe;
+  if (main) for (const a of document.querySelectorAll("[data-download]")) a.href = main.url;
+  if (rel.apk) for (const a of document.querySelectorAll("[data-download-android]")) a.href = rel.apk.url;
+
+  let line = null;
+  if (isApple) line = "Whitey is for Windows PCs and Android phones and tablets. There's no iPhone, iPad or Mac version yet.";
+  else if (isAndroid && rel.apk) line = `Version ${rel.version} · Android 7 and newer · ${mb(rel.apk)} MB · free forever`;
+  else if (!isAndroid && rel.exe) line = `Version ${rel.version} · Windows 10 & 11 · ${mb(rel.exe)} MB · free forever`;
+  if (line) for (const p of document.querySelectorAll("[data-release-line]")) p.textContent = line;
+  if (rel.apk)
+    for (const p of document.querySelectorAll("[data-android-line]"))
+      p.textContent = `Version ${rel.version} · Android 7 and newer · ${mb(rel.apk)} MB · free forever`;
 })();
 
 // Videos load and play only while on screen.
@@ -79,7 +97,7 @@ if (reduceMotion) {
 
 // Gentle reveal on scroll.
 if (!reduceMotion && "IntersectionObserver" in window) {
-  const targets = document.querySelectorAll(".scrap, .feature, .mini-grid li, .card, .trust-paper, .story, .support-card, .faq-list details, .pin-section > *");
+  const targets = document.querySelectorAll(".scrap, .feature, .mini-grid li, .card, .trust-paper, .story, .support-card, .faq-list details, .pin-section > *, .android-section > *");
   const ro = new IntersectionObserver(
     (entries) => {
       for (const e of entries)
@@ -110,7 +128,7 @@ for (const b of document.querySelectorAll("[data-share]")) {
     const url = location.origin + "/";
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Whitey", text: "A free, calm whiteboard for Windows", url });
+        await navigator.share({ title: "Whitey", text: "A free, calm whiteboard for Windows and Android", url });
         return;
       } catch {}
     }

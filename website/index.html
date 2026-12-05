@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Whitey: a free, calm whiteboard for Windows</title>
+    <title>Whitey: a free, calm whiteboard for Windows and Android</title>
     <meta
       name="description"
-      content="Whitey is a free, open-source infinite whiteboard for Windows. Write with your pen, stack sticky notes, paste pictures, use Canva-style layers and pin it above other windows. No account, works offline."
+      content="Whitey is a free, open-source infinite whiteboard for Windows PCs and Android phones and tablets. Write with your pen, stack sticky notes, paste pictures, use Canva-style layers and pin it above other windows. No account, works offline."
     />
     <meta name="theme-color" content="#f8f5ef" />
     <link rel="icon" href="/img/icon.svg" type="image/svg+xml" />
@@ -14,7 +14,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://whitey-app.vercel.app/" />
     <meta property="og:title" content="Whitey: the whiteboard that's always there when you need it" />
-    <meta property="og:description" content="Free and open source. Pen, sticky notes, pictures, Canva-style layers, pin on top. For Windows." />
+    <meta property="og:description" content="Free and open source. Pen, sticky notes, pictures, Canva-style layers, pin on top. For Windows and Android." />
     <meta property="og:image" content="https://whitey-app.vercel.app/img/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href="/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -25,9 +25,9 @@
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Whitey",
-        "operatingSystem": "Windows 10, Windows 11",
+        "operatingSystem": "Windows 10, Windows 11, Android 7.0 or newer",
         "applicationCategory": "ProductivityApplication",
-        "description": "A free, open-source infinite whiteboard for Windows with pen pressure, sticky notes, pictures, Canva-style layers and pin-on-top.",
+        "description": "A free, open-source infinite whiteboard for Windows and Android with pen pressure, sticky notes, pictures, Canva-style layers and pin-on-top.",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "downloadUrl": "https://github.com/JoshuaSayo/whitey/releases/latest",
         "codeRepository": "https://github.com/JoshuaSayo/whitey"
@@ -45,6 +45,7 @@
       </a>
       <nav aria-label="Main">
         <a href="#features">Features</a>
+        <a href="#android">Android</a>
         <a href="#coming-from">Coming from Canva?</a>
         <a href="#faq">FAQ</a>
         <a href="#support">Support</a>
@@ -63,18 +64,20 @@
             when you need it.
           </h1>
           <p class="lede">
-            Whitey is a free, open-source infinite canvas for Windows. Write with your pen, stick notes everywhere, drop in pictures, and pin it on top of everything else. No account, no subscription, and your board never leaves your PC.
+            Whitey is a free, open-source infinite canvas for Windows PCs and Android phones and tablets. Write with your pen, stick notes everywhere, drop in pictures, and pin it on top of everything else. No account, no subscription, and your board never leaves your device.
           </p>
           <div class="cta-row">
             <a class="btn btn-primary btn-big" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-download>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.4l10-1.4v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z" /></svg>
-              Download for Windows
+              <svg class="icon-windows" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.4l10-1.4v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z" /></svg>
+              <svg class="icon-phone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 1.5h8A2.5 2.5 0 0 1 18.5 4v16a2.5 2.5 0 0 1-2.5 2.5H8A2.5 2.5 0 0 1 5.5 20V4A2.5 2.5 0 0 1 8 1.5zm0 2.5v14h8V4zm2.5 15.5a1.5 1.5 0 0 0 3 0z" /></svg>
+              <span data-download-label>Download for Windows</span>
             </a>
             <a class="btn btn-ghost btn-big" href="#support">
               <span class="heart" aria-hidden="true">♥</span> Support Whitey
             </a>
           </div>
           <p class="fine" data-release-line>Free forever · Windows 10 &amp; 11 · tiny 2 MB installer</p>
+          <p class="fine also-on" data-also-on>Also for <a href="#android">Android phones and tablets</a></p>
           <ul class="trust-chips" aria-label="At a glance">
             <li>Open source</li>
             <li>Works offline</li>
@@ -200,6 +203,7 @@
           <p class="eyebrow">Pin on top</p>
           <h2 id="pin-title">Keep it floating above whatever you're doing</h2>
           <p>Watching a lecture, sitting in a meeting, designing in Canva? Pin Whitey and it stays on top, ready for a quick note, while you keep working underneath. It remembers its size and spot for next time.</p>
+          <p>Want it waiting for you every morning? Turn on <b>Open when Windows starts</b> in the menu, and Whitey opens by itself with your board, window and pin just as you left them.</p>
           <p class="kbd-line"><kbd>Ctrl</kbd> + <kbd>T</kbd> <span class="hand">pin / unpin</span></p>
         </div>
         <div class="desk" aria-hidden="true">
@@ -222,6 +226,46 @@
             </div>
             <img src="/media/board-crop.jpg" alt="" loading="lazy" />
           </div>
+        </div>
+      </section>
+
+      <!-- ANDROID -->
+      <section id="android" class="android-section" aria-labelledby="android-title">
+        <figure class="phone-stage">
+          <div class="phone tilt-left">
+            <img src="/media/phone.jpg" width="720" height="1560" loading="lazy" alt="Whitey on an Android phone: &quot;Chapter 3&quot; handwritten in purple, a sticky note with ideas for a night market scene, a red heart, a lantern doodle, and the tools in a bar along the bottom" />
+          </div>
+          <figcaption class="sticky sticky-mint tape phone-note">
+            <span class="hand">Same Whitey, now in your pocket</span>
+          </figcaption>
+        </figure>
+        <div class="android-copy">
+          <p class="eyebrow">New on Android</p>
+          <h2 id="android-title">Ideas don't wait until you're at your desk</h2>
+          <p>Whitey now runs on Android phones and tablets too. Sketch with your finger or a stylus like the S Pen, and keep the same tools you use on your PC: sticky notes, text boxes, pictures and layers.</p>
+          <ul class="ticks">
+            <li>Pinch to zoom, and drag with two fingers to move around</li>
+            <li>Stylus pressure, and your palm can rest on the screen while you write</li>
+            <li>Tools sit along the bottom where your thumb is. Turn it sideways and they move to the side</li>
+            <li>Made to fit phones, tablets and foldables</li>
+          </ul>
+          <div class="cta-row">
+            <a class="btn btn-primary btn-big" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-download-android>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 1.5h8A2.5 2.5 0 0 1 18.5 4v16a2.5 2.5 0 0 1-2.5 2.5H8A2.5 2.5 0 0 1 5.5 20V4A2.5 2.5 0 0 1 8 1.5zm0 2.5v14h8V4zm2.5 15.5a1.5 1.5 0 0 0 3 0z" /></svg>
+              Download for Android
+            </a>
+          </div>
+          <p class="fine" data-android-line>Free forever · Android 7 and newer · about 21 MB</p>
+          <details class="install">
+            <summary>How to install it</summary>
+            <ol>
+              <li>On your phone or tablet, tap <b>Download for Android</b> and open the file when it's done.</li>
+              <li>Android asks if your browser may install apps. Tap <b>Settings</b> and allow it. Whitey isn't on the Play Store yet, so this step is normal.</li>
+              <li>Tap <b>Install</b>, then open Whitey.</li>
+            </ol>
+            <p>For a new version, download it from this page again and tap <b>Update</b>. Your board stays. Uninstalling the app deletes your board, so save a copy first with Menu &gt; Save a copy as…</p>
+          </details>
+          <p class="fine">Android is brand new. If something feels off on your phone, <a href="https://github.com/JoshuaSayo/whitey/issues">tell us</a> and we'll fix it.</p>
         </div>
       </section>
 
@@ -312,19 +356,27 @@
           </details>
           <details>
             <summary>Where are my boards saved?</summary>
-            <p>On your own PC, in <code>Documents\Whitey</code>. Whitey saves as you go, keeps a backup when it starts and every 10 minutes, and has Menu &gt; Restore from a backup. You can also save a copy as a <code>.whitey</code> file to share.</p>
+            <p>On your own PC, in <code>Documents\Whitey</code>. Whitey saves as you go, keeps a backup when it starts and every 10 minutes, and has Menu &gt; Restore from a backup. You can also save a copy as a <code>.whitey</code> file to share. On Android, your board lives inside the app; Menu &gt; Save a copy as… puts a copy anywhere you like.</p>
           </details>
           <details>
             <summary>Does it work with my drawing tablet?</summary>
-            <p>Any pen that works with Windows Ink should work, including XP-Pen, Wacom and Huion tablets and touchscreen laptops with a stylus. For pressure, make sure "Windows Ink" is turned on in your tablet's driver settings. A mouse works great too.</p>
+            <p>Any pen that works with Windows Ink should work, including XP-Pen, Wacom and Huion tablets and touchscreen laptops with a stylus. For pressure, make sure "Windows Ink" is turned on in your tablet's driver settings. A mouse works great too. On Android, a stylus like the S Pen works, and so does your finger.</p>
           </details>
           <details>
             <summary>Do I need the internet?</summary>
             <p>No. Whitey works fully offline. When you are online it quietly checks for updates and asks before installing anything.</p>
           </details>
           <details>
-            <summary>Is there a Mac, Linux or phone version?</summary>
-            <p>Not yet. Whitey is made for Windows 10 and 11 right now. If you'd like another version, say so on <a href="https://github.com/JoshuaSayo/whitey/issues">GitHub</a>.</p>
+            <summary>Is there a phone or Mac version?</summary>
+            <p>There's an Android version for phones and tablets with Android 7 or newer. <a href="#android">Get it here</a>. There's no iPhone, iPad, Mac or Linux version yet. If you'd like one, say so on <a href="https://github.com/JoshuaSayo/whitey/issues">GitHub</a>.</p>
+          </details>
+          <details>
+            <summary>Why isn't it on the Play Store?</summary>
+            <p>Not yet, maybe later. For now you download the app file (an APK) from this page, the same file that's on the project's GitHub releases. Android asks once if your browser may install apps; allow it, tap Install, and you're set. New versions install over the old one and keep your board.</p>
+          </details>
+          <details>
+            <summary>Can Whitey open when my PC starts?</summary>
+            <p>Yes, if you'd like. Turn on Menu &gt; Open when Windows starts, and Whitey opens by itself with your board, window size and pin just as you left them. It's off unless you switch it on.</p>
           </details>
           <details>
             <summary>Can I bring things in from Canva or my notes app?</summary>
@@ -356,7 +408,7 @@
         <a href="https://github.com/JoshuaSayo/whitey/issues">Report a problem</a>
         <a data-kofi href="https://ko-fi.com/deuswa" target="_blank" rel="noopener">Ko-fi</a>
       </nav>
-      <p class="fine">Whitey is an independent project, not affiliated with Canva, Obsidian or XP-Pen.</p>
+      <p class="fine">Whitey is an independent project, not affiliated with Canva, Obsidian, XP-Pen, Samsung or Google. Android is a trademark of Google LLC.</p>
     </footer>
   </body>
 </html>
