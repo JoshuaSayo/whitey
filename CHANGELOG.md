@@ -2,6 +2,10 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.7
+
+- New in the menu: "Open when Windows starts". Switch it on and Whitey opens by itself when you turn on your computer, with your board, window size and pin just as you left them. It's off unless you turn it on.
+
 ## 0.1.6
 
 - Whitey now comes for Android phones and tablets too. Pinch with two fingers to zoom, and drag with two fingers to move around.

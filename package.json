@@ -2,7 +2,7 @@
   "name": "whitey",
   "private": true,
   "license": "MIT",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Whitey: a calm, personal infinite whiteboard for pen and mouse.",
   "type": "module",
   "scripts": {
@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-autostart": "^2.7.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-fs": "^2.8.0",
     "@tauri-apps/plugin-notification": "^2.8.1",

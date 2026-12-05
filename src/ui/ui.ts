@@ -30,6 +30,10 @@ export interface AppActions {
   isMobile(): boolean;
   fingerDraws(): boolean;
   toggleFingerDraws(): void;
+  /** "Open Whitey when Windows starts" (desktop only). */
+  canAutostart(): boolean;
+  autostartOn(): boolean;
+  toggleAutostart(): void;
 }
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -434,6 +438,13 @@ export class WhiteyUI {
         finger.dataset.menu = "finger";
         p.append(finger);
       } else {
+        if (a.canAutostart()) {
+          const startup = this.menuItem("power", `Open when Windows starts: ${a.autostartOn() ? "On" : "Off"}`, null, () => a.toggleAutostart());
+          startup.setAttribute("role", "menuitemcheckbox");
+          startup.setAttribute("aria-checked", String(a.autostartOn()));
+          startup.dataset.menu = "autostart";
+          p.append(startup);
+        }
         p.append(
           this.menuItem("update", this.menuBtn.classList.contains("badge-dot") ? "Update available…" : "Check for updates", null, () =>
             a.checkForUpdates(true),
