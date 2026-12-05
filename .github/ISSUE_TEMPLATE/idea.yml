@@ -1,0 +1,25 @@
+name: 💡 I have an idea
+description: Suggest a new feature or a nicer way to do something.
+labels: ["idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas make Whitey better. 🌱 There are no silly ones.
+  - type: textarea
+    id: wish
+    attributes:
+      label: What would you love Whitey to do?
+      placeholder: I wish I could tilt sticky notes a little, like on a real board...
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would it help you with?
+      description: The moment you missed it. This helps us get it right.
+  - type: textarea
+    id: example
+    attributes:
+      label: Seen it somewhere else?
+      description: If another app (Canva, OneNote, Xournal++...) does this nicely, tell us or add a screenshot.

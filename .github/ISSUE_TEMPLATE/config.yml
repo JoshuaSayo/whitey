@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 🌐 Whitey website
+    url: https://whitey-app.vercel.app
+    about: Downloads, a tour of the features, and answers to common questions.
+  - name: 💜 Support Whitey on Ko-fi
+    url: https://ko-fi.com/deuswa
+    about: Whitey is free forever. A coffee keeps it going.

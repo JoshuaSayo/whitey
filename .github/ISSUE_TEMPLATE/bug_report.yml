@@ -1,0 +1,52 @@
+name: 🐞 Something's not right
+description: Whitey did something unexpected, lost something, or crashed.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to tell us! 💜 A few details help a lot. Screenshots or a short screen recording are gold.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Tell us in your own words. Any language is fine.
+      placeholder: When I pasted a picture, the sticky note next to it disappeared...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      description: The steps that lead to it, if you know them.
+      placeholder: |
+        1. Open Whitey
+        2. Pick the Text tool
+        3. ...
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where are you using Whitey?
+      options:
+        - Windows
+        - Android phone
+        - Android tablet
+        - In a browser (developer build)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Whitey version
+      description: Menu > About Whitey shows it, or check the installer's file name.
+      placeholder: "0.1.6"
+  - type: input
+    id: input
+    attributes:
+      label: Pen or tablet (if any)
+      placeholder: XP-Pen Deco 01, S Pen, mouse only...
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, recordings, or anything you think might matter.
