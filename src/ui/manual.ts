@@ -256,13 +256,14 @@ export const TOPICS: Topic[] = [
     id: "find",
     icon: "search",
     title: "Finding an idea you wrote",
-    keywords: "find search look where word idea ctrl+f locate lost text note",
+    keywords: "find search look where word idea ctrl+f locate lost text note handwriting pen written",
     steps: [
       "Press Ctrl+F (or the magnifier button at the top) and type a word.",
-      "Every note and text box with that word gets a yellow mark, and Whitey glides to the first one with a little ring around it.",
+      "Every note, text box and handwritten line with that word gets a yellow mark, and Whitey glides to the first one with a little ring around it.",
       "Press Enter for the next one and Shift+Enter for the one before (or the arrow buttons). The bar shows “2 of 5”.",
       "Capitals and accents don't matter: “cafe” finds “Café”.",
-      "Only typed words can be found. Handwriting with the pen can't be searched yet.",
+      "Handwriting is read by Windows' own handwriting reader, on this PC with no internet. Neat print reads best; joined-up or messy writing and Tagalog words can be read wrong, so if a word isn't found, try just the start of it.",
+      "If Find says handwriting can't be read, add Handwriting for English in Windows Settings > Time & language > Language & region (Language options).",
       "Press Esc or × to close it.",
     ],
     showMe: ".find-btn",
@@ -331,9 +332,10 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   find: {
     steps: [
       "Tap the magnifier at the top (or Menu > Find on board…) and type a word.",
-      "Every note and text box with that word gets a yellow mark, and Whitey glides to the first one with a little ring around it.",
+      "Every note, text box and handwritten line with that word gets a yellow mark, and Whitey glides to the first one with a little ring around it.",
       "Tap the arrows (or Search on the keyboard) to go to the next one. The bar shows “2 of 5”.",
-      "Only typed words can be found. Handwriting can't be searched yet.",
+      "Handwriting can be found too. The first time, Find asks to download Google's handwriting reader (English and Filipino, about 40 MB, once). After that it works with no internet.",
+      "Neat print reads best; messy writing can be read wrong, so if a word isn't found, try just the start of it.",
     ],
   },
   export: {

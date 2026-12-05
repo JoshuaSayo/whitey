@@ -13,7 +13,10 @@
 - **Text styling is basic.** Text boxes have size, bold, italic, alignment and the eight ink colors, all in Segoe UI. No other fonts, underline, lists or per-word styling (the whole box shares one style).
 - **A stroke inside a Drawing row cannot be dragged out on its own** in Layers (open the row and select it, then use Ctrl+] / Ctrl+[ to move it to the front or back).
 - **No multiple open boards, tray icon or global hotkey.** One board at a time; Recent boards switches between board files by replacing the board (backed up first).
-- **Find only searches typed words.** Notes and text boxes are searched; handwriting is not (no handwriting recognition).
+- **Handwriting search is a best guess.** Find reads handwriting with Windows' own recognizer (English only; Windows has no Filipino recognizer) or, on Android, Google ML Kit (English and Filipino). Neat print reads well; joined-up or messy writing, Taglish, and words written very close to drawings can be misread or missed. Find forgives a letter or two, and searching the start of a word helps.
+- **Windows needs its Handwriting feature.** If Windows has no handwriting recognizer installed (Settings > Time & language > Language & region > Language options > Handwriting), Find searches typed words only and says how to add it.
+- **Very large boards aren't read for handwriting.** Boards with more than 6,000 pen strokes, and single scribbles of more than 300 strokes, are skipped so reading never slows Whitey down.
+- **Android download.** Searching handwriting on Android needs a one-time download of about 40 MB from Google (asked first). ML Kit also adds a few MB to the APK.
 - **PDF exports are a picture.** The page holds a sharp image of the board, so text in the PDF can't be selected or searched. Use SVG for a vector file.
 - **SVG exports name their fonts but don't embed them.** On a computer without Segoe UI or Ink Free, the text in an SVG falls back to another font and may wrap a little differently.
 - **Android: Recent boards may lose access.** Files picked in Android's file picker can stop being reachable after the app restarts; Whitey then asks her to open the file again with Open a board file….

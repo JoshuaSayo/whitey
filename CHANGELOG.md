@@ -2,6 +2,11 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.10
+
+- Find now searches your handwriting too. Type a word you wrote with the pen and Whitey glides to it, just like notes and text boxes. It forgives a letter or two, so try the start of a word if it isn't found.
+- On Windows, your handwriting is read right on your PC, with no internet. On Android, Find asks once to download Google's handwriting reader (English and Filipino, about 40 MB), then works offline.
+
 ## 0.1.9
 
 - Whitey on Android can now update itself. When a new version is out, Whitey shows you what's new: tap Update now, and it saves your board, downloads the new version and opens Android's installer. Tap Update there.

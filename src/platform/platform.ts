@@ -54,6 +54,26 @@ export interface WorkspaceFiles {
  */
 export type InstallOutcome = "installed" | "installer-open" | "needs-permission";
 
+/** Can this device read handwriting for Find? */
+export interface InkStatus {
+  available: boolean;
+  /** Android: the handwriting model has to be downloaded once (she is asked first). */
+  needsDownload?: boolean;
+  /** Why not: no recognizer installed (Windows settings), or no recognizer on this platform at all. */
+  reason?: "no-recognizer" | "unsupported" | "error";
+  /** Recognizer languages, for the Help text and tests (e.g. "Microsoft English (US) Handwriting Recognizer"). */
+  languages?: string[];
+  /** Approximate download size for the offer, e.g. "40 MB". */
+  downloadSize?: string;
+}
+
+/** One handwritten line for the recognizer: strokes as flat [x0, y0, x1, y1, …] lists. */
+export interface InkGroup {
+  /** Stroke ids, only used by the browser stand-in's pretend recognizer. */
+  ids: string[];
+  strokes: number[][];
+}
+
 export interface UpdateInfo {
   version: string;
   currentVersion: string;
@@ -109,6 +129,13 @@ export interface Platform {
   /** Show a system notification (Windows toast). Best effort: never throws. */
   notify(title: string, body: string): Promise<void>;
   relaunch(): Promise<void>;
+
+  /** Handwriting recognition for Find (Windows Ink on Windows, ML Kit on Android). Never throws. */
+  inkStatus(): Promise<InkStatus>;
+  /** Android: download the handwriting model (only after she agrees). */
+  downloadInkModel(): Promise<void>;
+  /** Read each group of strokes; returns the recognizer's guesses per group, most likely first. */
+  recognizeInk(groups: InkGroup[]): Promise<string[][]>;
 
   /** Whether Whitey can open by itself when the computer starts (Windows yes, Android no). */
   canAutostart(): boolean;

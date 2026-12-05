@@ -1,6 +1,7 @@
 //! Whitey desktop shell: window behavior, local storage commands and updates.
 //! The whiteboard itself (drawing, document model, UI) lives in the web layer (../src).
 
+mod ink;
 mod storage;
 
 use std::path::PathBuf;
@@ -195,6 +196,11 @@ pub fn run() {
     {
         builder = builder.plugin(tauri_plugin_fs::init());
     }
+    // Find in handwriting on Android: ML Kit through the Kotlin InkPlugin.
+    #[cfg(target_os = "android")]
+    {
+        builder = builder.plugin(ink::init());
+    }
 
     builder
         .plugin(tauri_plugin_dialog::init())
@@ -225,6 +231,9 @@ pub fn run() {
             write_export_file,
             load_settings,
             save_settings,
+            ink::ink_status,
+            ink::ink_download,
+            ink::ink_recognize,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Whitey");

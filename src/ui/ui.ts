@@ -36,7 +36,7 @@ export interface AppActions {
   canAutostart(): boolean;
   autostartOn(): boolean;
   toggleAutostart(): void;
-  /** Find words in notes and text boxes (Ctrl+F). */
+  /** Find words in notes, text boxes and handwriting (Ctrl+F). */
   openFind(): void;
   /** F3 / Shift+F3: next or previous match. */
   findStep(dir: 1 | -1): void;
@@ -238,7 +238,7 @@ export class WhiteyUI {
     this.layersBtn.setAttribute("aria-pressed", "false");
     const help = button("help", "Help: how to use Whitey", "F1", () => this.actions.openManual());
     help.dataset.tour = "help";
-    const find = button("search", "Find words in notes and text", "Ctrl+F", () => this.actions.openFind(), "find-btn");
+    const find = button("search", "Find words on the board", "Ctrl+F", () => this.actions.openFind(), "find-btn");
     if (this.actions.isMobile()) {
       this.pinBtn.hidden = true;
       document.documentElement.dataset.platform = "android";

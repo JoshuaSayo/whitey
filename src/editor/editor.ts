@@ -40,6 +40,11 @@ export const NOTE_COLORS: { id: NoteColor; value: string; name: string }[] = [
   { id: "lilac", value: "#e4dafb", name: "Lilac" },
 ];
 
+export interface FoundMarks {
+  groups: readonly (readonly string[])[];
+  current: number;
+}
+
 export type ChangeKind = "items" | "view" | "selection" | "tool" | "overlay" | "history" | "editing";
 
 /** Things drawn on the overlay layer while an interaction is in progress. */
@@ -69,8 +74,11 @@ export class Editor {
   noteColor: NoteColor = "lemon";
 
   live: LiveState = {};
-  /** Find (Ctrl+F): every match gets a soft marker; `current` is the one she is looking at. */
-  found: { ids: readonly string[]; current: string | null } | null = null;
+  /**
+   * Find (Ctrl+F): every match (a note, a text box, or the strokes of a handwritten
+   * line) gets a soft marker; `current` is the index of the one she is looking at.
+   */
+  found: FoundMarks | null = null;
   editingNoteId: string | null = null;
   readOnly = false;
 
@@ -413,7 +421,7 @@ export class Editor {
     this.setView({ x: -this.viewportW / 2, y: -this.viewportH / 2, zoom: 1 });
   }
 
-  setFound(found: { ids: readonly string[]; current: string | null } | null): void {
+  setFound(found: FoundMarks | null): void {
     this.found = found;
     this.emit("overlay");
   }

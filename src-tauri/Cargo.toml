@@ -29,6 +29,11 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
 
+# Find in handwriting: the recognizer built into Windows (Windows Ink).
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Foundation", "Foundation_Collections", "UI_Input_Inking"] }
+windows-collections = "0.3"
+
 # Android: board files picked in the system file picker are content:// URIs,
 # which only the fs plugin can read and write.
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]

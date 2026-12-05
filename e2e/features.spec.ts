@@ -23,17 +23,18 @@ const doc = (items: object[]) => ({
   meta: { created: "2026-12-01T00:00:00.000Z", modified: "2026-12-01T00:00:00.000Z", app: "0.1.7" },
 });
 
-async function open(page: Page, { mobile = false, items = BOARD, backups = [] as object[] } = {}) {
+async function open(page: Page, { mobile = false, items = BOARD, backups = [] as object[], ink = null as object | null } = {}) {
   await page.addInitScript(
-    ([d, m, b]) => {
+    ([d, m, b, k]) => {
       if (sessionStorage.getItem("e2e-seeded")) return;
       sessionStorage.setItem("e2e-seeded", "1");
       if (m) localStorage.setItem("whitey.e2e.mobile", "1");
+      if (k) localStorage.setItem("whitey.e2e.ink", JSON.stringify(k));
       localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
       localStorage.setItem("whitey.workspace", JSON.stringify(d));
       localStorage.setItem("whitey.backups", JSON.stringify(b));
     },
-    [doc(items), mobile, backups] as const,
+    [doc(items), mobile, backups, ink] as const,
   );
   await page.goto("/");
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
@@ -65,7 +66,7 @@ test.describe("find on the board", () => {
     await expect(bar.locator(".find-count")).toHaveText("1 of 2");
     await expect(page.locator(".find-ping")).toBeVisible();
     const found = await page.evaluate(() => (window as any).whitey.editor.found);
-    expect(found).toEqual({ ids: ["n1", "far"], current: "n1" });
+    expect(found).toEqual({ groups: [["n1"], ["far"]], current: 0 });
 
     // Enter: the far note, which is off screen, glides into view.
     await page.keyboard.press("Enter");
@@ -113,6 +114,87 @@ test.describe("find on the board", () => {
     expect(fb.y).toBeGreaterThanOrEqual(tb.y + tb.height);
     await page.locator("#find-bar").getByRole("button", { name: "Close find" }).click();
     await expect(page.locator("#find-bar")).toBeHidden();
+  });
+});
+
+test.describe("find in handwriting", () => {
+  // Two pen strokes side by side read as one line; the pretend recognizer reads
+  // each stroke as the word given for it (src/platform/browser.ts).
+  const HANDWRITTEN = [...BOARD, ink("w1", 3000, 1800), ink("w2", 3170, 1800)];
+  const WORDS = { k1: "doodle", w1: "paper", w2: "recipe" };
+
+  /** Where a group of strokes is on screen, in CSS pixels. */
+  const strokesOnScreen = (page: Page, ids: string[]) =>
+    page.evaluate((ids) => {
+      const ed = (window as any).whitey.editor;
+      const v = ed.view;
+      const pts = ed.items.filter((i: any) => ids.includes(i.id)).flatMap((i: any) => i.points.filter((_: number, n: number) => n % 3 !== 2));
+      const xs = pts.filter((_: number, n: number) => n % 2 === 0).map((x: number) => (x - v.x) * v.zoom);
+      const ys = pts.filter((_: number, n: number) => n % 2 === 1).map((y: number) => (y - v.y) * v.zoom);
+      return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+    }, ids);
+
+  test("finds a handwritten word, even typed with a slip, and glides to the written line", async ({ page }) => {
+    await open(page, { items: HANDWRITTEN, ink: { texts: WORDS } });
+    await page.keyboard.press("Control+f");
+    const bar = page.locator("#find-bar");
+    await page.keyboard.type("papr");
+    await expect(bar.locator(".find-count")).toHaveText("1 of 1");
+    expect(await page.evaluate(() => (window as any).whitey.editor.found)).toEqual({ groups: [["w1", "w2"]], current: 0 });
+    await expect.poll(async () => (await page.evaluate(() => (window as any).whitey.editor.gliding)) as boolean).toBe(false);
+    const r = await strokesOnScreen(page, ["w1", "w2"]);
+    expect(r.left).toBeGreaterThan(0);
+    expect(r.top).toBeGreaterThan(60);
+    expect(r.right).toBeLessThan(1280);
+    expect(r.bottom).toBeLessThan(800);
+    await expect(page.locator(".find-ping")).toBeVisible();
+    await expect(page.locator(".find-hint")).toBeHidden();
+
+    // Typed notes and handwriting together, in reading order.
+    await bar.locator("input").fill("recipe");
+    await expect(bar.locator(".find-count")).toHaveText(/of 3|3 matches/);
+    await bar.locator("input").fill("zzz");
+    await expect(page.locator(".find-hint")).toContainText("No notes, text boxes or handwriting have these words");
+
+    // A new handwritten word is read a moment after she stops writing.
+    await page.evaluate(() => {
+      localStorage.setItem("whitey.e2e.ink", JSON.stringify({ texts: { k1: "doodle", w1: "paper", w2: "recipe", w3: "kwento" } }));
+      const ed = (window as any).whitey.editor;
+      ed.commit([...ed.items, { id: "w3", type: "stroke", color: "#2d2a26", width: 3, pressure: false, points: [-300, 400, 0.5, -220, 420, 0.5, -140, 400, 0.5] }], "Draw");
+    });
+    await bar.locator("input").fill("kwent");
+    await expect(bar.locator(".find-count")).toHaveText("1 of 1", { timeout: 8000 });
+  });
+
+  test("on Android it offers the one-time download first, and 'Not now' hides the offer", async ({ page }) => {
+    await open(page, { mobile: true, items: HANDWRITTEN, ink: { texts: WORDS, download: true } });
+    await page.locator(".find-btn").click();
+    const bar = page.locator("#find-bar");
+    const hint = page.locator(".find-hint");
+    await bar.locator("input").fill("paper");
+    await expect(hint).toContainText("one-time 40 MB download from Google");
+    await hint.getByRole("button", { name: "Not now" }).click();
+    await expect(hint).toHaveText("No notes or text boxes have these words.");
+    await expect(hint.getByRole("button")).toHaveCount(0);
+    await expect(bar.locator(".find-count")).toHaveText("No matches");
+
+    // Asked again after a restart; this time she downloads it.
+    await page.reload();
+    await expect(page.locator(".save-state")).toHaveText(/Saved/);
+    await page.locator(".find-btn").click();
+    await bar.locator("input").fill("paper");
+    await hint.getByRole("button", { name: "Download" }).click();
+    await expect(bar.locator(".find-count")).toHaveText("1 of 1");
+    await expect(page.locator(".find-ping")).toBeVisible();
+    await expect(hint).toBeHidden();
+  });
+
+  test("on Windows without the handwriting feature, it says where to turn it on", async ({ page }) => {
+    await open(page, { items: HANDWRITTEN, ink: { texts: WORDS, missing: true } });
+    await page.keyboard.press("Control+f");
+    await page.keyboard.type("paper");
+    await expect(page.locator(".find-hint")).toContainText("Windows Settings > Time & language");
+    await expect(page.locator("#find-bar .find-count")).toHaveText("No matches");
   });
 });
 

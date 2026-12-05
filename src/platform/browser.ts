@@ -2,7 +2,7 @@ import { isAssetName } from "../model/assets";
 import { APP_VERSION } from "../model/document";
 import { FORMAT_INFO, type ExportFormat } from "../model/export";
 import { androidBridge, checkAndroidUpdate } from "./android-update";
-import { defaultSettings, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
+import { defaultSettings, type InkGroup, type InkStatus, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
 const KEY = "whitey.workspace";
 const PREV = "whitey.workspace.prev";
@@ -15,6 +15,13 @@ const FAKE_MOBILE = "whitey.e2e.mobile";
 const FAKE_AUTOSTART = "whitey.e2e.autostart";
 /** Board files "on disk" in the stand-in: opened or saved files, by name, so Recent boards can reopen them. */
 const FILES = "whitey.files";
+/**
+ * Pretend handwriting recognizer for UI tests: {"texts": {strokeId: "word"}, "download": true}.
+ * A line reads as its strokes' words joined with spaces. With "download", the model
+ * must be "downloaded" first, like on Android; with "missing", there is no
+ * recognizer installed, like Windows without its Handwriting feature.
+ */
+const FAKE_INK = "whitey.e2e.ink";
 /** UI tests read the last export here: {name, format, size, head}. */
 const LAST_EXPORT = "whitey.e2e.lastExport";
 
@@ -215,6 +222,34 @@ export class BrowserPlatform implements Platform {
   }
   async relaunch() {
     location.reload();
+  }
+  private fakeInk(): { texts: Record<string, string>; download?: boolean; downloaded?: boolean; missing?: boolean } | null {
+    try {
+      return JSON.parse(localStorage.getItem(FAKE_INK) ?? "null");
+    } catch {
+      return null;
+    }
+  }
+  async inkStatus(): Promise<InkStatus> {
+    const fake = this.fakeInk();
+    if (!fake) return { available: false, reason: "unsupported" };
+    if (fake.missing) return { available: false, reason: "no-recognizer" };
+    if (fake.download && !fake.downloaded) return { available: false, needsDownload: true, downloadSize: "40 MB" };
+    return { available: true, languages: ["Pretend English"] };
+  }
+  async downloadInkModel() {
+    const fake = this.fakeInk();
+    if (fake) localStorage.setItem(FAKE_INK, JSON.stringify({ ...fake, downloaded: true }));
+  }
+  async recognizeInk(groups: InkGroup[]) {
+    const fake = this.fakeInk();
+    if (!fake) throw new Error("no handwriting recognizer");
+    const w = window as unknown as { whiteyInkCalls?: number };
+    w.whiteyInkCalls = (w.whiteyInkCalls ?? 0) + groups.length;
+    return groups.map((g) => {
+      const text = g.ids.map((id) => fake.texts[id]).filter(Boolean).join(" ");
+      return text ? [text, text.toUpperCase()] : ["~"];
+    });
   }
   canAutostart() {
     return !this.mobile;

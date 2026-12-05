@@ -12,6 +12,7 @@ Whitey runs on Android phones and tablets (Android 7.0 / API 24 and newer) as th
 | Updates | In-app updater, signed `latest.json` | Same pop-up from the same `latest.json`; "Update now" downloads the release's APK and opens Android's installer, which updates the app in place (since 0.1.9, see below). |
 | Saving on exit | Window close event | Saves whenever the app goes to the background (`visibilitychange`). |
 | Notifications | Windows toast for updates | None |
+| Find in handwriting | Windows Ink recognizer, built in, English (needs Windows' Handwriting feature) | Google ML Kit Digital Ink (`InkPlugin.kt`), English + Filipino models (~40 MB) downloaded once after she taps Download in Find; then offline. |
 
 ## Touch, fingers and the S Pen
 

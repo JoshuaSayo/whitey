@@ -1,14 +1,15 @@
 // Find on the board (Ctrl+F, or the magnifier button): a small bar at the top
-// where she types a word she wrote earlier. Every matching note and text box gets
-// a soft highlighter mark; the camera glides to the current one and a ring pops
-// around it so her eye lands on it. Enter / Next and Shift+Enter / Previous walk
-// through the matches in reading order.
+// where she types a word she wrote earlier. Every matching note, text box and
+// handwritten line gets a soft highlighter mark; the camera glides to the current
+// one and a ring pops around it so her eye lands on it. Enter / Next and
+// Shift+Enter / Previous walk through the matches in reading order.
 
 import { fitView, worldToScreen } from "../editor/camera";
 import type { Editor } from "../editor/editor";
+import type { InkIndex } from "../editor/ink-index";
 import { findMatches, stepMatch, type FindMatch } from "../model/find";
-import { inflate, itemBBox } from "../model/geometry";
-import type { Item, View } from "../model/types";
+import { inflate } from "../model/geometry";
+import type { BBox, Item, View } from "../model/types";
 import { ICONS } from "./icons";
 
 /** Text smaller than this on screen is zoomed in on so it can be read. */
@@ -23,10 +24,15 @@ export interface FindHooks {
   insets(): { top: number; bottom: number };
 }
 
-/** Where the camera should go to show `it`, or null when it is already in view and readable. */
-export function viewForMatch(it: Item, view: View, w: number, h: number, insets: { top: number; bottom: number }): View | null {
-  const b = itemBBox(it);
-  const fontSize = it.type === "note" || it.type === "text" ? it.fontSize : 16;
+/** How big the letters of a match are, in board units, to judge whether it can be read. */
+export function matchLetterSize(m: FindMatch, items: readonly Item[]): number {
+  if (m.kind === "ink") return Math.max(8, (m.bbox.maxY - m.bbox.minY) * 0.6);
+  const it = items.find((i) => i.id === m.id);
+  return it && (it.type === "note" || it.type === "text") ? it.fontSize : 16;
+}
+
+/** Where the camera should go to show box `b`, or null when it is already in view and readable. */
+export function viewForMatch(b: BBox, fontSize: number, view: View, w: number, h: number, insets: { top: number; bottom: number }): View | null {
   const a = worldToScreen(view, b.minX, b.minY);
   const c = worldToScreen(view, b.maxX, b.maxY);
   const inView = a.x >= 16 && a.y >= insets.top + 8 && c.x <= w - 16 && c.y <= h - insets.bottom - 8;
@@ -48,8 +54,12 @@ export class FindBar {
   private readonly hint: HTMLElement;
   private readonly prevBtn: HTMLButtonElement;
   private readonly nextBtn: HTMLButtonElement;
+  private readonly hintText: HTMLElement;
+  private readonly hintActions: HTMLElement;
   private matches: FindMatch[] = [];
   private current: string | null = null;
+  /** "Not now" on the handwriting download offer hides it until Whitey restarts. */
+  private offerHidden = false;
   private ping: HTMLElement | null = null;
   private pingTimer: ReturnType<typeof setTimeout> | null = null;
   private typeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -58,6 +68,7 @@ export class FindBar {
     private readonly editor: Editor,
     private readonly layer: HTMLElement,
     private readonly hooks: FindHooks,
+    private readonly ink: InkIndex | null = null,
   ) {
     this.bar = document.createElement("div");
     this.bar.id = "find-bar";
@@ -65,7 +76,7 @@ export class FindBar {
     this.bar.hidden = true;
     this.bar.innerHTML =
       `<span class="find-icon">${ICONS.search}</span>` +
-      `<input type="search" placeholder="Find words in notes and text" aria-label="Find words in notes and text boxes" enterkeyhint="search" autocomplete="off" spellcheck="false">` +
+      `<input type="search" placeholder="Find words on the board" aria-label="Find words in notes, text boxes and handwriting" enterkeyhint="search" autocomplete="off" spellcheck="false">` +
       `<span class="find-count" aria-live="polite"></span>`;
     this.field = this.bar.querySelector("input")!;
     this.count = this.bar.querySelector(".find-count")!;
@@ -89,6 +100,11 @@ export class FindBar {
     this.hint = document.createElement("div");
     this.hint.className = "find-hint";
     this.hint.hidden = true;
+    this.hint.setAttribute("aria-live", "polite");
+    this.hintText = document.createElement("span");
+    this.hintActions = document.createElement("span");
+    this.hintActions.className = "find-hint-actions";
+    this.hint.append(this.hintText, this.hintActions);
     document.getElementById("app")!.append(this.bar, this.hint);
 
     this.field.addEventListener("input", () => {
@@ -124,6 +140,13 @@ export class FindBar {
       if (kinds.has("view") || kinds.has("items")) this.placePing();
     });
     window.addEventListener("resize", () => this.placePing());
+    ink?.onChange(() => {
+      if (this.bar.hidden) return;
+      // New handwriting was read: if she was waiting on "No matches", jump to the first one.
+      const hadNone = this.matches.length === 0;
+      this.refresh();
+      if (hadNone && this.matches.length && !this.typeTimer && !this.editor.gliding) this.show(this.firstFromHere());
+    });
   }
 
   get open(): boolean {
@@ -165,22 +188,98 @@ export class FindBar {
 
   private refresh(): void {
     const q = this.field.value;
-    this.matches = findMatches(this.editor.items, q);
+    this.matches = findMatches(this.editor.items, q, this.ink?.readings() ?? []);
     if (this.current && !this.matches.some((m) => m.id === this.current)) this.current = null;
     if (this.matches.length === 0) this.current = null;
     const searching = q.trim().length > 0;
     this.bar.classList.toggle("none", searching && this.matches.length === 0);
     this.prevBtn.disabled = this.nextBtn.disabled = this.matches.length === 0;
     this.updateCount();
-    this.editor.setFound(this.matches.length ? { ids: this.matches.map((m) => m.id), current: this.current } : null);
-    if (searching && this.matches.length === 0) {
-      const hasInk = this.editor.items.some((i) => i.type === "stroke");
-      this.hint.textContent = hasInk
-        ? "No notes or text boxes have these words. Handwriting can't be searched, only typed text."
-        : "No notes or text boxes have these words.";
-      this.hint.hidden = false;
-    } else this.hint.hidden = true;
+    this.markMatches();
+    this.updateHint(searching);
     if (!this.current) this.removePing();
+  }
+
+  private markMatches(): void {
+    if (this.matches.length === 0) return this.editor.setFound(null);
+    const current = this.matches.findIndex((m) => m.id === this.current);
+    this.editor.setFound({ groups: this.matches.map((m) => m.ids), current });
+  }
+
+  /** The line under the bar: why nothing was found, handwriting reading progress, or the download offer. */
+  private updateHint(searching: boolean): void {
+    const none = searching && this.matches.length === 0;
+    const hasInk = this.editor.items.some((i) => i.type === "stroke");
+    let text = "";
+    const actions: [string, () => void, string?][] = [];
+    const ink = this.ink;
+    if (!hasInk || !ink) {
+      if (none) text = "No notes or text boxes have these words.";
+    } else {
+      switch (ink.state) {
+        case "checking":
+          if (none) text = "No typed words match. Checking whether handwriting can be read…";
+          break;
+        case "reading":
+          if (searching) text = `Reading your handwriting… ${ink.done} of ${ink.total} lines. More matches may appear.`;
+          break;
+        case "ready":
+          if (none) text = "No notes, text boxes or handwriting have these words. Messy or joined-up writing may be read wrong, so try part of the word.";
+          break;
+        case "needs-download":
+          if (searching && !this.offerHidden) {
+            text = ink.error
+              ? "The handwriting download didn't finish. Check the internet and try again."
+              : `Find can read handwriting too. It needs a one-time ${ink.status?.downloadSize ?? "20 MB"} download from Google, then works offline.`;
+            actions.push(["Download", () => void this.download(), "primary"], ["Not now", () => this.hideOffer()]);
+          } else if (none) text = "No notes or text boxes have these words.";
+          break;
+        case "downloading":
+          if (searching) text = "Downloading the handwriting reader… Find will search handwriting when it's done.";
+          break;
+        case "unavailable":
+          if (none)
+            text =
+              ink.status?.reason === "no-recognizer"
+                ? "No typed words match. To search handwriting, add Handwriting for English in Windows Settings > Time & language > Language & region (Language options)."
+                : "No notes or text boxes have these words. Handwriting can't be searched on this device, only typed text.";
+          break;
+        case "error":
+          if (none) text = "No typed words match. Whitey couldn't read the handwriting just now, so only typed text was searched.";
+          break;
+      }
+    }
+    this.hintText.textContent = text;
+    this.hintActions.replaceChildren(
+      ...actions.map(([label, on, cls]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `btn text ${cls ?? ""}`.trim();
+        b.textContent = label;
+        b.addEventListener("pointerdown", (e) => e.preventDefault());
+        b.addEventListener("click", on);
+        return b;
+      }),
+    );
+    this.hint.classList.toggle("has-actions", actions.length > 0);
+    this.hint.hidden = !text;
+  }
+
+  private async download(): Promise<void> {
+    if (!this.ink) return;
+    const p = this.ink.download();
+    this.updateHint(this.field.value.trim().length > 0);
+    try {
+      await p;
+    } catch {
+      /* the hint shows "didn't finish" */
+    }
+    if (this.open) this.refresh();
+  }
+
+  private hideOffer(): void {
+    this.offerHidden = true;
+    this.refresh();
   }
 
   private updateCount(): void {
@@ -203,14 +302,14 @@ export class FindBar {
   private show(id: string | null): void {
     this.typeTimer = null;
     if (!id) return;
-    const it = this.editor.items.find((i) => i.id === id);
-    if (!it) return;
+    const m = this.matches.find((x) => x.id === id);
+    if (!m) return;
     this.current = id;
     this.updateCount();
-    this.editor.setFound({ ids: this.matches.map((m) => m.id), current: id });
+    this.markMatches();
     this.removePing();
     const ed = this.editor;
-    const target = viewForMatch(it, ed.view, ed.viewportW, ed.viewportH, this.hooks.insets());
+    const target = viewForMatch(m.bbox, matchLetterSize(m, ed.items), ed.view, ed.viewportW, ed.viewportH, this.hooks.insets());
     if (target) ed.glideTo(target, 560, () => this.startPing());
     else this.startPing();
   }
@@ -233,9 +332,9 @@ export class FindBar {
 
   private placePing(): void {
     if (!this.ping || !this.current) return;
-    const it = this.editor.items.find((i) => i.id === this.current);
-    if (!it) return this.removePing();
-    const b = itemBBox(it);
+    const m = this.matches.find((x) => x.id === this.current);
+    if (!m) return this.removePing();
+    const b = m.bbox;
     const v = this.editor.view;
     const a = worldToScreen(v, b.minX, b.minY);
     const c = worldToScreen(v, b.maxX, b.maxY);

@@ -12,6 +12,7 @@ import { Renderer } from "./render/renderer";
 import { ClipboardController } from "./ui/clipboard";
 import { openExportDialog } from "./ui/export";
 import { FindBar } from "./ui/find";
+import { InkIndex } from "./editor/ink-index";
 import { previewCanvas, thumbnailDataUrl } from "./ui/preview";
 import { ICONS, LOGO } from "./ui/icons";
 import { LayersPanel } from "./ui/layers";
@@ -21,6 +22,8 @@ import { Tour, tourStepsFor } from "./ui/tour";
 import { WhiteyUI, type AppActions } from "./ui/ui";
 
 const UPDATE_FIRST_CHECK_MS = 20_000;
+/** Wait this long after start before checking for a handwriting recognizer. */
+const INK_START_MS = 2_500;
 const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 /** The update pop-up waits for this long without a tap or key press. */
 const UPDATE_POPUP_IDLE_MS = 2500;
@@ -87,6 +90,8 @@ export class WhiteyApp implements AppActions {
   readonly assets: AssetStore;
   readonly clipboard: ClipboardController;
   readonly find: FindBar;
+  /** Reads handwriting in the background so Find can search it. */
+  readonly ink: InkIndex;
 
   constructor(private readonly platform: Platform) {
     const board = document.getElementById("board") as HTMLCanvasElement;
@@ -140,14 +145,20 @@ export class WhiteyApp implements AppActions {
       onVisibilityChange: (open) => this.ui.setLayersOpen(open),
     });
     this.assets.onLoaded((name) => this.layers.refreshThumbnails(name));
-    this.find = new FindBar(this.editor, layer, {
-      onOpen: () => {
-        if (this.tour.active) this.tour.end(false);
-        this.manual.close();
-        this.ui.closePopover();
+    this.ink = new InkIndex(this.platform, this.editor);
+    this.find = new FindBar(
+      this.editor,
+      layer,
+      {
+        onOpen: () => {
+          if (this.tour.active) this.tour.end(false);
+          this.manual.close();
+          this.ui.closePopover();
+        },
+        insets: () => this.ui.chromeInsets(),
       },
-      insets: () => this.ui.chromeInsets(),
-    });
+      this.ink,
+    );
     window.addEventListener("focus", () => (this.windowFocused = true));
     window.addEventListener("blur", () => (this.windowFocused = false));
     const touched = () => (this.lastInputAt = performance.now());
@@ -195,6 +206,9 @@ export class WhiteyApp implements AppActions {
 
     // First time: a short, skippable tour. Not shown over a read-only or broken board.
     if (!this.settings.tourDone && !this.editor.readOnly) setTimeout(() => this.startTour(), 500);
+
+    // Handwriting for Find: ask the device once things have settled, then read in the background.
+    setTimeout(() => void this.ink.start(), INK_START_MS);
 
     if (this.settings.autoUpdate && this.platform.canAutoUpdate()) {
       setTimeout(() => void this.checkForUpdates(false), UPDATE_FIRST_CHECK_MS);
@@ -495,6 +509,7 @@ export class WhiteyApp implements AppActions {
   openFind(): void {
     if (this.layers.open && window.innerWidth < 700) this.layers.close();
     this.find.openBar();
+    void this.ink.start();
   }
 
   findStep(dir: 1 | -1): void {

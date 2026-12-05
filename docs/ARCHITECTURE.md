@@ -32,6 +32,7 @@ src/                      web layer (runs in WebView2)
     assets.ts             picture file names (content hash + extension), embedded-picture validation
     paste.ts              copy/paste payloads, fresh ids, paste offset, pasted-text cleanup
     find.ts               Find on the board: matching (case/accent-insensitive), reading order, stepping
+    ink.ts                handwriting for Find: strokes grouped into lines, scaled for the recognizer, forgiving matching
     recent.ts             Recent boards list (newest first, last 8), settings cleanup
     summary.ts            what a board/backup holds, in words; backup reasons
     export.ts             export options, regions (board/selection/screen), pixel limits, file names
@@ -42,6 +43,7 @@ src/                      web layer (runs in WebView2)
     camera.ts             screen <-> world transforms, zoom, fit, two-finger pinch
     autosave.ts           debounced saving + periodic backups
     assets.ts             AssetStore: stores pasted pictures, decodes and caches bitmaps for drawing
+    ink-index.ts          InkIndex: reads handwritten lines in the background (only changed ones) for Find
   render/renderer.ts      two canvases: board (items) and overlay (live ink, lasso, selection, find marks)
   render/export.ts        PNG/JPG/PDF via an offscreen canvas with the same drawing code; SVG writer
   ui/                     toolbar, context bar, dialogs, icons, shortcuts,
@@ -58,6 +60,8 @@ src/                      web layer (runs in WebView2)
 src-tauri/                desktop shell (Rust)
   src/storage.rs          atomic saves, previous copy, backups, quarantine, picture files: unit-tested
   src/lib.rs              commands, plugins (single-instance, window-state, dialog, process, updater, autostart; fs on Android)
+  src/ink.rs, src/ink/win.rs  handwriting recognition for Find: Windows Ink recognizer; on Android the Kotlin InkPlugin (ML Kit)
+  gen/android/app/src/main/java/io/github/joshuasayo/whitey/InkPlugin.kt  ML Kit Digital Ink (English + Filipino), downloaded on request
   tauri.conf.json         window, bundle (NSIS, per-user), updater endpoint + public key
   capabilities/           default (all), desktop (pin, updater, window state, notification), mobile (fs)
   gen/android/            Android Studio project: insets, theme, release signing, UpdateBridge.kt for in-app updates (see ANDROID.md)

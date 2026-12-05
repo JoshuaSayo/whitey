@@ -9,7 +9,7 @@ import { readTextFile, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
 import { FORMAT_INFO, type ExportFormat } from "../model/export";
 import { androidBridge, checkAndroidUpdate } from "./android-update";
-import { defaultSettings, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
+import { defaultSettings, type InkGroup, type InkStatus, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
 const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
 
@@ -164,6 +164,21 @@ export class TauriPlatform implements Platform {
   }
   canAutoUpdate() {
     return !this.mobile || androidBridge() !== null;
+  }
+  async inkStatus(): Promise<InkStatus> {
+    try {
+      return await invoke<InkStatus>("ink_status");
+    } catch (err) {
+      console.warn("handwriting recognizer unavailable", err);
+      return { available: false, reason: "error" };
+    }
+  }
+  downloadInkModel() {
+    return invoke<void>("ink_download");
+  }
+  recognizeInk(groups: InkGroup[]) {
+    // Only the strokes cross the bridge; ids are for the browser stand-in.
+    return invoke<string[][]>("ink_recognize", { groups: groups.map((g) => g.strokes) });
   }
   canAutostart() {
     return !this.mobile;

@@ -85,7 +85,7 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 - 🪄 **Lasso** to select, then move, resize, duplicate or delete. Undo and redo everything.
 - 📌 **Pin on top** of other windows (pushpin button or Ctrl+T). Size, position and pin are remembered.
 - 🌅 **Opens with Windows** if you want it to (Menu > Open when Windows starts; off by default).
-- 🔍 **Find** an idea you wrote (Ctrl+F): matching notes and text light up and Whitey glides to each one.
+- 🔍 **Find** an idea you wrote (Ctrl+F): matching notes, text and even handwriting light up and Whitey glides to each one.
 - 💾 **Autosave and backups** at every start and every 10 minutes. Menu > Restore from a backup shows a preview of each one and warns before replacing your board. Save a copy or open a `.whitey` file, pictures included, and get back to it from Recent boards.
 - 📤 **Export** the whole board, a selection or what's on screen as PNG, JPG, SVG or PDF, with a white, paper or see-through background.
 - 📱 **Android phones and tablets:** pinch to zoom, two fingers to move, palm rejection while you write with a stylus, and tools that sit where your thumb is.

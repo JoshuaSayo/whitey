@@ -415,23 +415,22 @@ export class Renderer {
         ctx.strokeRect(a.x - 6, a.y - 6, c.x - a.x + 12, c.y - a.y + 12);
       }
     }
-    if (e.found && e.found.ids.length) {
+    if (e.found && e.found.groups.length) {
       // Find: a soft highlighter mark behind every match, a stronger outline on the current one.
       const byId = new Map(e.items.map((i) => [i.id, i]));
-      for (const id of e.found.ids) {
-        const it = byId.get(id);
-        if (!it) continue;
-        const b = itemBBox(it);
+      e.found.groups.forEach((ids, n) => {
+        const b = itemsBBox(ids.map((id) => byId.get(id)).filter((i): i is Item => !!i));
+        if (isEmptyBBox(b)) return;
         const a = worldToScreen(e.view, b.minX, b.minY);
         const c = worldToScreen(e.view, b.maxX, b.maxY);
-        const current = id === e.found.current;
+        const current = n === e.found!.current;
         ctx.fillStyle = current ? "rgba(255, 196, 0, 0.06)" : "rgba(255, 196, 0, 0.14)";
         roundRect(ctx, a.x - 5, a.y - 5, c.x - a.x + 10, c.y - a.y + 10, 8);
         ctx.fill();
         ctx.lineWidth = current ? 2.5 : 1.5;
         ctx.strokeStyle = current ? "rgba(232, 150, 0, 0.95)" : "rgba(232, 160, 0, 0.55)";
         ctx.stroke();
-      }
+      });
     }
     // While she types in a text layer, its edit box is the outline; the selection
     // box (sized to the text before she started typing) would only get in the way.

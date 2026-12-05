@@ -3,13 +3,19 @@
 // come in reading order (top to bottom, then left to right) so "Next" walks the
 // board the way she would read it.
 
-import { itemBBox } from "./geometry";
-import type { Item, NoteItem, TextItem } from "./types";
+import { itemBBox, itemsBBox, isEmptyBBox } from "./geometry";
+import { inkTextMatches, type InkEntry } from "./ink";
+import type { BBox, Item, NoteItem, TextItem } from "./types";
 
 export interface FindMatch {
+  /** The note or text box id, or "ink:" + the line's first stroke id. */
   id: string;
-  kind: "note" | "text";
-  /** A short piece of the text around the first hit, for the result count tooltip and tests. */
+  /** "ink" is handwriting, matched against the recognizer's best guesses. */
+  kind: "note" | "text" | "ink";
+  /** The items to highlight and fly to (one note or text box, or the strokes of a written line). */
+  ids: string[];
+  bbox: BBox;
+  /** A short piece of the text around the first hit (for handwriting: the guess that matched). */
   snippet: string;
 }
 
@@ -36,20 +42,33 @@ export function snippetAround(text: string, query: string, span = 48): string {
   return `${start > 0 ? "…" : ""}${flat.slice(start, end).trim()}${end < flat.length ? "…" : ""}`;
 }
 
-/** Notes and text boxes whose text contains `query`, in reading order. An empty query finds nothing. */
-export function findMatches(items: readonly Item[], query: string): FindMatch[] {
+/**
+ * Notes and text boxes whose text contains `query`, plus handwritten lines whose
+ * recognized text matches it, in reading order. An empty query finds nothing.
+ */
+export function findMatches(items: readonly Item[], query: string, ink: readonly InkEntry[] = []): FindMatch[] {
   const q = normalizeForFind(query).trim();
   if (!q) return [];
-  const hits: { item: NoteItem | TextItem; y: number; x: number }[] = [];
+  const hits: FindMatch[] = [];
   for (const it of items) {
     if (!searchable(it) || !normalizeForFind(it.text).includes(q)) continue;
-    const b = itemBBox(it);
-    hits.push({ item: it, x: b.minX, y: b.minY });
+    hits.push({ id: it.id, kind: it.type, ids: [it.id], bbox: itemBBox(it), snippet: snippetAround(it.text, query) });
+  }
+  if (ink.length) {
+    const byId = new Map(items.map((i) => [i.id, i]));
+    for (const line of ink) {
+      const guess = line.texts.find((t) => inkTextMatches(normalizeForFind(t), q));
+      if (guess === undefined) continue;
+      const strokes = line.ids.map((id) => byId.get(id)).filter((i): i is Item => !!i);
+      const bbox = itemsBBox(strokes);
+      if (strokes.length === 0 || isEmptyBBox(bbox)) continue;
+      hits.push({ id: `ink:${line.ids[0]}`, kind: "ink", ids: strokes.map((s) => s.id), bbox, snippet: guess });
+    }
   }
   // Items whose tops are within a short distance count as one row, read left to right.
   const ROW = 24;
-  hits.sort((a, b) => (Math.abs(a.y - b.y) < ROW ? a.x - b.x : a.y - b.y));
-  return hits.map((h) => ({ id: h.item.id, kind: h.item.type, snippet: snippetAround(h.item.text, query) }));
+  hits.sort((a, b) => (Math.abs(a.bbox.minY - b.bbox.minY) < ROW ? a.bbox.minX - b.bbox.minX : a.bbox.minY - b.bbox.minY));
+  return hits;
 }
 
 /** The match to show after `currentId` when stepping forward (+1) or back (-1), wrapping around. */

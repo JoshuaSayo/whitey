@@ -836,6 +836,22 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
   pointer-events: none;
 }
 .find-hint[hidden] { display: none; }
+.find-hint.has-actions { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.find-hint-actions { display: inline-flex; gap: 6px; margin-left: auto; }
+.find-hint-actions:empty { display: none; }
+.find-hint-actions button {
+  width: auto;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.find-hint-actions button:hover { background: rgba(255, 255, 255, 0.24); }
+.find-hint-actions button.primary { background: var(--accent); }
 
 /* The "found it" ring: pops in around the match, pulses twice, then fades. */
 .find-ping { position: fixed; pointer-events: none; }
