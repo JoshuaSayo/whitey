@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Whitey: a free, calm whiteboard for Windows</title>
+    <meta
+      name="description"
+      content="Whitey is a free, open-source infinite whiteboard for Windows. Write with your pen, stack sticky notes, paste pictures, use Canva-style layers and pin it above other windows. No account, works offline."
+    />
+    <meta name="theme-color" content="#f8f5ef" />
+    <link rel="icon" href="/img/icon.svg" type="image/svg+xml" />
+    <link rel="canonical" href="https://whitey.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Whitey: the whiteboard that's always there when you need it" />
+    <meta property="og:description" content="Free and open source. Pen, sticky notes, pictures, Canva-style layers, pin on top. For Windows." />
+    <meta property="og:image" content="https://whitey.vercel.app/img/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Whitey",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "ProductivityApplication",
+        "description": "A free, open-source infinite whiteboard for Windows with pen pressure, sticky notes, pictures, Canva-style layers and pin-on-top.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "downloadUrl": "https://github.com/JoshuaSayo/whitey/releases/latest",
+        "codeRepository": "https://github.com/JoshuaSayo/whitey"
+      }
+    </script>
+    <script defer src="/main.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav" id="top">
+      <a class="brand" href="#top" aria-label="Whitey home">
+        <img src="/img/icon.svg" alt="" width="34" height="34" />
+        <span>whitey</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#coming-from">Coming from Canva?</a>
+        <a href="#faq">FAQ</a>
+        <a href="#support">Support</a>
+      </nav>
+      <a class="btn btn-small btn-primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-download>Download</a>
+    </header>
+
+    <main id="main">
+      <!-- HERO -->
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="hand hello">hi! grab a pen <svg class="doodle-arrow" viewBox="0 0 80 40" aria-hidden="true"><path d="M2 8c18 2 40 6 58 22m0 0-14-2m14 2-3-14" /></svg></p>
+          <h1>
+            The whiteboard that's
+            <span class="scribble">always there<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 16c40-9 90-12 140-8s100 6 150-6" /></svg></span>
+            when you need it.
+          </h1>
+          <p class="lede">
+            Whitey is a free, open-source infinite canvas for Windows. Write with your pen, stick notes everywhere, drop in pictures, and pin it on top of everything else. No account, no subscription, and your board never leaves your PC.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary btn-big" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-download>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.4l10-1.4v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z" /></svg>
+              Download for Windows
+            </a>
+            <a class="btn btn-ghost btn-big" href="#support">
+              <span class="heart" aria-hidden="true">♥</span> Support Whitey
+            </a>
+          </div>
+          <p class="fine" data-release-line>Free forever · Windows 10 &amp; 11 · tiny 2 MB installer</p>
+          <ul class="trust-chips" aria-label="At a glance">
+            <li>Open source</li>
+            <li>Works offline</li>
+            <li>No sign-up</li>
+            <li>No ads, no tracking</li>
+          </ul>
+        </div>
+
+        <figure class="hero-stage">
+          <div class="window tilt-left">
+            <div class="window-bar">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-title"><img src="/img/icon.svg" alt="" width="16" height="16" /> Whitey</span>
+              <span class="pin" title="Pinned on top" aria-hidden="true">📌</span>
+            </div>
+            <video class="lazy-video" muted loop playsinline preload="none" poster="/media/hero-poster.jpg" aria-label="A board coming together in Whitey: handwriting, sticky notes, a pasted picture and doodles">
+              <source data-src="/media/hero.webm" type="video/webm" />
+              <source data-src="/media/hero.mp4" type="video/mp4" />
+            </video>
+          </div>
+          <figcaption class="sticky sticky-yellow tape hero-note">
+            <span class="hand">Recorded in the real app. No mock-ups, promise!</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- SOUND FAMILIAR -->
+      <section class="familiar" aria-labelledby="familiar-title">
+        <h2 id="familiar-title" class="hand section-hand">sound familiar?</h2>
+        <div class="scraps">
+          <p class="scrap s1">Canva is lovely for designing, but sometimes you just want to <em>scribble</em>.</p>
+          <p class="scrap s2">Your notes app is tidy. Your thinking&nbsp;isn't. (Same.)</p>
+          <p class="scrap s3">Twelve tabs open and the idea already slipped&nbsp;away.</p>
+        </div>
+        <p class="familiar-answer">Whitey is the happy, messy middle: one endless page that's always a click away.</p>
+      </section>
+
+      <!-- FEATURES -->
+      <section id="features" class="features" aria-labelledby="features-title">
+        <header class="section-head">
+          <p class="eyebrow">What's inside</p>
+          <h2 id="features-title">Everything fits on one endless page</h2>
+        </header>
+
+        <article class="feature">
+          <div class="feature-media">
+            <div class="frame tilt-right">
+              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/pen-poster.jpg" aria-label="Writing 'hello, ideas' with a pen in Whitey, with the line getting thicker and thinner with pressure">
+                <source data-src="/media/pen.webm" type="video/webm" />
+                <source data-src="/media/pen.mp4" type="video/mp4" />
+              </video>
+            </div>
+          </div>
+          <div class="feature-copy">
+            <span class="num hand">01</span>
+            <h3>A pen that feels like paper</h3>
+            <p>Made with an XP-Pen tablet in hand. Press lightly for a thin line, harder for a bold one. It works with any Windows Ink pen, and with a plain mouse too.</p>
+            <ul class="ticks">
+              <li>8 hand-picked colors and 3 sizes</li>
+              <li>An eraser that cuts through ink, or lifts whole strokes</li>
+              <li>Zoom right in and your writing stays crisp</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="feature flip">
+          <div class="feature-media">
+            <div class="frame tilt-left">
+              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/layers-poster.jpg" aria-label="The Layers panel in Whitey: picking a text and a picture, then grouping them">
+                <source data-src="/media/layers.webm" type="video/webm" />
+                <source data-src="/media/layers.mp4" type="video/mp4" />
+              </video>
+            </div>
+          </div>
+          <div class="feature-copy">
+            <span class="num hand">02</span>
+            <h3>Layers, the way Canva does them</h3>
+            <p>Every note, picture, text and drawing shows up in the Layers panel with a little preview. Tap to select, drag to move something in front or behind, and group things with a button that actually says "Group".</p>
+            <ul class="ticks">
+              <li>Strokes drawn together fold into one tidy row</li>
+              <li>An "Overlapping" filter for crowded corners</li>
+              <li>Duplicate and Delete right at the bottom</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="feature">
+          <div class="feature-media">
+            <div class="frame tilt-right">
+              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/zoom-poster.jpg" aria-label="Zooming into handwriting on the Whitey canvas and back out to see the whole board">
+                <source data-src="/media/zoom.webm" type="video/webm" />
+                <source data-src="/media/zoom.mp4" type="video/mp4" />
+              </video>
+            </div>
+          </div>
+          <div class="feature-copy">
+            <span class="num hand">03</span>
+            <h3>Room for every idea</h3>
+            <p>The canvas never runs out. Zoom in to write the tiny details, zoom out to see the big picture, and hit one button to fit everything back on screen.</p>
+            <ul class="ticks">
+              <li>Everything is vector, so it's sharp at any size</li>
+              <li>Pan with the hand tool, the space bar or your pen's button</li>
+              <li>Undo and redo absolutely everything</li>
+            </ul>
+          </div>
+        </article>
+
+        <ul class="mini-grid" aria-label="More features">
+          <li class="sticky sticky-yellow"><b>Sticky notes</b><span>Five paper colors. Type, move, recolor.</span></li>
+          <li class="sticky sticky-mint"><b>Paste anything</b><span>Screenshots, pictures and text become layers with Ctrl+V.</span></li>
+          <li class="sticky sticky-pink"><b>Text boxes</b><span>A Canva-style text bar for size, bold, italic, alignment and color.</span></li>
+          <li class="sticky sticky-blue"><b>Pin on top</b><span>Float Whitey above other windows with one tap or Ctrl+T.</span></li>
+          <li class="sticky sticky-lilac"><b>Shapes &amp; arrows</b><span>Boxes, circles, lines and arrows to frame and connect ideas.</span></li>
+          <li class="sticky sticky-peach"><b>Never lose a thing</b><span>Autosave, a backup every 10 minutes, and one-click restore.</span></li>
+          <li class="sticky sticky-yellow"><b>Friendly help</b><span>A short welcome tour and a searchable guide with "Show me where".</span></li>
+          <li class="sticky sticky-mint"><b>Updates, your call</b><span>See what's new, then pick "Update now" or "Later".</span></li>
+        </ul>
+      </section>
+
+      <!-- PIN ON TOP -->
+      <section class="pin-section" aria-labelledby="pin-title">
+        <div class="pin-copy">
+          <p class="eyebrow">Pin on top</p>
+          <h2 id="pin-title">Keep it floating above whatever you're doing</h2>
+          <p>Watching a lecture, sitting in a meeting, designing in Canva? Pin Whitey and it stays on top, ready for a quick note, while you keep working underneath. It remembers its size and spot for next time.</p>
+          <p class="kbd-line"><kbd>Ctrl</kbd> + <kbd>T</kbd> <span class="hand">pin / unpin</span></p>
+        </div>
+        <div class="desk" aria-hidden="true">
+          <div class="bg-window">
+            <div class="window-bar"><span class="dots"><i></i><i></i><i></i></span><span class="window-title">Online class · Week 4</span></div>
+            <div class="bg-body">
+              <div class="slide">
+                <span class="slide-title"></span>
+                <span class="slide-line w80"></span>
+                <span class="slide-line w60"></span>
+                <span class="slide-line w70"></span>
+                <span class="play">▶</span>
+              </div>
+            </div>
+          </div>
+          <div class="window mini-whitey">
+            <div class="window-bar">
+              <span class="window-title"><img src="/img/icon.svg" alt="" width="14" height="14" /> Whitey</span>
+              <span class="pin">📌</span>
+            </div>
+            <img src="/media/board-crop.jpg" alt="" loading="lazy" />
+          </div>
+        </div>
+      </section>
+
+      <!-- COMING FROM -->
+      <section id="coming-from" class="coming" aria-labelledby="coming-title">
+        <header class="section-head">
+          <p class="eyebrow">Feels like home</p>
+          <h2 id="coming-title">Coming from another app?</h2>
+        </header>
+        <div class="cards">
+          <article class="card">
+            <span class="card-tag tag-purple">Canva fans</span>
+            <h3>Same instincts, less fuss</h3>
+            <p>Layers with previews, labeled Group and Ungroup buttons, a text bar you already know how to use, and an infinite canvas. It's built for thinking, not exporting, so it opens instantly and stays out of your way.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag tag-green">Obsidian &amp; note-takers</span>
+            <h3>Your files, on your disk</h3>
+            <p>Your board is a plain file in <code>Documents\Whitey</code>, with automatic backups beside it. No cloud, no account, no lock-in. Use Whitey for the messy sketching, and keep your vault for the polished notes.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag tag-orange">Pen tablet people</span>
+            <h3>Made with a pen in hand</h3>
+            <p>Pressure-sensitive ink through Windows Ink, the eraser end of your pen just erases, and the barrel button pans. Tested daily with an XP-Pen tablet.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- TRUST -->
+      <section class="trust" aria-labelledby="trust-title">
+        <div class="trust-paper">
+          <h2 id="trust-title">Small, honest, and yours</h2>
+          <ul class="trust-list">
+            <li><b>Nothing to sign up for.</b> Download, open, start drawing.</li>
+            <li><b>Private by default.</b> No ads, no analytics. Whitey only goes online to check for updates.</li>
+            <li><b>Open source.</b> Every line of code is public on <a href="https://github.com/JoshuaSayo/whitey">GitHub</a>, so anyone can check it.</li>
+            <li><b>Safe updates.</b> Each update is signed and verified, and only installs when you click "Update now".</li>
+            <li><b>Light as a feather.</b> About a 2&nbsp;MB download. It can stay open all day.</li>
+          </ul>
+        </div>
+        <aside class="story sticky sticky-yellow tape">
+          <p class="hand story-title">why Whitey exists</p>
+          <p>Whitey started as a gift: a whiteboard for someone special who thinks in Canva, writes with a pen tablet, and wanted her notes to stay put. She loved it, so now it's free for everyone.</p>
+          <p class="hand sign">with love, Josh</p>
+        </aside>
+      </section>
+
+      <!-- SUPPORT -->
+      <section id="support" class="support" aria-labelledby="support-title">
+        <div class="support-card">
+          <div class="mug" aria-hidden="true">
+            <svg viewBox="0 0 120 120">
+              <path class="steam" d="M44 30c-6-8 6-12 0-20M60 30c-6-8 6-12 0-20M76 30c-6-8 6-12 0-20" />
+              <path class="cup" d="M26 42h68v34a24 24 0 0 1-24 24H50a24 24 0 0 1-24-24z" />
+              <path class="handle" d="M94 50h6a12 12 0 0 1 0 24h-6" />
+              <path class="love" d="M60 80c-12-8-16-14-12-19 3-4 9-3 12 2 3-5 9-6 12-2 4 5 0 11-12 19z" />
+            </svg>
+          </div>
+          <div>
+            <p class="eyebrow">Support</p>
+            <h2 id="support-title">Free for everyone, kept going by kindness</h2>
+            <p>Whitey will always be free, with no ads and no paywalls. If it makes your days a little lighter, you can buy Josh a coffee. Every bit helps keep new features and fixes coming.</p>
+            <div class="cta-row">
+              <a class="btn btn-kofi btn-big" data-kofi href="https://ko-fi.com/deuswa" target="_blank" rel="noopener">
+                <span aria-hidden="true">☕</span> Buy me a coffee on Ko-fi
+              </a>
+              <a class="btn btn-ghost btn-big" href="https://github.com/JoshuaSayo/whitey" target="_blank" rel="noopener">★ Star on GitHub</a>
+            </div>
+            <p class="fine">Can't donate? Telling a friend about Whitey helps just as much. <button class="linkish" type="button" data-share>Copy the link</button></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq" class="faq" aria-labelledby="faq-title">
+        <header class="section-head">
+          <p class="eyebrow">Questions</p>
+          <h2 id="faq-title">Good to know</h2>
+        </header>
+        <div class="faq-list">
+          <details>
+            <summary>Is it really free?</summary>
+            <p>Yes. No trial, no premium tier, no ads. Whitey is open source, and donations on Ko-fi are completely optional.</p>
+          </details>
+          <details>
+            <summary>Windows says "Windows protected your PC". Is that okay?</summary>
+            <p>That message appears for apps from small, independent makers that haven't bought a code-signing certificate yet. Click <b>More info</b>, then <b>Run anyway</b>. The installer comes straight from the project's GitHub releases, and you can read all of its code there.</p>
+          </details>
+          <details>
+            <summary>Where are my boards saved?</summary>
+            <p>On your own PC, in <code>Documents\Whitey</code>. Whitey saves as you go, keeps a backup when it starts and every 10 minutes, and has Menu &gt; Restore from a backup. You can also save a copy as a <code>.whitey</code> file to share.</p>
+          </details>
+          <details>
+            <summary>Does it work with my drawing tablet?</summary>
+            <p>Any pen that works with Windows Ink should work, including XP-Pen, Wacom and Huion tablets and touchscreen laptops with a stylus. For pressure, make sure "Windows Ink" is turned on in your tablet's driver settings. A mouse works great too.</p>
+          </details>
+          <details>
+            <summary>Do I need the internet?</summary>
+            <p>No. Whitey works fully offline. When you are online it quietly checks for updates and asks before installing anything.</p>
+          </details>
+          <details>
+            <summary>Is there a Mac, Linux or phone version?</summary>
+            <p>Not yet. Whitey is made for Windows 10 and 11 right now. If you'd like another version, say so on <a href="https://github.com/JoshuaSayo/whitey/issues">GitHub</a>.</p>
+          </details>
+          <details>
+            <summary>Can I bring things in from Canva or my notes app?</summary>
+            <p>Copy a picture, a screenshot or some text anywhere, then press Ctrl+V in Whitey. Pictures become image layers and text becomes an editable text box. You can also drag picture files straight onto the board.</p>
+          </details>
+        </div>
+      </section>
+
+      <!-- FINAL CTA -->
+      <section class="final">
+        <h2>Give your ideas somewhere nice to land.</h2>
+        <div class="cta-row center">
+          <a class="btn btn-primary btn-big" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-download>Download Whitey, it's free</a>
+        </div>
+        <p class="fine" data-release-line>Free forever · Windows 10 &amp; 11 · tiny 2 MB installer</p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-brand">
+        <img src="/img/icon.svg" alt="" width="28" height="28" />
+        <span>whitey</span>
+        <span class="hand">made with care</span>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://github.com/JoshuaSayo/whitey">Source code</a>
+        <a href="https://github.com/JoshuaSayo/whitey/releases">All releases</a>
+        <a href="https://github.com/JoshuaSayo/whitey/blob/main/CHANGELOG.md">What's new</a>
+        <a href="https://github.com/JoshuaSayo/whitey/issues">Report a problem</a>
+        <a data-kofi href="https://ko-fi.com/deuswa" target="_blank" rel="noopener">Ko-fi</a>
+      </nav>
+      <p class="fine">Whitey is an independent project, not affiliated with Canva, Obsidian or XP-Pen.</p>
+    </footer>
+  </body>
+</html>

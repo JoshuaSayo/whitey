@@ -65,3 +65,12 @@ Josh asked for a pop-up in the app and a notification when there is a new update
 - "Update later" closes it, leaves the pill, and says where to find it; the pop-up does not come back in the same session for that version, only at the next start. No "skip this version": updates are small and safe to take.
 - If Whitey is not the focused window (or is minimized) when the update is found, a Windows notification is sent as well (`tauri-plugin-notification`). Whitey only checks while it is open, so there is no notification when it is closed; clicking the notification is not wired to anything (the pop-up is waiting in Whitey).
 - This only affects updates found by v0.1.4 or later; v0.1.3 and older still show just the pill for v0.1.4.
+
+## D15. A public website and an MIT license (2026-12-05)
+Josh wants to share Whitey publicly, aimed at people who use Canva, Obsidian and other note apps, with a way to donate.
+- **Static site in `website/`**, no framework and no build step: `index.html`, `styles.css`, `main.js`, self-hosted fonts (Fraunces, Inter, Caveat; all OFL) and media. Vercel serves it with Root Directory = `website`. Keeping it in this repo means the screenshots and clips can be re-recorded from the same commit as the app.
+- **All pictures and clips come from the real editor.** `website/capture/capture.cjs` drives the browser build with Playwright, draws with pen pointer events (with pressure) through the DevTools protocol, writes in the public-domain Hershey cursive stroke font, and encodes screencast frames into mp4 + webm with ffmpeg. Nothing is mocked except the "pin on top" desk illustration (CSS).
+- **Download button** links to `releases/latest`; `main.js` swaps in the exact `*_x64-setup.exe` URL, version and size from the GitHub API when it answers.
+- **Support** goes to Ko-fi (Josh's choice, ko-fi.com/deuswa), plus "Star on GitHub" and "Copy the link" for people who cannot donate.
+- **No analytics or cookies** on the site, matching the app's "no tracking" claim.
+- **License: MIT** (Josh's choice), so the site can honestly say open source.

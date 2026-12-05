@@ -1,0 +1,388 @@
+// Records the real Whitey editor (browser build) for the website: screenshots and short clips.
+//
+// Usage (from the repo root):
+//   npx vite build && npx vite preview --port 4173 --strictPort &
+//   npm i --no-save hersheytext
+//   node website/capture/capture.cjs
+//
+// Ink is drawn with pen pointer events (with pressure) through the Chrome DevTools protocol,
+// handwriting comes from the public-domain Hershey "cursive" stroke font, and clips are
+// recorded from screencast frames and encoded with ffmpeg into website/media/.
+const { chromium } = require("playwright");
+const hershey = require("hersheytext");
+const { execFileSync } = require("child_process");
+const fs = require("fs");
+const path = require("path");
+const os = require("os");
+
+const OUT = path.resolve(__dirname, "../media");
+const URL = process.env.WHITEY_URL || "http://localhost:4173/";
+const W = 1440;
+const H = 900;
+fs.mkdirSync(OUT, { recursive: true });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Polylines (screen px) for a line of cursive text. */
+function cursive(text, x0, y0, scale, slant = 0) {
+  const chars = hershey.renderTextArray(text, { font: "cursive" });
+  const lines = [];
+  let cx = 0;
+  for (const ch of chars) {
+    if (!ch) {
+      cx += 10;
+      continue;
+    }
+    for (const part of ch.d.split("M").filter(Boolean)) {
+      const nums = part.replace("L", " ").trim().split(/[\s]+/).map((p) => p.split(",").map(Number));
+      lines.push(nums.map(([x, y]) => [x0 + (cx + x - y * slant) * scale, y0 + y * scale]));
+    }
+    cx += ch.width * 1.68;
+  }
+  return lines;
+}
+
+/** Densify a polyline so the pen moves smoothly (and the clip looks hand-drawn). */
+function densify(pts, step = 5) {
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1];
+    const [bx, by] = pts[i];
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / step));
+    for (let k = 1; k <= n; k++) out.push([ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n]);
+  }
+  return out;
+}
+
+class Pen {
+  constructor(cdp, speed = 6) {
+    this.cdp = cdp;
+    this.speed = speed; // ms between samples
+  }
+  ev(type, x, y, force, buttons) {
+    return this.cdp.send("Input.dispatchMouseEvent", {
+      type,
+      x,
+      y,
+      button: "left",
+      buttons,
+      clickCount: type === "mouseMoved" ? 0 : 1,
+      pointerType: "pen",
+      force,
+    });
+  }
+  async stroke(pts, { step = 5, base = 0.55 } = {}) {
+    const d = densify(pts, step);
+    const n = d.length;
+    const pressure = (i) => {
+      const t = i / Math.max(1, n - 1);
+      const taper = Math.min(1, t * 6, (1 - t) * 6);
+      return Math.max(0.12, Math.min(1, (base + 0.25 * Math.sin(t * Math.PI * 3)) * (0.45 + 0.55 * taper)));
+    };
+    await this.ev("mouseMoved", d[0][0], d[0][1], 0, 0);
+    await this.ev("mousePressed", d[0][0], d[0][1], pressure(0), 1);
+    for (let i = 1; i < n; i++) {
+      await this.ev("mouseMoved", d[i][0], d[i][1], pressure(i), 1);
+      if (this.speed) await sleep(this.speed);
+    }
+    await this.ev("mouseReleased", d[n - 1][0], d[n - 1][1], 0, 0);
+  }
+  async write(lines, opts) {
+    for (const l of lines) await this.stroke(l, { step: 3, ...opts });
+  }
+}
+
+/** Screencast recorder: keeps timestamped JPEG frames, then encodes an mp4 + webm. */
+class Recorder {
+  constructor(cdp) {
+    this.cdp = cdp;
+    this.frames = [];
+    cdp.on("Page.screencastFrame", async (f) => {
+      if (this.on) this.frames.push({ t: f.metadata.timestamp, data: f.data });
+      await cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
+    });
+  }
+  async start() {
+    this.frames = [];
+    this.on = true;
+    await this.cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: W * 2, maxHeight: H * 2, everyNthFrame: 1 });
+  }
+  async stop(name, { holdEnd = 1.2, crop = null } = {}) {
+    await sleep(300);
+    this.on = false;
+    await this.cdp.send("Page.stopScreencast");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "whitey-frames-"));
+    const list = [];
+    this.frames.forEach((f, i) => {
+      const file = path.join(dir, `f${String(i).padStart(5, "0")}.jpg`);
+      fs.writeFileSync(file, Buffer.from(f.data, "base64"));
+      const next = this.frames[i + 1];
+      const dur = next ? Math.max(0.001, next.t - f.t) : holdEnd;
+      list.push(`file '${file}'\nduration ${dur.toFixed(4)}`);
+    });
+    list.push(`file '${path.join(dir, `f${String(this.frames.length - 1).padStart(5, "0")}.jpg`)}'`);
+    const concat = path.join(dir, "list.txt");
+    fs.writeFileSync(concat, list.join("\n"));
+    // crop is in CSS px [x, y, w, h] (screencast frames come at CSS size)
+    const c = crop ? `crop=${crop[2]}:${crop[3]}:${crop[0]}:${crop[1]},` : "";
+    const vf = `fps=30,${c}scale=${crop ? crop[2] : 1440}:-2:flags=lanczos,format=yuv420p`;
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", concat, "-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-movflags", "+faststart", "-an", path.join(OUT, `${name}.mp4`)]);
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(OUT, `${name}.mp4`), "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "36", "-row-mt", "1", "-an", path.join(OUT, `${name}.webm`)]);
+    // poster = last frame of the encoded clip
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-sseof", "-0.1", "-i", path.join(OUT, `${name}.mp4`), "-frames:v", "1", "-q:v", "3", "-update", "1", path.join(OUT, `${name}-poster.jpg`)]);
+    fs.rmSync(dir, { recursive: true, force: true });
+    console.log(`${name}: ${this.frames.length} frames`);
+  }
+}
+
+async function boot(browser) {
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
+  });
+  await page.goto(URL);
+  await page.locator(".save-state").waitFor();
+  const cdp = await ctx.newCDPSession(page);
+  return { ctx, page, cdp, pen: new Pen(cdp), rec: new Recorder(cdp) };
+}
+
+const tool = (page, name) => page.locator(`[data-tour="${name}"]`).click();
+const color = (page, hex) => page.click(`[data-color="${hex}"]`);
+
+/** A soft illustrated "photo" to paste, drawn on a canvas in the page. */
+async function pasteIllustration(page, w, h) {
+  await page.evaluate(
+    async ([w, h]) => {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const g = c.getContext("2d");
+      const sky = g.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#ffd9b8");
+      sky.addColorStop(0.55, "#ffb7a6");
+      sky.addColorStop(1, "#c9b8ff");
+      g.fillStyle = sky;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = "#fff4d6";
+      g.beginPath();
+      g.arc(w * 0.68, h * 0.42, h * 0.13, 0, Math.PI * 2);
+      g.fill();
+      const hill = (y, amp, col, ph) => {
+        g.fillStyle = col;
+        g.beginPath();
+        g.moveTo(0, h);
+        for (let x = 0; x <= w; x += 8) g.lineTo(x, y + Math.sin(x / (w / 3) + ph) * amp + Math.sin(x / 37 + ph) * amp * 0.08);
+        g.lineTo(w, h);
+        g.fill();
+      };
+      hill(h * 0.6, h * 0.06, "#a593e8", 0.4);
+      hill(h * 0.7, h * 0.05, "#8573d9", 2.1);
+      hill(h * 0.82, h * 0.04, "#6a5bdc", 4.0);
+      g.strokeStyle = "rgba(80,60,120,.55)";
+      g.lineWidth = Math.max(2, w / 260);
+      g.lineCap = "round";
+      for (const [bx, by, s] of [[0.25, 0.25, 1], [0.32, 0.2, 0.7], [0.38, 0.3, 0.8]]) {
+        const x = bx * w, y = by * h, r = s * w * 0.02;
+        g.beginPath();
+        g.moveTo(x - r, y);
+        g.quadraticCurveTo(x - r / 2, y - r * 0.7, x, y);
+        g.quadraticCurveTo(x + r / 2, y - r * 0.7, x + r, y);
+        g.stroke();
+      }
+      const blob = await new Promise((r) => c.toBlob((b) => r(b), "image/png"));
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], "sunset.png", { type: "image/png" }));
+      document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    },
+    [w, h],
+  );
+}
+
+async function typeSlow(page, text, delay = 45) {
+  await page.keyboard.type(text, { delay });
+}
+
+async function dragMouse(page, from, to, steps = 25) {
+  await page.mouse.move(from[0], from[1]);
+  await page.mouse.down();
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    await page.mouse.move(from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e);
+    await sleep(14);
+  }
+  await page.mouse.up();
+}
+
+const circle = (cx, cy, rx, ry, turns = 1.08, wob = 0.04) => {
+  const pts = [];
+  for (let a = 0; a <= Math.PI * 2 * turns; a += 0.12) {
+    const k = 1 + Math.sin(a * 3) * wob;
+    pts.push([cx + Math.cos(a - 2) * rx * k, cy + Math.sin(a - 2) * ry * k]);
+  }
+  return pts;
+};
+const wave = (x0, x1, y, amp = 4) => {
+  const pts = [];
+  for (let x = x0; x <= x1; x += 6) pts.push([x, y + Math.sin((x - x0) / 14) * amp]);
+  return pts;
+};
+const heart = (cx, cy, s) => {
+  const pts = [];
+  for (let t = 0; t <= Math.PI * 2 + 0.1; t += 0.12) {
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    pts.push([cx + x * s, cy - y * s]);
+  }
+  return pts;
+};
+
+/** The main board: a weekend moodboard, built step by step. */
+async function buildBoard(page, pen, rec) {
+  const P = "#7b5ce6"; // purple swatch? picked at runtime below
+  // 1. a big handwritten title with pressure
+  await tool(page, "pen");
+  await color(page, page.__purple);
+  await pen.write(cursive("Weekend ideas", 120, 140, 2.6, 0), { base: 0.55 });
+  await color(page, page.__orange);
+  await pen.stroke(wave(130, 560, 232, 5), { base: 0.5, step: 6 });
+
+  // 2. sticky notes
+  await page.keyboard.press("n");
+  await page.mouse.click(140, 300);
+  await typeSlow(page, "Café moodboard\n- warm lights\n- lots of plants");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("n");
+  await page.mouse.click(400, 330);
+  await typeSlow(page, "Ask Mia about\nthe pottery class");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("l");
+  await page.mouse.click(560, 440);
+  await sleep(250);
+  await page.locator('#contextbar [data-tip="Mint note"]').click().catch(() => {});
+  await sleep(250);
+  await page.keyboard.press("Escape");
+
+  // 3. paste a picture and put it on the right
+  await pasteIllustration(page, 640, 440);
+  await sleep(500);
+  await dragMouse(page, [W / 2, H / 2], [W / 2 + 330, H / 2 - 40], 30);
+  await page.keyboard.press("Escape");
+
+  // 4. text box beside it
+  await page.keyboard.press("t");
+  await page.mouse.click(860, 640);
+  await typeSlow(page, "Sunset walk, 6 pm?", 40);
+  await page.mouse.click(700, 840);
+  await page.keyboard.press("Escape");
+
+  // 5. an arrow and doodles to tie it together
+  await tool(page, "pen");
+  await color(page, page.__ink);
+  await pen.stroke(
+    [
+      [615, 430],
+      [690, 452],
+      [780, 448],
+      [862, 418],
+    ],
+    { base: 0.5, step: 4 },
+  );
+  await pen.stroke([[838, 404], [864, 417], [846, 440]], { base: 0.5, step: 3 });
+  await color(page, page.__red);
+  await pen.stroke(heart(1110, 175, 2.1), { base: 0.55, step: 3 });
+  await color(page, page.__orange);
+  await pen.stroke(circle(972, 640, 150, 34), { base: 0.45, step: 5 });
+  await page.keyboard.press("Escape");
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  let { ctx, page, pen, rec } = await boot(browser);
+  const swatches = await page.$$eval("[data-color]", (els) => els.map((e) => e.getAttribute("data-color")));
+  console.log("swatches", swatches);
+  [page.__ink, page.__red, page.__orange, , , page.__blue, page.__purple] = swatches;
+
+  // Clip 1: the whole board coming together (hero)
+  await rec.start();
+  await sleep(400);
+  await buildBoard(page, pen, rec);
+  await sleep(800);
+  await rec.stop("hero", { holdEnd: 2 });
+  await page.screenshot({ path: path.join(OUT, "board.png") });
+  // the board inside the small pinned window of the "Pin on top" illustration
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(OUT, "board.png"), "-vf", "crop=2280:1520:200:0,scale=900:-2:flags=lanczos", "-q:v", "3", path.join(OUT, "board-crop.jpg")]);
+
+  // Layers panel open with the picture selected, for the next clip
+  await tool(page, "layers");
+  await sleep(300);
+  await page.locator("#layers .layer-row").filter({ hasText: "Image" }).first().click().catch(() => {});
+  await sleep(300);
+
+  // Clip 2: restack with the Layers panel and group a selection
+  await rec.start();
+  await sleep(300);
+  const rows = page.locator("#layers .layer-row");
+  const n = await rows.count();
+  for (let i = 0; i < Math.min(n, 4); i++) {
+    await rows.nth(i).hover();
+    await sleep(220);
+  }
+  await rows.filter({ hasText: "Text" }).first().click().catch(() => {});
+  await sleep(500);
+  await rows.filter({ hasText: "Image" }).first().click({ modifiers: ["Control"] }).catch(() => {});
+  await sleep(500);
+  await page.locator("#layers .layers-foot").getByRole("button", { name: "Group", exact: true }).click().catch(() => {});
+  await sleep(900);
+  await page.keyboard.press("Escape");
+  await sleep(400);
+  await rec.stop("layers", { holdEnd: 1.5, crop: [360, 40, 1080, 675] });
+  await tool(page, "layers");
+  await page.keyboard.press("Escape");
+
+  // Clip 3: infinite canvas: zoom in on handwriting, then out to fit
+  await rec.start();
+  await sleep(300);
+  await page.mouse.move(300, 160);
+  for (let i = 0; i < 14; i++) {
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -60);
+    await page.keyboard.up("Control");
+    await sleep(40);
+  }
+  await sleep(700);
+  for (let i = 0; i < 26; i++) {
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, 60);
+    await page.keyboard.up("Control");
+    await sleep(40);
+  }
+  await sleep(500);
+  await page.keyboard.press("Shift+!");
+  await sleep(900);
+  await rec.stop("zoom", { holdEnd: 1 });
+
+  await ctx.close();
+
+  // Clip 4: pen pressure close-up on a fresh board
+  ({ ctx, page, pen, rec } = await boot(browser));
+  pen.speed = 9;
+  await rec.start();
+  await sleep(300);
+  await page.keyboard.press("]");
+  await page.click(`[data-color="${swatches[6]}"]`);
+  await pen.write(cursive("hello, ideas", 220, 290, 4.2, 0), { base: 0.65 });
+  await page.click(`[data-color="${swatches[2]}"]`);
+  await pen.stroke(wave(240, 1180, 470, 7), { base: 0.6, step: 6 });
+  await sleep(600);
+  await rec.stop("pen", { holdEnd: 1.5, crop: [160, 120, 1080, 675] });
+  await ctx.close();
+
+  await browser.close();
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
