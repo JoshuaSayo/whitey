@@ -294,6 +294,19 @@ export class Renderer {
       ctx.strokeStyle = "rgba(60, 50, 40, 0.55)";
       ctx.stroke();
     }
+    if (live.highlight && live.highlight.length) {
+      const ids = new Set(live.highlight);
+      const b = itemsBBox(e.items.filter((i) => ids.has(i.id)));
+      if (!isEmptyBBox(b)) {
+        const a = worldToScreen(e.view, b.minX, b.minY);
+        const c = worldToScreen(e.view, b.maxX, b.maxY);
+        ctx.fillStyle = "rgba(116, 102, 232, 0.07)";
+        ctx.fillRect(a.x - 6, a.y - 6, c.x - a.x + 12, c.y - a.y + 12);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(116, 102, 232, 0.75)";
+        ctx.strokeRect(a.x - 6, a.y - 6, c.x - a.x + 12, c.y - a.y + 12);
+      }
+    }
     const sb = this.selectionScreenBox();
     if (sb) {
       ctx.lineWidth = 1.5;
@@ -310,6 +323,32 @@ export class Renderer {
         ctx.strokeStyle = ACCENT;
         ctx.stroke();
       }
+    }
+  }
+
+  /** Draw items scaled to fit a small canvas (Layers panel previews). */
+  drawThumbnail(canvas: HTMLCanvasElement, items: readonly Item[], cssW: number, cssH: number): void {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(cssW * dpr)) canvas.width = Math.round(cssW * dpr);
+    if (canvas.height !== Math.round(cssH * dpr)) canvas.height = Math.round(cssH * dpr);
+    const ctx = canvas.getContext("2d")!;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const b = itemsBBox(items);
+    if (isEmptyBBox(b)) return;
+    const pad = 4;
+    const bw = Math.max(b.maxX - b.minX, 1);
+    const bh = Math.max(b.maxY - b.minY, 1);
+    const k = Math.min((cssW - pad * 2) / bw, (cssH - pad * 2) / bh, 4);
+    const ox = (cssW - bw * k) / 2 - b.minX * k;
+    const oy = (cssH - bh * k) / 2 - b.minY * k;
+    ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy);
+    // Lines shrink with the preview; keep them at least ~1.4px wide so they stay visible.
+    const minW = 1.4 / k;
+    for (const it of items) {
+      if (it.type === "stroke" && it.width < minW) this.drawItem(ctx, { ...it, width: minW });
+      else if (it.type === "shape" && it.width < minW) this.drawItem(ctx, { ...it, width: minW });
+      else this.drawItem(ctx, it);
     }
   }
 

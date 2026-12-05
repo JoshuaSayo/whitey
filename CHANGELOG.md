@@ -2,6 +2,12 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.2
+
+- New Layers panel, like in Canva (the stack button next to Help): see everything on your board as a list with little previews, top first. Tap a layer to select it, drag it up or down to put it in front or behind, and open a group to pick just one thing inside it. "Overlapping" shows only what touches your selection.
+- Group and Ungroup are easier to find: select a few things and tap the purple Group button, in the bar above them or at the bottom of Layers.
+- The selection bar is simpler: Bring to front and Send to back are gone from it (drag in Layers instead).
+
 ## 0.1.1
 
 - A short welcome tour the first time you open Whitey. Try each tool as you go, skip it anytime, and replay it from Help.

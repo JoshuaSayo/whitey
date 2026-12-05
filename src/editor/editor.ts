@@ -1,4 +1,5 @@
-import { fitView, zoomAt } from "./camera";
+import { fitView, visibleWorldRect, zoomAt } from "./camera";
+import { moveLayer } from "../model/layers";
 import { itemsBBox, isEmptyBBox } from "../model/geometry";
 import { History } from "../model/history";
 import {
@@ -7,6 +8,7 @@ import {
   duplicateItems,
   expandToGroups,
   groupItems,
+  isOneGroup,
   sendToBack,
   ungroupItems,
 } from "../model/operations";
@@ -47,6 +49,8 @@ export interface LiveState {
   lasso?: number[];
   eraser?: { at: Vec; radius: number };
   hover?: Vec;
+  /** Items to outline while the pointer is over their row in the Layers panel. */
+  highlight?: readonly string[];
 }
 
 export class Editor {
@@ -192,6 +196,12 @@ export class Editor {
     this.emit("selection");
   }
 
+  /** Select exactly these items, without pulling in the rest of their groups. */
+  selectExact(ids: Iterable<string>): void {
+    this.selection = new Set(ids);
+    this.emit("selection");
+  }
+
   clearSelection(): void {
     if (this.selection.size === 0) return;
     this.selection = new Set();
@@ -217,6 +227,26 @@ export class Editor {
 
   ungroupSelection(): void {
     this.commit(ungroupItems(this.items, this.selection), "Ungroup");
+  }
+
+  /** Move a layer (item or group) to a new place in the top-first layer list. */
+  moveLayer(key: string, toIndex: number): void {
+    this.commit(moveLayer(this.items, key, toIndex), "Reorder layers");
+  }
+
+  /** Pan (keeping the zoom) so the given items are in view, if they are not already. */
+  revealItems(ids: Iterable<string>): void {
+    const set = new Set(ids);
+    const b = itemsBBox(this.items.filter((i) => set.has(i.id)));
+    if (isEmptyBBox(b)) return;
+    const vis = visibleWorldRect(this.view, this.viewportW, this.viewportH);
+    const margin = 80 / this.view.zoom;
+    const inView = b.minX >= vis.minX + margin && b.maxX <= vis.maxX - margin && b.minY >= vis.minY + margin && b.maxY <= vis.maxY - margin;
+    if (inView) return;
+    const cx = (b.minX + b.maxX) / 2;
+    const cy = (b.minY + b.maxY) / 2;
+    const z = this.view.zoom;
+    this.setView({ zoom: z, x: cx - this.viewportW / 2 / z, y: cy - this.viewportH / 2 / z });
   }
 
   bringSelectionToFront(): void {
@@ -252,9 +282,15 @@ export class Editor {
     this.emit("tool");
   }
 
+  /** True when any selected item belongs to a group (so Ungroup applies). */
   get selectionIsGrouped(): boolean {
     const sel = this.selectedItems();
     return sel.length > 0 && sel.some((i) => i.groupId);
+  }
+
+  /** True when the selection is exactly one whole group (so Group would change nothing). */
+  get selectionIsOneGroup(): boolean {
+    return isOneGroup(this.selectedItems());
   }
 
   // ----- tools ------------------------------------------------------------
