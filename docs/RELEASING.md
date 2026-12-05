@@ -35,14 +35,16 @@ Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whi
    ```
    The workflow fails early if the tag does not match `package.json` or the signing secret is missing.
 4. Open the draft release on GitHub, check the assets (`.exe`, `.exe.sig`, `latest.json`), and publish it.
+   From a terminal with the GitHub CLI signed in: `gh release edit vX.Y.Z --repo JoshuaSayo/whitey --draft=false --latest`.
 
 ## First install on her PC
 
 Download `Whitey_<version>_x64-setup.exe` from the release and run it. It installs per-user (no admin prompt) to `%LOCALAPPDATA%\Whitey` and adds Start menu entries. If WebView2 is missing (rare on Windows 10/11) the installer downloads it. SmartScreen may warn because the installer is not code-signed: More info > Run anyway.
 
-## Testing an update end to end (not yet done)
+## Testing an update end to end
 
-This needs the secret from step 1, so it has not been run yet:
+First run on 2026-12-05 (v0.1.0 to v0.1.1 on Josh's PC): the update was found, verified, installed and Whitey reopened as 0.1.1. The board was empty that time, so repeat steps 2 and 4 with a drawn board, pin and resized window on the next release.
+
 1. Release v0.1.0 as above and install it.
 2. Draw something, pin the window, resize it.
 3. Release v0.1.1 (any small change plus a changelog entry) and publish it.
