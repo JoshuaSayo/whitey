@@ -42,13 +42,13 @@
 
 ## 🌸 Why Whitey?
 
-Whitey started as a gift: a whiteboard made for one person's Windows PC and XP-Pen tablet, so ideas have somewhere nice to land. It grew into something anyone can use.
+Whitey started as a gift for someone special who thinks in messy bursts, writes with a pen tablet, and wanted something simple where her notes stay put. She loved it, so now it's free for everyone.
 
 > 📝 **It feels like paper.** A soft dot grid, a handful of hand-picked colors, and ink that stays crisp however far you zoom in.
 >
 > 📌 **It stays out of your way, and close by.** Pin it above your other windows and jot things down while you work.
 >
-> 💾 **It never loses your stuff.** Autosave, a backup every 10 minutes, and one tap to restore an older one.
+> 💾 **It never loses your stuff.** Autosave, a backup every 10 minutes, and a peek inside each backup before you restore it.
 
 ## 🎨 What she can do
 
@@ -56,13 +56,25 @@ Whitey started as a gift: a whiteboard made for one person's Windows PC and XP-P
   <tr>
     <td width="50%" valign="top">
       <img src=".github/assets/pen.gif" alt="Handwriting 'hello, ideas' with the pen" width="100%">
-      <h4>✏️ Write and draw, endlessly</h4>
-      An infinite canvas that feels like paper. Pen pressure works with tablets (Windows Ink) and the S Pen. 8 colors, 3 sizes, and an eraser that cuts through ink or lifts whole strokes.
+      <h4>✏️ Feels like writing on paper</h4>
+      Made with a pen tablet in mind. Press lightly for a thin line, harder for bolder. Works with any Windows Ink pen, the S Pen on Android, your finger, or a plain mouse. 8 hand-picked colors, 3 sizes, and an eraser that slices through ink or removes whole strokes.
     </td>
     <td width="50%" valign="top">
       <img src=".github/assets/layers.gif" alt="Grouping a picture and an ellipse, shown in the Layers panel" width="100%">
       <h4>🧩 Layers, the Canva way</h4>
       Every layer with a little preview. Tap to select, drag to restack, group and ungroup with labeled buttons, and filter to what's overlapping.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src=".github/assets/zoom.gif" alt="Zooming out from a board of notes and doodles, then fitting it all back on screen" width="100%">
+      <h4>🔭 Big ideas need bigger rooms</h4>
+      The canvas never runs out. Zoom in to write the tiny details, zoom out to see the big picture, and one button fits everything back on screen. Everything is vector, so it stays sharp at any size.
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src=".github/assets/android.png" alt="Whitey on an Android phone: Chapter 3 handwritten in purple, a sticky note with scene ideas, a heart and a lantern doodle, with the tools along the bottom" width="200">
+      <h4>📱 Ideas don't wait until you're at your desk</h4>
+      <div align="left">Whitey runs on Android phones and tablets too. Pinch to zoom, drag with two fingers, and rest your palm while you write with a stylus. The tools sit where your thumb is.</div>
     </td>
   </tr>
 </table>
