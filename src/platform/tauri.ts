@@ -5,8 +5,9 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { check } from "@tauri-apps/plugin-updater";
-import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { readTextFile, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
+import { FORMAT_INFO, type ExportFormat } from "../model/export";
 import { defaultSettings, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
 const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
@@ -69,8 +70,23 @@ export class TauriPlatform implements Platform {
     // Android's picker filters by file type, and it has none for ".whitey": show all files.
     const path = await open({ multiple: false, directory: false, filters: this.mobile ? undefined : FILTERS });
     if (typeof path !== "string") return null;
-    const json = this.mobile ? await readTextFile(path) : await invoke<string>("read_board_file", { path });
-    return { name: displayName(path), json };
+    const json = await this.readBoardFile(path);
+    return { path, name: displayName(path), json };
+  }
+  readBoardFile(path: string) {
+    return this.mobile ? readTextFile(path) : invoke<string>("read_board_file", { path });
+  }
+  async saveExportFile(defaultName: string, bytes: Uint8Array, format: ExportFormat) {
+    const info = FORMAT_INFO[format];
+    const path = await save({ defaultPath: defaultName, filters: [{ name: `${info.label} file`, extensions: [info.ext] }] });
+    if (!path) return null;
+    if (this.mobile) {
+      await writeFile(path, bytes);
+      return displayName(path).includes(".") ? displayName(path) : defaultName;
+    }
+    // Raw body (no JSON or base64); the path goes in a header, percent-encoded so any name is safe.
+    await invoke<void>("write_export_file", bytes, { headers: { "x-path": encodeURIComponent(path) } });
+    return displayName(path);
   }
   async saveBoardFileAs(json: string) {
     const stamp = new Date().toISOString().slice(0, 10);
@@ -79,10 +95,10 @@ export class TauriPlatform implements Platform {
     if (!path) return null;
     if (this.mobile) {
       await writeTextFile(path, json);
-      return displayName(path).endsWith(".whitey") ? displayName(path) : defaultPath;
+      return { path, name: displayName(path).endsWith(".whitey") ? displayName(path) : defaultPath };
     }
     await invoke<void>("write_board_file", { path, json });
-    return displayName(path);
+    return { path, name: displayName(path) };
   }
   async loadSettings(): Promise<Settings> {
     const raw = await invoke<string | null>("load_settings");

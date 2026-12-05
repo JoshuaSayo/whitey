@@ -13,6 +13,9 @@ export interface ManualHooks {
   toggleAutostart(): void;
   openLayers(): void;
   insertPicture(): void;
+  openFind(): void;
+  showRecent(): void;
+  exportBoard(): void;
 }
 
 interface TopicAction {
@@ -239,11 +242,45 @@ export const TOPICS: Topic[] = [
     steps: [
       "Everything is saved by itself as you work. The bottom-left corner shows “Saved”.",
       "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw.",
-      "Menu > Restore from a backup brings back an earlier version (and you can undo that).",
+      "Menu > Restore from a backup lists them. Tap one to see a picture of it, what's in it and how it compares with your board now, before you restore it (and you can undo that).",
       "Menu > Save a copy as… keeps a separate file; Open a board file… opens one.",
+      "Menu > Recent boards… shows the last 8 board files you opened or saved, with a little picture of each.",
       "Your board lives in Documents > Whitey.",
     ],
-    actions: [{ label: "See backups", run: (_e, h) => h.showBackups(), close: true }],
+    actions: [
+      { label: "See backups", run: (_e, h) => h.showBackups(), close: true },
+      { label: "Recent boards", run: (_e, h) => h.showRecent(), close: true },
+    ],
+  },
+  {
+    id: "find",
+    icon: "search",
+    title: "Finding an idea you wrote",
+    keywords: "find search look where word idea ctrl+f locate lost text note",
+    steps: [
+      "Press Ctrl+F (or the magnifier button at the top) and type a word.",
+      "Every note and text box with that word gets a yellow mark, and Whitey glides to the first one with a little ring around it.",
+      "Press Enter for the next one and Shift+Enter for the one before (or the arrow buttons). The bar shows “2 of 5”.",
+      "Capitals and accents don't matter: “cafe” finds “Café”.",
+      "Only typed words can be found. Handwriting with the pen can't be searched yet.",
+      "Press Esc or × to close it.",
+    ],
+    showMe: ".find-btn",
+    actions: [{ label: "Find something", run: (_e, h) => h.openFind(), close: true }],
+  },
+  {
+    id: "export",
+    icon: "exportImage",
+    title: "Exporting a picture or PDF",
+    keywords: "export download png jpg jpeg svg pdf picture image share print post transparent background selection",
+    steps: [
+      "Menu > Export as picture or PDF… (Ctrl+Shift+E).",
+      "Choose what: the whole board, just what you selected with the lasso, or what's on screen now.",
+      "Choose the format: PNG for sharing, JPG for a smaller file, SVG to stay sharp at any size (opens in Canva), PDF for printing.",
+      "Pick a size (2× is sharp on most screens) and a background: white, paper, or see-through (PNG and SVG).",
+      "The preview shows exactly what you'll get. Press Export and choose where to save it.",
+    ],
+    actions: [{ label: "Export now", run: (_e, h) => h.exportBoard(), close: true }],
   },
   {
     id: "updates",
@@ -285,9 +322,26 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
     steps: [
       "Everything is saved by itself as you work, and again whenever you leave the app. The bottom-left corner shows “Saved”.",
       "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw.",
-      "Menu > Restore from a backup brings back an earlier version (and you can undo that).",
+      "Menu > Restore from a backup lists them. Tap one to see what's in it before you restore it (and you can undo that).",
       "Menu > Save a copy as… saves a file anywhere on your phone or tablet; Open a board file… opens one.",
+      "Menu > Recent boards… shows the last 8 board files you opened or saved.",
       "Your board lives inside the Whitey app. Installing a new version keeps it, but uninstalling Whitey deletes it, so save a copy first.",
+    ],
+  },
+  find: {
+    steps: [
+      "Tap the magnifier at the top (or Menu > Find on board…) and type a word.",
+      "Every note and text box with that word gets a yellow mark, and Whitey glides to the first one with a little ring around it.",
+      "Tap the arrows (or Search on the keyboard) to go to the next one. The bar shows “2 of 5”.",
+      "Only typed words can be found. Handwriting can't be searched yet.",
+    ],
+  },
+  export: {
+    steps: [
+      "Menu > Export as picture or PDF…",
+      "Choose what: the whole board, what you selected, or what's on screen now.",
+      "PNG for sharing, JPG for a smaller file, SVG to stay sharp (opens in Canva), PDF for printing.",
+      "Pick a size and a background (white, paper, or see-through), then tap Export and choose where to save it.",
     ],
   },
   updates: {

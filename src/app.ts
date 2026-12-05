@@ -4,10 +4,15 @@ import { Editor, PEN_COLORS, PEN_WIDTHS, type Tool } from "./editor/editor";
 import { InputController } from "./editor/input";
 import { referencedAssets } from "./model/assets";
 import { createDocument, DocumentError, parseDocument, serializeDocument } from "./model/document";
-import type { WhiteyDocument } from "./model/types";
-import type { Platform, Settings, UpdateInfo } from "./platform/platform";
+import { addRecent, folderOf, removeRecent, sanitizeRecent, timeAgo, RECENT_LIMIT, type RecentFile } from "./model/recent";
+import { backupReason, compareSummaries, describeSummary, summarizeItems } from "./model/summary";
+import type { Item, WhiteyDocument } from "./model/types";
+import type { BoardFileRef, Platform, Settings, UpdateInfo } from "./platform/platform";
 import { Renderer } from "./render/renderer";
 import { ClipboardController } from "./ui/clipboard";
+import { openExportDialog } from "./ui/export";
+import { FindBar } from "./ui/find";
+import { previewCanvas, thumbnailDataUrl } from "./ui/preview";
 import { ICONS, LOGO } from "./ui/icons";
 import { LayersPanel } from "./ui/layers";
 import { Manual, topicsFor } from "./ui/manual";
@@ -47,6 +52,17 @@ function releaseNotes(text: string): HTMLElement {
   return box;
 }
 
+/** "Today, 9:14 PM", "Yesterday, 8:02 AM" or "Thu, 3 Dec, 9:14 PM". */
+function friendlyTime(ms: number, now = new Date()): string {
+  const d = new Date(ms);
+  const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86_400_000);
+  if (diff === 0) return `Today, ${time}`;
+  if (diff === 1) return `Yesterday, ${time}`;
+  return `${d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" })}, ${time}`;
+}
+
 /** Wires the editor, renderer, UI, persistence and OS integration together. */
 export class WhiteyApp implements AppActions {
   readonly editor = new Editor();
@@ -70,6 +86,7 @@ export class WhiteyApp implements AppActions {
   readonly layers: LayersPanel;
   readonly assets: AssetStore;
   readonly clipboard: ClipboardController;
+  readonly find: FindBar;
 
   constructor(private readonly platform: Platform) {
     const board = document.getElementById("board") as HTMLCanvasElement;
@@ -108,6 +125,9 @@ export class WhiteyApp implements AppActions {
         if (!this.layers.open) this.layers.show();
       },
       insertPicture: () => this.insertPicture(),
+      openFind: () => this.openFind(),
+      showRecent: () => this.showRecent(),
+      exportBoard: () => this.exportBoard(),
       },
       topicsFor(platform.mobile),
     );
@@ -120,6 +140,14 @@ export class WhiteyApp implements AppActions {
       onVisibilityChange: (open) => this.ui.setLayersOpen(open),
     });
     this.assets.onLoaded((name) => this.layers.refreshThumbnails(name));
+    this.find = new FindBar(this.editor, layer, {
+      onOpen: () => {
+        if (this.tour.active) this.tour.end(false);
+        this.manual.close();
+        this.ui.closePopover();
+      },
+      insets: () => this.ui.chromeInsets(),
+    });
     window.addEventListener("focus", () => (this.windowFocused = true));
     window.addEventListener("blur", () => (this.windowFocused = false));
     const touched = () => (this.lastInputAt = performance.now());
@@ -138,6 +166,7 @@ export class WhiteyApp implements AppActions {
     resize();
 
     this.settings = await this.platform.loadSettings();
+    this.settings.recent = sanitizeRecent(this.settings.recent);
     this.applyToolSettings();
     this.input.fingerDraws = this.settings.fingerDraws ?? true;
     if (this.settings.alwaysOnTop && !this.platform.mobile) await this.applyPin(true, false);
@@ -298,25 +327,178 @@ export class WhiteyApp implements AppActions {
       this.ui.toast(`Could not open the file: ${String(err)}`);
       return;
     }
-    if (!file) return;
+    if (file) await this.openBoardJson(file, file.json, "before-open");
+  }
+
+  /**
+   * Replace the board with a board file's contents, after she confirms. The
+   * current board is backed up first and the change can be undone.
+   */
+  private async openBoardJson(file: BoardFileRef, json: string, backupReason: string): Promise<boolean> {
     try {
-      const res = parseDocument(file.json);
+      const res = parseDocument(json);
       const ok = await this.ui.confirm(
         "Open this board?",
         `“${file.name}” will replace what is on your whiteboard now. Your current board is backed up first, and you can undo this.`,
         "Open board",
       );
-      if (!ok) return;
+      if (!ok) return false;
       // Pictures travel inside board files made with "Save a copy as…".
       const failed = await this.assets.importAssets(res.assets);
-      await this.autosaver.snapshot("before-open");
+      await this.autosaver.snapshot(backupReason);
       this.editor.commit(res.doc.items, "Open board", []);
       if (failed) this.ui.toast(`${failed} picture(s) in that file could not be loaded.`, 5000);
       this.editor.setView(res.doc.view);
       this.ui.toast(`Opened ${file.name}`);
+      this.rememberRecent(file, "opened", res.doc.items);
+      return true;
     } catch (err) {
       this.ui.toast(err instanceof DocumentError ? err.message : `Could not open the file: ${String(err)}`, 5000);
+      return false;
     }
+  }
+
+  // ------------------------------------------------------------ recent boards
+
+  recentFiles(): readonly RecentFile[] {
+    return this.settings?.recent ?? [];
+  }
+
+  private rememberRecent(file: BoardFileRef, action: RecentFile["action"], items: readonly Item[]): void {
+    const entry: RecentFile = { path: file.path, name: file.name, at: Date.now(), action };
+    const thumb = thumbnailDataUrl(this.renderer, items);
+    if (thumb) entry.thumb = thumb;
+    this.settings.recent = addRecent(this.recentFiles(), entry);
+    this.scheduleSettingsSave();
+  }
+
+  private forgetRecent(path: string | null): void {
+    this.settings.recent = path === null ? [] : removeRecent(this.recentFiles(), path);
+    this.scheduleSettingsSave();
+  }
+
+  async openRecent(entry: RecentFile): Promise<void> {
+    if (this.editor.readOnly) return;
+    let json: string;
+    try {
+      json = await this.platform.readBoardFile(entry.path);
+    } catch (err) {
+      console.warn("recent board unreadable", err);
+      const remove = await this.ui.confirm(
+        "Whitey can't find this board",
+        `“${entry.name}” may have been moved, renamed or deleted${this.platform.mobile ? ", or Android no longer lets Whitey open it from here. Open it again with Open a board file…" : "."} Remove it from Recent boards?`,
+        "Remove from list",
+      );
+      if (remove) this.forgetRecent(entry.path);
+      return;
+    }
+    await this.openBoardJson(entry, json, "before-recent");
+  }
+
+  /** Recent boards: like Photoshop's Open Recent, with a small picture of each board. */
+  showRecent(): void {
+    this.ui.openDialog((root, close) => {
+      root.classList.add("recent-dlg");
+      root.innerHTML = `<h2>${ICONS.recent} Recent boards</h2>`;
+      const intro = document.createElement("p");
+      intro.className = "dlg-sub";
+      intro.textContent = `Board files you opened or saved a copy of. The last ${RECENT_LIMIT} are kept here.`;
+      const list = document.createElement("div");
+      list.className = "recent-list";
+      const fill = () => {
+        list.replaceChildren();
+        const recent = this.recentFiles();
+        if (recent.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "empty";
+          empty.textContent = "Nothing here yet. Boards appear here after you use Open a board file… or Save a copy as…";
+          list.append(empty);
+        }
+        for (const r of recent) {
+          const row = document.createElement("div");
+          row.className = "recent-row";
+          const open = document.createElement("button");
+          open.type = "button";
+          open.className = "recent-open";
+          const thumb = r.thumb ? `<img src="${r.thumb}" alt="">` : `<span class="no-thumb">${ICONS.open}</span>`;
+          const where = folderOf(r.path);
+          open.innerHTML = `${thumb}<span class="recent-text"><b></b><small></small></span>`;
+          open.querySelector("b")!.textContent = r.name.replace(/\.whitey$/i, "");
+          open.querySelector("small")!.textContent = `${r.action === "saved" ? "Saved" : "Opened"} ${timeAgo(r.at)}${where ? ` · ${where}` : ""}`;
+          open.title = r.path;
+          open.onclick = () => {
+            close();
+            void this.openRecent(r);
+          };
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "recent-remove btn";
+          remove.innerHTML = ICONS.close;
+          remove.setAttribute("aria-label", `Remove ${r.name} from the list`);
+          remove.dataset.tip = "Remove from list (the file is not deleted)";
+          remove.onclick = () => {
+            this.forgetRecent(r.path);
+            fill();
+          };
+          row.append(open, remove);
+          list.append(row);
+        }
+        clear.hidden = recent.length === 0;
+      };
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const clear = document.createElement("button");
+      clear.className = "secondary left";
+      clear.textContent = "Clear list";
+      clear.onclick = () => {
+        this.forgetRecent(null);
+        fill();
+      };
+      const other = document.createElement("button");
+      other.className = "secondary";
+      other.textContent = "Open another file…";
+      other.onclick = () => {
+        close();
+        void this.openBoard();
+      };
+      const done = document.createElement("button");
+      done.className = "primary";
+      done.textContent = "Close";
+      done.onclick = close;
+      actions.append(clear, other, done);
+      fill();
+      root.append(intro, list, actions);
+    });
+  }
+
+  // ------------------------------------------------------------------ export
+
+  exportBoard(): void {
+    this.ui.closePopover();
+    this.ui.commitNoteEdit();
+    openExportDialog({
+      editor: this.editor,
+      renderer: this.renderer,
+      assets: this.assets,
+      platform: this.platform,
+      ui: this.ui,
+      saved: this.settings.export,
+      remember: (o) => {
+        this.settings.export = { format: o.format, scale: o.scale, background: o.background };
+        this.scheduleSettingsSave();
+      },
+    });
+  }
+
+  // -------------------------------------------------------------------- find
+
+  openFind(): void {
+    if (this.layers.open && window.innerWidth < 700) this.layers.close();
+    this.find.openBar();
+  }
+
+  findStep(dir: 1 | -1): void {
+    this.find.step(dir);
   }
 
   async saveCopy(): Promise<void> {
@@ -324,8 +506,11 @@ export class WhiteyApp implements AppActions {
       this.serialize();
       // The copy carries its pictures, so it opens complete on another computer.
       const { assets, missing } = await this.assets.exportAssets(referencedAssets(this.editor.items));
-      const name = await this.platform.saveBoardFileAs(serializeDocument(this.doc, new Date(), assets));
-      if (name) this.ui.toast(missing ? `Saved a copy as ${name}, but ${missing} picture(s) were missing and are not in it.` : `Saved a copy as ${name}`);
+      const file = await this.platform.saveBoardFileAs(serializeDocument(this.doc, new Date(), assets));
+      if (!file) return;
+      const name = file.name;
+      this.ui.toast(missing ? `Saved a copy as ${name}, but ${missing} picture(s) were missing and are not in it.` : `Saved a copy as ${name}`);
+      this.rememberRecent(file, "saved", this.editor.items);
     } catch (err) {
       this.ui.toast(`Could not save the copy: ${String(err)}`, 5000);
     }
@@ -341,40 +526,114 @@ export class WhiteyApp implements AppActions {
     }
     const where = await this.platform.dataLocation().catch(() => "");
     this.ui.openDialog((root, close) => {
-      root.innerHTML = `<h2>${ICONS.backup} Restore from a backup</h2><p>Whitey keeps automatic copies of your board. Restoring replaces the current board, which is backed up first, and you can undo it.</p>`;
-      const box = document.createElement("div");
-      box.className = "backup-list";
-      if (list.length === 0) box.innerHTML = "<p>No backups yet. One is made each time Whitey starts and every 10 minutes while you draw.</p>";
-      for (const b of list.slice(0, 60)) {
-        const btn = document.createElement("button");
-        const when = new Date(b.modified).toLocaleString();
-        const reason = b.name.replace(/^[\d-]+T?[\d-]*Z?-?/, "").replace(/\.whitey$/, "").replace(/-/g, " ");
-        btn.innerHTML = `<span>${when}</span><small>${reason || "backup"} · ${Math.max(1, Math.round(b.size / 1024))} KB</small>`;
-        btn.onclick = async () => {
+      root.classList.add("backup-dlg");
+      const showList = () => {
+        root.replaceChildren();
+        root.insertAdjacentHTML(
+          "beforeend",
+          `<h2>${ICONS.backup} Restore from a backup</h2><p>Whitey keeps automatic copies of your board. Tap one to see what's in it before you restore it.</p>`,
+        );
+        const box = document.createElement("div");
+        box.className = "backup-list";
+        if (list.length === 0) box.innerHTML = "<p>No backups yet. One is made each time Whitey starts and every 10 minutes while you draw.</p>";
+        for (const b of list.slice(0, 60)) {
+          const btn = document.createElement("button");
+          btn.innerHTML = `<span></span><small></small>`;
+          btn.querySelector("span")!.textContent = friendlyTime(b.modified);
+          btn.querySelector("small")!.textContent = `${backupReason(b.name)} · ${Math.max(1, Math.round(b.size / 1024))} KB`;
+          btn.onclick = () => void showPreview(b);
+          box.append(btn);
+        }
+        const foot = document.createElement("p");
+        foot.style.fontSize = "12.5px";
+        foot.textContent = where ? `Boards and backups are kept in ${where}` : "";
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        const c = document.createElement("button");
+        c.className = "secondary";
+        c.textContent = "Close";
+        c.onclick = close;
+        actions.append(c);
+        root.append(box, foot, actions);
+      };
+
+      // Step two: what the backup holds, how it compares with the board now, and a
+      // clear warning before anything is replaced.
+      const showPreview = async (b: (typeof list)[number]) => {
+        let res;
+        try {
+          res = parseDocument(await this.platform.readBackup(b.name));
+        } catch (err) {
+          this.ui.toast(`That backup could not be read: ${String(err)}`, 5000);
+          return;
+        }
+        const when = friendlyTime(b.modified);
+        const backupSum = summarizeItems(res.doc.items);
+        const nowSum = summarizeItems(this.editor.items);
+        root.replaceChildren();
+        root.insertAdjacentHTML("beforeend", `<h2>${ICONS.backup} <span></span></h2>`);
+        root.querySelector("h2 span")!.textContent = `Backup from ${when}`;
+        const pic = document.createElement("div");
+        pic.className = "backup-preview";
+        pic.append(previewCanvas(this.renderer, res.doc.items, 460, 220));
+        const facts = document.createElement("div");
+        facts.className = "backup-facts";
+        const line = (label: string, text: string) => {
+          const p = document.createElement("p");
+          p.innerHTML = "<b></b> <span></span>";
+          p.querySelector("b")!.textContent = label;
+          p.querySelector("span")!.textContent = text;
+          return p;
+        };
+        facts.append(line("Made:", backupReason(b.name)), line("In this backup:", describeSummary(backupSum)));
+        if (backupSum.writing.length) {
+          const ul = document.createElement("ul");
+          ul.className = "backup-writing";
+          for (const w of backupSum.writing) {
+            const li = document.createElement("li");
+            li.textContent = `“${w}”`;
+            ul.append(li);
+          }
+          facts.append(ul);
+        }
+        facts.append(line("Your board now:", describeSummary(nowSum)));
+        const compare = document.createElement("p");
+        compare.className = "backup-compare";
+        compare.textContent = compareSummaries(backupSum, nowSum);
+        facts.append(compare);
+        const warn = document.createElement("div");
+        warn.className = "warn-box";
+        warn.setAttribute("role", "alert");
+        warn.innerHTML = "<b>Restoring replaces everything on your board now.</b> <span></span>";
+        warn.querySelector("span")!.textContent =
+          "Whitey saves a backup of your current board first, so you can come back to it here, and Undo (Ctrl+Z) brings it back too.";
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        const back = document.createElement("button");
+        back.className = "secondary";
+        back.textContent = "Back to the list";
+        back.onclick = showList;
+        const restore = document.createElement("button");
+        restore.className = "primary danger";
+        restore.textContent = "Restore this backup";
+        restore.onclick = async () => {
+          restore.disabled = back.disabled = true;
           try {
-            const res = parseDocument(await this.platform.readBackup(b.name));
             await this.autosaver.snapshot("before-restore");
             this.editor.commit(res.doc.items, "Restore backup", []);
             this.editor.setView(res.doc.view);
             close();
-            this.ui.toast(`Restored the backup from ${when}`);
+            this.ui.toast(`Restored the backup from ${when}. Press Ctrl+Z to undo.`, 4000);
           } catch (err) {
-            this.ui.toast(`That backup could not be read: ${String(err)}`, 5000);
+            restore.disabled = back.disabled = false;
+            this.ui.toast(`That backup could not be restored: ${String(err)}`, 5000);
           }
         };
-        box.append(btn);
-      }
-      const foot = document.createElement("p");
-      foot.style.fontSize = "12.5px";
-      foot.textContent = where ? `Boards and backups are kept in ${where}` : "";
-      const actions = document.createElement("div");
-      actions.className = "actions";
-      const c = document.createElement("button");
-      c.className = "secondary";
-      c.textContent = "Close";
-      c.onclick = close;
-      actions.append(c);
-      root.append(box, foot, actions);
+        actions.append(back, restore);
+        root.append(pic, facts, warn, actions);
+        back.focus();
+      };
+      showList();
     });
   }
 
@@ -406,6 +665,10 @@ export class WhiteyApp implements AppActions {
   }
 
   dismissOverlays(): boolean {
+    if (this.find.open) {
+      this.find.close();
+      return true;
+    }
     if (this.tour.active) {
       this.tour.end(false);
       return true;

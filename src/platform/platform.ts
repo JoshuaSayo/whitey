@@ -2,6 +2,16 @@
 // `tauri.ts` implements it for the desktop app; `browser.ts` is a localStorage
 // stand-in used for development in a plain browser and for automated UI tests.
 
+import type { ExportFormat, ExportOptions } from "../model/export";
+import type { RecentFile } from "../model/recent";
+
+/** A board file she picked or saved: where it is, and its name to show. */
+export interface BoardFileRef {
+  /** Full path on Windows, a content:// address on Android, the file name in the browser stand-in. */
+  path: string;
+  name: string;
+}
+
 export interface Settings {
   alwaysOnTop: boolean;
   tool?: string;
@@ -16,6 +26,10 @@ export interface Settings {
    * "draw until a pen is first used", then it is saved as false.
    */
   fingerDraws?: boolean;
+  /** Board files she opened or saved a copy of, newest first (see src/model/recent.ts). */
+  recent?: RecentFile[];
+  /** The last export choices, so the dialog opens the way she left it. */
+  export?: Partial<ExportOptions>;
 }
 
 export const defaultSettings = (): Settings => ({ alwaysOnTop: false, autoUpdate: true });
@@ -67,9 +81,13 @@ export interface Platform {
   readAsset(name: string): Promise<Uint8Array>;
 
   /** Ask for a file and return its contents, or null when cancelled. */
-  openBoardFile(): Promise<{ name: string; json: string } | null>;
-  /** Ask for a destination and write the board there. Returns the chosen name or null. */
-  saveBoardFileAs(json: string): Promise<string | null>;
+  openBoardFile(): Promise<(BoardFileRef & { json: string }) | null>;
+  /** Ask for a destination and write the board there. Returns where it went, or null. */
+  saveBoardFileAs(json: string): Promise<BoardFileRef | null>;
+  /** Read a board file again from a path it was opened from or saved to (Recent boards). */
+  readBoardFile(path: string): Promise<string>;
+  /** Ask where to save an exported picture or PDF and write it there. Returns the file name, or null. */
+  saveExportFile(defaultName: string, bytes: Uint8Array, format: ExportFormat): Promise<string | null>;
 
   loadSettings(): Promise<Settings>;
   saveSettings(s: Settings): Promise<void>;

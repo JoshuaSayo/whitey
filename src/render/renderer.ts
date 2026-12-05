@@ -28,7 +28,7 @@ export function textFont(fontSize: number, look: TextLook = {}): string {
 
 // ----- stroke geometry ------------------------------------------------------
 
-function strokeOptions(s: StrokeItem, last: boolean) {
+export function strokeOptions(s: StrokeItem, last: boolean) {
   return s.pressure
     ? { size: s.width, thinning: 0.55, smoothing: 0.5, streamline: 0.3, simulatePressure: false, last }
     : { size: s.width, thinning: 0, smoothing: 0.5, streamline: 0.35, simulatePressure: false, last };
@@ -143,6 +143,8 @@ export class Renderer {
   /** Frame timing for the debug readout (ms of the last main render). */
   lastRenderMs = 0;
   private measureCtx = document.createElement("canvas").getContext("2d")!;
+  /** Device pixels per board unit while drawing an export (null: the screen's zoom × dpr). */
+  private exportScale: number | null = null;
 
   constructor(
     private readonly editor: Editor,
@@ -278,7 +280,7 @@ export class Renderer {
     ctx.save();
     ctx.fillStyle = missing ? "rgba(217, 67, 90, 0.06)" : "rgba(120, 104, 84, 0.08)";
     ctx.fillRect(im.x, im.y, im.w, im.h);
-    ctx.lineWidth = Math.min(im.w, im.h) * 0.01 + 1 / Math.max(this.editor.view.zoom, 0.01);
+    ctx.lineWidth = Math.min(im.w, im.h) * 0.01 + this.dpr / Math.max(this.pixelScale(), 0.01);
     ctx.strokeStyle = missing ? "rgba(217, 67, 90, 0.5)" : "rgba(120, 104, 84, 0.3)";
     ctx.strokeRect(im.x, im.y, im.w, im.h);
     if (missing) {
@@ -310,12 +312,30 @@ export class Renderer {
     return Math.abs(h - t.h) < 0.01 ? t : { ...t, h };
   }
 
+  /** Device pixels per board unit on the canvas being drawn. */
+  private pixelScale(): number {
+    return this.exportScale ?? this.editor.view.zoom * this.dpr;
+  }
+
+  /**
+   * Draw items onto any canvas whose transform is already set, at `pixelScale`
+   * device pixels per board unit (exports and previews).
+   */
+  drawItemsAt(ctx: CanvasRenderingContext2D, items: readonly Item[], pixelScale: number): void {
+    this.exportScale = pixelScale;
+    try {
+      for (const it of items) this.drawItem(ctx, it);
+    } finally {
+      this.exportScale = null;
+    }
+  }
+
   private drawNote(ctx: CanvasRenderingContext2D, n: NoteItem, hideText: boolean): void {
-    const zoom = this.editor.view.zoom;
+    const k = this.pixelScale();
     ctx.save();
     ctx.shadowColor = "rgba(70, 50, 20, 0.16)";
-    ctx.shadowBlur = 10 * zoom * this.dpr;
-    ctx.shadowOffsetY = 3 * zoom * this.dpr;
+    ctx.shadowBlur = 10 * k;
+    ctx.shadowOffsetY = 3 * k;
     ctx.fillStyle = noteFill(n);
     roundRect(ctx, n.x, n.y, n.w, n.h, 6);
     ctx.fill();
@@ -393,6 +413,24 @@ export class Renderer {
         ctx.lineWidth = 2;
         ctx.strokeStyle = "rgba(116, 102, 232, 0.75)";
         ctx.strokeRect(a.x - 6, a.y - 6, c.x - a.x + 12, c.y - a.y + 12);
+      }
+    }
+    if (e.found && e.found.ids.length) {
+      // Find: a soft highlighter mark behind every match, a stronger outline on the current one.
+      const byId = new Map(e.items.map((i) => [i.id, i]));
+      for (const id of e.found.ids) {
+        const it = byId.get(id);
+        if (!it) continue;
+        const b = itemBBox(it);
+        const a = worldToScreen(e.view, b.minX, b.minY);
+        const c = worldToScreen(e.view, b.maxX, b.maxY);
+        const current = id === e.found.current;
+        ctx.fillStyle = current ? "rgba(255, 196, 0, 0.06)" : "rgba(255, 196, 0, 0.14)";
+        roundRect(ctx, a.x - 5, a.y - 5, c.x - a.x + 10, c.y - a.y + 10, 8);
+        ctx.fill();
+        ctx.lineWidth = current ? 2.5 : 1.5;
+        ctx.strokeStyle = current ? "rgba(232, 150, 0, 0.95)" : "rgba(232, 160, 0, 0.55)";
+        ctx.stroke();
       }
     }
     // While she types in a text layer, its edit box is the outline; the selection

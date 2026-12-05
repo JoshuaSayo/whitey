@@ -52,6 +52,25 @@ fn err<E: std::fmt::Display>(context: &str) -> impl FnOnce(E) -> String + '_ {
     move |e| format!("{context}: {e}")
 }
 
+/// Decode a percent-encoded UTF-8 string (JavaScript's `encodeURIComponent`).
+/// Returns None for a broken escape or bytes that are not UTF-8.
+pub fn percent_decode(s: &str) -> Option<String> {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            let hex = s.get(i + 1..i + 3)?;
+            out.push(u8::from_str_radix(hex, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
 /// Write `data` to `path` atomically: write a temp file in the same folder,
 /// flush it to disk, then rename it over the destination.
 pub fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
@@ -339,6 +358,21 @@ mod tests {
         assert!(name.starts_with("workspace.corrupt-"));
         assert_eq!(s.load().unwrap().main, None);
         assert_eq!(fs::read_to_string(s.root().join(name)).unwrap(), "garbage");
+    }
+
+    #[test]
+    fn percent_decoding_matches_encode_uri_component() {
+        assert_eq!(
+            percent_decode(
+                "C%3A%5CUsers%5CAna%5CPictures%5CKabanata%201%20%E2%80%94%20caf%C3%A9.png"
+            )
+            .as_deref(),
+            Some("C:\\Users\\Ana\\Pictures\\Kabanata 1 — café.png")
+        );
+        assert_eq!(percent_decode("plain").as_deref(), Some("plain"));
+        assert_eq!(percent_decode("bad%2"), None);
+        assert_eq!(percent_decode("bad%zz"), None);
+        assert_eq!(percent_decode("%FF"), None);
     }
 
     #[test]

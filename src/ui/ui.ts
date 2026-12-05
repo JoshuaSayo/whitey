@@ -34,6 +34,15 @@ export interface AppActions {
   canAutostart(): boolean;
   autostartOn(): boolean;
   toggleAutostart(): void;
+  /** Find words in notes and text boxes (Ctrl+F). */
+  openFind(): void;
+  /** F3 / Shift+F3: next or previous match. */
+  findStep(dir: 1 | -1): void;
+  /** Board files opened or saved recently, newest first. */
+  recentFiles(): readonly { name: string }[];
+  showRecent(): void;
+  /** PNG, JPG, SVG or PDF of the board or the selection. */
+  exportBoard(): void;
 }
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -227,11 +236,12 @@ export class WhiteyUI {
     this.layersBtn.setAttribute("aria-pressed", "false");
     const help = button("help", "Help: how to use Whitey", "F1", () => this.actions.openManual());
     help.dataset.tour = "help";
+    const find = button("search", "Find words in notes and text", "Ctrl+F", () => this.actions.openFind(), "find-btn");
     if (this.actions.isMobile()) {
       this.pinBtn.hidden = true;
       document.documentElement.dataset.platform = "android";
     }
-    win.append(this.pinBtn, this.layersBtn, help, this.menuBtn);
+    win.append(this.pinBtn, find, this.layersBtn, help, this.menuBtn);
     appbar.append(win);
     tb.append(appbar);
   }
@@ -426,9 +436,18 @@ export class WhiteyUI {
       p.append(
         this.menuItem("save", "Save now", "Ctrl+S", () => a.saveNow()),
         this.menuItem("open", "Open a board file…", "Ctrl+O", () => a.openBoard()),
+      );
+      const recent = this.menuItem("recent", "Recent boards…", null, () => a.showRecent());
+      recent.dataset.menu = "recent";
+      const n = a.recentFiles().length;
+      if (n) recent.insertAdjacentHTML("beforeend", `<span class="menu-count">${n}</span>`);
+      p.append(
+        recent,
         this.menuItem("duplicate", "Save a copy as…", "Ctrl+Shift+S", () => a.saveCopy()),
+        this.menuItem("exportImage", "Export as picture or PDF…", "Ctrl+Shift+E", () => a.exportBoard()),
         this.menuItem("backup", "Restore from a backup…", null, () => a.showBackups()),
         s(),
+        this.menuItem("search", "Find on board…", "Ctrl+F", () => a.openFind()),
         this.menuItem("picture", "Add a picture…", "Ctrl+V", () => a.insertPicture()),
       );
       if (mobile) {
@@ -521,7 +540,7 @@ export class WhiteyUI {
   }
 
   /** Space taken by the toolbar at the top and the status bar or dock at the bottom. */
-  private chromeInsets(): { top: number; bottom: number } {
+  chromeInsets(): { top: number; bottom: number } {
     let top = 70;
     let bottom = 56;
     const dock = this.toolbar.querySelector<HTMLElement>(".dock");
@@ -951,13 +970,15 @@ export class WhiteyUI {
         actions.append(cancel, ok);
         root.append(actions);
       });
-      this.dialog.addEventListener(
-        "close",
-        () => {
-          if (!answered) resolve(false);
-        },
-        { once: true },
-      );
+      // Closing with Esc counts as Cancel. A dialog that was open before this one
+      // (Recent boards, for example) fires its own late "close" event while this
+      // one is showing; that one is ignored.
+      const onClose = () => {
+        if (this.dialog.open) return;
+        this.dialog.removeEventListener("close", onClose);
+        if (!answered) resolve(false);
+      };
+      this.dialog.addEventListener("close", onClose);
     });
   }
 }
