@@ -299,6 +299,52 @@ async function buildBoard(page, pen, rec) {
   await page.keyboard.press("Escape");
 }
 
+/** A board on the Android phone layout, saved as a crisp still (screencast frames are CSS-sized). */
+async function phoneShot(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 393, height: 851 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    localStorage.setItem("whitey.e2e.mobile", "1");
+    localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
+  });
+  await page.goto(URL);
+  await page.locator(".save-state").waitFor();
+  const cdp = await ctx.newCDPSession(page);
+  const pen = new Pen(cdp, 0);
+  const pick = async (hex) => {
+    await page.mouse.click(361, 822); // the color dot at the end of the bottom bar
+    await page.locator(`[data-color="${hex}"]:visible`).first().click();
+    await page.keyboard.press("Escape");
+  };
+  await pick("#7b5bd5");
+  await pen.write(cursive("Chapter 3", 34, 120, 2.3, 0), { base: 0.6 });
+  await pick("#ee8427");
+  await pen.stroke(wave(40, 300, 186, 4), { base: 0.5, step: 6 });
+  await page.locator("[data-tour='note']").click();
+  await page.mouse.click(40, 240);
+  await page.keyboard.type("Night market scene\n- lanterns in the rain\n- the fox mask!");
+  await page.keyboard.press("Escape");
+  await page.locator("[data-tour='pen']").click();
+  await pick("#d9435a");
+  await pen.stroke(heart(330, 300, 1.3), { base: 0.55, step: 3 });
+  await pick("#26262e");
+  // a paper lantern: body, two ribs, caps, the string and a tassel
+  await pen.stroke(circle(110, 572, 52, 38, 1.02, 0.02), { base: 0.5, step: 4 });
+  const rib = (k) => Array.from({ length: 13 }, (_, i) => { const t = -Math.PI / 2 + (i / 12) * Math.PI; return [110 + k * 52 * Math.cos(t), 572 + 38 * Math.sin(t)]; });
+  await pen.stroke(rib(0.42), { base: 0.35, step: 3 });
+  await pen.stroke(rib(-0.42), { base: 0.35, step: 3 });
+  for (const [x0, y0, x1, y1] of [[90, 532, 130, 532], [90, 612, 130, 612], [110, 532, 110, 492], [110, 612, 104, 644], [110, 612, 110, 648], [110, 612, 116, 644]]) await pen.stroke([[x0, y0], [x1, y1]], { base: 0.5, step: 3 });
+  await pick("#2e7bd6");
+  await pen.write(cursive("lantern", 190, 540, 1.5, 0), { base: 0.5 });
+  await page.keyboard.press("Escape");
+  await page.locator(".save-state", { hasText: "Saved" }).waitFor({ timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(OUT, "phone.png") });
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(OUT, "phone.png"), "-vf", "scale=720:-2:flags=lanczos", "-q:v", "3", path.join(OUT, "phone.jpg")]);
+  fs.rmSync(path.join(OUT, "phone.png"));
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   let { ctx, page, pen, rec } = await boot(browser);
@@ -380,6 +426,9 @@ async function buildBoard(page, pen, rec) {
   await sleep(600);
   await rec.stop("pen", { holdEnd: 1.5, crop: [160, 120, 1080, 675] });
   await ctx.close();
+
+  // Still: the Android phone layout (the browser stand-in reports itself as the Android app)
+  await phoneShot(browser);
 
   await browser.close();
 })().catch((e) => {
