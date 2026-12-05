@@ -12,7 +12,11 @@
 - **Copying out of Whitey gives text only.** Ctrl+C on Whitey items puts their notes' and text layers' words on the clipboard for other apps; pictures and drawings can only be pasted back into Whitey. Animated GIFs show their first frame. SVG files are not accepted.
 - **Text styling is basic.** Text boxes have size, bold, italic, alignment and the eight ink colors, all in Segoe UI. No other fonts, underline, lists or per-word styling (the whole box shares one style).
 - **A stroke inside a Drawing row cannot be dragged out on its own** in Layers (open the row and select it, then use Ctrl+] / Ctrl+[ to move it to the front or back).
-- **No export to PNG/PDF, multiple boards, tray icon or global hotkey** in v1.
+- **No multiple open boards, tray icon or global hotkey.** One board at a time; Recent boards switches between board files by replacing the board (backed up first).
+- **Find only searches typed words.** Notes and text boxes are searched; handwriting is not (no handwriting recognition).
+- **PDF exports are a picture.** The page holds a sharp image of the board, so text in the PDF can't be selected or searched. Use SVG for a vector file.
+- **SVG exports name their fonts but don't embed them.** On a computer without Segoe UI or Ink Free, the text in an SVG falls back to another font and may wrap a little differently.
+- **Android: Recent boards may lose access.** Files picked in Android's file picker can stop being reachable after the app restarts; Whitey then asks her to open the file again with Open a board file….
 - **Update notifications only while Whitey is open.** Whitey checks for updates 20 s after it starts and every 6 hours while it runs; there is no background service. Clicking the Windows notification does not bring Whitey to the front by itself.
 - **Android: uninstalling deletes the board.** Boards live in the app's private folder. Installing a new APK keeps them; uninstalling (or "Clear storage") removes them. Use Menu > Save a copy as… first.
 - **Android: no update check.** New versions are installed from the APK on the releases page; the app doesn't tell her when one exists.
