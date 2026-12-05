@@ -230,7 +230,7 @@ export class FindBar {
           if (searching && !this.offerHidden) {
             text = ink.error
               ? "The handwriting download didn't finish. Check the internet and try again."
-              : `Find can read handwriting too. It needs a one-time ${ink.status?.downloadSize ?? "20 MB"} download from Google, then works offline.`;
+              : `Find can read handwriting too. It needs a one-time ${(ink.status?.downloadSize ?? "20 MB").replace(" ", "\u00a0")} download from Google, then works offline.`;
             actions.push(["Download", () => void this.download(), "primary"], ["Not now", () => this.hideOffer()]);
           } else if (none) text = "No notes or text boxes have these words.";
           break;
