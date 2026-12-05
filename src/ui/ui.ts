@@ -5,6 +5,7 @@ import type { ShapeKind } from "../model/types";
 import type { Renderer } from "../render/renderer";
 import { NOTE_PAD } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
+import { SHORTCUTS } from "./shortcuts-list";
 
 export interface AppActions {
   saveNow(): void;
@@ -16,6 +17,10 @@ export interface AppActions {
   isPinned(): boolean;
   showAbout(): void;
   onToolPrefsChanged(): void;
+  openManual(topic?: string): void;
+  startTour(): void;
+  /** Close the tour or the help guide if one is open. Returns true if it did. */
+  dismissOverlays(): boolean;
 }
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -23,28 +28,7 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as
 const SHAPE_LABEL: Record<ShapeKind, string> = { rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" };
 const SHAPE_KEY: Record<ShapeKind, string> = { rect: "R", ellipse: "O", line: "I", arrow: "A" };
 
-export const SHORTCUTS: [string, string][] = [
-  ["Pen", "P"],
-  ["Eraser", "E"],
-  ["Lasso select", "L"],
-  ["Hand (pan)", "H, or hold Space"],
-  ["Rectangle / Ellipse / Line / Arrow", "R / O / I / A"],
-  ["Sticky note", "N"],
-  ["Thinner / thicker", "[ / ]"],
-  ["Undo / Redo", "Ctrl+Z / Ctrl+Y"],
-  ["Select all", "Ctrl+A"],
-  ["Delete selection", "Delete"],
-  ["Group / Ungroup", "Ctrl+G / Ctrl+Shift+G"],
-  ["Duplicate", "Ctrl+D"],
-  ["Bring to front / Send to back", "Ctrl+] / Ctrl+["],
-  ["Zoom in / out", "Ctrl+= / Ctrl+-  or Ctrl+wheel"],
-  ["Fit to content", "Shift+1"],
-  ["Zoom to 100%", "Ctrl+0"],
-  ["Keep on top (pin)", "Ctrl+T"],
-  ["Save now / Open / Save a copy", "Ctrl+S / Ctrl+O / Ctrl+Shift+S"],
-  ["Pan", "Wheel, middle or right drag, pen barrel button"],
-  ["Pen eraser end", "Erases while held (if your driver reports it)"],
-];
+export { SHORTCUTS };
 
 function button(icon: IconName, tip: string, key: string | null, onClick: () => void, extraClass = ""): HTMLButtonElement {
   const b = document.createElement("button");
@@ -128,6 +112,7 @@ export class WhiteyUI {
         ed.setTool(tool);
         this.actions.onToolPrefsChanged();
       });
+      b.dataset.tour = tool;
       this.toolButtons.set(tool, b);
       return b;
     };
@@ -141,6 +126,7 @@ export class WhiteyUI {
       }
     });
     this.eraserBtn.dataset.popoverOwner = "eraser";
+    this.eraserBtn.dataset.tour = "eraser";
     this.eraserBtn.insertAdjacentHTML("beforeend", `<span class="caret">${ICONS.chevron}</span>`);
     this.eraserBtn.addEventListener("contextmenu", (e) => {
       e.preventDefault();
@@ -157,6 +143,7 @@ export class WhiteyUI {
       else ed.setTool("shape");
     });
     this.shapeBtn.dataset.popoverOwner = "shape";
+    this.shapeBtn.dataset.tour = "shape";
     this.shapeBtn.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       this.showShapeMenu();
@@ -183,6 +170,7 @@ export class WhiteyUI {
     hist.className = "group";
     this.undoBtn = button("undo", "Undo", "Ctrl+Z", () => ed.undo());
     this.redoBtn = button("redo", "Redo", "Ctrl+Y", () => ed.redo());
+    this.undoBtn.dataset.tour = "undo";
     hist.append(this.undoBtn, this.redoBtn, button("fit", "Fit everything in view", "Shift+1", () => ed.fitToContent()));
     tb.append(hist, sep());
 
@@ -191,7 +179,9 @@ export class WhiteyUI {
     this.pinBtn = button("pinOff", "Keep Whitey on top of other windows", "Ctrl+T", () => this.actions.togglePin(), "pin-btn");
     this.menuBtn = button("menu", "Menu", null, () => this.showMainMenu());
     this.menuBtn.dataset.popoverOwner = "menu";
-    win.append(this.pinBtn, this.menuBtn);
+    const help = button("help", "Help: how to use Whitey", "F1", () => this.actions.openManual());
+    help.dataset.tour = "help";
+    win.append(this.pinBtn, help, this.menuBtn);
     tb.append(win);
   }
 
@@ -369,7 +359,9 @@ export class WhiteyUI {
         this.menuItem("update", this.menuBtn.classList.contains("badge-dot") ? "Update available…" : "Check for updates", null, () =>
           a.checkForUpdates(true),
         ),
-        this.menuItem("keyboard", "Keyboard shortcuts", "?", () => this.showShortcuts()),
+        this.menuItem("help", "How to use Whitey", "F1", () => a.openManual()),
+        this.menuItem("tour", "Replay the welcome tour", null, () => a.startTour()),
+        this.menuItem("keyboard", "Keyboard shortcuts", null, () => this.showShortcuts()),
         this.menuItem("info", "About Whitey", null, () => a.showAbout()),
       );
       p.style.minWidth = "260px";

@@ -1,0 +1,382 @@
+import type { Editor, Tool } from "../editor/editor";
+import type { ShapeKind } from "../model/types";
+import { ICONS, type IconName } from "./icons";
+import { Spotlight } from "./spotlight";
+import { SHORTCUTS } from "./shortcuts-list";
+
+export interface ManualHooks {
+  replayTour(): void;
+  showBackups(): void;
+  checkForUpdates(): void;
+  togglePin(): void;
+}
+
+interface TopicAction {
+  label: string;
+  run: (editor: Editor, hooks: ManualHooks) => void;
+  /** Close the guide after running (so she can try the tool right away). */
+  close?: boolean;
+}
+
+export interface Topic {
+  id: string;
+  icon: IconName;
+  title: string;
+  keywords: string;
+  /** Short steps or tips, shown as a list. */
+  steps: string[];
+  showMe?: string;
+  actions?: TopicAction[];
+}
+
+const tool = (t: Tool): TopicAction["run"] => (e) => e.setTool(t);
+const shape = (k: ShapeKind): TopicAction["run"] => (e) => {
+  e.shapeKind = k;
+  e.setTool("shape");
+  e.emit("tool");
+};
+
+export const TOPICS: Topic[] = [
+  {
+    id: "draw",
+    icon: "pen",
+    title: "Drawing and writing",
+    keywords: "pen pencil ink write draw color colour size thick thin pressure",
+    steps: [
+      "Pick the pen (P) and draw anywhere on the board.",
+      "With the tablet pen, press harder for a thicker line.",
+      "Tap a color dot to change ink color, and a size dot for fine, medium or bold.",
+      "Lines stay sharp when you zoom in, so you can write small details zoomed in.",
+    ],
+    showMe: '[data-tour="pen"]',
+    actions: [{ label: "Try the pen", run: tool("pen"), close: true }],
+  },
+  {
+    id: "erase",
+    icon: "eraser",
+    title: "Erasing",
+    keywords: "eraser rub remove delete mistake",
+    steps: [
+      "Pick the eraser (E) and rub over ink to remove exactly what it touches.",
+      "If your pen has an eraser end, flip the pen over to erase, then flip back to draw.",
+      "Click the eraser again to switch to “Whole strokes”, which removes a whole line at once.",
+      "Bigger size dots make the eraser bigger.",
+      "Sticky notes are never erased by accident; remove them with the lasso and Delete.",
+    ],
+    showMe: '[data-tour="eraser"]',
+    actions: [{ label: "Try the eraser", run: tool("eraser"), close: true }],
+  },
+  {
+    id: "undo",
+    icon: "undo",
+    title: "Undo and redo",
+    keywords: "undo redo oops back mistake restore ctrl z y",
+    steps: [
+      "Undo (Ctrl+Z) takes back the last thing you did: drawing, erasing, moving, anything.",
+      "Redo (Ctrl+Y) puts it back.",
+    ],
+    showMe: '[data-tour="undo"]',
+  },
+  {
+    id: "select",
+    icon: "lasso",
+    title: "Selecting, moving and resizing",
+    keywords: "lasso select move drag resize bigger smaller scale handle corner shift",
+    steps: [
+      "Pick the lasso (L) and draw a loop around what you want. Or just tap one thing.",
+      "Drag inside the dashed box to move the selection.",
+      "Pull a round corner handle to resize. Corners keep the proportions.",
+      "Hold Shift while tapping or looping to add more to the selection.",
+      "Press Delete to remove the selection, or Esc to let go of it.",
+    ],
+    showMe: '[data-tour="lasso"]',
+    actions: [{ label: "Try the lasso", run: tool("lasso"), close: true }],
+  },
+  {
+    id: "group",
+    icon: "group",
+    title: "Grouping and stacking",
+    keywords: "group ungroup together stack front back order behind duplicate copy",
+    steps: [
+      "Select a few things, then tap Group in the little bar above them (Ctrl+G).",
+      "Grouped things are selected and moved together. Tap Ungroup to split them (Ctrl+Shift+G).",
+      "“Bring to front” and “Send to back” change what sits on top. Handy for putting a box behind notes.",
+      "Duplicate (Ctrl+D) makes a copy next to the original.",
+    ],
+  },
+  {
+    id: "notes",
+    icon: "note",
+    title: "Sticky notes",
+    keywords: "note sticky memo text type write color paper",
+    steps: [
+      "Pick the sticky note (N), then click where you want it and type.",
+      "Tap outside the note (or press Esc) when you're done.",
+      "To edit it later, double-tap it with the lasso.",
+      "Select a note to change its paper color in the little bar.",
+      "Resize a note with its corner handles to give the text more room.",
+    ],
+    showMe: '[data-tour="note"]',
+    actions: [{ label: "Add a note", run: tool("note"), close: true }],
+  },
+  {
+    id: "shapes",
+    icon: "rect",
+    title: "Shapes and arrows",
+    keywords: "shape rectangle box square ellipse circle line arrow fill organize straight",
+    steps: [
+      "Pick the shape button and drag on the board to draw it.",
+      "Click the shape button again to choose rectangle, ellipse, line or arrow, or to turn soft fill on.",
+      "Hold Shift while dragging for a perfect square or circle, or a straight line.",
+      "Shapes take the current ink color. Send a box to the back to frame notes.",
+    ],
+    showMe: '[data-tour="shape"]',
+    actions: [
+      { label: "Box", run: shape("rect"), close: true },
+      { label: "Arrow", run: shape("arrow"), close: true },
+    ],
+  },
+  {
+    id: "navigate",
+    icon: "hand",
+    title: "Moving around and zooming",
+    keywords: "pan scroll move around zoom in out fit view hand space wheel lost",
+    steps: [
+      "Scroll with the mouse wheel to move up and down (Shift+wheel for sideways).",
+      "Hold Space and drag, or use the hand (H), to slide the board around.",
+      "Hold Ctrl and scroll to zoom in and out.",
+      "Lost? The corners button (Shift+1) fits everything back into view. Click the % to go back to 100%.",
+    ],
+    showMe: ".zoom-box",
+    actions: [{ label: "Fit everything in view", run: (e) => e.fitToContent() }],
+  },
+  {
+    id: "pin",
+    icon: "pin",
+    title: "Keeping Whitey on top",
+    keywords: "pin always on top window front other apps float stay",
+    steps: [
+      "Click the pin (Ctrl+T) to keep Whitey above your other windows.",
+      "Make the window smaller and put it at the side of the screen as a notepad.",
+      "Click the pin again to make it a normal window.",
+      "Whitey remembers the pin, its size and its place on the screen for next time.",
+    ],
+    showMe: ".pin-btn",
+    actions: [{ label: "Pin or unpin now", run: (_e, h) => h.togglePin() }],
+  },
+  {
+    id: "saving",
+    icon: "save",
+    title: "Saving and backups",
+    keywords: "save saved autosave backup restore lost file open copy folder documents",
+    steps: [
+      "Everything is saved by itself as you work. The bottom-left corner shows “Saved”.",
+      "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw.",
+      "Menu > Restore from a backup brings back an earlier version (and you can undo that).",
+      "Menu > Save a copy as… keeps a separate file; Open a board file… opens one.",
+      "Your board lives in Documents > Whitey.",
+    ],
+    actions: [{ label: "See backups", run: (_e, h) => h.showBackups(), close: true }],
+  },
+  {
+    id: "updates",
+    icon: "update",
+    title: "Updates",
+    keywords: "update new version install upgrade",
+    steps: [
+      "When a new version is ready, a green “Update ready” label appears at the bottom.",
+      "Click it to see what's new, then “Install and restart”. Your board is saved first.",
+      "Nothing is installed unless you click Install. Whitey works fine offline.",
+    ],
+    actions: [{ label: "Check for updates", run: (_e, h) => h.checkForUpdates(), close: true }],
+  },
+  {
+    id: "tablet",
+    icon: "info",
+    title: "Using the drawing tablet",
+    keywords: "tablet xp-pen xppen stylus pen pressure button barrel windows ink driver",
+    steps: [
+      "Hovering the pen over the tablet doesn't draw; touch to draw.",
+      "If lines don't get thicker with pressure, open the XP-Pen driver settings and turn on “Windows Ink”.",
+      "The pen's lower side button usually acts as right-click, which slides the board around.",
+    ],
+  },
+];
+
+/** Searchable, non-modal help panel with "show me" and "try it" actions. */
+export class Manual {
+  private panel: HTMLElement;
+  private list!: HTMLElement;
+  private search!: HTMLInputElement;
+  private spotlight: Spotlight;
+  open = false;
+
+  constructor(
+    private readonly editor: Editor,
+    layer: HTMLElement,
+    private readonly hooks: ManualHooks,
+  ) {
+    this.spotlight = new Spotlight(layer);
+    this.panel = document.createElement("aside");
+    this.panel.id = "manual";
+    this.panel.setAttribute("role", "dialog");
+    this.panel.setAttribute("aria-label", "How to use Whitey");
+    this.panel.hidden = true;
+    this.build();
+    document.body.append(this.panel);
+    this.panel.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") this.close();
+    });
+    this.panel.addEventListener("pointerdown", (e) => e.stopPropagation());
+  }
+
+  private build(): void {
+    const head = document.createElement("div");
+    head.className = "manual-head";
+    head.innerHTML = `<h2>${ICONS.help}<span>How to use Whitey</span></h2>`;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "btn";
+    close.setAttribute("aria-label", "Close help");
+    close.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="#3b3833" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+    close.addEventListener("click", () => this.close());
+    head.append(close);
+
+    this.search = document.createElement("input");
+    this.search.type = "search";
+    this.search.placeholder = "Search, e.g. “erase”, “zoom”, “backup”";
+    this.search.className = "manual-search";
+    this.search.setAttribute("aria-label", "Search help");
+    this.search.addEventListener("input", () => this.filter());
+
+    this.list = document.createElement("div");
+    this.list.className = "manual-list";
+    for (const t of TOPICS) this.list.append(this.topicEl(t));
+    this.list.append(this.shortcutsEl());
+
+    const empty = document.createElement("p");
+    empty.className = "manual-empty";
+    empty.hidden = true;
+    empty.textContent = "Nothing found. Try another word.";
+    this.list.append(empty);
+
+    const foot = document.createElement("div");
+    foot.className = "manual-foot";
+    const tour = document.createElement("button");
+    tour.type = "button";
+    tour.className = "manual-tour";
+    tour.innerHTML = `${ICONS.tour}<span>Replay the welcome tour</span>`;
+    tour.addEventListener("click", () => {
+      this.close();
+      this.hooks.replayTour();
+    });
+    foot.append(tour);
+
+    this.panel.append(head, this.search, this.list, foot);
+  }
+
+  private topicEl(t: Topic): HTMLElement {
+    const d = document.createElement("details");
+    d.className = "manual-topic";
+    d.dataset.topic = t.id;
+    d.dataset.search = `${t.title} ${t.keywords} ${t.steps.join(" ")}`.toLowerCase();
+    const s = document.createElement("summary");
+    s.innerHTML = `${ICONS[t.icon]}<span></span>`;
+    s.querySelector("span")!.textContent = t.title;
+    const ol = document.createElement("ul");
+    for (const step of t.steps) {
+      const li = document.createElement("li");
+      li.textContent = step;
+      ol.append(li);
+    }
+    d.append(s, ol);
+    const acts = document.createElement("div");
+    acts.className = "manual-actions";
+    if (t.showMe) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "manual-show";
+      b.textContent = "Show me where";
+      b.addEventListener("click", () => this.showMe(t.showMe!));
+      acts.append(b);
+    }
+    for (const a of t.actions ?? []) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "manual-try";
+      b.textContent = a.label;
+      b.addEventListener("click", () => {
+        if (a.close) this.close();
+        a.run(this.editor, this.hooks);
+      });
+      acts.append(b);
+    }
+    if (acts.childElementCount) d.append(acts);
+    return d;
+  }
+
+  private shortcutsEl(): HTMLElement {
+    const d = document.createElement("details");
+    d.className = "manual-topic";
+    d.dataset.topic = "shortcuts";
+    d.dataset.search = `keyboard shortcuts keys ${SHORTCUTS.map((s) => s.join(" ")).join(" ")}`.toLowerCase();
+    d.innerHTML = `<summary>${ICONS.keyboard}<span>Keyboard shortcuts</span></summary>`;
+    const grid = document.createElement("div");
+    grid.className = "shortcut-grid";
+    for (const [label, key] of SHORTCUTS) {
+      const a = document.createElement("span");
+      a.textContent = label;
+      const k = document.createElement("kbd");
+      k.textContent = key;
+      grid.append(a, k);
+    }
+    d.append(grid);
+    return d;
+  }
+
+  private filter(): void {
+    const words = this.search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const el of this.list.querySelectorAll<HTMLDetailsElement>(".manual-topic")) {
+      const hit = words.every((w) => el.dataset.search!.includes(w));
+      el.hidden = !hit;
+      if (hit) shown++;
+      // open matching topics when searching, so the answer is visible right away
+      el.open = words.length > 0 && hit && shown <= 3;
+    }
+    (this.list.querySelector(".manual-empty") as HTMLElement).hidden = shown > 0;
+  }
+
+  showMe(selector: string): void {
+    const el = Array.from(document.querySelectorAll<HTMLElement>(selector)).find((e) => e.offsetParent !== null) ?? null;
+    this.spotlight.show(el, { autoHideMs: 2600, pad: 6 });
+  }
+
+  toggle(topic?: string): void {
+    if (this.open) this.close();
+    else this.show(topic);
+  }
+
+  show(topic?: string): void {
+    this.open = true;
+    this.panel.hidden = false;
+    if (topic) {
+      const el = this.list.querySelector<HTMLDetailsElement>(`[data-topic="${topic}"]`);
+      if (el) {
+        el.open = true;
+        el.scrollIntoView({ block: "start" });
+      }
+    }
+    this.search.focus({ preventScroll: true });
+  }
+
+  close(): void {
+    this.open = false;
+    this.panel.hidden = true;
+    this.spotlight.hide();
+    // Hand keyboard focus back to the board so shortcuts work right away.
+    const active = document.activeElement as HTMLElement | null;
+    if (active && this.panel.contains(active)) active.blur();
+  }
+}

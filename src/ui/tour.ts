@@ -1,0 +1,304 @@
+import type { ChangeKind, Editor } from "../editor/editor";
+import { deleteItems } from "../model/operations";
+import { Spotlight } from "./spotlight";
+
+interface TourContext {
+  editor: Editor;
+  kinds: Set<ChangeKind>;
+  /** Ids of items that existed when the tour started. */
+  before: ReadonlySet<string>;
+}
+
+export interface TourStep {
+  id: string;
+  /** Element to highlight; omitted for centered cards. */
+  target?: () => Element | null;
+  title: string;
+  body: string;
+  /** Something to try. When `done` becomes true the tour moves on by itself. */
+  task?: { hint: string; done: (ctx: TourContext) => boolean };
+  dim?: boolean;
+  onEnter?: (editor: Editor) => void;
+}
+
+const q = (sel: string) => () => document.querySelector(sel);
+const visible = (...sels: string[]) => () => {
+  for (const s of sels) {
+    const el = document.querySelector<HTMLElement>(s);
+    if (el && el.offsetParent !== null) return el;
+  }
+  return null;
+};
+const added = (ctx: TourContext, type: string) =>
+  ctx.editor.items.some((i) => i.type === type && !ctx.before.has(i.id));
+
+export const TOUR_STEPS: TourStep[] = [
+  {
+    id: "welcome",
+    title: "Hi! This is Whitey 🌷",
+    body: "Your own whiteboard that never runs out of room. This short tour lets you try the basics. You can replay it anytime from the Help button.",
+  },
+  {
+    id: "pen",
+    target: q('[data-tour="pen"]'),
+    title: "Your pen",
+    body: "Draw anywhere with your tablet pen or the mouse. With the pen, pressing harder makes thicker lines.",
+    task: { hint: "Try it: draw a little squiggle on the board.", done: (c) => added(c, "stroke") },
+    onEnter: (e) => e.setTool("pen"),
+  },
+  {
+    id: "colors",
+    target: visible("#palette-inline", "#palette-compact"),
+    title: "Colors and sizes",
+    body: "Pick an ink color and a fine, medium or bold line here.",
+    task: { hint: "Try it: tap another color, then draw again.", done: (c) => c.editor.color !== "#26262e" && c.kinds.has("items") },
+    dim: true,
+  },
+  {
+    id: "eraser",
+    target: q('[data-tour="eraser"]'),
+    title: "The eraser",
+    body: "It rubs out exactly the ink it touches, like a real eraser. If your pen has an eraser end, just flip the pen over.",
+    task: {
+      hint: "Try it: pick the eraser and rub across part of your squiggle.",
+      done: (c) => c.editor.tool === "eraser" && c.kinds.has("items"),
+    },
+  },
+  {
+    id: "undo",
+    target: q('[data-tour="undo"]'),
+    title: "Oops? Undo",
+    body: "Undo takes back the last thing you did, and Redo brings it back. Ctrl+Z and Ctrl+Y do the same.",
+    dim: true,
+  },
+  {
+    id: "lasso",
+    target: q('[data-tour="lasso"]'),
+    title: "Select and move",
+    body: "With the lasso, draw a loop around things to select them. Then drag to move them, pull a corner to resize, or use the little bar that appears to group, copy or delete.",
+    task: { hint: "Try it: pick the lasso and draw a loop around your drawing.", done: (c) => c.editor.selection.size > 0 },
+  },
+  {
+    id: "note",
+    target: q('[data-tour="note"]'),
+    title: "Sticky notes",
+    body: "Pick the sticky note, then click where you want it and type. Double-tap a note with the lasso to edit it later.",
+    task: { hint: "Try it: add a note, write something, then tap outside it.", done: (c) => added(c, "note") && !c.editor.editingNoteId },
+  },
+  {
+    id: "shapes",
+    target: q('[data-tour="shape"]'),
+    title: "Shapes for organizing",
+    body: "Boxes, circles, lines and arrows help group and connect ideas. Click this button again to choose another shape, or to give boxes a soft fill.",
+    dim: true,
+  },
+  {
+    id: "move",
+    target: q(".zoom-box"),
+    title: "Moving around",
+    body: "Scroll with the mouse wheel, or hold Space and drag, to move across the board. Hold Ctrl and scroll to zoom. The corners button fits everything back into view.",
+    dim: true,
+  },
+  {
+    id: "pin",
+    target: q(".pin-btn"),
+    title: "Keep it on top",
+    body: "The pin keeps Whitey above your other windows, so your notes stay in sight while you work in other apps. Click it again to unpin.",
+    dim: true,
+  },
+  {
+    id: "help",
+    target: q('[data-tour="help"]'),
+    title: "Forgot something?",
+    body: "The Help guide explains everything in short steps, and can show you where each button is. Everything you draw is saved by itself.",
+    dim: true,
+  },
+  {
+    id: "done",
+    title: "You're all set! ✨",
+    body: "Enjoy your whiteboard.",
+  },
+];
+
+/** First-run guided tour with try-it steps. */
+export class Tour {
+  private card: HTMLDivElement;
+  private spotlight: Spotlight;
+  private index = 0;
+  private before: Set<string> = new Set();
+  private unsubscribe: (() => void) | null = null;
+  private advanceTimer: ReturnType<typeof setTimeout> | null = null;
+  active = false;
+
+  constructor(
+    private readonly editor: Editor,
+    layer: HTMLElement,
+    private readonly onFinish: (completed: boolean) => void,
+    private readonly steps: TourStep[] = TOUR_STEPS,
+  ) {
+    this.spotlight = new Spotlight(layer);
+    this.card = document.createElement("div");
+    this.card.className = "tour-card";
+    this.card.setAttribute("role", "dialog");
+    this.card.setAttribute("aria-label", "Welcome tour");
+    this.card.hidden = true;
+    layer.append(this.card);
+    window.addEventListener("resize", () => this.active && this.position());
+  }
+
+  start(): void {
+    this.active = true;
+    this.index = 0;
+    this.before = new Set(this.editor.items.map((i) => i.id));
+    this.unsubscribe?.();
+    this.unsubscribe = this.editor.onChange((kinds) => this.check(kinds));
+    this.render();
+  }
+
+  /** Close the tour. `completed` is false when she skipped it. */
+  end(completed: boolean): void {
+    if (!this.active) return;
+    this.active = false;
+    this.unsubscribe?.();
+    this.unsubscribe = null;
+    if (this.advanceTimer) clearTimeout(this.advanceTimer);
+    this.card.hidden = true;
+    this.spotlight.hide();
+    this.onFinish(completed);
+  }
+
+  next(): void {
+    if (this.index >= this.steps.length - 1) {
+      this.end(true);
+      return;
+    }
+    this.index++;
+    this.render();
+  }
+
+  back(): void {
+    if (this.index === 0) return;
+    this.index--;
+    this.render();
+  }
+
+  get stepId(): string {
+    return this.steps[this.index]?.id ?? "";
+  }
+
+  private practiceIds(): Set<string> {
+    return new Set(this.editor.items.filter((i) => !this.before.has(i.id)).map((i) => i.id));
+  }
+
+  private check(kinds: Set<ChangeKind>): void {
+    const step = this.steps[this.index];
+    if (!this.active || !step.task || this.advanceTimer) return;
+    if (!step.task.done({ editor: this.editor, kinds, before: this.before })) return;
+    const hint = this.card.querySelector(".tour-task");
+    hint?.classList.add("done");
+    if (hint) hint.textContent = "Nice! ✓";
+    this.advanceTimer = setTimeout(() => {
+      this.advanceTimer = null;
+      if (this.active && this.steps[this.index] === step) this.next();
+    }, 900);
+  }
+
+  private render(): void {
+    const step = this.steps[this.index];
+    if (this.advanceTimer) clearTimeout(this.advanceTimer);
+    this.advanceTimer = null;
+    step.onEnter?.(this.editor);
+    const first = this.index === 0;
+    const last = this.index === this.steps.length - 1;
+    const c = this.card;
+    c.replaceChildren();
+    c.dataset.step = step.id;
+    c.classList.toggle("centered", !step.target);
+
+    const h = document.createElement("h3");
+    h.textContent = step.title;
+    const p = document.createElement("p");
+    p.textContent = step.body;
+    c.append(h, p);
+    if (step.task) {
+      const t = document.createElement("div");
+      t.className = "tour-task";
+      t.textContent = step.task.hint;
+      c.append(t);
+    }
+
+    const practice = last ? this.practiceIds() : new Set<string>();
+    if (last && practice.size > 0) {
+      const keep = document.createElement("p");
+      keep.className = "tour-small";
+      keep.textContent = "Keep your practice drawings, or clear them for a fresh start? (You can undo this.)";
+      c.append(keep);
+    }
+
+    const foot = document.createElement("div");
+    foot.className = "tour-foot";
+    const dots = document.createElement("div");
+    dots.className = "tour-dots";
+    dots.setAttribute("aria-label", `Step ${this.index + 1} of ${this.steps.length}`);
+    for (let i = 0; i < this.steps.length; i++) {
+      const d = document.createElement("span");
+      if (i === this.index) d.className = "on";
+      dots.append(d);
+    }
+    const btns = document.createElement("div");
+    btns.className = "tour-btns";
+    const mk = (label: string, cls: string, fn: () => void) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = cls;
+      b.textContent = label;
+      b.addEventListener("click", fn);
+      btns.append(b);
+      return b;
+    };
+    if (first) {
+      mk("Skip", "tour-link", () => this.end(false));
+      mk("Show me around", "tour-primary", () => this.next());
+    } else if (last) {
+      if (practice.size > 0) {
+        mk("Clear them", "tour-secondary", () => {
+          this.editor.commit(deleteItems(this.editor.items, practice), "Clear practice", []);
+          this.end(true);
+        });
+        mk("Keep them", "tour-primary", () => this.end(true));
+      } else mk("Start drawing", "tour-primary", () => this.end(true));
+    } else {
+      mk("Skip tour", "tour-link", () => this.end(false));
+      mk("Back", "tour-secondary", () => this.back());
+      mk(step.task ? "Next" : "Next", "tour-primary", () => this.next());
+    }
+    foot.append(dots, btns);
+    c.append(foot);
+    c.hidden = false;
+
+    const target = step.target?.() ?? null;
+    if (target) this.spotlight.show(target, { dim: step.dim });
+    else this.spotlight.hide();
+    this.position();
+    // Keep keyboard focus where it was (the board); the card is reachable with Tab.
+  }
+
+  private position(): void {
+    const c = this.card;
+    const step = this.steps[this.index];
+    const target = step.target?.() ?? null;
+    const cw = c.offsetWidth;
+    const ch = c.offsetHeight;
+    if (!target) {
+      c.style.left = `${Math.max(12, (window.innerWidth - cw) / 2)}px`;
+      c.style.top = `${Math.max(80, (window.innerHeight - ch) / 2 - 40)}px`;
+      return;
+    }
+    const r = target.getBoundingClientRect();
+    let top = r.bottom + 16;
+    if (top + ch > window.innerHeight - 12) top = Math.max(12, r.top - ch - 16);
+    const left = Math.min(Math.max(12, r.left + r.width / 2 - cw / 2), window.innerWidth - cw - 12);
+    c.style.left = `${left}px`;
+    c.style.top = `${top}px`;
+  }
+}
