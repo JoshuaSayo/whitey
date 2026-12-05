@@ -72,6 +72,7 @@ Whitey started as a gift: a whiteboard made for one person's Windows PC and XP-P
 - 🔤 **Text tool (T):** tap and type, then style it with a Canva-style bar for size, **bold**, *italic*, alignment and color.
 - 🪄 **Lasso** to select, then move, resize, duplicate or delete. Undo and redo everything.
 - 📌 **Pin on top** of other windows (pushpin button or Ctrl+T). Size, position and pin are remembered.
+- 🌅 **Opens with Windows** if you want it to (Menu > Open when Windows starts; off by default).
 - 💾 **Autosave and backups** at every start and every 10 minutes, with Menu > Restore from a backup. Save a copy or open a `.whitey` file, pictures included.
 - 📱 **Android phones and tablets:** pinch to zoom, two fingers to move, palm rejection while you write with a stylus, and tools that sit where your thumb is.
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".

@@ -114,12 +114,14 @@ for (const [name, size] of Object.entries(SIZES)) {
       await expect(page.locator(".popover")).toContainText("Draw with finger");
       await expect(page.locator(".popover")).not.toContainText("Check for updates");
       await expect(page.locator(".popover")).not.toContainText("Keyboard shortcuts");
+      await expect(page.locator(".popover")).not.toContainText("Open when Windows starts");
       await page.locator(".popover").getByText("Layers").tap();
       await inView("#layers");
       await page.locator('[data-tour="help"]').tap();
       await inView("#manual");
       await expect(page.locator("#manual")).toContainText("Pinch with two fingers");
       await expect(page.locator("#manual")).not.toContainText("Keeping Whitey on top");
+      await expect(page.locator("#manual")).not.toContainText("when the computer starts");
     });
   });
 }

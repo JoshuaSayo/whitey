@@ -84,4 +84,10 @@ export interface Platform {
   /** Show a system notification (Windows toast). Best effort: never throws. */
   notify(title: string, body: string): Promise<void>;
   relaunch(): Promise<void>;
+
+  /** Whether Whitey can open by itself when the computer starts (Windows yes, Android no). */
+  canAutostart(): boolean;
+  /** Is "Open Whitey when Windows starts" on? Asks the system, which keeps the setting. */
+  isAutostartEnabled(): Promise<boolean>;
+  setAutostart(on: boolean): Promise<void>;
 }

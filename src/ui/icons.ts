@@ -109,6 +109,12 @@ export const ICONS = {
     `<rect x="3" y="6.5" width="18" height="11" rx="2" fill="#f1ede6" stroke="${O}" stroke-width="1.3"/>` +
       `<path d="M6.5 10h1M10 10h1M13.5 10h1M17 10h.5M6.5 13.5h1M9.5 13.5h5M17 13.5h.5" stroke="${O}" stroke-width="1.5"/>`,
   ),
+  // A sunrise over the horizon: Whitey opens with the computer.
+  power: svg(
+    `<path d="M3.5 17.5h17" stroke="${O}" stroke-width="1.5"/>` +
+      `<path d="M7 17.5a5 5 0 0 1 10 0z" fill="#ffe1a6" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M12 4.5v3M5.2 8.2l2 2M18.8 8.2l-2 2" stroke="#e08a1e" stroke-width="1.6"/>`,
+  ),
   info: svg(
     `<circle cx="12" cy="12" r="8.5" fill="#e4dafb" stroke="${O}" stroke-width="1.3"/>` +
       `<path d="M12 11v5.5M12 7.8v.2" stroke="${O}" stroke-width="2"/>`,
