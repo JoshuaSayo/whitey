@@ -127,6 +127,11 @@ export const ICONS = {
     `<rect x="3.5" y="4" width="17" height="16" rx="2.4" fill="#fff1a6" stroke="${O}" stroke-width="1.3"/>` +
       `<path d="M8 8.2h8M12 8.2v8.3" stroke="${O}" stroke-width="2"/>`,
   ),
+  bold: svg(`<path d="M7.5 5h5.2a3.4 3.4 0 0 1 0 6.8H7.5zM7.5 11.8h6a3.6 3.6 0 0 1 0 7.2h-6z" stroke="${O}" stroke-width="2.2"/>`),
+  italic: svg(`<path d="M10.5 5h7M6.5 19h7M14 5l-4 14" stroke="${O}" stroke-width="1.8"/>`),
+  alignLeft: svg(`<path d="M4.5 6.5h15M4.5 10.2h9.5M4.5 13.8h15M4.5 17.5h9.5" stroke="${O}" stroke-width="1.8"/>`),
+  alignCenter: svg(`<path d="M4.5 6.5h15M7.2 10.2h9.6M4.5 13.8h15M7.2 17.5h9.6" stroke="${O}" stroke-width="1.8"/>`),
+  alignRight: svg(`<path d="M4.5 6.5h15M10 10.2h9.5M4.5 13.8h15M10 17.5h9.5" stroke="${O}" stroke-width="1.8"/>`),
   dragHandle: svg(
     `<circle cx="9" cy="7" r="1.3" fill="${O}"/><circle cx="15" cy="7" r="1.3" fill="${O}"/>` +
       `<circle cx="9" cy="12" r="1.3" fill="${O}"/><circle cx="15" cy="12" r="1.3" fill="${O}"/>` +

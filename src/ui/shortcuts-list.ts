@@ -6,6 +6,8 @@ export const SHORTCUTS: [string, string][] = [
   ["Hand (pan)", "H, or hold Space"],
   ["Rectangle / Ellipse / Line / Arrow", "R / O / I / A"],
   ["Sticky note", "N"],
+  ["Text box", "T"],
+  ["Bold / italic text", "Ctrl+B / Ctrl+I"],
   ["Thinner / thicker", "[ / ]"],
   ["Undo / Redo", "Ctrl+Z / Ctrl+Y"],
   ["Copy / Cut / Paste (pictures, text, layers)", "Ctrl+C / Ctrl+X / Ctrl+V"],

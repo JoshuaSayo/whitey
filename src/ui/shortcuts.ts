@@ -51,6 +51,8 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
       else if (k === "-") editor.zoomBy(1 / 1.25);
       else if (k === "0") editor.resetZoom();
       else if (lower === "t") actions.togglePin();
+      else if (lower === "b" && !e.shiftKey) handled = ui.toggleTextStyle("bold");
+      else if (lower === "i" && !e.shiftKey) handled = ui.toggleTextStyle("italic");
       else if (lower === "s" && e.shiftKey) actions.saveCopy();
       else if (lower === "s") actions.saveNow();
       else if (lower === "o") actions.openBoard();
@@ -62,7 +64,8 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
       else if (lower === "e") editor.setTool("eraser");
       else if (lower === "l" || lower === "s") editor.setTool("lasso");
       else if (lower === "h") editor.setTool("hand");
-      else if (lower === "n" || lower === "t") editor.setTool("note");
+      else if (lower === "n") editor.setTool("note");
+      else if (lower === "t") editor.setTool("text");
       else if (lower === "r") shape("rect");
       else if (lower === "o") shape("ellipse");
       else if (lower === "i") shape("line");

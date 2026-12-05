@@ -37,6 +37,16 @@ export class History {
     return e;
   }
 
+  /** The step Undo would take back next. */
+  peek(): HistoryEntry | undefined {
+    return this.undoStack[this.undoStack.length - 1];
+  }
+
+  /** Forget the last step without offering it to Redo. */
+  dropLast(): HistoryEntry | undefined {
+    return this.undoStack.pop();
+  }
+
   get canUndo(): boolean {
     return this.undoStack.length > 0;
   }

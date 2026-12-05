@@ -72,6 +72,8 @@ export interface ImageItem extends BaseItem {
   src: string;
 }
 
+export type TextAlign = "left" | "center" | "right";
+
 /** Plain text without a paper background (a "text layer"). Wraps within `w`; `h` fits the text. */
 export interface TextItem extends BaseItem {
   type: "text";
@@ -82,6 +84,10 @@ export interface TextItem extends BaseItem {
   text: string;
   color: string;
   fontSize: number;
+  /** Styles are left out of the item when they are off (left-aligned, regular weight, upright). */
+  bold?: true;
+  italic?: true;
+  align?: "center" | "right";
 }
 
 export type Item = StrokeItem | ShapeItem | NoteItem | ImageItem | TextItem;
@@ -94,8 +100,8 @@ export interface View {
 }
 
 export const DOC_FORMAT = "whitey";
-/** 2 added image and text layers (v0.1.3). */
-export const DOC_VERSION = 2;
+/** 2 added image and text layers (v0.1.3). 3 added bold, italic and alignment for text (v0.1.5). */
+export const DOC_VERSION = 3;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

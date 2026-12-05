@@ -1,7 +1,9 @@
 import { ERASER_SIZES, NOTE_COLORS, PEN_COLORS, PEN_WIDTHS, type Editor, type Tool } from "../editor/editor";
 import { worldToScreen } from "../editor/camera";
 import type { InputController } from "../editor/input";
-import type { ShapeKind, TextItem } from "../model/types";
+import { newId } from "../model/ids";
+import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextStylePatch } from "../model/text";
+import type { ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
 import type { Renderer } from "../render/renderer";
 import { NOTE_PAD, TEXT_FONT, TEXT_LINE } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
@@ -29,6 +31,10 @@ export interface AppActions {
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
 const SHAPE_LABEL: Record<ShapeKind, string> = { rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" };
+/** A new text box starts at this on-screen size, like pasted text. */
+const NEW_TEXT_PX = 24;
+const ALIGN_ICON: Record<TextAlign, IconName> = { left: "alignLeft", center: "alignCenter", right: "alignRight" };
+const ALIGN_WORD: Record<TextAlign, string> = { left: "left", center: "centered", right: "right" };
 const SHAPE_KEY: Record<ShapeKind, string> = { rect: "R", ellipse: "O", line: "I", arrow: "A" };
 
 export { SHORTCUTS };
@@ -98,6 +104,12 @@ export class WhiteyUI {
     this.buildStatusbar();
     this.setupTooltips();
     this.setupNoteEditor();
+    // Tapping the text bar or one of its menus keeps the text she is typing open.
+    for (const el of [this.contextbar, this.popLayer]) {
+      el.addEventListener("mousedown", (e) => {
+        if (this.editingId && (e.target as HTMLElement).closest("button")) e.preventDefault();
+      });
+    }
     editor.onChange((kinds) => {
       if (kinds.has("tool") || kinds.has("history") || kinds.has("selection")) this.refreshToolbar();
       if (kinds.has("view")) this.refreshZoom();
@@ -164,6 +176,7 @@ export class WhiteyUI {
     this.toolButtons.set("shape", this.shapeBtn);
     tools.append(this.shapeBtn);
     tools.append(toolBtn("note", "note", "Sticky note: click to place", "N"));
+    tools.append(toolBtn("text", "text", "Text: tap where you want to type", "T"));
     tb.append(tools, sep());
 
     // palette (inline on wide windows, in a popover on narrow ones)
@@ -410,6 +423,11 @@ export class WhiteyUI {
       const id = sel[0].id;
       bar.append(labeledButton("text", "Edit text", "Double-tap", () => this.editNote(id)));
     }
+    const texts = sel.filter((i): i is TextItem => i.type === "text");
+    if (texts.length > 0 && texts.length === sel.length) {
+      if (bar.childElementCount) bar.append(sep());
+      this.textControls(bar, texts);
+    }
     if (bar.childElementCount) bar.append(sep());
     bar.append(button("duplicate", "Duplicate", "Ctrl+D", () => ed.duplicateSelection()));
     if (sel.some((i) => i.type === "note")) {
@@ -435,6 +453,102 @@ export class WhiteyUI {
     const left = Math.min(Math.max(8, (box.minX + box.maxX) / 2 - bw / 2), window.innerWidth - bw - 8);
     bar.style.left = `${left}px`;
     bar.style.top = `${top}px`;
+  }
+
+  /** Canva-style text controls: size − / + with a size list, bold, italic, alignment and color. */
+  private textControls(bar: HTMLElement, texts: TextItem[]): void {
+    const st = textStyleOf(texts);
+    const stepper = document.createElement("div");
+    stepper.className = "size-stepper";
+    const sizeBtn = document.createElement("button");
+    sizeBtn.type = "button";
+    sizeBtn.className = "btn size-value";
+    sizeBtn.textContent = st.fontSize === null ? "–" : String(st.fontSize);
+    sizeBtn.dataset.tip = "Text size: tap for a list";
+    sizeBtn.dataset.popoverOwner = "size";
+    sizeBtn.setAttribute("aria-label", `Text size ${sizeBtn.textContent}`);
+    sizeBtn.addEventListener("click", () => this.showSizeMenu(sizeBtn, st.fontSize));
+    stepper.append(
+      button("zoomOut", "Smaller text", null, () => this.restyleText("Smaller text", (t) => ({ fontSize: nextFontSize(t.fontSize, -1) }))),
+      sizeBtn,
+      button("zoomIn", "Bigger text", null, () => this.restyleText("Bigger text", (t) => ({ fontSize: nextFontSize(t.fontSize, 1) }))),
+    );
+    const bold = button("bold", "Bold", "Ctrl+B", () => this.restyleText("Bold", { bold: !st.bold }));
+    bold.setAttribute("aria-pressed", String(st.bold));
+    const italic = button("italic", "Italic", "Ctrl+I", () => this.restyleText("Italic", { italic: !st.italic }));
+    italic.setAttribute("aria-pressed", String(st.italic));
+    const next = nextAlign(st.align);
+    const align = button(ALIGN_ICON[st.align], `Lined up ${ALIGN_WORD[st.align]} (tap for ${ALIGN_WORD[next]})`, null, () =>
+      this.restyleText("Align text", { align: next }),
+    );
+    align.setAttribute("aria-label", `Align text: ${ALIGN_WORD[st.align]}`);
+    align.dataset.align = st.align;
+    const color = document.createElement("button");
+    color.type = "button";
+    color.className = "btn text-color";
+    color.dataset.tip = "Text color";
+    color.dataset.popoverOwner = "text-color";
+    color.setAttribute("aria-label", "Text color");
+    color.innerHTML = `<span class="text-color-a">A</span><span class="text-color-bar"></span>`;
+    (color.lastElementChild as HTMLElement).style.background = st.color ?? "linear-gradient(90deg,#d9435a,#ee8427,#3b9a5e,#2e7bd6,#7b5bd5)";
+    color.addEventListener("click", () => this.showTextColorMenu(color, st.color));
+    bar.append(stepper, bold, italic, align, color);
+  }
+
+  /** Restyle the selected text layers as one undo step, refitting their height to the new look. */
+  restyleText(label: string, patch: TextStylePatch | ((t: TextItem) => TextStylePatch)): void {
+    const ed = this.editor;
+    if (ed.readOnly) return;
+    const styled = styleText(ed.items, ed.selection, patch);
+    if (styled === ed.items) return;
+    const next = styled.map((it, i) => (it !== ed.items[i] && it.type === "text" ? this.renderer.fitText(it) : it));
+    ed.commit(next, label);
+  }
+
+  /** Ctrl+B / Ctrl+I: switch bold or italic for the selected text (on when any is off). */
+  toggleTextStyle(style: "bold" | "italic"): boolean {
+    const texts = this.editor.selectedItems().filter((i): i is TextItem => i.type === "text");
+    if (!texts.length) return false;
+    const on = !textStyleOf(texts)[style];
+    this.restyleText(style === "bold" ? "Bold" : "Italic", { [style]: on });
+    return true;
+  }
+
+  private showSizeMenu(anchor: HTMLElement, current: number | null): void {
+    this.popover(anchor, (p) => {
+      p.classList.add("size-menu");
+      for (const size of FONT_SIZES) {
+        const b = this.menuItem(null, String(size), null, () => this.restyleText("Text size", { fontSize: size }));
+        if (size === current) b.setAttribute("aria-current", "true");
+        p.append(b);
+      }
+    });
+    this.openPopover?.querySelector<HTMLElement>('[aria-current="true"]')?.scrollIntoView({ block: "center" });
+  }
+
+  private showTextColorMenu(anchor: HTMLElement, current: string | null): void {
+    this.popover(anchor, (p) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      for (const c of PEN_COLORS) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "swatch";
+        b.dataset.textColor = c.value;
+        b.dataset.tip = c.name;
+        b.setAttribute("aria-label", `${c.name} text`);
+        b.setAttribute("aria-pressed", String(c.value === current));
+        b.style.setProperty("--c", c.value);
+        b.innerHTML = "<span></span>";
+        b.addEventListener("click", () => {
+          this.closePopover();
+          this.restyleText("Text color", { color: c.value });
+        });
+        row.append(b);
+      }
+      p.append(row);
+      p.style.maxWidth = "290px";
+    });
   }
 
   // --------------------------------------------------------------- statusbar
@@ -504,6 +618,12 @@ export class WhiteyUI {
       if (e.key === "Escape") {
         e.preventDefault();
         this.commitNoteEdit();
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (ta.dataset.mode === "text" && (e.ctrlKey || e.metaKey) && !e.altKey && (key === "b" || key === "i")) {
+        e.preventDefault();
+        this.toggleTextStyle(key === "b" ? "bold" : "italic");
       }
     });
     ta.addEventListener("blur", () => this.commitNoteEdit());
@@ -518,6 +638,8 @@ export class WhiteyUI {
     this.editingId = id;
     this.editor.setEditingNote(id);
     this.noteEditor.dataset.mode = note.type;
+    this.noteEditor.placeholder = note.type === "text" ? "Type something" : "";
+    this.noteEditor.setAttribute("aria-label", note.type === "text" ? "Text" : "Sticky note text");
     this.noteEditor.value = note.text;
     this.noteEditor.hidden = false;
     this.positionNoteEditor();
@@ -539,14 +661,21 @@ export class WhiteyUI {
     if (idx < 0) return;
     const note = ed.items[idx];
     if (note.type === "text") {
-      // A text layer with nothing left in it is removed, like in a design tool.
+      // A text layer with nothing left in it is removed, like in a design tool. A new
+      // box closed without typing simply disappears, leaving nothing to undo.
       if (!text.trim()) {
-        ed.commit(ed.items.filter((i) => i.id !== id), "Delete text", []);
+        if (!ed.dropLastStep("Add text", id)) ed.commit(ed.items.filter((i) => i.id !== id), "Delete text", []);
+        return;
+      }
+      const fitted = this.renderer.fitText({ ...note, text, w: this.textWidth(note, text) });
+      // Typing into a box that was just added makes one undo step together with adding it.
+      if (ed.dropLastStep("Add text", id)) {
+        ed.commit([...ed.items, fitted], "Add text", [id]);
         return;
       }
       if (note.text === text) return;
       const next = ed.items.slice();
-      next[idx] = this.renderer.fitText({ ...note, text, w: this.textWidth(note, text) });
+      next[idx] = fitted;
       ed.commit(next, "Edit text");
       return;
     }
@@ -572,12 +701,16 @@ export class WhiteyUI {
     ta.style.top = `${tl.y}px`;
     ta.style.fontSize = `${note.fontSize * v.zoom}px`;
     if (note.type === "text") {
-      // Same font, size, color and wrap width as the text drawn on the board.
-      ta.style.width = `${this.textWidth(note, ta.value) * v.zoom + 1}px`;
+      // Same font, size, style, color and wrap width as the text drawn on the board.
+      // An empty new box is as wide as its "Type something" hint.
+      ta.style.width = `${this.textWidth(note, ta.value || ta.placeholder) * v.zoom + 1}px`;
       ta.style.padding = "0";
       ta.style.color = note.color;
       ta.style.fontFamily = TEXT_FONT;
       ta.style.lineHeight = String(TEXT_LINE);
+      ta.style.fontWeight = note.bold ? "700" : "400";
+      ta.style.fontStyle = note.italic ? "italic" : "normal";
+      ta.style.textAlign = note.align ?? "left";
       this.fitTextEditor();
       return;
     }
@@ -587,18 +720,44 @@ export class WhiteyUI {
     ta.style.color = "";
     ta.style.fontFamily = "";
     ta.style.lineHeight = "";
+    ta.style.fontWeight = "";
+    ta.style.fontStyle = "";
+    ta.style.textAlign = "";
+  }
+
+  /** The Text tool: a new, empty text box at `at`, selected and ready to type in (as in Canva). */
+  addText(at: Vec): void {
+    const ed = this.editor;
+    if (ed.readOnly) return;
+    const fontSize = NEW_TEXT_PX / ed.view.zoom;
+    const lh = fontSize * TEXT_LINE;
+    const item: TextItem = {
+      id: newId("t"),
+      type: "text",
+      x: at.x,
+      y: at.y - lh / 2,
+      w: fontSize,
+      h: lh,
+      text: "",
+      color: ed.color,
+      fontSize,
+    };
+    ed.setTool("lasso");
+    ed.commit([...ed.items, item], "Add text", [item.id]);
+    this.editNote(item.id);
   }
 
   /** A text layer widens as she types a longer line (up to a comfortable width), then wraps. */
   private textWidth(t: TextItem, text: string): number {
     const cap = Math.max(t.w, 560 / this.editor.view.zoom);
-    return Math.max(t.w, this.renderer.measureText(text, t.fontSize, cap).w);
+    return Math.max(t.w, this.renderer.measureText(text, t.fontSize, cap, t).w);
   }
 
   /** Grow or shrink the text editor to fit what she has typed. */
   private fitTextEditor(): void {
     const ta = this.noteEditor;
-    ta.style.height = "auto";
+    // Measured from zero height: "auto" would keep a textarea's default two rows.
+    ta.style.height = "0px";
     ta.style.height = `${ta.scrollHeight}px`;
   }
 

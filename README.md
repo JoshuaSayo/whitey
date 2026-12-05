@@ -9,9 +9,10 @@ Whitey is a calm, offline, infinite whiteboard for Windows, made for an XP-Pen t
 - Write and draw on an endless canvas; zoom in for detail and ink stays sharp. Pen pressure works when the tablet driver reports it (Windows Ink).
 - 8 hand-picked colors, 3 sizes. An eraser that cuts through ink, or removes whole strokes.
 - Lasso to select, then move, resize, group or ungroup (labeled buttons), duplicate, or delete.
-- Canva-style Layers panel: every layer with a preview, tap to select, drag to restack, groups fold open, an Overlapping filter.
+- Canva-style Layers panel: every layer with a preview, tap to select, drag to restack, groups and runs of pen strokes fold open, Duplicate/Delete at the bottom, an Overlapping filter.
 - Sticky notes in five paper colors; rectangles, ellipses, lines and arrows to frame and connect ideas.
 - Paste pictures and screenshots (Ctrl+V), drag picture files in, or Menu > Add a picture: each becomes an image layer. Pasted text becomes an editable text layer. Ctrl+C / Ctrl+X / Ctrl+V copy and cut on the board too.
+- Text tool (T): tap and type. Canva-style text bar for size, bold, italic, alignment and color.
 - Undo and redo everything.
 - Pin Whitey above other windows (pushpin button, Ctrl+T). Window size, position and pin are remembered.
 - Autosave, a backup at every start and every 10 minutes, and Menu > Restore from a backup.

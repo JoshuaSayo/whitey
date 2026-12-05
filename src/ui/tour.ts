@@ -93,6 +93,13 @@ export const TOUR_STEPS: TourStep[] = [
     task: { hint: "Try it: add a note, write something, then tap outside it.", done: (c) => added(c, "note") && !c.editor.editingNoteId },
   },
   {
+    id: "text",
+    target: q('[data-tour="text"]'),
+    title: "Text boxes",
+    body: "Pick Text, then tap where you want to type. The bar above your text makes it bigger or smaller, bold, lined up in the middle, or another color, like in Canva.",
+    task: { hint: "Try it: add a text box, type a word, then tap outside it.", done: (c) => added(c, "text") && !c.editor.editingNoteId },
+  },
+  {
     id: "shapes",
     target: q('[data-tour="shape"]'),
     title: "Shapes for organizing",
