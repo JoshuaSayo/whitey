@@ -115,11 +115,18 @@ fn save_settings(cfg: State<Config>, json: String) -> Result<(), String> {
 
 /// Boards live in Documents\Whitey so they are easy to find and back up, and are
 /// never inside the install folder. WHITEY_DATA_DIR overrides this for testing.
+/// On Android, apps cannot write to shared Documents without broad storage
+/// permissions, so boards live in the app's private data folder; "Save a copy as…"
+/// exports a board anywhere through the system file picker.
 fn data_dir(app: &tauri::App) -> PathBuf {
     if let Ok(dir) = std::env::var("WHITEY_DATA_DIR") {
         if !dir.is_empty() {
             return PathBuf::from(dir);
         }
+    }
+    #[cfg(mobile)]
+    if let Ok(dir) = app.path().app_data_dir() {
+        return dir.join("boards");
     }
     app.path()
         .document_dir()
@@ -143,15 +150,23 @@ pub fn run() {
                 let _ = w.set_focus();
             }
         }));
-        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+        builder = builder
+            .plugin(tauri_plugin_updater::Builder::new().build())
+            // Remembers window size, position and maximized state between sessions.
+            .plugin(tauri_plugin_window_state::Builder::default().build())
+            // Windows notification when an update is found while Whitey is in the background.
+            .plugin(tauri_plugin_notification::init());
+    }
+    // On Android there is one full-screen window, no pinning and no self-updater:
+    // new versions are installed from the APK (see docs/ANDROID.md).
+
+    #[cfg(mobile)]
+    {
+        builder = builder.plugin(tauri_plugin_fs::init());
     }
 
     builder
-        // Remembers window size, position and maximized state between sessions.
-        .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
-        // Windows notification when an update is found while Whitey is in the background.
-        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let root = data_dir(app);

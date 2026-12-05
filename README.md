@@ -2,7 +2,7 @@
 
 **A personal whiteboard that's always there when you need it.**
 
-Whitey is a calm, offline, infinite whiteboard for Windows, made for an XP-Pen tablet (and a mouse): handwritten notes, sketches, sticky notes and simple shapes to organize ideas. It can sit on top of other windows, saves everything automatically, and updates itself when you say so.
+Whitey is a calm, offline, infinite whiteboard for Windows and Android, made for an XP-Pen tablet (and a mouse) and for phones and tablets with a finger or an S Pen: handwritten notes, sketches, sticky notes and simple shapes to organize ideas. It can sit on top of other windows, saves everything automatically, and updates itself when you say so.
 
 ## What she can do
 
@@ -28,6 +28,8 @@ The public site, https://whitey-app.vercel.app, lives in [`website/`](website/) 
 ## Install
 
 Download `Whitey_<version>_x64-setup.exe` from [Releases](https://github.com/JoshuaSayo/whitey/releases) and run it (no admin needed). Her board is kept in `Documents\Whitey`. Test builds from pull requests are attached to the CI run as the `whitey-windows-installer` artifact.
+
+**Android:** download `Whitey_<version>_android.apk` from the same release on the phone or tablet and open it (allow installing apps from your browser when asked). Installing a newer APK keeps the board; uninstalling deletes it. Details: [docs/ANDROID.md](docs/ANDROID.md).
 
 ## Develop
 

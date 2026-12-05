@@ -2,6 +2,13 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.6
+
+- Whitey now comes for Android phones and tablets too. Pinch with two fingers to zoom, and drag with two fingers to move around.
+- Draw with your finger, or with a stylus like the S Pen (press harder for thicker lines). Once you use a pen, your finger moves the board instead, and your palm can rest on the screen. Menu > Draw with finger changes this.
+- On a phone the tools sit along the bottom where your thumb is; turn it sideways and they move to the left side.
+- Nothing changes on Windows.
+
 ## 0.1.5
 
 - New Text button (the T next to the sticky note): tap anywhere on the board and start typing. Tap outside when you're done.

@@ -1,17 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions for Whitey's main window",
+  "description": "Permissions for Whitey's main window on every platform",
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "core:window:allow-set-always-on-top",
-    "core:window:allow-destroy",
     "dialog:allow-open",
     "dialog:allow-save",
-    "notification:default",
-    "process:allow-restart",
-    "updater:default",
-    "window-state:default"
+    "process:allow-restart"
   ]
 }
