@@ -1,6 +1,7 @@
 import { isAssetName } from "../model/assets";
 import { APP_VERSION } from "../model/document";
 import { FORMAT_INFO, type ExportFormat } from "../model/export";
+import { androidBridge, checkAndroidUpdate } from "./android-update";
 import { defaultSettings, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
 const KEY = "whitey.workspace";
@@ -184,8 +185,12 @@ export class BrowserPlatform implements Platform {
   /**
    * No updates in the browser stand-in, except a pretend one that UI tests set up
    * with localStorage "whitey.e2e.update" = {"version": "...", "notes": "..."}.
+   * As the Android app, UI tests can add a stand-in for the native helper
+   * (window.WhiteyAndroid), which runs the real Android update code.
    */
   async checkForUpdate(): Promise<UpdateInfo | null> {
+    const bridge = this.mobile ? androidBridge() : null;
+    if (bridge) return checkAndroidUpdate(bridge, APP_VERSION);
     const fake = localStorage.getItem(FAKE_UPDATE);
     if (!fake) return null;
     const { version, notes } = JSON.parse(fake);
@@ -196,11 +201,12 @@ export class BrowserPlatform implements Platform {
       async install(onProgress) {
         onProgress(1, 1);
         localStorage.setItem(`${FAKE_UPDATE}.installed`, version);
+        return "installed" as const;
       },
     };
   }
   canAutoUpdate() {
-    return localStorage.getItem(FAKE_UPDATE) !== null;
+    return localStorage.getItem(FAKE_UPDATE) !== null || (this.mobile && androidBridge() !== null);
   }
   async notify(title: string, body: string) {
     // Recorded for UI tests; a plain browser tab does not show system notifications here.

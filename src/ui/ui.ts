@@ -26,8 +26,10 @@ export interface AppActions {
   startTour(): void;
   /** Close the tour or the help guide if one is open. Returns true if it did. */
   dismissOverlays(): boolean;
-  /** The Android app: no pin, no self-updater, no keyboard shortcuts list. */
+  /** The Android app: no pin, no keyboard shortcuts list; updates go through Android's installer. */
   isMobile(): boolean;
+  /** Whether "Check for updates" works here (always offered on the desktop, where it explains itself). */
+  canCheckForUpdates(): boolean;
   fingerDraws(): boolean;
   toggleFingerDraws(): void;
   /** "Open Whitey when Windows starts" (desktop only). */
@@ -355,6 +357,11 @@ export class WhiteyUI {
     this.openPopover = null;
   }
 
+  private updateMenuItem(): HTMLButtonElement {
+    const label = this.menuBtn.classList.contains("badge-dot") ? "Update available…" : "Check for updates";
+    return this.menuItem("update", label, null, () => this.actions.checkForUpdates(true));
+  }
+
   private menuItem(icon: IconName | null, label: string, key: string | null, onClick: () => void): HTMLButtonElement {
     const b = document.createElement("button");
     b.type = "button";
@@ -456,6 +463,7 @@ export class WhiteyUI {
         finger.setAttribute("aria-checked", String(a.fingerDraws()));
         finger.dataset.menu = "finger";
         p.append(finger);
+        if (a.canCheckForUpdates()) p.append(this.updateMenuItem());
       } else {
         if (a.canAutostart()) {
           const startup = this.menuItem("power", `Open when Windows starts: ${a.autostartOn() ? "On" : "Off"}`, null, () => a.toggleAutostart());
@@ -464,11 +472,7 @@ export class WhiteyUI {
           startup.dataset.menu = "autostart";
           p.append(startup);
         }
-        p.append(
-          this.menuItem("update", this.menuBtn.classList.contains("badge-dot") ? "Update available…" : "Check for updates", null, () =>
-            a.checkForUpdates(true),
-          ),
-        );
+        p.append(this.updateMenuItem());
       }
       p.append(
         this.menuItem("layers", "Layers", null, () => a.toggleLayers()),

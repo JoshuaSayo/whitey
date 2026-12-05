@@ -2,6 +2,12 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.9
+
+- Whitey on Android can now update itself. When a new version is out, Whitey shows you what's new: tap Update now, and it saves your board, downloads the new version and opens Android's installer. Tap Update there.
+- The first time, Android asks if Whitey may install apps. Turn on "Allow from this source", come back, and tap Update now again.
+- It's an update, not a new install, so your board stays right where you left it.
+
 ## 0.1.8
 
 - Find an idea you wrote: press Ctrl + F (or the magnifier at the top) and type a word. Notes and text boxes with that word light up yellow, and Whitey glides to each one with a little ring around it. Enter goes to the next one.

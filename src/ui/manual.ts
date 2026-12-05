@@ -308,7 +308,7 @@ export const TOPICS: Topic[] = [
   },
 ];
 
-/** Android wording: touch gestures, app storage and APK updates, and no pin. */
+/** Android wording: touch gestures, app storage, updates through Android's installer, and no pin. */
 const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   navigate: {
     keywords: "pan scroll move around zoom in out fit view hand pinch two fingers lost",
@@ -345,11 +345,14 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
     ],
   },
   updates: {
+    keywords: "update new version install upgrade apk later changelog what's new allow unknown apps",
     steps: [
-      "New versions of the Android app come as an APK file from the Whitey releases page.",
-      "Open the new APK and tap Update. Your board stays where it is.",
+      "When a new version is ready, Whitey shows you what's new in a little window.",
+      "Tap “Update now”: Whitey saves and backs up your board, downloads the new version and opens Android's installer. Tap Update there.",
+      "The first time, Android asks you to let Whitey install apps. Turn on “Allow from this source”, come back, and tap Update now again.",
+      "Whitey closes for a moment while it updates. Open it again and your board is right where you left it.",
+      "Later? The green “Update ready” label at the bottom stays until you update. Nothing is installed unless you say so.",
     ],
-    actions: [],
   },
   tablet: {
     title: "Fingers, stylus and S Pen",

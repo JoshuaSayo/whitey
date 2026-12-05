@@ -113,6 +113,15 @@ She asked to see how far along a backup was, and for a warning because restoring
 - An amber box says that restoring replaces everything on the board, and that a backup of the current board is made first and Undo brings it back. "Back to the list" is focused by default; "Restore this backup" is red.
 - List rows say "Today, 9:14 PM" / "Yesterday, …" instead of a full date stamp.
 
+## D22. Updates inside the Android app (2026-12-05)
+Josh asked that the Android app tell her about a new version and update itself over the installed one, keeping her board, instead of her fetching the APK from the releases page.
+- **Same release feed as Windows:** the app reads `latest.json` from the latest release (its `version` and `notes`, the CHANGELOG section) and, when the version is newer, downloads `Whitey_<version>_android.apk` from that release. The version is checked to be a plain `x.y.z` before it goes into the address.
+- **Same pop-up as Windows** (notes, Update now / Update later, the "Update ready" label, once per version per session, never mid-stroke), with Android wording and a progress bar. "Check for updates" is back in the Android menu and Help.
+- **Android's own installer does the install.** Tauri's updater plugin is desktop-only, so a small native helper in `gen/android` (`UpdateBridge.kt`, exposed as `window.WhiteyAndroid`) downloads the APK into the app's cache and opens it with `ACTION_VIEW` through the app's FileProvider (`REQUEST_INSTALL_PACKAGES`). Android shows "Do you want to update this app?" and only accepts an APK signed with the same key and package name, so it is an update that keeps the board, never a second app. The helper also refuses files that aren't a newer Whitey, only talks to `https://github.com/JoshuaSayo/whitey/releases/`, and never installs anything without her tap.
+- **"Install unknown apps" once:** on Android 8+, if Whitey isn't allowed to install apps yet, the helper opens that switch for Whitey and the pop-up tells her to turn it on and tap Update now again (the download is kept, and the board is only backed up once).
+- **No background check or system notification:** the check runs while Whitey is open (20 s after start, then every 6 hours), like Windows. A notification would need the notification permission on Android 13+.
+- A JavaScript interface instead of a Tauri plugin module: one Kotlin file and one manifest line in the already-committed Android project, nothing extra to wire into Gradle. Revisit if more native features are needed.
+
 ## D21. Export as PNG, JPG, SVG or PDF (2026-12-05)
 She asked for export options like Canva and Obsidian have.
 - **One dialog**, Canva's download panel as the model: What (whole board, selection, what's on screen), Format (PNG, JPG, SVG, PDF, each with a one-line hint), Size (1×, 2×, 3×; 2× by default) and Background (white, paper, see-through for PNG and SVG), with a live preview and the pixel size. It remembers format, size and background. The selection is preselected when something is selected.

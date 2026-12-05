@@ -19,10 +19,47 @@ type Pt = { x: number; y: number };
 
 async function open(page: Page, settings: object = { tourDone: true }) {
   await page.addInitScript((s) => {
+    installFakeAndroidHelper();
     if (sessionStorage.getItem("e2e-seeded")) return;
     sessionStorage.setItem("e2e-seeded", "1");
     localStorage.setItem("whitey.e2e.mobile", "1");
     localStorage.setItem("whitey.settings", JSON.stringify(s));
+
+    /**
+     * A stand-in for the app's native update helper (window.WhiteyAndroid, see
+     * UpdateBridge.kt). The release feed it serves is window.e2eFeed (no newer
+     * version unless a test sets one); installApk answers window.e2eInstallAnswer.
+     * Every call is recorded in window.e2eAndroidCalls.
+     */
+    function installFakeAndroidHelper() {
+      const w = window as any;
+      const calls: unknown[][] = (w.e2eAndroidCalls = []);
+      const jobs: Record<string, any> = {};
+      let n = 0;
+      w.WhiteyAndroid = {
+        fetchText(url: string) {
+          calls.push(["fetch", url]);
+          jobs[++n] = { state: "done", got: 0, total: -1, text: JSON.stringify(w.e2eFeed ?? { version: "0.0.1", notes: "" }) };
+          return String(n);
+        },
+        downloadApk(url: string, name: string) {
+          calls.push(["download", url, name]);
+          jobs[++n] = w.e2eDownloadError
+            ? { state: "error", got: 0, total: -1, error: w.e2eDownloadError }
+            : { state: "running", got: 0, total: 3000 };
+          return String(n);
+        },
+        job(id: string) {
+          const j = jobs[id];
+          if (j.state === "running" && (j.got += 1000) >= j.total) j.state = "done";
+          return JSON.stringify(j);
+        },
+        installApk(name: string) {
+          calls.push(["install", name]);
+          return w.e2eInstallAnswer ?? "installer";
+        },
+      };
+    }
   }, settings);
   await page.goto("/");
   await expect(page.locator(".save-state")).toHaveText(/New board|Saved/);
@@ -112,7 +149,7 @@ for (const [name, size] of Object.entries(SIZES)) {
       await page.getByRole("button", { name: "Menu" }).tap();
       await inView(".popover");
       await expect(page.locator(".popover")).toContainText("Draw with finger");
-      await expect(page.locator(".popover")).not.toContainText("Check for updates");
+      await expect(page.locator(".popover")).toContainText("Check for updates");
       await expect(page.locator(".popover")).not.toContainText("Keyboard shortcuts");
       await expect(page.locator(".popover")).not.toContainText("Open when Windows starts");
       await page.locator(".popover").getByText("Layers").tap();
@@ -211,5 +248,91 @@ test.describe("touch input", () => {
     expect(ids).not.toContain("pin");
     const move = await page.evaluate(() => (window as any).whitey.tour.steps.find((s: any) => s.id === "move").body);
     expect(move).toContain("two fingers");
+  });
+});
+
+test.describe("updates inside the app", () => {
+  test.use({ viewport: SIZES["phone portrait"], hasTouch: true, isMobile: true });
+
+  const calls = (page: Page) => page.evaluate(() => (window as any).e2eAndroidCalls as unknown[][]);
+  const newVersion = (page: Page) =>
+    page.evaluate(() => {
+      (window as any).e2eFeed = { version: "9.9.9", notes: "- Update right from the app.\n- Your board stays." };
+    });
+
+  test("a new version pops up, downloads the APK and opens Android's installer without a reload", async ({ page }) => {
+    await open(page);
+    await newVersion(page);
+    await page.evaluate(() => ((window as any).e2eNoReload = true));
+    await page.evaluate(() => (window as any).whitey.checkForUpdates(false));
+    const dlg = page.locator("#dialog");
+    await expect(dlg).toBeVisible({ timeout: 6000 });
+    await expect(dlg.locator("h2")).toHaveText(/Whitey 9\.9\.9 is ready/);
+    await expect(dlg.locator(".notes li")).toHaveText(["Update right from the app.", "Your board stays."]);
+    await expect(dlg.locator(".update-safe")).toContainText("tap Update");
+    await expect(page.locator(".update-pill")).toHaveText("Update 9.9.9 ready");
+
+    await dlg.getByRole("button", { name: "Update now" }).tap();
+    await expect(dlg.locator(".update-status")).toContainText("Android's installer is open: tap Update there");
+    await expect(dlg.getByRole("button", { name: "Open the installer again" })).toBeEnabled();
+    await expect(dlg.getByRole("button", { name: "Close" })).toBeEnabled();
+    expect(await calls(page)).toEqual([
+      ["fetch", "https://github.com/JoshuaSayo/whitey/releases/latest/download/latest.json"],
+      ["download", "https://github.com/JoshuaSayo/whitey/releases/download/v9.9.9/Whitey_9.9.9_android.apk", "Whitey_9.9.9_android.apk"],
+      ["install", "Whitey_9.9.9_android.apk"],
+    ]);
+    // the board was saved and backed up first, and the page did not restart itself
+    expect(await page.evaluate(() => localStorage.getItem("whitey.backups") ?? "")).toContain("before-update");
+    expect(await page.evaluate(() => (window as any).e2eNoReload)).toBe(true);
+
+    // she backed out of Android's installer: the button opens it again
+    await dlg.getByRole("button", { name: "Open the installer again" }).tap();
+    await expect.poll(async () => (await calls(page)).filter((c) => c[0] === "install").length).toBe(2);
+    await dlg.getByRole("button", { name: "Close" }).tap();
+    await expect(dlg).toBeHidden();
+  });
+
+  test("asks her to allow installs the first time, then continues", async ({ page }) => {
+    await open(page);
+    await newVersion(page);
+    await page.evaluate(() => ((window as any).e2eInstallAnswer = "permission"));
+    await page.getByRole("button", { name: "Menu" }).tap();
+    await page.locator(".popover").getByText("Check for updates").tap();
+    const dlg = page.locator("#dialog");
+    await expect(dlg).toBeVisible();
+    await dlg.getByRole("button", { name: "Update now" }).tap();
+    await expect(dlg.locator(".update-status")).toContainText("Allow from this source");
+    await expect(dlg.getByRole("button", { name: "Update now" })).toBeEnabled();
+
+    await page.evaluate(() => ((window as any).e2eInstallAnswer = "installer"));
+    await dlg.getByRole("button", { name: "Update now" }).tap();
+    await expect(dlg.locator(".update-status")).toContainText("Android's installer is open");
+    // backed up once, not once per tap
+    const backups = await page.evaluate(() => localStorage.getItem("whitey.backups") ?? "");
+    expect(backups.split("before-update").length - 1).toBe(1);
+  });
+
+  test("says so when the download isn't there, and when Whitey is up to date", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: "Menu" }).tap();
+    await page.locator(".popover").getByText("Check for updates").tap();
+    await expect(page.locator("#toast")).toContainText("Whitey is up to date");
+
+    await newVersion(page);
+    await page.evaluate(() => ((window as any).e2eDownloadError = "HTTP 404"));
+    await page.evaluate(() => (window as any).whitey.checkForUpdates(true));
+    const dlg = page.locator("#dialog");
+    await dlg.getByRole("button", { name: "Update now" }).tap();
+    await expect(dlg.locator(".update-status")).toContainText("isn't on the releases page yet");
+    await expect(dlg.locator(".update-status")).toContainText("your board is safe");
+    expect((await calls(page)).some((c) => c[0] === "install")).toBe(false);
+  });
+
+  test("Help explains updating on Android", async ({ page }) => {
+    await open(page);
+    await page.locator('[data-tour="help"]').tap();
+    await page.locator("#manual .manual-search").fill("update");
+    await expect(page.locator("#manual")).toContainText("opens Android's installer");
+    await expect(page.locator("#manual")).toContainText("Allow from this source");
   });
 });

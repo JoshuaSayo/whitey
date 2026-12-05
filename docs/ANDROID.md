@@ -9,7 +9,7 @@ Whitey runs on Android phones and tablets (Android 7.0 / API 24 and newer) as th
 | Board, backups, pictures | `Documents\Whitey` | The app's private data folder (`/data/data/io.github.joshuasayo.whitey/…/boards`). Installing a new APK keeps it; **uninstalling deletes it**. Menu > Save a copy as… exports a `.whitey` file anywhere through Android's file picker. |
 | Open / Save a copy | Windows file dialogs | Android's file picker (content:// URIs, read and written through `tauri-plugin-fs`). It shows all files because Android has no type for `.whitey`. |
 | Pin on top, window size | Yes | No (one full-screen app). The pin button, Ctrl+T and the "Keeping Whitey on top" help topic are hidden. |
-| Updates | In-app updater, signed `latest.json` | Install the new APK over the old one. No in-app check yet. "Check for updates" is hidden. |
+| Updates | In-app updater, signed `latest.json` | Same pop-up from the same `latest.json`; "Update now" downloads the release's APK and opens Android's installer, which updates the app in place (since 0.1.9, see below). |
 | Saving on exit | Window close event | Saves whenever the app goes to the background (`visibilitychange`). |
 | Notifications | Windows toast for updates | None |
 
@@ -66,8 +66,22 @@ The release workflow's `android` job builds the signed APK after the Windows job
 
 To install: open the APK on the phone (from the GitHub release page in the browser, or copied over), allow "Install unknown apps" for that browser or file manager when Android asks, and tap Install. For a new version, do the same and tap Update; the board stays.
 
+## Updates inside the app (0.1.9 and later)
+
+From 0.1.9 the app updates itself ([DECISIONS D22](DECISIONS.md)):
+
+1. While Whitey is open it reads the latest release's `latest.json` (20 s after start, then every 6 hours, or Menu > Check for updates). If the version is newer, the update pop-up shows the release notes.
+2. "Update now" saves and backs up the board, downloads `Whitey_<version>_android.apk` from that release into the app's cache (with a progress bar) and opens Android's installer, which asks "Do you want to update this app?". She taps Update; Android replaces the app and keeps its data.
+3. The first time, Android 8+ needs "Install unknown apps" allowed for Whitey: the app opens that switch and asks her to come back and tap Update now again.
+
+How it works: `src/platform/android-update.ts` (feed, version check, polling) talks to `UpdateBridge.kt` in `gen/android/app/src/main/java/io/github/joshuasayo/whitey/`, which MainActivity exposes as `window.WhiteyAndroid`. It downloads only from `https://github.com/JoshuaSayo/whitey/releases/`, checks the APK is a newer `io.github.joshuasayo.whitey` before opening the installer, hands it over through the app's FileProvider, and deletes old downloads on the next start. The manifest adds `REQUEST_INSTALL_PACKAGES`.
+
+For this to keep working, every release needs the signed APK attached under that exact name **before** it is published (the release workflow does this), and the signing key must never change.
+
+Phones on 0.1.6 to 0.1.8 have no updater: install 0.1.9 from the releases page once (it installs as an update). The first in-app update is the release after 0.1.9.
+
 ## Not done yet
 
 - No Play Store build (`.aab`) or listing.
-- No in-app update check on Android.
+- No background update check or Android notification: the check runs while Whitey is open.
 - Only Android: iOS would need a Mac to build and an Apple developer account.

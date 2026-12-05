@@ -686,6 +686,10 @@ export class WhiteyApp implements AppActions {
     return this.platform.mobile;
   }
 
+  canCheckForUpdates(): boolean {
+    return !this.platform.mobile || this.platform.canAutoUpdate();
+  }
+
   fingerDraws(): boolean {
     return this.input.fingerDraws;
   }
@@ -815,7 +819,7 @@ export class WhiteyApp implements AppActions {
         if (manual) this.showUpdateDialog(upd);
         else this.announceUpdate(upd);
       } else if (manual) {
-        this.ui.toast(this.platform.kind === "tauri" ? "Whitey is up to date" : "Updates are only available in the installed app");
+        this.ui.toast(this.platform.canAutoUpdate() ? "Whitey is up to date" : "Updates are only available in the installed app");
       }
     } catch (err) {
       console.warn("update check failed", err);
@@ -852,16 +856,22 @@ export class WhiteyApp implements AppActions {
   }
 
   private showUpdateDialog(upd: UpdateInfo, automatic = false): void {
+    // On Android, Android's own installer applies the new version (she taps Update
+    // there); on Windows the updater installs it and Whitey restarts itself.
+    const android = this.platform.mobile;
     this.ui.openDialog((root, close) => {
       root.innerHTML = `<h2>${ICONS.update} Whitey ${upd.version} is ready</h2><p></p>`;
       root.querySelector("p")!.textContent = `You have version ${upd.currentVersion}. Here's what's new:`;
       const notes = releaseNotes(upd.notes);
       const safe = document.createElement("p");
       safe.className = "update-safe";
-      safe.textContent = "Updating saves and backs up your board first, and Whitey reopens by itself in a few seconds.";
+      safe.textContent = android
+        ? "Updating saves and backs up your board first. Then Android asks if you want to update Whitey: tap Update. Your board stays right where it is."
+        : "Updating saves and backs up your board first, and Whitey reopens by itself in a few seconds.";
       const progress = document.createElement("progress");
       progress.hidden = true;
       const status = document.createElement("p");
+      status.className = "update-status";
       status.hidden = true;
       const actions = document.createElement("div");
       actions.className = "actions";
@@ -875,27 +885,48 @@ export class WhiteyApp implements AppActions {
       const go = document.createElement("button");
       go.className = "primary";
       go.textContent = "Update now";
+      let backedUp = false;
       go.onclick = async () => {
         go.disabled = later.disabled = true;
         status.hidden = false;
-        status.textContent = "Saving your board…";
         try {
-          this.ui.commitNoteEdit();
-          await this.autosaver.flush();
-          await this.autosaver.snapshot("before-update");
-          await this.saveSettingsNow();
+          if (!backedUp) {
+            status.textContent = "Saving your board…";
+            this.ui.commitNoteEdit();
+            await this.autosaver.flush();
+            await this.autosaver.snapshot("before-update");
+            await this.saveSettingsNow();
+            backedUp = true;
+          }
           progress.hidden = false;
+          progress.removeAttribute("value");
           status.textContent = "Downloading…";
-          await upd.install((got, total) => {
+          const outcome = await upd.install((got, total) => {
             if (total) {
               progress.max = total;
               progress.value = got;
             }
           });
-          status.textContent = "Restarting…";
-          await this.platform.relaunch();
+          if (outcome === "installed") {
+            status.textContent = "Restarting…";
+            await this.platform.relaunch();
+            return;
+          }
+          progress.hidden = true;
+          safe.hidden = true; // the next step replaces it
+          go.disabled = later.disabled = false;
+          if (outcome === "installer-open") {
+            status.textContent =
+              "Android's installer is open: tap Update there. Whitey closes for a moment while it updates. Open it again and your board will be right where you left it.";
+            go.textContent = "Open the installer again";
+            later.textContent = "Close";
+          } else {
+            status.textContent =
+              "Android needs your OK once: turn on “Allow from this source” for Whitey, then come back here and tap Update now.";
+          }
         } catch (err) {
-          status.textContent = `The update did not complete (${String(err)}). Nothing was changed; your board is safe.`;
+          const why = err instanceof Error ? err.message : String(err);
+          status.textContent = `The update did not complete (${why}). Nothing was changed; your board is safe.`;
           go.disabled = later.disabled = false;
           progress.hidden = true;
         }

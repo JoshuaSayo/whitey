@@ -35,7 +35,7 @@ Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whi
    git push origin v0.2.0
    ```
    The workflow fails early if the tag does not match `package.json` or the signing secret is missing.
-4. Open the draft release on GitHub, check the assets (`.exe`, `.exe.sig`, `latest.json`, `_android.apk`; wait for the Android job, which finishes after the Windows one), and publish it.
+4. Open the draft release on GitHub, check the assets (`.exe`, `.exe.sig`, `latest.json`, `_android.apk`; wait for the Android job, which finishes after the Windows one), and publish it. Publishing is what both apps see: Windows reads `latest.json`, and the Android app (0.1.9+) reads the same `latest.json` and downloads `Whitey_<version>_android.apk` from the release, so never publish before the APK is attached.
    From a terminal with the GitHub CLI signed in: `gh release edit vX.Y.Z --repo JoshuaSayo/whitey --draft=false --latest`.
 
 ## First install on her PC

@@ -52,6 +52,7 @@ src/                      web layer (runs in WebView2)
   platform/               the only code that touches the OS
     platform.ts           interface
     tauri.ts              desktop and Android implementation (IPC to Rust, plugins; Android uses the fs plugin for picked files)
+    android-update.ts     Android updates: release feed, version check, APK download and installer via window.WhiteyAndroid
     browser.ts            localStorage stand-in for development and UI tests
   app.ts                  wires everything; load/recovery, pin, updates
 src-tauri/                desktop shell (Rust)
@@ -59,7 +60,7 @@ src-tauri/                desktop shell (Rust)
   src/lib.rs              commands, plugins (single-instance, window-state, dialog, process, updater, autostart; fs on Android)
   tauri.conf.json         window, bundle (NSIS, per-user), updater endpoint + public key
   capabilities/           default (all), desktop (pin, updater, window state, notification), mobile (fs)
-  gen/android/            Android Studio project: insets, theme, release signing (see ANDROID.md)
+  gen/android/            Android Studio project: insets, theme, release signing, UpdateBridge.kt for in-app updates (see ANDROID.md)
 ```
 
 Drawing, document state, persistence, OS integration and updating are separate modules, but there is no framework or dependency-injection layer: the app is small enough that plain classes are clearer.

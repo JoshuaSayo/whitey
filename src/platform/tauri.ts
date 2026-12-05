@@ -8,6 +8,7 @@ import { check } from "@tauri-apps/plugin-updater";
 import { readTextFile, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
 import { FORMAT_INFO, type ExportFormat } from "../model/export";
+import { androidBridge, checkAndroidUpdate } from "./android-update";
 import { defaultSettings, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
 const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
@@ -27,8 +28,9 @@ function displayName(path: string): string {
 /**
  * Desktop and Android implementation: storage lives in Rust commands (see
  * src-tauri/src/storage.rs). On Android, desktop-only plugins (updater, window
- * state, notification) are not loaded, and board files picked in the system file
- * picker are content:// URIs read and written through the fs plugin.
+ * state, notification) are not loaded, board files picked in the system file
+ * picker are content:// URIs read and written through the fs plugin, and updates
+ * come through the native helper in android-update.ts.
  */
 export class TauriPlatform implements Platform {
   readonly kind = "tauri" as const;
@@ -130,7 +132,10 @@ export class TauriPlatform implements Platform {
     });
   }
   async checkForUpdate(): Promise<UpdateInfo | null> {
-    if (this.mobile) return null;
+    if (this.mobile) {
+      const bridge = androidBridge();
+      return bridge ? checkAndroidUpdate(bridge, await getVersion()) : null;
+    }
     const update = await check({ timeout: 15000 });
     if (!update) return null;
     return {
@@ -150,6 +155,7 @@ export class TauriPlatform implements Platform {
             onProgress(got, total);
           }
         });
+        return "installed";
       },
     };
   }
@@ -157,7 +163,7 @@ export class TauriPlatform implements Platform {
     return relaunch();
   }
   canAutoUpdate() {
-    return !this.mobile;
+    return !this.mobile || androidBridge() !== null;
   }
   canAutostart() {
     return !this.mobile;

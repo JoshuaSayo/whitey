@@ -47,19 +47,26 @@ export interface WorkspaceFiles {
   previous: string | null;
 }
 
+/**
+ * What "Update now" ended with: installed (the desktop app then restarts itself),
+ * or on Android, the system installer is open and waits for her tap, or Android
+ * first needs her OK to let Whitey install apps.
+ */
+export type InstallOutcome = "installed" | "installer-open" | "needs-permission";
+
 export interface UpdateInfo {
   version: string;
   currentVersion: string;
   notes: string;
   date?: string;
-  install(onProgress: (downloaded: number, total: number | null) => void): Promise<void>;
+  install(onProgress: (downloaded: number, total: number | null) => void): Promise<InstallOutcome>;
 }
 
 export interface Platform {
   readonly kind: "tauri" | "browser";
   /**
    * The Android app: one full-screen window, so no pinning on top and no window
-   * closing; new versions come as an APK instead of the self-updater.
+   * closing; new versions come as an APK that Android's installer applies.
    */
   readonly mobile: boolean;
   appVersion(): Promise<string>;
@@ -97,7 +104,7 @@ export interface Platform {
   onCloseRequested(flush: () => Promise<void>): void;
 
   checkForUpdate(): Promise<UpdateInfo | null>;
-  /** Whether automatic update checks make sense here (the installed app, or a test stand-in). */
+  /** Whether update checks work here (the installed app on Windows or Android, or a test stand-in). */
   canAutoUpdate(): boolean;
   /** Show a system notification (Windows toast). Best effort: never throws. */
   notify(title: string, body: string): Promise<void>;

@@ -85,7 +85,7 @@ Whitey started as a gift: a whiteboard made for one person's Windows PC and XP-P
 | Where | How |
 |---|---|
 | 🪟 **Windows 10 & 11** | Download `Whitey_<version>_x64-setup.exe` from the [latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and run it. No admin needed. Your board lives in `Documents\Whitey`. |
-| 🤖 **Android 7+** | On your phone or tablet, download `Whitey_<version>_android.apk` from the [latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and open it (allow installs from your browser when asked). Installing a newer APK keeps your board; uninstalling deletes it. More in [docs/ANDROID.md](docs/ANDROID.md). |
+| 🤖 **Android 7+** | On your phone or tablet, download `Whitey_<version>_android.apk` from the [latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and open it (allow installs from your browser when asked). From 0.1.9 on, Whitey tells you when a new version is out and updates itself (tap Update when Android asks), keeping your board; uninstalling deletes it. More in [docs/ANDROID.md](docs/ANDROID.md). |
 
 Test builds from pull requests are attached to each CI run as the `whitey-windows-installer` and `whitey-android-apk` artifacts.
 

@@ -3,6 +3,7 @@ package io.github.joshuasayo.whitey
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import android.webkit.WebView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
@@ -32,5 +33,12 @@ class MainActivity : TauriActivity() {
       view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
       WindowInsetsCompat.CONSUMED
     }
+  }
+
+  override fun onWebViewCreate(webView: WebView) {
+    super.onWebViewCreate(webView)
+    // window.WhiteyAndroid: checks for a new version, downloads it and opens
+    // Android's installer (UpdateBridge.kt, used by src/platform/android-update.ts).
+    webView.addJavascriptInterface(UpdateBridge(this), "WhiteyAndroid")
   }
 }
