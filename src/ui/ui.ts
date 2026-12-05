@@ -42,6 +42,15 @@ function button(icon: IconName, tip: string, key: string | null, onClick: () => 
   return b;
 }
 
+/** A button with an icon and a visible word, for actions she should spot at a glance. */
+function labeledButton(icon: IconName, label: string, key: string | null, onClick: () => void): HTMLButtonElement {
+  const b = button(icon, label, key, onClick, "wide labeled");
+  const text = document.createElement("span");
+  text.textContent = label;
+  b.append(text);
+  return b;
+}
+
 function sep(): HTMLElement {
   const s = document.createElement("div");
   s.className = "sep";
@@ -384,14 +393,12 @@ export class WhiteyUI {
     }
     const sel = ed.selectedItems();
     bar.replaceChildren();
-    const grouped = ed.selectionIsGrouped;
-    if (sel.length > 1 && !grouped) bar.append(button("group", "Group", "Ctrl+G", () => ed.groupSelection()));
-    if (grouped) bar.append(button("ungroup", "Ungroup", "Ctrl+Shift+G", () => ed.ungroupSelection()));
-    bar.append(
-      button("front", "Bring to front", "Ctrl+]", () => ed.bringSelectionToFront()),
-      button("back", "Send to back", "Ctrl+[", () => ed.sendSelectionToBack()),
-      button("duplicate", "Duplicate", "Ctrl+D", () => ed.duplicateSelection()),
-    );
+    // Group and Ungroup come first, with words, so they are easy to find.
+    // Bring to front / Send to back stay as keyboard shortcuts only (Ctrl+] / Ctrl+[).
+    if (sel.length > 1 && !ed.selectionIsOneGroup) bar.append(labeledButton("group", "Group", "Ctrl+G", () => ed.groupSelection()));
+    if (ed.selectionIsGrouped) bar.append(labeledButton("ungroup", "Ungroup", "Ctrl+Shift+G", () => ed.ungroupSelection()));
+    if (bar.childElementCount) bar.append(sep());
+    bar.append(button("duplicate", "Duplicate", "Ctrl+D", () => ed.duplicateSelection()));
     if (sel.some((i) => i.type === "note")) {
       bar.append(sep());
       for (const c of NOTE_COLORS) {

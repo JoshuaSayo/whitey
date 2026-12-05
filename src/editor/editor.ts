@@ -7,6 +7,7 @@ import {
   duplicateItems,
   expandToGroups,
   groupItems,
+  isOneGroup,
   sendToBack,
   ungroupItems,
 } from "../model/operations";
@@ -252,9 +253,15 @@ export class Editor {
     this.emit("tool");
   }
 
+  /** True when any selected item belongs to a group (so Ungroup applies). */
   get selectionIsGrouped(): boolean {
     const sel = this.selectedItems();
     return sel.length > 0 && sel.some((i) => i.groupId);
+  }
+
+  /** True when the selection is exactly one whole group (so Group would change nothing). */
+  get selectionIsOneGroup(): boolean {
+    return isOneGroup(this.selectedItems());
   }
 
   // ----- tools ------------------------------------------------------------

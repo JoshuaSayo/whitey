@@ -110,8 +110,16 @@ test("lasso selects, moves, resizes, groups and ungroups", async ({ page }) => {
   expect(await selection(page)).toHaveLength(2);
   await expect(page.locator("#contextbar")).toBeVisible();
 
+  // the bar offers a labeled Group button (no Ungroup yet, no stacking buttons)
+  const bar = page.locator("#contextbar");
+  await expect(bar.getByRole("button", { name: "Group", exact: true })).toHaveText("Group");
+  await expect(bar.getByRole("button", { name: "Ungroup" })).toHaveCount(0);
+  await expect(bar.locator('[aria-label="Bring to front"], [aria-label="Send to back"]')).toHaveCount(0);
+
   // group via the context bar
-  await page.locator('#contextbar [aria-label="Group"]').click();
+  await bar.getByRole("button", { name: "Group", exact: true }).click();
+  await expect(bar.getByRole("button", { name: "Ungroup" })).toHaveText("Ungroup");
+  await expect(bar.getByRole("button", { name: "Group", exact: true })).toHaveCount(0);
   let it = await items(page);
   expect(it[0].groupId).toBeTruthy();
   expect(it[0].groupId).toBe(it[1].groupId);
@@ -139,10 +147,11 @@ test("lasso selects, moves, resizes, groups and ungroups", async ({ page }) => {
   const box2 = await page.evaluate(() => (window as any).whitey.renderer.selectionScreenBox());
   expect(box2.maxX - box2.minX).toBeGreaterThan(w0 * 1.6);
 
-  // ungroup, undo all the way back
-  await page.keyboard.press("Control+Shift+g");
+  // ungroup with the labeled button, undo all the way back
+  await bar.getByRole("button", { name: "Ungroup" }).click();
   it = await items(page);
   expect(it.every((i: any) => !i.groupId)).toBe(true);
+  await expect(bar.getByRole("button", { name: "Group", exact: true })).toBeVisible();
   for (let i = 0; i < 4; i++) await page.keyboard.press("Control+z");
   it = await items(page);
   expect(it[0].points[0]).toBe(orig[0].points[0]);
@@ -202,6 +211,38 @@ test("shapes act as organizers behind handwriting", async ({ page }) => {
   await page.keyboard.press("Control+[");
   it = await items(page);
   expect(it[0].kind).toBe("rect");
+});
+
+test("a shape and a drawing can be grouped and ungrouped from the bar", async ({ page }) => {
+  await page.keyboard.press("r");
+  await drag(page, [
+    [300, 300],
+    [500, 420],
+  ]);
+  await page.keyboard.press("p");
+  await drag(page, hline(330, 470, 360));
+  await page.keyboard.press("l");
+  await drag(page, [
+    [270, 270],
+    [530, 270],
+    [530, 450],
+    [270, 450],
+    [270, 270],
+  ]);
+  expect(await selection(page)).toHaveLength(2);
+  const bar = page.locator("#contextbar");
+  await bar.getByRole("button", { name: "Group", exact: true }).click();
+  let it = await items(page);
+  expect(it.map((i: any) => i.kind ?? i.type).sort()).toEqual(["rect", "stroke"]);
+  expect(it[0].groupId).toBeTruthy();
+  expect(it[0].groupId).toBe(it[1].groupId);
+  // tapping only the drawing later selects the whole group
+  await page.mouse.click(900, 200);
+  await page.mouse.click(400, 360);
+  expect(await selection(page)).toHaveLength(2);
+  await bar.getByRole("button", { name: "Ungroup" }).click();
+  it = await items(page);
+  expect(it.every((i: any) => !i.groupId)).toBe(true);
 });
 
 test("pin toggle is remembered between sessions", async ({ page }) => {

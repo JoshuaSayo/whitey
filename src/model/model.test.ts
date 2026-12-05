@@ -8,6 +8,7 @@ import {
   duplicateItems,
   expandToGroups,
   groupItems,
+  isOneGroup,
   sendToBack,
   ungroupItems,
 } from "./operations";
@@ -152,6 +153,17 @@ describe("operations", () => {
     expect([...expandToGroups(g, ["a"])].sort()).toEqual(["a", "r"]);
     const u = ungroupItems(g, new Set(["a", "r"]));
     expect(u.every((i) => !i.groupId)).toBe(true);
+  });
+
+  it("tells whether a selection is exactly one whole group", () => {
+    const g = groupItems(items, new Set(["a", "r"]));
+    const pick = (...ids: string[]) => g.filter((i) => ids.includes(i.id));
+    expect(isOneGroup(pick("a", "r"))).toBe(true);
+    expect(isOneGroup(pick("a", "r", "b"))).toBe(false); // a group plus a loose item can be grouped further
+    expect(isOneGroup(pick("b", "n"))).toBe(false);
+    expect(isOneGroup([])).toBe(false);
+    const two = groupItems(g, new Set(["b", "n"]));
+    expect(isOneGroup(two)).toBe(false); // two separate groups
   });
 
   it("orders front/back keeping relative order", () => {

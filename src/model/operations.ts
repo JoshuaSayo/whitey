@@ -18,6 +18,13 @@ export function groupItems(items: readonly Item[], ids: ReadonlySet<string>): re
   return items.map((it) => (ids.has(it.id) ? { ...it, groupId: gid } : it));
 }
 
+/** True when every item shares the same group id, i.e. the items are one whole group. */
+export function isOneGroup(items: readonly Item[]): boolean {
+  if (items.length === 0) return false;
+  const gid = items[0].groupId;
+  return !!gid && items.every((it) => it.groupId === gid);
+}
+
 export function ungroupItems(items: readonly Item[], ids: ReadonlySet<string>): readonly Item[] {
   let changed = false;
   const out = items.map((it) => {

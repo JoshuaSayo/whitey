@@ -95,14 +95,16 @@ export const TOPICS: Topic[] = [
   {
     id: "group",
     icon: "group",
-    title: "Grouping and stacking",
-    keywords: "group ungroup together stack front back order behind duplicate copy",
+    title: "Grouping",
+    keywords: "group ungroup together combine join merge separate split duplicate copy multiple objects",
     steps: [
-      "Select a few things, then tap Group in the little bar above them (Ctrl+G).",
-      "Grouped things are selected and moved together. Tap Ungroup to split them (Ctrl+Shift+G).",
-      "“Bring to front” and “Send to back” change what sits on top. Handy for putting a box behind notes.",
+      "Pick the lasso and draw a loop around everything you want together, like a box and your drawing.",
+      "Tap the purple Group button in the little bar above them (Ctrl+G). Now they move and resize as one.",
+      "Tapping any part of a group selects the whole group. Tap Ungroup to split it again (Ctrl+Shift+G).",
       "Duplicate (Ctrl+D) makes a copy next to the original.",
     ],
+    showMe: '[data-tour="lasso"]',
+    actions: [{ label: "Try the lasso", run: tool("lasso"), close: true }],
   },
   {
     id: "notes",

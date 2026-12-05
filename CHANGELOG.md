@@ -2,6 +2,11 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.2
+
+- Group and Ungroup are easier to find: select a few things with the lasso and tap the purple Group button. Tap any part of a group to pick it up as one.
+- The selection bar is simpler: Bring to front and Send to back are gone from it.
+
 ## 0.1.1
 
 - A short welcome tour the first time you open Whitey. Try each tool as you go, skip it anytime, and replay it from Help.

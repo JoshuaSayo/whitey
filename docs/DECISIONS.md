@@ -31,3 +31,6 @@ The release workflow creates a draft; publishing the draft is the moment she can
 
 ## D10. Updater signing key generated on Josh's PC (2026-12-05)
 The minisign key pair was created on Josh's PC at `%USERPROFILE%\.tauri\whitey-updater.key` (no password). Only the public key is in the repository. The private key must be added as a GitHub secret by Josh and never committed.
+
+## D11. Labeled Group/Ungroup; no stacking buttons; no layers panel yet (2026-12-05)
+Her feedback on v0.1.1: she could not find group/ungroup when selecting a shape and a drawing, and suggested a Canva-style layers panel, or simply removing Bring to front / Send to back since she won't use them. The icon-only buttons were the problem, so the selection bar now shows **Group** and **Ungroup** as purple buttons with words, first in the bar. Group shows whenever the selection is not already one whole group (so a loose item can be added to a group); Ungroup shows whenever anything selected is grouped. Bring to front / Send to back left the bar but keep their keyboard shortcuts. A layers panel was not built: on a handwriting board every pen stroke would be its own row, so the list gets long fast. Revisit if she asks again, for example a panel that lists groups, notes and shapes only.
