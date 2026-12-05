@@ -31,6 +31,8 @@ export type Migration = (raw: any) => any;
 export const MIGRATIONS: Record<number, Migration> = {
   // 1 → 2 only added the image and text item types; existing items are unchanged.
   1: (doc) => ({ ...doc, version: 2 }),
+  // 2 → 3 only added optional text styles (bold, italic, align); existing items are unchanged.
+  2: (doc) => ({ ...doc, version: 3 }),
 };
 
 export function migrate(raw: any, migrations: Record<number, Migration> = MIGRATIONS, target = DOC_VERSION): any {
@@ -110,6 +112,9 @@ export function sanitizeItem(raw: any): Item | null {
         text: raw.text,
         color: typeof raw.color === "string" ? raw.color : "#26262e",
         fontSize: isNum(raw.fontSize) && raw.fontSize > 0 ? raw.fontSize : 24,
+        ...(raw.bold === true ? { bold: true as const } : {}),
+        ...(raw.italic === true ? { italic: true as const } : {}),
+        ...(raw.align === "center" || raw.align === "right" ? { align: raw.align as "center" | "right" } : {}),
       };
     }
     default:

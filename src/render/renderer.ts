@@ -15,6 +15,17 @@ export const NOTE_PAD = 14;
 export const TEXT_FONT = `"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif`;
 export const TEXT_LINE = 1.3;
 
+/** Bold and italic parts of a text layer's look. */
+export interface TextLook {
+  bold?: boolean;
+  italic?: boolean;
+}
+
+/** Canvas/CSS font for a text layer, with its bold and italic. */
+export function textFont(fontSize: number, look: TextLook = {}): string {
+  return `${look.italic ? "italic " : ""}${look.bold ? "700 " : ""}${fontSize}px ${TEXT_FONT}`;
+}
+
 // ----- stroke geometry ------------------------------------------------------
 
 function strokeOptions(s: StrokeItem, last: boolean) {
@@ -79,7 +90,7 @@ export function noteLines(ctx: CanvasRenderingContext2D, n: NoteItem): string[] 
 export function textLines(ctx: CanvasRenderingContext2D, t: TextItem): string[] {
   const cached = layoutCache.get(t);
   if (cached) return cached;
-  ctx.font = `${t.fontSize}px ${TEXT_FONT}`;
+  ctx.font = textFont(t.fontSize, t);
   const lines = wrapLines(ctx, t.text, Math.max(1, t.w));
   layoutCache.set(t, lines);
   return lines;
@@ -282,9 +293,9 @@ export class Renderer {
   }
 
   /** Width and height a text layer needs: its longest line (up to `maxW`) and its wrapped lines. */
-  measureText(text: string, fontSize: number, maxW: number): { w: number; h: number } {
+  measureText(text: string, fontSize: number, maxW: number, look: TextLook = {}): { w: number; h: number } {
     const ctx = this.measureCtx;
-    ctx.font = `${fontSize}px ${TEXT_FONT}`;
+    ctx.font = textFont(fontSize, look);
     let widest = 0;
     for (const para of text.split("\n")) widest = Math.max(widest, ctx.measureText(para).width);
     const w = Math.max(fontSize, Math.min(maxW, Math.ceil(widest + fontSize * 0.1)));
@@ -384,7 +395,10 @@ export class Renderer {
         ctx.strokeRect(a.x - 6, a.y - 6, c.x - a.x + 12, c.y - a.y + 12);
       }
     }
-    const sb = this.selectionScreenBox();
+    // While she types in a text layer, its edit box is the outline; the selection
+    // box (sized to the text before she started typing) would only get in the way.
+    const typing = e.editingNoteId !== null && e.selection.size === 1 && e.selection.has(e.editingNoteId);
+    const sb = typing ? null : this.selectionScreenBox();
     if (sb) {
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = ACCENT;
@@ -411,6 +425,18 @@ export class Renderer {
     const ctx = canvas.getContext("2d")!;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (items.length === 1 && items[0].type === "text") {
+      // Text shrunk to fit a preview is unreadable, so show its look instead: "Aa" in its color and style.
+      const t = items[0];
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = t.color;
+      ctx.font = textFont(18, t);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Aa", cssW / 2, cssH / 2 + 1);
+      ctx.textAlign = "left";
+      return;
+    }
     const b = itemsBBox(items);
     if (isEmptyBBox(b)) return;
     const pad = 4;
@@ -473,16 +499,19 @@ export function drawText(ctx: CanvasRenderingContext2D, t: TextItem): void {
   if (!t.text) return;
   const lines = textLines(ctx, t);
   ctx.fillStyle = t.color;
-  ctx.font = `${t.fontSize}px ${TEXT_FONT}`;
+  ctx.font = textFont(t.fontSize, t);
   ctx.textBaseline = "top";
-  ctx.textAlign = "left";
+  const align = t.align ?? "left";
+  ctx.textAlign = align;
+  const x = align === "center" ? t.x + t.w / 2 : align === "right" ? t.x + t.w : t.x;
   const lh = t.fontSize * TEXT_LINE;
   // Half the extra line height above the first line, like CSS line-height.
   let y = t.y + (lh - t.fontSize) / 2;
   for (const line of lines) {
-    ctx.fillText(line, t.x, y);
+    ctx.fillText(line, x, y);
     y += lh;
   }
+  ctx.textAlign = "left";
 }
 
 export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {

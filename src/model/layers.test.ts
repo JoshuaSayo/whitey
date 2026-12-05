@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { itemLabel, layerEntries, layerLabel, moveLayer, overlappingEntries } from "./layers";
+import { isFolder, itemLabel, layerEntries, layerLabel, moveLayer, overlappingEntries } from "./layers";
 import type { Item, NoteItem, ShapeItem, StrokeItem } from "./types";
 
 const line = (id: string, x = 0, y = 0, extra: Partial<StrokeItem> = {}): StrokeItem => ({
@@ -73,6 +73,41 @@ describe("layers", () => {
     const e = layerEntries(spread);
     const hit = overlappingEntries(spread, e, { minX: 0, minY: 0, maxX: 100, maxY: 50 });
     expect(hit.map((x) => x.key)).toEqual(["touch", "near"]);
+  });
+
+  it("folds strokes drawn one after another into one drawing row", () => {
+    // bottom-first: three strokes, a picture-like box, two strokes, a grouped stroke, one stroke
+    const hand: Item[] = [
+      line("s1"),
+      line("s2"),
+      line("s3"),
+      box("b"),
+      line("s4"),
+      line("s5"),
+      line("g1", 0, 0, { groupId: "g" }),
+      line("s6"),
+    ];
+    const e = layerEntries(hand);
+    expect(e.map((x) => x.key)).toEqual(["s6", "group:g", "drawing:s4", "b", "drawing:s1"]);
+    expect(e.map((x) => x.kind)).toEqual(["item", "group", "drawing", "item", "drawing"]);
+    expect(e[4].ids).toEqual(["s3", "s2", "s1"]);
+    const byId = new Map(hand.map((i) => [i.id, i]));
+    expect(layerLabel(e[4], byId)).toBe("Drawing · 3 strokes");
+    expect(layerLabel(e[0], byId)).toBe("Drawing");
+    expect(isFolder(e[2]) && isFolder(e[1]) && !isFolder(e[0])).toBe(true);
+  });
+
+  it("a drawing keeps its key while more strokes are added on top", () => {
+    const a: Item[] = [box("b"), line("s1"), line("s2")];
+    const b: Item[] = [...a, line("s3")];
+    expect(layerEntries(a)[0].key).toBe("drawing:s1");
+    expect(layerEntries(b)[0].key).toBe("drawing:s1");
+  });
+
+  it("moves a whole drawing as one block", () => {
+    const hand: Item[] = [box("b"), line("s1"), line("s2"), box("top")];
+    expect(ids(moveLayer(hand, "drawing:s1", 2))).toEqual(["s1", "s2", "b", "top"]);
+    expect(ids(moveLayer(hand, "b", 1))).toEqual(["s1", "s2", "b", "top"]);
   });
 
   it("names layers in plain words", () => {

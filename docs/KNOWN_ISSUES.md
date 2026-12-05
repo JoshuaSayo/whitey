@@ -10,7 +10,8 @@
 - **Picture files are never cleaned up.** Deleting a picture from the board leaves its file in `Documents\Whitey\assets` (undo, backups and copied items may still use it). Pasting the same picture again reuses the file. A manual cleanup is safe only for files no board or backup refers to; there is no cleanup tool yet.
 - **Pictures cost memory.** Each picture on the board is kept decoded while Whitey runs (a 4096 × 4096 picture is about 64 MB). Pictures larger than 4096 px are scaled down when pasted. Dozens of big photos on one board have not been tested.
 - **Copying out of Whitey gives text only.** Ctrl+C on Whitey items puts their notes' and text layers' words on the clipboard for other apps; pictures and drawings can only be pasted back into Whitey. Animated GIFs show their first frame. SVG files are not accepted.
-- **No text tool yet.** Text layers come from pasting or dropping text; there is no button to start a new empty text layer (sticky notes still can).
+- **Text styling is basic.** Text boxes have size, bold, italic, alignment and the eight ink colors, all in Segoe UI. No other fonts, underline, lists or per-word styling (the whole box shares one style).
+- **A stroke inside a Drawing row cannot be dragged out on its own** in Layers (open the row and select it, then use Ctrl+] / Ctrl+[ to move it to the front or back).
 - **No export to PNG/PDF, multiple boards, tray icon or global hotkey** in v1.
 - **Update notifications only while Whitey is open.** Whitey checks for updates 20 s after it starts and every 6 hours while it runs; there is no background service. Clicking the Windows notification does not bring Whitey to the front by itself.
 - **Undo history is not saved** between sessions (the board and backups are).
