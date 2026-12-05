@@ -85,3 +85,11 @@ Josh asked for an Android version that works across phone and tablet screen size
 - **Layouts by screen shape, not by device:** phones upright get tools along the bottom (thumb reach, like Canva on phones) with undo/menu on top; phones sideways get a left rail; tablets keep the desktop row with 44 px touch targets. Done with CSS on two wrappers that are `display: contents` on desktop, so Windows looks the same.
 - **Distribution: a signed APK on each GitHub release** (Josh's choice on 2026-12-05), not the Play Store yet. The keystore was made on Josh's PC next to the updater key and added as repository secrets; PR builds give test APKs. No in-app updater on Android for now: she installs the new APK over the old one.
 - See [ANDROID.md](ANDROID.md).
+
+## D17. Optional "Open when Windows starts" (2026-12-05)
+Josh asked whether the PC version has a startup setting and how Whitey looks right after the PC starts. It had none: after a restart Whitey stayed closed until she opened it.
+- **A menu switch, off by default** ("Open when Windows starts: Off/On", with a Help topic that can switch it too). Starting with Windows is her choice; an app that adds itself to startup uninvited feels pushy, and she may not want it every day.
+- **How:** `tauri-plugin-autostart` adds or removes a per-user Run entry in the registry (no admin). Windows is the source of truth: the menu reads the setting from the system at start, so it can't drift from what Windows will do.
+- **What she sees:** Whitey opens a moment after she signs in, exactly as a normal launch: same board and view, window size and place, pinned if it was pinned. No splash and no special minimized mode; the update pop-up still waits until she has been idle for a moment.
+- Desktop only. On Android there's no equivalent and the item is hidden.
+

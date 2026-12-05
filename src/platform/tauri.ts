@@ -6,6 +6,7 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { check } from "@tauri-apps/plugin-updater";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
 import { defaultSettings, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
 const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
@@ -141,6 +142,16 @@ export class TauriPlatform implements Platform {
   }
   canAutoUpdate() {
     return !this.mobile;
+  }
+  canAutostart() {
+    return !this.mobile;
+  }
+  isAutostartEnabled() {
+    return autostartEnabled();
+  }
+  setAutostart(on: boolean) {
+    // A per-user Run entry in the Windows registry (tauri-plugin-autostart); no admin needed.
+    return on ? enableAutostart() : disableAutostart();
   }
   async notify(title: string, body: string) {
     if (this.mobile) return;

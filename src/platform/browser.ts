@@ -9,6 +9,8 @@ const BACKUPS = "whitey.backups";
 const FAKE_UPDATE = "whitey.e2e.update";
 /** UI tests set this to see Whitey as the Android app shows it. */
 const FAKE_MOBILE = "whitey.e2e.mobile";
+/** Stands in for the Windows "Run at startup" registry entry. */
+const FAKE_AUTOSTART = "whitey.e2e.autostart";
 
 interface StoredBackup extends BackupInfo {
   json: string;
@@ -168,5 +170,15 @@ export class BrowserPlatform implements Platform {
   }
   async relaunch() {
     location.reload();
+  }
+  canAutostart() {
+    return !this.mobile;
+  }
+  async isAutostartEnabled() {
+    return localStorage.getItem(FAKE_AUTOSTART) === "on";
+  }
+  async setAutostart(on: boolean) {
+    if (on) localStorage.setItem(FAKE_AUTOSTART, "on");
+    else localStorage.removeItem(FAKE_AUTOSTART);
   }
 }

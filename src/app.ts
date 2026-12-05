@@ -63,6 +63,8 @@ export class WhiteyApp implements AppActions {
   private windowFocused = document.hasFocus();
   private lastInputAt = 0;
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
+  /** "Open Whitey when Windows starts", as Windows reports it. */
+  private autostart = false;
   readonly tour: Tour;
   readonly manual: Manual;
   readonly layers: LayersPanel;
@@ -101,6 +103,7 @@ export class WhiteyApp implements AppActions {
       showBackups: () => void this.showBackups(),
       checkForUpdates: () => void this.checkForUpdates(true),
       togglePin: () => this.togglePin(),
+      toggleAutostart: () => void this.toggleAutostart(),
       openLayers: () => {
         if (!this.layers.open) this.layers.show();
       },
@@ -138,6 +141,11 @@ export class WhiteyApp implements AppActions {
     this.applyToolSettings();
     this.input.fingerDraws = this.settings.fingerDraws ?? true;
     if (this.settings.alwaysOnTop && !this.platform.mobile) await this.applyPin(true, false);
+    if (this.platform.canAutostart())
+      this.autostart = await this.platform.isAutostartEnabled().catch((err) => {
+        console.warn("could not read the startup setting", err);
+        return false;
+      });
 
     await this.loadWorkspace();
 
@@ -435,6 +443,33 @@ export class WhiteyApp implements AppActions {
     this.settings.fingerDraws = false;
     this.scheduleSettingsSave();
     this.ui.toast("Pen found: draw with the pen, and use your finger to move the board. Menu > Draw with finger changes this.", 5000);
+  }
+
+  // --------------------------------------------------------------- startup
+
+  canAutostart(): boolean {
+    return this.platform.canAutostart();
+  }
+
+  autostartOn(): boolean {
+    return this.autostart;
+  }
+
+  /** Off by default; she turns it on from the menu. Windows keeps the setting (a per-user Run entry). */
+  async toggleAutostart(): Promise<void> {
+    const on = !this.autostart;
+    try {
+      await this.platform.setAutostart(on);
+      this.autostart = on;
+      this.ui.toast(
+        on
+          ? "Whitey will open by itself when you turn on your computer, just as you left it."
+          : "Whitey won't open by itself anymore. Open it from the Start menu when you need it.",
+        4500,
+      );
+    } catch (err) {
+      this.ui.toast(`Could not change the startup setting: ${String(err)}`);
+    }
   }
 
   // ---------------------------------------------------------------- window

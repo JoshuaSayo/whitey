@@ -9,6 +9,8 @@ export interface ManualHooks {
   showBackups(): void;
   checkForUpdates(): void;
   togglePin(): void;
+  /** Turn "Open Whitey when Windows starts" on or off. */
+  toggleAutostart(): void;
   openLayers(): void;
   insertPicture(): void;
 }
@@ -218,6 +220,18 @@ export const TOPICS: Topic[] = [
     actions: [{ label: "Pin or unpin now", run: (_e, h) => h.togglePin() }],
   },
   {
+    id: "startup",
+    icon: "power",
+    title: "Opening Whitey when the computer starts",
+    keywords: "startup start up boot turn on computer pc windows login sign in open automatically autostart launch",
+    steps: [
+      "Whitey doesn't open by itself unless you want it to.",
+      "Menu > Open when Windows starts: tap it to switch it On. Tap it again to switch it Off.",
+      "When it's on, Whitey opens a moment after you sign in to Windows, just as you left it: same board, same window size and place, pinned if you pinned it.",
+    ],
+    actions: [{ label: "Switch it on or off", run: (_e, h) => h.toggleAutostart() }],
+  },
+  {
     id: "saving",
     icon: "save",
     title: "Saving and backups",
@@ -296,7 +310,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
 
 export function topicsFor(mobile: boolean): Topic[] {
   if (!mobile) return TOPICS;
-  return TOPICS.filter((t) => t.id !== "pin").map((t) => (TOUCH_TOPICS[t.id] ? { ...t, ...TOUCH_TOPICS[t.id] } : t));
+  return TOPICS.filter((t) => t.id !== "pin" && t.id !== "startup").map((t) => (TOUCH_TOPICS[t.id] ? { ...t, ...TOUCH_TOPICS[t.id] } : t));
 }
 
 /** Searchable, non-modal help panel with "show me" and "try it" actions. */

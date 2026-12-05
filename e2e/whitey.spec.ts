@@ -859,6 +859,33 @@ test("pin toggle is remembered between sessions", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.dataset.ontop)).toBe("true");
 });
 
+test("Open when Windows starts is off by default and can be switched on and off", async ({ page }) => {
+  const menuItem = () => page.locator('[data-menu="autostart"]');
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(menuItem()).toHaveText(/Open when Windows starts: Off/);
+  await expect(menuItem()).toHaveAttribute("aria-checked", "false");
+  await menuItem().click();
+  await expect(page.locator(".toast-msg").last()).toContainText("open by itself when you turn on your computer");
+  expect(await page.evaluate(() => localStorage.getItem("whitey.e2e.autostart"))).toBe("on");
+
+  // The system keeps the setting, so it still reads On after a restart.
+  await page.reload();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(menuItem()).toHaveText(/Open when Windows starts: On/);
+  await expect(menuItem()).toHaveAttribute("aria-checked", "true");
+  await menuItem().click();
+  expect(await page.evaluate(() => localStorage.getItem("whitey.e2e.autostart"))).toBeNull();
+
+  // Help explains it and can switch it too.
+  await page.keyboard.press("F1");
+  await page.locator(".manual-search").fill("startup");
+  await expect(page.locator("#manual")).toContainText("Opening Whitey when the computer starts");
+  const topic = page.locator('[data-topic="startup"]');
+  if (!(await topic.evaluate((d) => (d as HTMLDetailsElement).open))) await topic.locator("summary").click();
+  await topic.getByRole("button", { name: "Switch it on or off" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("whitey.e2e.autostart"))).toBe("on");
+});
+
 test("a damaged board is moved aside and the previous save is restored", async ({ page }) => {
   await drag(page, hline(300, 500, 300));
   await expect(page.locator(".save-state")).toHaveText("Saved", { timeout: 8000 });
@@ -1043,7 +1070,7 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(16);
+    await expect(manual.locator(".manual-topic")).toHaveCount(17); // 15 topics + "Opening Whitey when the computer starts" + shortcuts
 
     await manual.locator(".manual-search").fill("rub");
     await expect(manual.locator(".manual-topic:visible")).toHaveCount(1);

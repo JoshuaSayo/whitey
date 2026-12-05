@@ -19,4 +19,5 @@
 - **Android: not yet tried on a real phone, tablet or S Pen.** Pinch, palm rejection and the layouts are tested with Chromium touch emulation, and the APK is built in CI, but Android's WebView, Samsung's S Pen button/eraser mapping, the on-screen keyboard over notes and the system bar insets have only been checked by building, not by hand.
 - **Android: the Layers panel can't pick several layers at once** (that needs Ctrl + tap). Use the lasso to select several things, then group from the bar.
 - **Android: copy and paste of pictures from other apps is untested**; Menu > Add a picture uses Android's picker.
+- **Uninstalling may leave the startup entry behind.** If "Open when Windows starts" was on, uninstalling Whitey can leave its Run entry in the registry; Windows skips it because the program is gone. Switch it off before uninstalling to be tidy.
 - **Undo history is not saved** between sessions (the board and backups are).

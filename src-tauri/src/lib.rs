@@ -155,7 +155,13 @@ pub fn run() {
             // Remembers window size, position and maximized state between sessions.
             .plugin(tauri_plugin_window_state::Builder::default().build())
             // Windows notification when an update is found while Whitey is in the background.
-            .plugin(tauri_plugin_notification::init());
+            .plugin(tauri_plugin_notification::init())
+            // "Open Whitey when Windows starts" (off unless she turns it on): a per-user
+            // Run entry in the registry, added and removed from the menu.
+            .plugin(tauri_plugin_autostart::init(
+                tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+                None,
+            ));
     }
     // On Android there is one full-screen window, no pinning and no self-updater:
     // new versions are installed from the APK (see docs/ANDROID.md).
