@@ -697,6 +697,48 @@ test.describe("first-run tour", () => {
     await expect(page.locator(".tour-card")).toBeHidden();
   });
 
+  test("every step's card fits its buttons and stays clear of the highlight and the toolbar", async ({ page }) => {
+    const card = page.locator(".tour-card");
+    await expect(card).toBeVisible();
+    // A wide window, a medium one, and one narrow enough that the toolbar wraps to two rows.
+    const sizes = [
+      { width: 1236, height: 760 },
+      { width: 900, height: 640 },
+      { width: 600, height: 640 },
+    ];
+    const problems: string[] = [];
+    for (;;) {
+      const step = await card.getAttribute("data-step");
+      for (const size of sizes) {
+        await page.setViewportSize(size);
+        await page.waitForTimeout(260); // the ring glides to its target in 0.18s
+        const found = await page.evaluate(() => {
+          const out: string[] = [];
+          const c = document.querySelector(".tour-card")!.getBoundingClientRect();
+          for (const el of document.querySelectorAll(".tour-card button, .tour-card .tour-dots, .tour-card .tour-task")) {
+            const e = el.getBoundingClientRect();
+            if (e.left < c.left || e.right > c.right || e.bottom > c.bottom) out.push(`"${el.textContent || el.className}" sticks out of the card`);
+          }
+          const overlaps = (a: DOMRect | { left: number; right: number; top: number; bottom: number }) =>
+            a.right > c.left && a.left < c.right && a.bottom > c.top && a.top < c.bottom;
+          const ring = document.querySelector<HTMLElement>(".spotlight")!;
+          if (!ring.hidden) {
+            const r = ring.getBoundingClientRect();
+            // 3px border plus the 12px pulse around the ring box
+            if (overlaps({ left: r.left - 15, right: r.right + 15, top: r.top - 15, bottom: r.bottom + 15 })) out.push("card touches the highlight ring");
+          }
+          if (overlaps(document.querySelector("#toolbar")!.getBoundingClientRect())) out.push("card covers the toolbar");
+          if (c.left < 0 || c.top < 0 || c.right > innerWidth || c.bottom > innerHeight) out.push("card is off screen");
+          return out;
+        });
+        for (const f of found) problems.push(`${step} at ${size.width}px: ${f}`);
+      }
+      if (step === "done") break;
+      await card.locator(".tour-primary").click();
+    }
+    expect(problems).toEqual([]);
+  });
+
   test("can be skipped with the button or Esc, and replayed from Help", async ({ page }) => {
     const card = page.locator(".tour-card");
     await expect(card).toBeVisible();

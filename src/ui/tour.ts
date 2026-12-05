@@ -127,6 +127,9 @@ export const TOUR_STEPS: TourStep[] = [
   },
 ];
 
+/** Space between a highlighted control and the card, so the pulsing ring never touches it. */
+const RING_GAP = 24;
+
 /** First-run guided tour with try-it steps. */
 export class Tour {
   private card: HTMLDivElement;
@@ -279,8 +282,10 @@ export class Tour {
       mk("Back", "tour-secondary", () => this.back());
       mk(step.task ? "Next" : "Next", "tour-primary", () => this.next());
     }
-    foot.append(dots, btns);
-    c.append(foot);
+    // Dots get their own row so the buttons always fit inside the card,
+    // whatever the number of steps or the font width.
+    foot.append(btns);
+    c.append(dots, foot);
     c.hidden = false;
 
     const target = step.target?.() ?? null;
@@ -302,8 +307,11 @@ export class Tour {
       return;
     }
     const r = target.getBoundingClientRect();
-    let top = r.bottom + 16;
-    if (top + ch > window.innerHeight - 12) top = Math.max(12, r.top - ch - 16);
+    // Clear the highlight ring (6px padding, 3px border, up to 12px pulse) and,
+    // for toolbar buttons, the whole toolbar, which wraps to two rows in a narrow window.
+    const bar = target.closest("#toolbar")?.getBoundingClientRect();
+    let top = Math.max(r.bottom + RING_GAP, bar ? bar.bottom + 12 : 0);
+    if (top + ch > window.innerHeight - 12) top = Math.max(12, r.top - ch - RING_GAP);
     const left = Math.min(Math.max(12, r.left + r.width / 2 - cw / 2), window.innerWidth - cw - 12);
     c.style.left = `${left}px`;
     c.style.top = `${top}px`;

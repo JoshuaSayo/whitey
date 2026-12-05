@@ -2,6 +2,10 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.4
+
+- The welcome tour looks tidier: the Next button no longer sticks out of the tour box, the box keeps clear of the glowing highlight, and in a small window it no longer covers the toolbar.
+
 ## 0.1.3
 
 - Paste pictures: copy a picture or take a screenshot (Windows + Shift + S), then press Ctrl + V in Whitey. It becomes its own layer. You can also drag picture files onto the board, or use the menu: Add a picture.

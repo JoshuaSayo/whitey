@@ -439,11 +439,12 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
   font-size: 13.5px;
 }
 .tour-task.done { background: #e3f4e8; color: #23673d; }
-.tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.tour-dots { display: flex; gap: 4px; }
+.tour-foot { display: flex; align-items: center; }
+.tour-dots { display: flex; gap: 4px; margin: 0 0 12px; }
 .tour-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
 .tour-dots span.on { background: var(--accent); width: 16px; border-radius: 3px; }
-.tour-btns { display: flex; gap: 6px; align-items: center; }
+.tour-btns { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; width: 100%; }
+.tour-btns .tour-link { margin-right: auto; }
 .tour-btns button {
   white-space: nowrap;
   font: inherit;
