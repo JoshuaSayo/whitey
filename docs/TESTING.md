@@ -19,6 +19,8 @@ CI (`.github/workflows/ci.yml`) runs all of these on every pull request.
 - 2026-12-05 GitHub Actions (PR #1, run 47463503291): web job (typecheck, 27 unit, 9 UI tests), Rust job (fmt, clippy, 6 tests) and Windows job all passed. The Windows job produced a 2 MB unsigned NSIS installer (`whitey-windows-installer` artifact). It has not been installed or run on Windows yet.
 
 - 2026-12-05 (v0.1.1 branch, container): 27/27 unit, 14/14 UI tests (adds welcome tour and Help guide).
+- 2026-12-05 GitHub Actions: v0.1.1 release run 47467658015 built a signed draft (setup.exe, .sig, latest.json). Feed signature key id matches the committed public key; the feed's asset URL downloads the installer with `Accept: application/octet-stream`, which the updater sends.
+- 2026-12-05 (Josh's Windows 11 PC, first real Windows run): installed v0.1.0 from the published release (per-user, no admin prompt). After v0.1.1 was published, the running v0.1.0 found it, "Install and restart" was clicked, Whitey wrote a `before-update` backup, downloaded and verified the update, installed it and reopened as 0.1.1 (file version 0.1.1), and the welcome tour started on first launch. Settings were kept. Not covered: the board was empty, so keeping drawings across an update, the pin and window size were not checked in this run.
 
 ## Manual checks on her PC
 
@@ -37,6 +39,6 @@ Not yet done. Use this list on the Windows PC with the XP-Pen, after installing 
 11. Turn off Wi-Fi, start Whitey: everything works; Menu > Check for updates shows a gentle message.
 12. Check `Documents\Whitey\backups` has snapshots; Menu > Restore from a backup lists them.
 13. First start: the welcome tour appears; try each step; "Clear them" removes practice drawings. Help (book button / F1) opens; "Show me where" points at the right button.
-14. After the first published release, run the update test in [RELEASING.md](RELEASING.md#testing-an-update-end-to-end-not-yet-done).
+14. On each release, run the update test in [RELEASING.md](RELEASING.md#testing-an-update-end-to-end) with a drawn board.
 
 Record results here with the date, Windows version, XP-Pen model and driver version.
