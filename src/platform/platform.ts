@@ -11,6 +11,11 @@ export interface Settings {
   autoUpdate: boolean;
   /** Set once the welcome tour was finished or skipped. */
   tourDone?: boolean;
+  /**
+   * Touch screens: one finger draws (true) or moves the board (false). Unset means
+   * "draw until a pen is first used", then it is saved as false.
+   */
+  fingerDraws?: boolean;
 }
 
 export const defaultSettings = (): Settings => ({ alwaysOnTop: false, autoUpdate: true });
@@ -38,6 +43,11 @@ export interface UpdateInfo {
 
 export interface Platform {
   readonly kind: "tauri" | "browser";
+  /**
+   * The Android app: one full-screen window, so no pinning on top and no window
+   * closing; new versions come as an APK instead of the self-updater.
+   */
+  readonly mobile: boolean;
   appVersion(): Promise<string>;
   /** Human-readable folder where boards and backups live. */
   dataLocation(): Promise<string>;

@@ -10,9 +10,9 @@ import { Renderer } from "./render/renderer";
 import { ClipboardController } from "./ui/clipboard";
 import { ICONS, LOGO } from "./ui/icons";
 import { LayersPanel } from "./ui/layers";
-import { Manual } from "./ui/manual";
+import { Manual, topicsFor } from "./ui/manual";
 import { installShortcuts } from "./ui/shortcuts";
-import { Tour } from "./ui/tour";
+import { Tour, tourStepsFor } from "./ui/tour";
 import { WhiteyUI, type AppActions } from "./ui/ui";
 
 const UPDATE_FIRST_CHECK_MS = 20_000;
@@ -79,15 +79,24 @@ export class WhiteyApp implements AppActions {
       editNote: (id) => this.ui.editNote(id),
       commitNoteEdit: () => this.ui.commitNoteEdit(),
       addText: (at) => this.ui.addText(at),
+      penSeen: () => this.onPenSeen(),
     });
     this.ui.input = this.input;
     this.autosaver = new Autosaver(platform, () => this.serialize(), (s, err) => this.onSaveStatus(s, err));
     const layer = document.getElementById("guide-layer")!;
-    this.tour = new Tour(this.editor, layer, () => {
-      this.settings.tourDone = true;
-      void this.saveSettingsNow();
-    });
-    this.manual = new Manual(this.editor, layer, {
+    this.tour = new Tour(
+      this.editor,
+      layer,
+      () => {
+        this.settings.tourDone = true;
+        void this.saveSettingsNow();
+      },
+      tourStepsFor(platform.mobile),
+    );
+    this.manual = new Manual(
+      this.editor,
+      layer,
+      {
       replayTour: () => this.startTour(),
       showBackups: () => void this.showBackups(),
       checkForUpdates: () => void this.checkForUpdates(true),
@@ -96,7 +105,9 @@ export class WhiteyApp implements AppActions {
         if (!this.layers.open) this.layers.show();
       },
       insertPicture: () => this.insertPicture(),
-    });
+      },
+      topicsFor(platform.mobile),
+    );
     this.layers = new LayersPanel(this.editor, this.renderer, {
       onShow: () => {
         if (this.tour.active) this.tour.end(false);
@@ -125,7 +136,8 @@ export class WhiteyApp implements AppActions {
 
     this.settings = await this.platform.loadSettings();
     this.applyToolSettings();
-    if (this.settings.alwaysOnTop) await this.applyPin(true, false);
+    this.input.fingerDraws = this.settings.fingerDraws ?? true;
+    if (this.settings.alwaysOnTop && !this.platform.mobile) await this.applyPin(true, false);
 
     await this.loadWorkspace();
 
@@ -397,6 +409,34 @@ export class WhiteyApp implements AppActions {
     return false;
   }
 
+  // ----------------------------------------------------------------- touch
+
+  isMobile(): boolean {
+    return this.platform.mobile;
+  }
+
+  fingerDraws(): boolean {
+    return this.input.fingerDraws;
+  }
+
+  toggleFingerDraws(): void {
+    const on = !this.input.fingerDraws;
+    this.input.fingerDraws = on;
+    this.settings.fingerDraws = on;
+    this.scheduleSettingsSave();
+    this.ui.toast(on ? "One finger now draws. Two fingers move and zoom." : "One finger now moves the board. Draw with your pen.");
+  }
+
+  /** The first time a pen is used, fingers switch to moving the board (unless she chose otherwise). */
+  private onPenSeen(): void {
+    if (this.settings.fingerDraws !== undefined || !this.input.fingerDraws) return;
+    if (!matchMedia("(pointer: coarse)").matches && !this.platform.mobile) return; // a desktop tablet: fingers don't touch the screen
+    this.input.fingerDraws = false;
+    this.settings.fingerDraws = false;
+    this.scheduleSettingsSave();
+    this.ui.toast("Pen found: draw with the pen, and use your finger to move the board. Menu > Draw with finger changes this.", 5000);
+  }
+
   // ---------------------------------------------------------------- window
 
   isPinned(): boolean {
@@ -404,6 +444,7 @@ export class WhiteyApp implements AppActions {
   }
 
   togglePin(): void {
+    if (this.platform.mobile) return; // Android: Whitey is always full screen
     void this.applyPin(!this.isPinned(), true);
   }
 
@@ -574,7 +615,11 @@ export class WhiteyApp implements AppActions {
       root.innerHTML = `<h2>${LOGO} Whitey ${version}</h2><p>A personal whiteboard that's always there when you need it.</p>`;
       const p = document.createElement("p");
       p.style.fontSize = "13px";
-      p.textContent = where ? `Your board and its backups are stored in ${where}. Updating or reinstalling Whitey never touches this folder.` : "";
+      p.textContent = this.platform.mobile
+        ? "Your board and its backups are stored inside the Whitey app. Installing a new version keeps them; uninstalling Whitey deletes them, so use Menu > Save a copy as… first."
+        : where
+          ? `Your board and its backups are stored in ${where}. Updating or reinstalling Whitey never touches this folder.`
+          : "";
       const actions = document.createElement("div");
       actions.className = "actions";
       const c = document.createElement("button");

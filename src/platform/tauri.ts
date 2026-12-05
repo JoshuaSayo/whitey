@@ -5,13 +5,32 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { check } from "@tauri-apps/plugin-updater";
+import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { defaultSettings, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
 const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
 
-/** Desktop implementation: storage lives in Rust commands (see src-tauri/src/storage.rs). */
+/** The name to show for a picked file: the last part of a path or of a content:// URI. */
+function displayName(path: string): string {
+  let last = path.split(/[\\/]/).pop() ?? path;
+  try {
+    last = decodeURIComponent(last);
+  } catch {
+    /* keep it as it is */
+  }
+  // Android document ids look like "primary:Download/Board.whitey".
+  return last.split(/[:/]/).pop() || path;
+}
+
+/**
+ * Desktop and Android implementation: storage lives in Rust commands (see
+ * src-tauri/src/storage.rs). On Android, desktop-only plugins (updater, window
+ * state, notification) are not loaded, and board files picked in the system file
+ * picker are content:// URIs read and written through the fs plugin.
+ */
 export class TauriPlatform implements Platform {
   readonly kind = "tauri" as const;
+  readonly mobile = /Android/i.test(navigator.userAgent);
 
   appVersion() {
     return getVersion();
@@ -46,17 +65,23 @@ export class TauriPlatform implements Platform {
     return buf instanceof ArrayBuffer ? new Uint8Array(buf) : Uint8Array.from(buf);
   }
   async openBoardFile() {
-    const path = await open({ multiple: false, directory: false, filters: FILTERS });
+    // Android's picker filters by file type, and it has none for ".whitey": show all files.
+    const path = await open({ multiple: false, directory: false, filters: this.mobile ? undefined : FILTERS });
     if (typeof path !== "string") return null;
-    const json = await invoke<string>("read_board_file", { path });
-    return { name: path.split(/[\\/]/).pop() ?? path, json };
+    const json = this.mobile ? await readTextFile(path) : await invoke<string>("read_board_file", { path });
+    return { name: displayName(path), json };
   }
   async saveBoardFileAs(json: string) {
     const stamp = new Date().toISOString().slice(0, 10);
-    const path = await save({ defaultPath: `Whiteboard ${stamp}.whitey`, filters: FILTERS });
+    const defaultPath = `Whiteboard ${stamp}.whitey`;
+    const path = await save({ defaultPath, filters: this.mobile ? undefined : FILTERS });
     if (!path) return null;
+    if (this.mobile) {
+      await writeTextFile(path, json);
+      return displayName(path).endsWith(".whitey") ? displayName(path) : defaultPath;
+    }
     await invoke<void>("write_board_file", { path, json });
-    return path.split(/[\\/]/).pop() ?? path;
+    return displayName(path);
   }
   async loadSettings(): Promise<Settings> {
     const raw = await invoke<string | null>("load_settings");
@@ -70,11 +95,14 @@ export class TauriPlatform implements Platform {
   saveSettings(s: Settings) {
     return invoke<void>("save_settings", { json: JSON.stringify(s) });
   }
-  setAlwaysOnTop(on: boolean) {
+  async setAlwaysOnTop(on: boolean) {
+    if (this.mobile) return;
     // Changes z-order only; it does not activate or focus the window.
     return getCurrentWindow().setAlwaysOnTop(on);
   }
   onCloseRequested(flush: () => Promise<void>) {
+    // Android apps are never "closed" like a window; the app saves when it goes to the background.
+    if (this.mobile) return;
     void getCurrentWindow().onCloseRequested(async () => {
       // The window closes after this handler resolves (we never call preventDefault).
       try {
@@ -85,6 +113,7 @@ export class TauriPlatform implements Platform {
     });
   }
   async checkForUpdate(): Promise<UpdateInfo | null> {
+    if (this.mobile) return null;
     const update = await check({ timeout: 15000 });
     if (!update) return null;
     return {
@@ -111,9 +140,10 @@ export class TauriPlatform implements Platform {
     return relaunch();
   }
   canAutoUpdate() {
-    return true;
+    return !this.mobile;
   }
   async notify(title: string, body: string) {
+    if (this.mobile) return;
     try {
       let granted = await isPermissionGranted();
       if (!granted) granted = (await requestPermission()) === "granted";

@@ -26,6 +26,10 @@ export interface AppActions {
   startTour(): void;
   /** Close the tour or the help guide if one is open. Returns true if it did. */
   dismissOverlays(): boolean;
+  /** The Android app: no pin, no self-updater, no keyboard shortcuts list. */
+  isMobile(): boolean;
+  fingerDraws(): boolean;
+  toggleFingerDraws(): void;
 }
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -177,7 +181,13 @@ export class WhiteyUI {
     tools.append(this.shapeBtn);
     tools.append(toolBtn("note", "note", "Sticky note: click to place", "N"));
     tools.append(toolBtn("text", "text", "Text: tap where you want to type", "T"));
-    tb.append(tools, sep());
+    tools.classList.add("tools-group");
+    // The dock holds the tools and colors. On wide screens it is part of the one
+    // toolbar row; on phones it becomes a bar along the bottom (portrait) or a rail
+    // down the left side (landscape), within thumb reach. See styles.css.
+    const dock = document.createElement("div");
+    dock.className = "dock";
+    dock.append(tools, sep());
 
     // palette (inline on wide windows, in a popover on narrow ones)
     const inline = document.createElement("div");
@@ -190,18 +200,21 @@ export class WhiteyUI {
     this.paletteCompactBtn = button("palette", "Colors and sizes", null, () => this.showPaletteMenu());
     this.paletteCompactBtn.dataset.popoverOwner = "palette";
     compact.append(this.paletteCompactBtn);
-    tb.append(inline, compact, sep());
+    dock.append(inline, compact);
+    tb.append(dock, sep());
 
     const hist = document.createElement("div");
-    hist.className = "group";
+    hist.className = "group hist-group";
     this.undoBtn = button("undo", "Undo", "Ctrl+Z", () => ed.undo());
     this.redoBtn = button("redo", "Redo", "Ctrl+Y", () => ed.redo());
     this.undoBtn.dataset.tour = "undo";
     hist.append(this.undoBtn, this.redoBtn, button("fit", "Fit everything in view", "Shift+1", () => ed.fitToContent()));
-    tb.append(hist, sep());
+    const appbar = document.createElement("div");
+    appbar.className = "appbar";
+    appbar.append(hist, sep());
 
     const win = document.createElement("div");
-    win.className = "group";
+    win.className = "group win-group";
     this.pinBtn = button("pinOff", "Keep Whitey on top of other windows", "Ctrl+T", () => this.actions.togglePin(), "pin-btn");
     this.menuBtn = button("menu", "Menu", null, () => this.showMainMenu());
     this.menuBtn.dataset.popoverOwner = "menu";
@@ -210,8 +223,13 @@ export class WhiteyUI {
     this.layersBtn.setAttribute("aria-pressed", "false");
     const help = button("help", "Help: how to use Whitey", "F1", () => this.actions.openManual());
     help.dataset.tour = "help";
+    if (this.actions.isMobile()) {
+      this.pinBtn.hidden = true;
+      document.documentElement.dataset.platform = "android";
+    }
     win.append(this.pinBtn, this.layersBtn, help, this.menuBtn);
-    tb.append(win);
+    appbar.append(win);
+    tb.append(appbar);
   }
 
   private paletteSwatches(): HTMLElement[] {
@@ -287,12 +305,33 @@ export class WhiteyUI {
     const p = document.createElement("div");
     p.className = "popover";
     build(p);
+    // Short screens (phones on their side): long menus scroll instead of running off screen.
+    p.style.maxHeight = `${window.innerHeight - 16}px`;
+    p.style.overflowY = "auto";
     this.popLayer.append(p);
     const r = anchor.getBoundingClientRect();
     const pw = p.offsetWidth;
-    const left = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), window.innerWidth - pw - 8);
+    const ph = p.offsetHeight;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let left = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), vw - pw - 8);
+    let top = r.bottom + 8;
+    const dock = anchor.closest<HTMLElement>(".dock");
+    const rail = dock && getComputedStyle(dock).flexDirection === "column" && getComputedStyle(dock).position === "fixed";
+    if (rail) {
+      // Tools in the left rail (phones on their side) open their menus to the right.
+      left = Math.min(r.right + 8, vw - pw - 8);
+      top = Math.max(8, Math.min(r.top + r.height / 2 - ph / 2, vh - ph - 8));
+    } else if (top + ph > vh - 8) {
+      // Tools along the bottom (phones) open their menus upward; on the left rail, sideways.
+      if (r.top - 8 - ph >= 8) top = r.top - 8 - ph;
+      else {
+        top = Math.max(8, Math.min(r.top, vh - ph - 8));
+        if (r.right + 8 + pw <= vw - 8) left = r.right + 8;
+      }
+    }
     p.style.left = `${left}px`;
-    p.style.top = `${r.bottom + 8}px`;
+    p.style.top = `${top}px`;
     this.openPopover = p;
     this.hideTip();
   }
@@ -366,13 +405,14 @@ export class WhiteyUI {
       row2.className = "row";
       row2.append(...this.widthButtons());
       p.append(row1, row2);
-      p.style.maxWidth = "290px";
+      p.style.maxWidth = "340px";
     });
     this.refreshToolbar();
   }
 
   private showMainMenu(): void {
     const a = this.actions;
+    const mobile = a.isMobile();
     this.popover(this.menuBtn, (p) => {
       const s = () => {
         const d = document.createElement("div");
@@ -386,15 +426,27 @@ export class WhiteyUI {
         this.menuItem("backup", "Restore from a backup…", null, () => a.showBackups()),
         s(),
         this.menuItem("picture", "Add a picture…", "Ctrl+V", () => a.insertPicture()),
-        this.menuItem("update", this.menuBtn.classList.contains("badge-dot") ? "Update available…" : "Check for updates", null, () =>
-          a.checkForUpdates(true),
-        ),
+      );
+      if (mobile) {
+        const finger = this.menuItem("pen", `Draw with finger: ${a.fingerDraws() ? "On" : "Off"}`, null, () => a.toggleFingerDraws());
+        finger.setAttribute("role", "menuitemcheckbox");
+        finger.setAttribute("aria-checked", String(a.fingerDraws()));
+        finger.dataset.menu = "finger";
+        p.append(finger);
+      } else {
+        p.append(
+          this.menuItem("update", this.menuBtn.classList.contains("badge-dot") ? "Update available…" : "Check for updates", null, () =>
+            a.checkForUpdates(true),
+          ),
+        );
+      }
+      p.append(
         this.menuItem("layers", "Layers", null, () => a.toggleLayers()),
         this.menuItem("help", "How to use Whitey", "F1", () => a.openManual()),
         this.menuItem("tour", "Replay the welcome tour", null, () => a.startTour()),
-        this.menuItem("keyboard", "Keyboard shortcuts", null, () => this.showShortcuts()),
-        this.menuItem("info", "About Whitey", null, () => a.showAbout()),
       );
+      if (!mobile) p.append(this.menuItem("keyboard", "Keyboard shortcuts", null, () => this.showShortcuts()));
+      p.append(this.menuItem("info", "About Whitey", null, () => a.showAbout()));
       p.style.minWidth = "260px";
     });
     // keep the menu inside the window on the right edge
@@ -447,12 +499,29 @@ export class WhiteyUI {
     bar.hidden = false;
     const bw = bar.offsetWidth;
     const bh = bar.offsetHeight;
+    const { top: minTop, bottom: bottomRoom } = this.chromeInsets();
+    const maxTop = window.innerHeight - bh - bottomRoom;
     let top = box.minY - bh - 12;
-    if (top < 70) top = box.maxY + 12;
-    if (top + bh > window.innerHeight - 56) top = Math.max(70, Math.min(box.minY + 8, window.innerHeight - bh - 56));
+    if (top < minTop) top = box.maxY + 12;
+    if (top > maxTop) top = Math.max(minTop, Math.min(box.minY + 8, maxTop));
     const left = Math.min(Math.max(8, (box.minX + box.maxX) / 2 - bw / 2), window.innerWidth - bw - 8);
     bar.style.left = `${left}px`;
     bar.style.top = `${top}px`;
+  }
+
+  /** Space taken by the toolbar at the top and the status bar or dock at the bottom. */
+  private chromeInsets(): { top: number; bottom: number } {
+    let top = 70;
+    let bottom = 56;
+    const dock = this.toolbar.querySelector<HTMLElement>(".dock");
+    if (dock && getComputedStyle(dock).position === "fixed") {
+      const r = dock.getBoundingClientRect();
+      const appbar = this.toolbar.querySelector<HTMLElement>(".appbar");
+      top = (appbar?.getBoundingClientRect().bottom ?? 56) + 8;
+      // A dock along the bottom also pushes the status bar up.
+      if (r.width > r.height) bottom = window.innerHeight - r.top + 52;
+    }
+    return { top, bottom };
   }
 
   /** Canva-style text controls: size − / + with a size list, bold, italic, alignment and color. */
@@ -547,7 +616,7 @@ export class WhiteyUI {
         row.append(b);
       }
       p.append(row);
-      p.style.maxWidth = "290px";
+      p.style.maxWidth = "340px";
     });
   }
 
@@ -769,6 +838,7 @@ export class WhiteyUI {
 
   private setupTooltips(): void {
     document.addEventListener("pointerover", (e) => {
+      if (e.pointerType === "touch") return; // a finger has no hover; a tap would leave a tip behind
       const t = (e.target as HTMLElement).closest?.<HTMLElement>("[data-tip]");
       if (!t || this.openPopover?.contains(t)) return;
       if (this.tipTimer) clearTimeout(this.tipTimer);

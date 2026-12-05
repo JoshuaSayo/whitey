@@ -22,6 +22,21 @@ export function zoomAt(view: View, sx: number, sy: number, factor: number): View
   return { zoom, x: w.x - sx / zoom, y: w.y - sy / zoom };
 }
 
+/**
+ * Two-finger pinch: the world point that was under the midpoint of the fingers when
+ * the pinch began stays under their current midpoint, and the zoom follows the change
+ * in distance between them. Moving both fingers together therefore pans.
+ */
+export function pinchView(start: View, a0: Vec, b0: Vec, a1: Vec, b1: Vec): View {
+  const d0 = Math.max(1, Math.hypot(b0.x - a0.x, b0.y - a0.y));
+  const d1 = Math.max(1, Math.hypot(b1.x - a1.x, b1.y - a1.y));
+  const zoom = clampZoom(start.zoom * (d1 / d0));
+  const w = screenToWorld(start, (a0.x + b0.x) / 2, (a0.y + b0.y) / 2);
+  const mx = (a1.x + b1.x) / 2;
+  const my = (a1.y + b1.y) / 2;
+  return { zoom, x: w.x - mx / zoom, y: w.y - my / zoom };
+}
+
 export function panBy(view: View, dsx: number, dsy: number): View {
   return { ...view, x: view.x - dsx / view.zoom, y: view.y - dsy / view.zoom };
 }
