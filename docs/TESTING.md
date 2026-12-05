@@ -16,7 +16,7 @@ CI (`.github/workflows/ci.yml`) runs all of these on every pull request.
 
 - 2026-12-05 (development container, Linux): 27/27 unit tests, 9/9 UI tests (Chrome), 6/6 Rust tests, typecheck and clippy clean.
 - 2026-12-05: Real Tauri debug build on Linux (WebKitGTK, virtual X display): app started, loaded a seeded board through IPC, made a `session-start` backup, accepted xdotool-driven pen strokes and a typed sticky note, autosaved to `workspace.whitey`, and wrote `settings.json`.
-- Windows installer build: see the CI run on the pull request.
+- 2026-12-05 GitHub Actions (PR #1, run 47463503291): web job (typecheck, 27 unit, 9 UI tests), Rust job (fmt, clippy, 6 tests) and Windows job all passed. The Windows job produced a 2 MB unsigned NSIS installer (`whitey-windows-installer` artifact). It has not been installed or run on Windows yet.
 
 ## Manual checks on her PC
 
