@@ -7,7 +7,7 @@ Source: Josh's brief (2026-12-05). This is the working summary; the brief is aut
 - Infinite canvas, smooth pan/zoom, no page bounds; strokes and shapes stored as editable vectors.
 - Pen with a few widths and a small curated palette; pressure, eraser end and barrel button when the driver exposes them; works with a mouse.
 - Real eraser (removes strokes or segments), undo/redo for draw, erase, move, resize, group, edit.
-- Lasso select; move, resize, delete, group, ungroup; sticky notes; rectangles, ellipses, lines, arrows; front/back ordering (keyboard only since 0.1.2, see DECISIONS D11).
+- Lasso select; move, resize, delete, group, ungroup; sticky notes; rectangles, ellipses, lines, arrows; front/back ordering (since 0.1.2 by dragging in the Layers panel or Ctrl+] / Ctrl+[, see DECISIONS D11).
 - Normal window that stays open, plus a visible pin for always-on-top; remember mode, size, position; never steal focus.
 - Calm, distinctive UI, canvas-first, compact toolbar, clear states, readable tooltips, stylus-sized targets; icons in the spirit of Xournal, licensing respected.
 - Local-first, offline, no account. Autosave, restore content and view, manual save/open, recoverable backups, documents separate from install files, versioned format with migrations.

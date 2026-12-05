@@ -113,6 +113,16 @@ export const ICONS = {
     `<circle cx="12" cy="12" r="8.5" fill="#e4dafb" stroke="${O}" stroke-width="1.3"/>` +
       `<path d="M12 11v5.5M12 7.8v.2" stroke="${O}" stroke-width="2"/>`,
   ),
+  layers: svg(
+    `<path d="M12 13.8l8.2-4.1L12 5.6 3.8 9.7z" fill="#cfe5fb" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M5.6 12.6L3.8 13.5 12 17.6l8.2-4.1-1.8-.9" fill="#fff1a6" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M5.6 16.4l-1.8.9L12 21.4l8.2-4.1-1.8-.9" stroke="#7466e8" stroke-width="1.4"/>`,
+  ),
+  dragHandle: svg(
+    `<circle cx="9" cy="7" r="1.3" fill="${O}"/><circle cx="15" cy="7" r="1.3" fill="${O}"/>` +
+      `<circle cx="9" cy="12" r="1.3" fill="${O}"/><circle cx="15" cy="12" r="1.3" fill="${O}"/>` +
+      `<circle cx="9" cy="17" r="1.3" fill="${O}"/><circle cx="15" cy="17" r="1.3" fill="${O}"/>`,
+  ),
   help: svg(
     `<path d="M4.5 5.5c2.6-1 5-1 7.5.6v13.4c-2.5-1.6-4.9-1.6-7.5-.6z" fill="#cfe5fb" stroke="${O}" stroke-width="1.3"/>` +
       `<path d="M19.5 5.5c-2.6-1-5-1-7.5.6v13.4c2.5-1.6 4.9-1.6 7.5-.6z" fill="#fff1a6" stroke="${O}" stroke-width="1.3"/>` +

@@ -18,6 +18,7 @@ export interface AppActions {
   showAbout(): void;
   onToolPrefsChanged(): void;
   openManual(topic?: string): void;
+  toggleLayers(): void;
   startTour(): void;
   /** Close the tour or the help guide if one is open. Returns true if it did. */
   dismissOverlays(): boolean;
@@ -73,6 +74,7 @@ export class WhiteyUI {
   private shapeBtn!: HTMLButtonElement;
   private eraserBtn!: HTMLButtonElement;
   private undoBtn!: HTMLButtonElement;
+  private layersBtn!: HTMLButtonElement;
   private redoBtn!: HTMLButtonElement;
   private pinBtn!: HTMLButtonElement;
   private menuBtn!: HTMLButtonElement;
@@ -188,9 +190,12 @@ export class WhiteyUI {
     this.pinBtn = button("pinOff", "Keep Whitey on top of other windows", "Ctrl+T", () => this.actions.togglePin(), "pin-btn");
     this.menuBtn = button("menu", "Menu", null, () => this.showMainMenu());
     this.menuBtn.dataset.popoverOwner = "menu";
+    this.layersBtn = button("layers", "Layers: see everything as a list", null, () => this.actions.toggleLayers());
+    this.layersBtn.dataset.tour = "layers";
+    this.layersBtn.setAttribute("aria-pressed", "false");
     const help = button("help", "Help: how to use Whitey", "F1", () => this.actions.openManual());
     help.dataset.tour = "help";
-    win.append(this.pinBtn, help, this.menuBtn);
+    win.append(this.pinBtn, this.layersBtn, help, this.menuBtn);
     tb.append(win);
   }
 
@@ -368,6 +373,7 @@ export class WhiteyUI {
         this.menuItem("update", this.menuBtn.classList.contains("badge-dot") ? "Update available…" : "Check for updates", null, () =>
           a.checkForUpdates(true),
         ),
+        this.menuItem("layers", "Layers", null, () => a.toggleLayers()),
         this.menuItem("help", "How to use Whitey", "F1", () => a.openManual()),
         this.menuItem("tour", "Replay the welcome tour", null, () => a.startTour()),
         this.menuItem("keyboard", "Keyboard shortcuts", null, () => this.showShortcuts()),
@@ -457,6 +463,10 @@ export class WhiteyUI {
 
   private refreshZoom(): void {
     this.zoomLabel.textContent = `${Math.round(this.editor.view.zoom * 100)}%`;
+  }
+
+  setLayersOpen(open: boolean): void {
+    this.layersBtn.setAttribute("aria-pressed", String(open));
   }
 
   setSaveState(text: string, state: string): void {

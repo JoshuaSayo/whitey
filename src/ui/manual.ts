@@ -9,6 +9,7 @@ export interface ManualHooks {
   showBackups(): void;
   checkForUpdates(): void;
   togglePin(): void;
+  openLayers(): void;
 }
 
 interface TopicAction {
@@ -102,9 +103,25 @@ export const TOPICS: Topic[] = [
       "Tap the purple Group button in the little bar above them (Ctrl+G). Now they move and resize as one.",
       "Tapping any part of a group selects the whole group. Tap Ungroup to split it again (Ctrl+Shift+G).",
       "Duplicate (Ctrl+D) makes a copy next to the original.",
+      "You can also group from the Layers panel: Ctrl + tap a few layers, then tap Group at the bottom.",
     ],
     showMe: '[data-tour="lasso"]',
     actions: [{ label: "Try the lasso", run: tool("lasso"), close: true }],
+  },
+  {
+    id: "layers",
+    icon: "layers",
+    title: "Layers",
+    keywords: "layers list stack order front back top behind above below arrange reorder canva overlapping find select hidden",
+    steps: [
+      "Tap the Layers button (the stack of sheets, next to Help) to see everything on your board as a list, like in Canva. The top of the list is on top of the board.",
+      "Tap a layer to select it. Whitey slides the board over if it's out of sight. Ctrl + tap picks more than one.",
+      "Drag a layer up or down to put it in front of or behind other things.",
+      "A group is one layer. Tap its little arrow to see what's inside, then tap one item to pick just that one. Ungroup on that item takes it out of the group.",
+      "“Overlapping” shows only the layers that touch what you selected, handy on a busy board.",
+    ],
+    showMe: '[data-tour="layers"]',
+    actions: [{ label: "Open Layers", run: (_e, h) => h.openLayers(), close: true }],
   },
   {
     id: "notes",

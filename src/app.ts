@@ -6,6 +6,7 @@ import type { WhiteyDocument } from "./model/types";
 import type { Platform, Settings, UpdateInfo } from "./platform/platform";
 import { Renderer } from "./render/renderer";
 import { ICONS, LOGO } from "./ui/icons";
+import { LayersPanel } from "./ui/layers";
 import { Manual } from "./ui/manual";
 import { installShortcuts } from "./ui/shortcuts";
 import { Tour } from "./ui/tour";
@@ -28,6 +29,7 @@ export class WhiteyApp implements AppActions {
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
   readonly tour: Tour;
   readonly manual: Manual;
+  readonly layers: LayersPanel;
 
   constructor(private readonly platform: Platform) {
     const board = document.getElementById("board") as HTMLCanvasElement;
@@ -50,6 +52,17 @@ export class WhiteyApp implements AppActions {
       showBackups: () => void this.showBackups(),
       checkForUpdates: () => void this.checkForUpdates(true),
       togglePin: () => this.togglePin(),
+      openLayers: () => {
+        if (!this.layers.open) this.layers.show();
+      },
+    });
+    this.layers = new LayersPanel(this.editor, this.renderer, {
+      onShow: () => {
+        if (this.tour.active) this.tour.end(false);
+        this.manual.close();
+        this.ui.closePopover();
+      },
+      onVisibilityChange: (open) => this.ui.setLayersOpen(open),
     });
   }
 
@@ -292,11 +305,18 @@ export class WhiteyApp implements AppActions {
   openManual(topic?: string): void {
     if (this.tour.active) this.tour.end(false);
     this.ui.closePopover();
+    if (!this.manual.open) this.layers.close();
     this.manual.toggle(topic);
+  }
+
+  toggleLayers(): void {
+    this.ui.closePopover();
+    this.layers.toggle();
   }
 
   startTour(): void {
     this.manual.close();
+    this.layers.close();
     this.ui.closePopover();
     if (this.ui.dialog.open) this.ui.dialog.close();
     this.tour.start();

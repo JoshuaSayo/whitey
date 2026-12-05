@@ -25,6 +25,7 @@ src/                      web layer (runs in WebView2)
     geometry.ts           bounds, hit tests, lasso test, translate/scale
     erase.ts              precise (cut) and whole-stroke erasing
     operations.ts         group/ungroup, z-order, delete, duplicate
+    layers.ts             layer list for the Layers panel (groups as one layer), drag-restack, overlap filter
     history.ts            snapshot undo/redo
     document.ts           versioned format, validation, migrations, serialize
   editor/
@@ -33,7 +34,8 @@ src/                      web layer (runs in WebView2)
     camera.ts             screen <-> world transforms, zoom, fit
     autosave.ts           debounced saving + periodic backups
   render/renderer.ts      two canvases: board (items) and overlay (live ink, lasso, selection)
-  ui/                     toolbar, context bar, dialogs, icons, shortcuts
+  ui/                     toolbar, context bar, dialogs, icons, shortcuts,
+                          tour.ts (first-run tour), manual.ts (Help guide), layers.ts (Layers panel, virtualized list)
   platform/               the only code that touches the OS
     platform.ts           interface
     tauri.ts              desktop implementation (IPC to Rust, plugins)

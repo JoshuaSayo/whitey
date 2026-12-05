@@ -79,6 +79,13 @@ export const TOUR_STEPS: TourStep[] = [
     task: { hint: "Try it: pick the lasso and draw a loop around your drawing.", done: (c) => c.editor.selection.size > 0 },
   },
   {
+    id: "layers",
+    target: q('[data-tour="layers"]'),
+    title: "Layers, like in Canva",
+    body: "This shows everything on your board as a list, top first. Tap a layer to select it, drag it up or down to move it in front or behind, and group things from there too.",
+    dim: true,
+  },
+  {
     id: "note",
     target: q('[data-tour="note"]'),
     title: "Sticky notes",
