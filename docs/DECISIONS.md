@@ -73,4 +73,5 @@ Josh wants to share Whitey publicly, aimed at people who use Canva, Obsidian and
 - **Download button** links to `releases/latest`; `main.js` swaps in the exact `*_x64-setup.exe` URL, version and size from the GitHub API when it answers.
 - **Support** goes to Ko-fi (Josh's choice, ko-fi.com/deuswa), plus "Star on GitHub" and "Copy the link" for people who cannot donate.
 - **No analytics or cookies** on the site, matching the app's "no tracking" claim.
+- **Kept apart from the app** (Josh asked whether it should be separate): CI skips changes that only touch `website/**`, and Vercel's `ignoreCommand` skips deploys when nothing in `website/` changed. App releases are tag-based and never include the folder. A separate branch was not used because it would never merge into main and its clips would drift from the app.
 - **License: MIT** (Josh's choice), so the site can honestly say open source.

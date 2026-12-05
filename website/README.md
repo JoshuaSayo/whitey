@@ -14,7 +14,7 @@ python3 -m http.server -d website 8080   # then open http://localhost:8080
 2. Set **Root Directory** to `website`. Framework preset: **Other**. Leave the build command empty.
 3. Deploy. Every push to `main` redeploys; pull requests get preview links.
 
-`vercel.json` adds clean URLs, caching for fonts/media and a few security headers.
+`vercel.json` adds clean URLs, caching for fonts/media and a few security headers, and only redeploys when something in `website/` changed. App CI ignores changes that only touch `website/`.
 
 ## Things to change
 

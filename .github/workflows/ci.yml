@@ -1,9 +1,12 @@
 name: CI
 
 on:
+  # The website (website/) is separate from the app: changes only there don't run app checks.
   pull_request:
+    paths-ignore: ["website/**"]
   push:
     branches: [main]
+    paths-ignore: ["website/**"]
   workflow_dispatch:
 
 permissions:
