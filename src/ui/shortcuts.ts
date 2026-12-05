@@ -9,6 +9,11 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
 
   window.addEventListener("keydown", (e) => {
     if (ui.isEditingNote || ui.dialog.open) return;
+    if (e.key === "F1") {
+      e.preventDefault();
+      actions.openManual();
+      return;
+    }
     const target = e.target as HTMLElement;
     if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
     const ctrl = e.ctrlKey || e.metaKey;
@@ -65,9 +70,10 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
       else if (k === "[") editor.setWidthIndex(editor.widthIndex - 1);
       else if (k === "]") editor.setWidthIndex(editor.widthIndex + 1);
       else if (k === "!" || (k === "1" && e.shiftKey)) editor.fitToContent();
-      else if (k === "?") ui.showShortcuts();
+      else if (k === "?") actions.openManual();
       else if (k === "Delete" || k === "Backspace") editor.deleteSelection();
       else if (k === "Escape") {
+        if (actions.dismissOverlays()) return;
         ui.closePopover();
         input.cancel();
         editor.clearSelection();

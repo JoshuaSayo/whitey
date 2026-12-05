@@ -113,6 +113,15 @@ export const ICONS = {
     `<circle cx="12" cy="12" r="8.5" fill="#e4dafb" stroke="${O}" stroke-width="1.3"/>` +
       `<path d="M12 11v5.5M12 7.8v.2" stroke="${O}" stroke-width="2"/>`,
   ),
+  help: svg(
+    `<path d="M4.5 5.5c2.6-1 5-1 7.5.6v13.4c-2.5-1.6-4.9-1.6-7.5-.6z" fill="#cfe5fb" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M19.5 5.5c-2.6-1-5-1-7.5.6v13.4c2.5-1.6 4.9-1.6 7.5-.6z" fill="#fff1a6" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M14.6 9.4a1.6 1.6 0 1 1 2.2 1.5c-.5.2-.8.6-.8 1.1v.4M16 14.4v.1" stroke="#7466e8" stroke-width="1.4"/>`,
+  ),
+  tour: svg(
+    `<path d="M12 3.5l1.9 5 5.1.3-4 3.2 1.4 5-4.4-2.8-4.4 2.8 1.4-5-4-3.2 5.1-.3z" fill="#ffe57a" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M19 17.5l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6zM5 3.5l.5 1.2 1.2.5-1.2.5L5 6.9l-.5-1.2-1.2-.5 1.2-.5z" fill="#7466e8"/>`,
+  ),
   zoomIn: svg(`<path d="M12 6v12M6 12h12" stroke="${O}" stroke-width="1.8"/>`),
   zoomOut: svg(`<path d="M6 12h12" stroke="${O}" stroke-width="1.8"/>`),
   chevron: `<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4" fill="none" stroke="${O}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,

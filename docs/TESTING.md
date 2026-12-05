@@ -5,7 +5,7 @@
 | Suite | Command | What it covers |
 |---|---|---|
 | Unit (Vitest) | `npm test` | Eraser segment/disk math and stroke splitting, whole-stroke mode, protected notes and filled shapes, fast-path erasing; bounds and hit tests; lasso rule; translate/scale; group/ungroup/order/delete/duplicate; undo/redo history; document round trip, invalid-item dropping, newer-format rejection, migrations; autosave debounce, max-wait, retry after failure, periodic snapshots, read-only mode |
-| UI (Playwright, Chromium) | `npm run e2e` | Real editor in a browser with the storage stand-in: drawing and reload, zoom keeps vector data, precise and whole eraser with undo/redo, lasso select + group + move + resize + ungroup + undo, sticky notes (create, edit, tap-outside, double-tap edit, recolor, delete), shapes and send-to-back, pin persistence, damaged-board recovery, newer-format read-only protection, fit to content |
+| UI (Playwright, Chromium) | `npm run e2e` | Real editor in a browser with the storage stand-in: drawing and reload, zoom keeps vector data, precise and whole eraser with undo/redo, lasso select + group + move + resize + ungroup + undo, sticky notes (create, edit, tap-outside, double-tap edit, recolor, delete), shapes and send-to-back, pin persistence, damaged-board recovery, newer-format read-only protection, fit to content; welcome tour (try-it steps advance by themselves, Back/Next, clear practice drawings + undo, skip with button or Esc, not shown again, replay from Help); Help guide (F1/?/menu, search, empty state, Show me where, Try it, shortcuts list, typing in search doesn't trigger shortcuts) |
 | Rust | `cd src-tauri && cargo test` | First run, atomic save/load, previous copy refresh, quarantine, backup naming/listing/pruning, path-traversal rejection |
 | Lint | `npm run typecheck`, `cargo clippy -- -D warnings`, `cargo fmt --check` | Types and Rust lints |
 | Windows build | CI job `windows-installer` | Builds the NSIS installer on `windows-latest` and uploads it as an artifact |
@@ -17,6 +17,8 @@ CI (`.github/workflows/ci.yml`) runs all of these on every pull request.
 - 2026-12-05 (development container, Linux): 27/27 unit tests, 9/9 UI tests (Chrome), 6/6 Rust tests, typecheck and clippy clean.
 - 2026-12-05: Real Tauri debug build on Linux (WebKitGTK, virtual X display): app started, loaded a seeded board through IPC, made a `session-start` backup, accepted xdotool-driven pen strokes and a typed sticky note, autosaved to `workspace.whitey`, and wrote `settings.json`.
 - 2026-12-05 GitHub Actions (PR #1, run 47463503291): web job (typecheck, 27 unit, 9 UI tests), Rust job (fmt, clippy, 6 tests) and Windows job all passed. The Windows job produced a 2 MB unsigned NSIS installer (`whitey-windows-installer` artifact). It has not been installed or run on Windows yet.
+
+- 2026-12-05 (v0.1.1 branch, container): 27/27 unit, 14/14 UI tests (adds welcome tour and Help guide).
 
 ## Manual checks on her PC
 
@@ -34,6 +36,7 @@ Not yet done. Use this list on the Windows PC with the XP-Pen, after installing 
 10. Resize and move the window, pin it, close Whitey with the X, reopen: same board, view, window size/position and pin.
 11. Turn off Wi-Fi, start Whitey: everything works; Menu > Check for updates shows a gentle message.
 12. Check `Documents\Whitey\backups` has snapshots; Menu > Restore from a backup lists them.
-13. After the first published release, run the update test in [RELEASING.md](RELEASING.md#testing-an-update-end-to-end-not-yet-done).
+13. First start: the welcome tour appears; try each step; "Clear them" removes practice drawings. Help (book button / F1) opens; "Show me where" points at the right button.
+14. After the first published release, run the update test in [RELEASING.md](RELEASING.md#testing-an-update-end-to-end-not-yet-done).
 
 Record results here with the date, Windows version, XP-Pen model and driver version.

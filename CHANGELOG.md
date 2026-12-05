@@ -2,6 +2,11 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.1
+
+- A short welcome tour the first time you open Whitey. Try each tool as you go, skip it anytime, and replay it from Help.
+- New Help guide (the book button, or F1): short how-tos for every tool, a search box, "Show me where" to point at a button, and "Try it" to pick the tool for you.
+
 ## 0.1.0
 
 First version of Whitey.

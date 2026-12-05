@@ -1,3 +1,4 @@
+import { APP_VERSION } from "../model/document";
 import { defaultSettings, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
 const KEY = "whitey.workspace";
@@ -15,7 +16,7 @@ export class BrowserPlatform implements Platform {
   private onTop = false;
 
   async appVersion() {
-    return "0.1.0-dev";
+    return `${APP_VERSION}-dev`;
   }
   async dataLocation() {
     return "Browser storage (development mode)";
