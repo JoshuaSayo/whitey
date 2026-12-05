@@ -16,7 +16,7 @@ Whitey is a calm, offline, infinite whiteboard for Windows, made for an XP-Pen t
 - Save a copy / open a `.whitey` file.
 - Updates: checks quietly when online, shows what's new, installs only on "Install and restart".
 
-Press `?` in the app for keyboard shortcuts.
+New to it? A short welcome tour runs the first time, and the Help guide (book button or F1) explains every tool, with search, "Show me where" and "Try it".
 
 ## Install
 

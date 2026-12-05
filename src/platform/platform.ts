@@ -9,6 +9,8 @@ export interface Settings {
   widthIndex?: number;
   eraserMode?: "precise" | "whole";
   autoUpdate: boolean;
+  /** Set once the welcome tour was finished or skipped. */
+  tourDone?: boolean;
 }
 
 export const defaultSettings = (): Settings => ({ alwaysOnTop: false, autoUpdate: true });

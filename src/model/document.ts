@@ -1,6 +1,6 @@
 import { DOC_FORMAT, DOC_VERSION, type Item, type View, type WhiteyDocument } from "./types";
 
-export const APP_VERSION: string = (import.meta as any).env?.WHITEY_VERSION ?? "0.1.0";
+export const APP_VERSION: string = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
 
 export function createDocument(now = new Date()): WhiteyDocument {
   return {

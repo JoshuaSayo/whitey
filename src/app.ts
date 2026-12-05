@@ -6,7 +6,9 @@ import type { WhiteyDocument } from "./model/types";
 import type { Platform, Settings, UpdateInfo } from "./platform/platform";
 import { Renderer } from "./render/renderer";
 import { ICONS, LOGO } from "./ui/icons";
+import { Manual } from "./ui/manual";
 import { installShortcuts } from "./ui/shortcuts";
+import { Tour } from "./ui/tour";
 import { WhiteyUI, type AppActions } from "./ui/ui";
 
 const UPDATE_FIRST_CHECK_MS = 20_000;
@@ -24,6 +26,8 @@ export class WhiteyApp implements AppActions {
   private pendingUpdate: UpdateInfo | null = null;
   private checkingUpdate = false;
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
+  readonly tour: Tour;
+  readonly manual: Manual;
 
   constructor(private readonly platform: Platform) {
     const board = document.getElementById("board") as HTMLCanvasElement;
@@ -36,6 +40,17 @@ export class WhiteyApp implements AppActions {
     });
     this.ui.input = this.input;
     this.autosaver = new Autosaver(platform, () => this.serialize(), (s, err) => this.onSaveStatus(s, err));
+    const layer = document.getElementById("guide-layer")!;
+    this.tour = new Tour(this.editor, layer, () => {
+      this.settings.tourDone = true;
+      void this.saveSettingsNow();
+    });
+    this.manual = new Manual(this.editor, layer, {
+      replayTour: () => this.startTour(),
+      showBackups: () => void this.showBackups(),
+      checkForUpdates: () => void this.checkForUpdates(true),
+      togglePin: () => this.togglePin(),
+    });
   }
 
   async start(): Promise<void> {
@@ -63,6 +78,9 @@ export class WhiteyApp implements AppActions {
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") void this.autosaver.flush();
     });
+
+    // First time: a short, skippable tour. Not shown over a read-only or broken board.
+    if (!this.settings.tourDone && !this.editor.readOnly) setTimeout(() => this.startTour(), 500);
 
     if (this.settings.autoUpdate && this.platform.kind === "tauri") {
       setTimeout(() => void this.checkForUpdates(false), UPDATE_FIRST_CHECK_MS);
@@ -267,6 +285,33 @@ export class WhiteyApp implements AppActions {
       actions.append(c);
       root.append(box, foot, actions);
     });
+  }
+
+  // ---------------------------------------------------------------- help
+
+  openManual(topic?: string): void {
+    if (this.tour.active) this.tour.end(false);
+    this.ui.closePopover();
+    this.manual.toggle(topic);
+  }
+
+  startTour(): void {
+    this.manual.close();
+    this.ui.closePopover();
+    if (this.ui.dialog.open) this.ui.dialog.close();
+    this.tour.start();
+  }
+
+  dismissOverlays(): boolean {
+    if (this.tour.active) {
+      this.tour.end(false);
+      return true;
+    }
+    if (this.manual.open) {
+      this.manual.close();
+      return true;
+    }
+    return false;
   }
 
   // ---------------------------------------------------------------- window

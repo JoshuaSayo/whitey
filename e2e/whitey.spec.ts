@@ -21,15 +21,21 @@ const savedDoc = (page: Page) =>
     return raw ? JSON.parse(raw) : null;
   });
 
-async function fresh(page: Page) {
+async function fresh(page: Page, { tour = false } = {}) {
+  // Each test has its own browser context, so storage starts empty. Settings are
+  // seeded before the app boots (most tests skip the first-run tour). The guard
+  // keeps later reloads in the same test from resetting anything.
+  await page.addInitScript((tourDone) => {
+    if (sessionStorage.getItem("e2e-seeded")) return;
+    sessionStorage.setItem("e2e-seeded", "1");
+    if (tourDone) localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
+  }, !tour);
   await page.goto("/");
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await expect(page.locator(".save-state")).toHaveText(/New board|Saved/);
 }
 
-test.beforeEach(async ({ page }) => {
-  await fresh(page);
+test.beforeEach(async ({ page }, testInfo) => {
+  await fresh(page, { tour: testInfo.titlePath.includes("first-run tour") });
 });
 
 test("draws vector strokes that survive a reload, with the view restored", async ({ page }) => {
@@ -252,4 +258,132 @@ test("fit to content frames everything", async ({ page }) => {
   expect(sx).toBeLessThan(1280);
   const doc = await savedDoc(page);
   expect(doc === null || doc.format === "whitey").toBe(true);
+});
+
+test.describe("first-run tour", () => {
+  test("walks through try-it steps, then offers to clear practice drawings", async ({ page }) => {
+    const card = page.locator(".tour-card");
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute("data-step", "welcome");
+    await card.getByRole("button", { name: "Show me around" }).click();
+    await expect(card).toHaveAttribute("data-step", "pen");
+    await expect(page.locator(".spotlight:not([hidden])")).toBeVisible();
+
+    // drawing completes the pen step by itself
+    await drag(page, hline(300, 600, 450));
+    await expect(card.locator(".tour-task")).toHaveText(/Nice/);
+    await expect(card).toHaveAttribute("data-step", "colors");
+
+    // choosing a color and drawing completes the colors step
+    await page.click('#palette-inline [data-color="#d9435a"]');
+    await drag(page, hline(300, 600, 520));
+    await expect(card).toHaveAttribute("data-step", "eraser");
+
+    // the rest with Next, checking Back works
+    await card.getByRole("button", { name: "Next" }).click();
+    await expect(card).toHaveAttribute("data-step", "undo");
+    await card.getByRole("button", { name: "Back" }).click();
+    await expect(card).toHaveAttribute("data-step", "eraser");
+    for (const id of ["undo", "lasso", "note", "shapes", "move", "pin", "help", "done"]) {
+      await card.getByRole("button", { name: "Next" }).click();
+      await expect(card).toHaveAttribute("data-step", id);
+    }
+    expect(await items(page)).toHaveLength(2);
+    await card.getByRole("button", { name: "Clear them" }).click();
+    await expect(card).toBeHidden();
+    expect(await items(page)).toHaveLength(0);
+    // clearing is undoable
+    await page.keyboard.press("Control+z");
+    expect(await items(page)).toHaveLength(2);
+
+    // not shown again
+    await page.waitForTimeout(300);
+    await page.reload();
+    await expect(page.locator(".save-state")).toHaveText(/Saved|New board/);
+    await page.waitForTimeout(800);
+    await expect(page.locator(".tour-card")).toBeHidden();
+  });
+
+  test("can be skipped with the button or Esc, and replayed from Help", async ({ page }) => {
+    const card = page.locator(".tour-card");
+    await expect(card).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(card).toBeHidden();
+    const settings = await page.evaluate(() => JSON.parse(localStorage.getItem("whitey.settings") ?? "{}"));
+    expect(settings.tourDone).toBe(true);
+
+    await page.locator('[data-tour="help"]').click();
+    await expect(page.locator("#manual")).toBeVisible();
+    await page.getByRole("button", { name: "Replay the welcome tour" }).click();
+    await expect(page.locator("#manual")).toBeHidden();
+    await expect(card).toHaveAttribute("data-step", "welcome");
+    await card.getByRole("button", { name: "Skip" }).click();
+    await expect(card).toBeHidden();
+  });
+
+  test("the lasso and note steps complete when she does them", async ({ page }) => {
+    const card = page.locator(".tour-card");
+    await card.getByRole("button", { name: "Show me around" }).click();
+    await drag(page, hline(300, 600, 450));
+    await expect(card).toHaveAttribute("data-step", "colors");
+    for (let i = 0; i < 3; i++) await card.getByRole("button", { name: "Next" }).click();
+    await expect(card).toHaveAttribute("data-step", "lasso");
+    await page.locator('[data-tour="lasso"]').click();
+    await drag(page, [
+      [280, 420],
+      [620, 420],
+      [620, 480],
+      [280, 480],
+      [280, 420],
+    ]);
+    await expect(card).toHaveAttribute("data-step", "note");
+    await page.locator('[data-tour="note"]').click();
+    await page.mouse.click(800, 600);
+    await page.keyboard.type("hello");
+    await page.mouse.click(300, 700);
+    await expect(card).toHaveAttribute("data-step", "shapes");
+  });
+});
+
+test.describe("help guide", () => {
+  test("opens with F1, searches, shows where a tool is and lets her try it", async ({ page }) => {
+    await page.keyboard.press("F1");
+    const manual = page.locator("#manual");
+    await expect(manual).toBeVisible();
+    await expect(manual.locator(".manual-topic")).toHaveCount(13);
+
+    await manual.locator(".manual-search").fill("rub");
+    await expect(manual.locator(".manual-topic:visible")).toHaveCount(1);
+    await expect(manual.locator('[data-topic="erase"]')).toHaveAttribute("open", "");
+    await manual.locator('[data-topic="erase"]').getByRole("button", { name: "Show me where" }).click();
+    await expect(page.locator(".spotlight:not([hidden])")).toBeVisible();
+
+    await manual.locator(".manual-search").fill("xyzzy");
+    await expect(manual.locator(".manual-empty")).toBeVisible();
+    await manual.locator(".manual-search").fill("");
+
+    // typing in the search box must not trigger tool shortcuts
+    await manual.locator(".manual-search").fill("pen");
+    expect(await page.evaluate(() => (window as any).whitey.editor.tool)).toBe("pen");
+    await manual.locator(".manual-search").fill("");
+
+    await manual.locator('[data-topic="notes"] summary').click();
+    await manual.locator('[data-topic="notes"]').getByRole("button", { name: "Add a note" }).click();
+    await expect(manual).toBeHidden();
+    expect(await page.evaluate(() => (window as any).whitey.editor.tool)).toBe("note");
+
+    await page.keyboard.press("?");
+    await expect(manual).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(manual).toBeHidden();
+  });
+
+  test("is reachable from the menu, with the shortcuts list", async ({ page }) => {
+    await page.locator('[aria-label="Menu"]').click();
+    await page.getByRole("button", { name: /How to use Whitey/ }).click();
+    const manual = page.locator("#manual");
+    await expect(manual).toBeVisible();
+    await manual.locator('[data-topic="shortcuts"] summary').click();
+    await expect(manual.locator('[data-topic="shortcuts"] kbd').first()).toBeVisible();
+  });
 });
