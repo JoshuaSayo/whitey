@@ -13,6 +13,11 @@ Source: Josh's brief (2026-12-05). This is the working summary; the brief is aut
 - Local-first, offline, no account. Autosave, restore content and view, manual save/open, recoverable backups, documents separate from install files, versioned format with migrations.
 - Real auto-update via GitHub Releases with signature verification, release notes, consent before install, no secrets in the app.
 
+## Added after v1 (her feedback and Josh's requests)
+
+- 0.1.2: labeled Group/Ungroup and a Canva-style Layers panel (DECISIONS D11).
+- 0.1.3: paste pictures and text as their own layers, copy/cut/paste on the board, each paste undoable with Ctrl+Z (DECISIONS D12).
+
 ## Not in scope (v1)
 
 Illustration-suite features, animation, collaboration/cloud, transparent screen annotation, click-through overlays, wallpaper replacement, desktop widget mode (assessed separately, see DECISIONS D8).

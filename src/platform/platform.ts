@@ -51,6 +51,11 @@ export interface Platform {
   listBackups(): Promise<BackupInfo[]>;
   readBackup(name: string): Promise<string>;
 
+  /** Store a picture under its content-hash name (see src/model/assets.ts). Idempotent. */
+  saveAsset(name: string, bytes: Uint8Array): Promise<void>;
+  /** Read a stored picture's bytes. Rejects when it is missing. */
+  readAsset(name: string): Promise<Uint8Array>;
+
   /** Ask for a file and return its contents, or null when cancelled. */
   openBoardFile(): Promise<{ name: string; json: string } | null>;
   /** Ask for a destination and write the board there. Returns the chosen name or null. */

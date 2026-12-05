@@ -1,3 +1,4 @@
+import { isAssetName, sanitizeAssets } from "./assets";
 import { DOC_FORMAT, DOC_VERSION, type Item, type View, type WhiteyDocument } from "./types";
 
 export const APP_VERSION: string = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
@@ -28,8 +29,8 @@ export class DocumentError extends Error {
  */
 export type Migration = (raw: any) => any;
 export const MIGRATIONS: Record<number, Migration> = {
-  // Example for the future:
-  // 1: (doc) => ({ ...doc, version: 2, items: doc.items.map(...) }),
+  // 1 → 2 only added the image and text item types; existing items are unchanged.
+  1: (doc) => ({ ...doc, version: 2 }),
 };
 
 export function migrate(raw: any, migrations: Record<number, Migration> = MIGRATIONS, target = DOC_VERSION): any {
@@ -93,6 +94,24 @@ export function sanitizeItem(raw: any): Item | null {
         fontSize: isNum(raw.fontSize) ? raw.fontSize : 20,
       };
     }
+    case "image": {
+      if (![raw.x, raw.y, raw.w, raw.h].every(isNum) || raw.w <= 0 || raw.h <= 0 || !isAssetName(raw.src)) return null;
+      return { ...base, type: "image", x: raw.x, y: raw.y, w: raw.w, h: raw.h, src: raw.src };
+    }
+    case "text": {
+      if (![raw.x, raw.y, raw.w, raw.h].every(isNum) || typeof raw.text !== "string") return null;
+      return {
+        ...base,
+        type: "text",
+        x: raw.x,
+        y: raw.y,
+        w: Math.max(1, raw.w),
+        h: Math.max(1, raw.h),
+        text: raw.text,
+        color: typeof raw.color === "string" ? raw.color : "#26262e",
+        fontSize: isNum(raw.fontSize) && raw.fontSize > 0 ? raw.fontSize : 24,
+      };
+    }
     default:
       return null;
   }
@@ -102,6 +121,8 @@ export interface ParseResult {
   doc: WhiteyDocument;
   droppedItems: number;
   migratedFrom: number | null;
+  /** Pictures embedded in the file (only boards saved with "Save a copy as…" have them). */
+  assets: Record<string, string>;
 }
 
 export function parseDocument(json: string): ParseResult {
@@ -149,6 +170,7 @@ export function parseDocument(json: string): ParseResult {
     },
     droppedItems: dropped,
     migratedFrom: from !== DOC_VERSION ? from : null,
+    assets: sanitizeAssets(migrated.assets),
   };
 }
 
@@ -157,8 +179,11 @@ const round = (n: number, places: number) => {
   return Math.round(n * f) / f;
 };
 
-/** Serialize compactly: coordinates rounded to 0.01 world units, pressure to 0.001. */
-export function serializeDocument(doc: WhiteyDocument, now = new Date()): string {
+/**
+ * Serialize compactly: coordinates rounded to 0.01 world units, pressure to 0.001.
+ * `assets` (name → base64) embeds pictures, for board files meant to travel.
+ */
+export function serializeDocument(doc: WhiteyDocument, now = new Date(), assets?: Record<string, string>): string {
   const items = doc.items.map((it) => {
     if (it.type === "stroke") {
       const pts = it.points.map((v, i) => (i % 3 === 2 ? round(v, 3) : round(v, 2)));
@@ -166,11 +191,13 @@ export function serializeDocument(doc: WhiteyDocument, now = new Date()): string
     }
     return it;
   });
+  const { assets: _ignored, ...rest } = doc;
   const out: WhiteyDocument = {
-    ...doc,
+    ...rest,
     items,
     view: { x: round(doc.view.x, 2), y: round(doc.view.y, 2), zoom: round(doc.view.zoom, 4) },
     meta: { ...doc.meta, modified: now.toISOString(), app: APP_VERSION },
   };
+  if (assets && Object.keys(assets).length > 0) out.assets = assets;
   return JSON.stringify(out);
 }

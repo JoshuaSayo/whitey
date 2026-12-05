@@ -1,4 +1,7 @@
-import type { BBox, Item, NoteItem, ShapeItem, StrokeItem, Vec } from "./types";
+import type { BBox, ImageItem, Item, NoteItem, ShapeItem, StrokeItem, TextItem, Vec } from "./types";
+
+/** Items that are a plain box: notes, pictures and text layers. */
+type BoxItem = NoteItem | ImageItem | TextItem;
 
 export const emptyBBox = (): BBox => ({
   minX: Infinity,
@@ -62,6 +65,8 @@ export function itemBBox(item: Item): BBox {
       break;
     }
     case "note":
+    case "image":
+    case "text":
       b = { minX: item.x, minY: item.y, maxX: item.x + item.w, maxY: item.y + item.h };
       break;
   }
@@ -140,6 +145,8 @@ export function samplePoints(item: Item): Vec[] {
       ];
     }
     case "note":
+    case "image":
+    case "text":
       return [
         { x: item.x, y: item.y },
         { x: item.x + item.w, y: item.y },
@@ -205,7 +212,7 @@ function shapeHit(s: ShapeItem, p: Vec, tol: number): boolean {
   return Math.abs(d - 1) * Math.min(rx, ry) <= r;
 }
 
-function noteHit(n: NoteItem, p: Vec, tol: number): boolean {
+function boxHit(n: BoxItem, p: Vec, tol: number): boolean {
   return p.x >= n.x - tol && p.x <= n.x + n.w + tol && p.y >= n.y - tol && p.y <= n.y + n.h + tol;
 }
 
@@ -218,7 +225,9 @@ export function hitTest(item: Item, p: Vec, tol: number): boolean {
     case "shape":
       return shapeHit(item, p, tol);
     case "note":
-      return noteHit(item, p, tol);
+    case "image":
+    case "text":
+      return boxHit(item, p, tol);
   }
 }
 
@@ -246,15 +255,18 @@ export function translateItem(item: Item, dx: number, dy: number): Item {
     case "shape":
       return { ...item, x1: item.x1 + dx, y1: item.y1 + dy, x2: item.x2 + dx, y2: item.y2 + dy };
     case "note":
+    case "image":
+    case "text":
       return { ...item, x: item.x + dx, y: item.y + dy };
   }
 }
 
 /**
- * Scale an item about an anchor point. `reflowNotes` keeps a note's font size
- * (resizing a single note gives it more room); otherwise the text scales with the selection.
+ * Scale an item about an anchor point. `reflow` keeps the font size of notes and
+ * text layers (resizing a single one gives its text more room); otherwise text
+ * scales with the selection. A text layer's height is refitted by the caller.
  */
-export function scaleItem(item: Item, ax: number, ay: number, sx: number, sy: number, reflowNotes = false): Item {
+export function scaleItem(item: Item, ax: number, ay: number, sx: number, sy: number, reflow = false): Item {
   const tx = (x: number) => ax + (x - ax) * sx;
   const ty = (y: number) => ay + (y - ay) * sy;
   const k = Math.sqrt(Math.abs(sx * sy));
@@ -287,8 +299,29 @@ export function scaleItem(item: Item, ax: number, ay: number, sx: number, sy: nu
         y: Math.min(yA, yB),
         w: Math.max(40, Math.abs(xB - xA)),
         h: Math.max(30, Math.abs(yB - yA)),
-        fontSize: reflowNotes ? item.fontSize : Math.max(4, item.fontSize * k),
+        fontSize: reflow ? item.fontSize : Math.max(4, item.fontSize * k),
       };
     }
+    case "image": {
+      const r = scaleBox(item, tx, ty, 4);
+      return { ...item, ...r };
+    }
+    case "text": {
+      const r = scaleBox(item, tx, ty, 8);
+      return { ...item, ...r, fontSize: reflow ? item.fontSize : Math.max(2, item.fontSize * k) };
+    }
   }
+}
+
+function scaleBox(item: BoxItem, tx: (x: number) => number, ty: (y: number) => number, min: number) {
+  const xA = tx(item.x);
+  const xB = tx(item.x + item.w);
+  const yA = ty(item.y);
+  const yB = ty(item.y + item.h);
+  return {
+    x: Math.min(xA, xB),
+    y: Math.min(yA, yB),
+    w: Math.max(min, Math.abs(xB - xA)),
+    h: Math.max(min, Math.abs(yB - yA)),
+  };
 }

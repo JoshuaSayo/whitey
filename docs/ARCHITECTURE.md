@@ -21,28 +21,32 @@ Why Tauri wins here: the riskiest needs (pinning, remembered window state, a sin
 ```
 src/                      web layer (runs in WebView2)
   model/                  pure document logic, no DOM: unit-tested
-    types.ts              Item = Stroke | Shape | Note, View, WhiteyDocument
+    types.ts              Item = Stroke | Shape | Note | Image | Text, View, WhiteyDocument
     geometry.ts           bounds, hit tests, lasso test, translate/scale
     erase.ts              precise (cut) and whole-stroke erasing
     operations.ts         group/ungroup, z-order, delete, duplicate
     layers.ts             layer list for the Layers panel (groups as one layer), drag-restack, overlap filter
     history.ts            snapshot undo/redo
     document.ts           versioned format, validation, migrations, serialize
+    assets.ts             picture file names (content hash + extension), embedded-picture validation
+    paste.ts              copy/paste payloads, fresh ids, paste offset, pasted-text cleanup
   editor/
     editor.ts             editor state (items, selection, tool, view) + commands
     input.ts              pointer/wheel gestures -> editor operations
     camera.ts             screen <-> world transforms, zoom, fit
     autosave.ts           debounced saving + periodic backups
+    assets.ts             AssetStore: stores pasted pictures, decodes and caches bitmaps for drawing
   render/renderer.ts      two canvases: board (items) and overlay (live ink, lasso, selection)
   ui/                     toolbar, context bar, dialogs, icons, shortcuts,
-                          tour.ts (first-run tour), manual.ts (Help guide), layers.ts (Layers panel, virtualized list)
+                          tour.ts (first-run tour), manual.ts (Help guide), layers.ts (Layers panel, virtualized list),
+                          clipboard.ts (Ctrl+C/X/V, drag-and-drop, "Add a picture…")
   platform/               the only code that touches the OS
     platform.ts           interface
     tauri.ts              desktop implementation (IPC to Rust, plugins)
     browser.ts            localStorage stand-in for development and UI tests
   app.ts                  wires everything; load/recovery, pin, updates
 src-tauri/                desktop shell (Rust)
-  src/storage.rs          atomic saves, previous copy, backups, quarantine: unit-tested
+  src/storage.rs          atomic saves, previous copy, backups, quarantine, picture files: unit-tested
   src/lib.rs              commands, plugins (single-instance, window-state, dialog, process, updater)
   tauri.conf.json         window, bundle (NSIS, per-user), updater endpoint + public key
 ```
@@ -60,7 +64,9 @@ Drawing, document state, persistence, OS integration and updating are separate m
 ## Data and file format
 
 - Location: `Documents\Whitey\` (separate from the per-user install in `%LOCALAPPDATA%\Whitey`, so updates and reinstalls never touch it). Settings (pin, tool, color) are in `%APPDATA%\io.github.joshuasayo.whitey\settings.json`; window size/position are stored by the window-state plugin in the same folder.
-- `workspace.whitey`: JSON, `{ "format": "whitey", "version": 1, "items": [...], "view": {...}, "meta": {...} }`. Coordinates are rounded to 0.01 world units.
+- `workspace.whitey`: JSON, `{ "format": "whitey", "version": 2, "items": [...], "view": {...}, "meta": {...} }`. Coordinates are rounded to 0.01 world units. Version 2 (v0.1.3) added `image` and `text` items; migration 1 → 2 changes nothing else.
+- `assets\<sha256>.<png|jpg|gif|webp>`: pasted and dropped pictures. An image item stores only this name (`src`), so the board file, autosaves and the 60 backups stay small. Names are the SHA-256 of the bytes, so the same picture is stored once, and both TypeScript (`ASSET_NAME_RE`) and Rust (`valid_asset_name`) accept nothing but `hex.ext`, so a name can never leave the folder. Bytes cross the IPC bridge raw (Tauri `InvokeBody::Raw` / `ipc::Response`), not as base64. Pictures over 4096 px on a side are scaled down on paste; other types (BMP and the like) are converted to PNG. Picture files are never deleted, because undo, backups and copies of the board may still point at them.
+- "Save a copy as…" embeds the board's pictures as base64 in an `assets` map, so the copy opens complete on another computer; "Open a board file…" stores each embedded picture only if its bytes match its hash name.
 - Saves are atomic (temp file, flush, rename). `workspace.previous.whitey` keeps a recent good copy (refreshed at most once a minute). `backups\` keeps the newest 60 timestamped snapshots: at every start, every 10 minutes of editing, on Ctrl+S, and before opening a file, restoring a backup, upgrading the format or installing an update.
 - Loading: invalid items are dropped individually; an unreadable file is renamed to `workspace.corrupt-<time>.whitey` (never overwritten) and Whitey falls back to the previous copy, then the newest backup. A file from a newer format opens read-only and is never overwritten.
 - Migrations: `MIGRATIONS[n]` upgrades version n to n+1; they run in sequence on load, and the original is backed up first. "Save a copy as…" and "Open a board file…" use the same `.whitey` format.

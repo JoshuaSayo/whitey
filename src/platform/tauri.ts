@@ -36,6 +36,14 @@ export class TauriPlatform implements Platform {
   readBackup(name: string) {
     return invoke<string>("read_backup", { name });
   }
+  saveAsset(name: string, bytes: Uint8Array) {
+    // Raw body: the bytes cross the IPC bridge without JSON or base64 encoding.
+    return invoke<void>("save_asset", bytes, { headers: { "x-asset-name": name } });
+  }
+  async readAsset(name: string) {
+    const buf = await invoke<ArrayBuffer | number[]>("read_asset", { name });
+    return buf instanceof ArrayBuffer ? new Uint8Array(buf) : Uint8Array.from(buf);
+  }
   async openBoardFile() {
     const path = await open({ multiple: false, directory: false, filters: FILTERS });
     if (typeof path !== "string") return null;

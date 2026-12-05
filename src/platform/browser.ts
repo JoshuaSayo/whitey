@@ -1,3 +1,4 @@
+import { isAssetName } from "../model/assets";
 import { APP_VERSION } from "../model/document";
 import { defaultSettings, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
@@ -8,6 +9,28 @@ const BACKUPS = "whitey.backups";
 
 interface StoredBackup extends BackupInfo {
   json: string;
+}
+
+let assetDb: Promise<IDBDatabase> | null = null;
+
+/** Pictures are too big for localStorage, so the stand-in keeps them in IndexedDB. */
+function openAssetDb(): Promise<IDBDatabase> {
+  assetDb ??= new Promise((resolve, reject) => {
+    const req = indexedDB.open("whitey-assets", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("assets");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return assetDb;
+}
+
+async function assetTx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const db = await openAssetDb();
+  return new Promise<T>((resolve, reject) => {
+    const req = run(db.transaction("assets", mode).objectStore("assets"));
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
 }
 
 /** Development/test platform backed by localStorage. Window features are no-ops. */
@@ -64,6 +87,17 @@ export class BrowserPlatform implements Platform {
     const b = this.backups().find((x) => x.name === name);
     if (!b) throw new Error("Backup not found");
     return b.json;
+  }
+  async saveAsset(name: string, bytes: Uint8Array) {
+    if (!isAssetName(name)) throw new Error("invalid picture name");
+    const existing = await assetTx("readonly", (s) => s.count(name));
+    if (existing === 0) await assetTx("readwrite", (s) => s.put(bytes.slice(), name));
+  }
+  async readAsset(name: string) {
+    if (!isAssetName(name)) throw new Error("invalid picture name");
+    const v = await assetTx<Uint8Array | undefined>("readonly", (s) => s.get(name));
+    if (!v) throw new Error("picture not found");
+    return v;
   }
   async openBoardFile() {
     return new Promise<{ name: string; json: string } | null>((resolve) => {

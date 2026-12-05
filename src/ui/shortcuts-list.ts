@@ -8,6 +8,7 @@ export const SHORTCUTS: [string, string][] = [
   ["Sticky note", "N"],
   ["Thinner / thicker", "[ / ]"],
   ["Undo / Redo", "Ctrl+Z / Ctrl+Y"],
+  ["Copy / Cut / Paste (pictures, text, layers)", "Ctrl+C / Ctrl+X / Ctrl+V"],
   ["Select all", "Ctrl+A"],
   ["Delete selection", "Delete"],
   ["Group / Ungroup", "Ctrl+G / Ctrl+Shift+G"],

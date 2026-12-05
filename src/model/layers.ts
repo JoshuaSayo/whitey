@@ -81,6 +81,13 @@ export function itemLabel(it: Item): string {
       if (!text) return "Empty note";
       return `Note: ${text.length > 28 ? `${text.slice(0, 27)}…` : text}`;
     }
+    case "image":
+      return "Image";
+    case "text": {
+      const text = it.text.trim().replace(/\s+/g, " ");
+      if (!text) return "Empty text";
+      return `Text: ${text.length > 28 ? `${text.slice(0, 27)}…` : text}`;
+    }
   }
 }
 

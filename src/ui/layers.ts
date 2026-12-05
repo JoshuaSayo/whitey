@@ -293,6 +293,18 @@ export class LayersPanel {
     return el;
   }
 
+  /** Redraw previews that show this picture (called once it has loaded). */
+  refreshThumbnails(src: string): void {
+    let changed = false;
+    for (const [k, t] of this.thumbs) {
+      if (t.refs.some((r) => r.type === "image" && r.src === src)) {
+        this.thumbs.delete(k);
+        changed = true;
+      }
+    }
+    if (changed && this.open) this.queueRender();
+  }
+
   private thumb(key: string, ids: string[]): HTMLCanvasElement {
     const refs = ids.map((id) => this.byId.get(id)!).filter(Boolean);
     const cached = this.thumbs.get(key);
