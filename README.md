@@ -79,7 +79,7 @@ Whitey started as a gift: a whiteboard made for one person's Windows PC and XP-P
 
 ## 📥 Install
 
-| | How |
+| Where | How |
 |---|---|
 | 🪟 **Windows 10 & 11** | Download `Whitey_<version>_x64-setup.exe` from the [latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and run it. No admin needed. Your board lives in `Documents\Whitey`. |
 | 🤖 **Android 7+** | On your phone or tablet, download `Whitey_<version>_android.apk` from the [latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and open it (allow installs from your browser when asked). Installing a newer APK keeps your board; uninstalling deletes it. More in [docs/ANDROID.md](docs/ANDROID.md). |
