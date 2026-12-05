@@ -2,6 +2,7 @@
 name = "whitey"
 version = "0.1.5"
 description = "Whitey: a personal infinite whiteboard"
+license = "MIT"
 edition = "2021"
 rust-version = "1.77"
 publish = false
