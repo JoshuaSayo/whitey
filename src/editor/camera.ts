@@ -54,3 +54,30 @@ export function fitView(b: BBox, w: number, h: number, margin = 48, maxZoom = 2)
 export function visibleWorldRect(view: View, w: number, h: number): BBox {
   return { minX: view.x, minY: view.y, maxX: view.x + w / view.zoom, maxY: view.y + h / view.zoom };
 }
+
+/** Smooth start and stop. */
+export function easeInOut(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+/**
+ * The view part-way (t from 0 to 1) through a camera glide from `a` to `b` in a
+ * (w × h) viewport. The center moves in a straight line and the zoom changes
+ * evenly on a log scale; when the two places are far apart the camera pulls back
+ * in the middle so she can see where it is going.
+ */
+export function glideView(a: View, b: View, t: number, w: number, h: number): View {
+  if (t <= 0) return a;
+  if (t >= 1) return b;
+  const ca = { x: a.x + w / 2 / a.zoom, y: a.y + h / 2 / a.zoom };
+  const cb = { x: b.x + w / 2 / b.zoom, y: b.y + h / 2 / b.zoom };
+  const mid = Math.exp((Math.log(a.zoom) + Math.log(b.zoom)) / 2);
+  const dist = Math.hypot(cb.x - ca.x, cb.y - ca.y);
+  // Zoom that keeps both centers on screen at the halfway point.
+  const both = Math.min(w, h) / Math.max(1, dist * 1.25);
+  const dip = both < mid ? Math.min(0.8, 1 - both / mid) : 0;
+  const zoom = clampZoom(Math.exp(Math.log(a.zoom) + (Math.log(b.zoom) - Math.log(a.zoom)) * t) * (1 - dip * Math.sin(Math.PI * t)));
+  const cx = ca.x + (cb.x - ca.x) * t;
+  const cy = ca.y + (cb.y - ca.y) * t;
+  return { zoom, x: cx - w / 2 / zoom, y: cy - h / 2 / zoom };
+}

@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "mobile",
-  "description": "Android: read and write the board files picked in the system file picker",
+  "description": "Android: read and write the board files and exports picked in the system file picker",
   "windows": ["main"],
   "platforms": ["android", "iOS"],
-  "permissions": ["fs:allow-read-text-file", "fs:allow-write-text-file"]
+  "permissions": ["fs:allow-read-text-file", "fs:allow-write-text-file", "fs:allow-write-file"]
 }

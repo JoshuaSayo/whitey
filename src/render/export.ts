@@ -1,0 +1,193 @@
+// Turns part of the board into a PNG, JPG, SVG or PDF file. Raster formats use
+// the same drawing code as the screen (Renderer.drawItemsAt), so an export
+// looks exactly like the board; SVG writes real vector shapes and text.
+
+import { getStroke } from "perfect-freehand";
+import type { AssetStore } from "../editor/assets";
+import { assetMime, referencedAssets } from "../model/assets";
+import { FORMAT_INFO, supportsTransparency, type ExportBackground, type ExportFormat } from "../model/export";
+import { buildPdf, pdfPageSize } from "../model/pdf";
+import type { BBox, ImageItem, Item, NoteItem, ShapeItem, StrokeItem, TextItem } from "../model/types";
+import { NOTE_FONT, NOTE_PAD, PAPER, TEXT_FONT, TEXT_LINE, noteFill, noteLines, strokeOptions, textLines, type Renderer } from "./renderer";
+
+export function backgroundColor(bg: ExportBackground, format: ExportFormat): string | null {
+  if (bg === "transparent" && supportsTransparency(format)) return null;
+  return bg === "paper" ? PAPER : "#ffffff";
+}
+
+/** Draw `items` covering `bbox` onto a new canvas of `w` × `h` pixels. */
+export function rasterize(renderer: Renderer, items: readonly Item[], bbox: BBox, w: number, h: number, background: string | null): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { alpha: background === null })!;
+  if (background) {
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, w, h);
+  }
+  const k = w / Math.max(1, bbox.maxX - bbox.minX);
+  ctx.setTransform(k, 0, 0, k, -bbox.minX * k, -bbox.minY * k);
+  renderer.drawItemsAt(ctx, items, k);
+  return canvas;
+}
+
+function canvasBytes(canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      async (blob) => {
+        if (!blob) return reject(new Error("The picture is too big to make. Try a smaller size."));
+        resolve(new Uint8Array(await blob.arrayBuffer()));
+      },
+      mime,
+      quality,
+    );
+  });
+}
+
+export interface ExportJob {
+  renderer: Renderer;
+  assets: AssetStore;
+  items: readonly Item[];
+  bbox: BBox;
+  format: ExportFormat;
+  /** Pixel size of raster output (and of the picture inside a PDF). */
+  w: number;
+  h: number;
+  background: ExportBackground;
+}
+
+/** The finished file's bytes. Waits for pictures on the board to load first. */
+export async function exportBytes(job: ExportJob): Promise<Uint8Array> {
+  const pictures = referencedAssets(job.items);
+  await job.assets.whenLoaded(pictures);
+  const bg = backgroundColor(job.background, job.format);
+  switch (job.format) {
+    case "png":
+      return canvasBytes(rasterize(job.renderer, job.items, job.bbox, job.w, job.h, bg), FORMAT_INFO.png.mime);
+    case "jpg":
+      return canvasBytes(rasterize(job.renderer, job.items, job.bbox, job.w, job.h, bg), FORMAT_INFO.jpg.mime, 0.92);
+    case "pdf": {
+      const jpeg = await canvasBytes(rasterize(job.renderer, job.items, job.bbox, job.w, job.h, bg), "image/jpeg", 0.92);
+      const page = pdfPageSize(job.bbox.maxX - job.bbox.minX, job.bbox.maxY - job.bbox.minY);
+      return buildPdf({ jpeg, width: job.w, height: job.h }, page);
+    }
+    case "svg": {
+      const { assets } = await job.assets.exportAssets(pictures);
+      return new TextEncoder().encode(buildSvg(job.items, job.bbox, bg, assets));
+    }
+  }
+}
+
+// ----- SVG --------------------------------------------------------------------
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const num = (n: number) => String(Math.round(n * 100) / 100);
+
+function strokeSvg(s: StrokeItem): string {
+  const p = s.points;
+  if (p.length === 3) {
+    const r = (s.pressure ? Math.max(0.35, p[2]) : 1) * (s.width / 2);
+    return `<circle cx="${num(p[0])}" cy="${num(p[1])}" r="${num(r)}" fill="${esc(s.color)}"/>`;
+  }
+  const pts: number[][] = [];
+  for (let i = 0; i < p.length; i += 3) pts.push([p[i], p[i + 1], p[i + 2]]);
+  const o = getStroke(pts, strokeOptions(s, true));
+  if (o.length < 2) return "";
+  // The same smooth outline as on screen: quadratic curves through the midpoints.
+  let d = `M${num(o[0][0])} ${num(o[0][1])}`;
+  for (let i = 1; i < o.length; i++) {
+    const [x0, y0] = o[i];
+    const [x1, y1] = o[(i + 1) % o.length];
+    d += `Q${num(x0)} ${num(y0)} ${num((x0 + x1) / 2)} ${num((y0 + y1) / 2)}`;
+  }
+  return `<path d="${d}Z" fill="${esc(s.color)}"/>`;
+}
+
+function shapeSvg(s: ShapeItem): string {
+  const minX = Math.min(s.x1, s.x2);
+  const minY = Math.min(s.y1, s.y2);
+  const w = Math.abs(s.x2 - s.x1);
+  const h = Math.abs(s.y2 - s.y1);
+  const fill = s.fill && (s.kind === "rect" || s.kind === "ellipse") ? `fill="${esc(s.color)}" fill-opacity="0.16"` : `fill="none"`;
+  const line = `stroke="${esc(s.color)}" stroke-width="${num(s.width)}" stroke-linecap="round" stroke-linejoin="round"`;
+  if (s.kind === "rect") {
+    const r = Math.max(0, Math.min(10, w / 6, h / 6));
+    return `<rect x="${num(minX)}" y="${num(minY)}" width="${num(w)}" height="${num(h)}" rx="${num(r)}" ${fill} ${line}/>`;
+  }
+  if (s.kind === "ellipse") return `<ellipse cx="${num(minX + w / 2)}" cy="${num(minY + h / 2)}" rx="${num(w / 2)}" ry="${num(h / 2)}" ${fill} ${line}/>`;
+  let d = `M${num(s.x1)} ${num(s.y1)}L${num(s.x2)} ${num(s.y2)}`;
+  if (s.kind === "arrow") {
+    const ang = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
+    const len = Math.min(Math.max(10, s.width * 4), Math.hypot(s.x2 - s.x1, s.y2 - s.y1) * 0.6);
+    for (const a of [-0.45, 0.45]) d += `M${num(s.x2)} ${num(s.y2)}L${num(s.x2 - len * Math.cos(ang + a))} ${num(s.y2 - len * Math.sin(ang + a))}`;
+  }
+  return `<path d="${d}" fill="none" ${line}/>`;
+}
+
+let measure: CanvasRenderingContext2D | null = null;
+const measureCtx = () => (measure ??= document.createElement("canvas").getContext("2d")!);
+
+function noteSvg(n: NoteItem, clipId: string): string {
+  const r = Math.min(6, n.w / 2, n.h / 2);
+  const lines = n.text ? noteLines(measureCtx(), n) : [];
+  const lh = n.fontSize * 1.3;
+  let text = "";
+  lines.forEach((line, i) => {
+    const y = n.y + NOTE_PAD + i * lh;
+    if (y > n.y + n.h) return;
+    text += `<text x="${num(n.x + NOTE_PAD)}" y="${num(y)}" dominant-baseline="text-before-edge" xml:space="preserve">${esc(line)}</text>`;
+  });
+  return (
+    `<g><clipPath id="${clipId}"><rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}" rx="${num(r)}"/></clipPath>` +
+    `<rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}" rx="${num(r)}" fill="${noteFill(n)}" filter="url(#note-shadow)"/>` +
+    `<g clip-path="url(#${clipId})"><rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(Math.min(10, n.h * 0.12))}" fill="#000" fill-opacity="0.045"/>` +
+    `<g fill="#3a342e" font-family="${esc(NOTE_FONT)}" font-size="${num(n.fontSize)}">${text}</g></g></g>`
+  );
+}
+
+function textSvg(t: TextItem): string {
+  if (!t.text) return "";
+  const lines = textLines(measureCtx(), t);
+  const align = t.align ?? "left";
+  const anchor = align === "center" ? "middle" : align === "right" ? "end" : "start";
+  const x = align === "center" ? t.x + t.w / 2 : align === "right" ? t.x + t.w : t.x;
+  const lh = t.fontSize * TEXT_LINE;
+  let body = "";
+  lines.forEach((line, i) => {
+    const y = t.y + (lh - t.fontSize) / 2 + i * lh;
+    body += `<text x="${num(x)}" y="${num(y)}" dominant-baseline="text-before-edge" xml:space="preserve">${esc(line)}</text>`;
+  });
+  const style = `${t.bold ? ` font-weight="700"` : ""}${t.italic ? ` font-style="italic"` : ""}`;
+  return `<g fill="${esc(t.color)}" font-family="${esc(TEXT_FONT)}" font-size="${num(t.fontSize)}" text-anchor="${anchor}"${style}>${body}</g>`;
+}
+
+function imageSvg(im: ImageItem, assets: Record<string, string>): string {
+  const b64 = assets[im.src];
+  if (!b64) {
+    return `<rect x="${num(im.x)}" y="${num(im.y)}" width="${num(im.w)}" height="${num(im.h)}" fill="#d9435a" fill-opacity="0.06" stroke="#d9435a" stroke-opacity="0.5"/>`;
+  }
+  return `<image x="${num(im.x)}" y="${num(im.y)}" width="${num(im.w)}" height="${num(im.h)}" preserveAspectRatio="none" href="data:${assetMime(im.src)};base64,${b64}"/>`;
+}
+
+/** A standalone SVG of `items` covering `bbox`, one SVG unit per board unit. Pictures are embedded. */
+export function buildSvg(items: readonly Item[], bbox: BBox, background: string | null, assets: Record<string, string>): string {
+  const w = Math.max(1, bbox.maxX - bbox.minX);
+  const h = Math.max(1, bbox.maxY - bbox.minY);
+  const parts: string[] = [];
+  let clip = 0;
+  for (const it of items) {
+    if (it.type === "stroke") parts.push(strokeSvg(it));
+    else if (it.type === "shape") parts.push(shapeSvg(it));
+    else if (it.type === "note") parts.push(noteSvg(it, `note-clip-${clip++}`));
+    else if (it.type === "text") parts.push(textSvg(it));
+    else parts.push(imageSvg(it, assets));
+  }
+  const bg = background ? `<rect x="${num(bbox.minX)}" y="${num(bbox.minY)}" width="${num(w)}" height="${num(h)}" fill="${background}"/>` : "";
+  return (
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${num(w)}" height="${num(h)}" viewBox="${num(bbox.minX)} ${num(bbox.minY)} ${num(w)} ${num(h)}">\n` +
+    `<title>Whitey board</title>\n` +
+    `<defs><filter id="note-shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="rgb(70,50,20)" flood-opacity="0.16"/></filter></defs>\n` +
+    `${bg}\n${parts.join("\n")}\n</svg>\n`
+  );
+}

@@ -1,5 +1,6 @@
 import { isAssetName } from "../model/assets";
 import { APP_VERSION } from "../model/document";
+import { FORMAT_INFO, type ExportFormat } from "../model/export";
 import { defaultSettings, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
 const KEY = "whitey.workspace";
@@ -11,6 +12,10 @@ const FAKE_UPDATE = "whitey.e2e.update";
 const FAKE_MOBILE = "whitey.e2e.mobile";
 /** Stands in for the Windows "Run at startup" registry entry. */
 const FAKE_AUTOSTART = "whitey.e2e.autostart";
+/** Board files "on disk" in the stand-in: opened or saved files, by name, so Recent boards can reopen them. */
+const FILES = "whitey.files";
+/** UI tests read the last export here: {name, format, size, head}. */
+const LAST_EXPORT = "whitey.e2e.lastExport";
 
 interface StoredBackup extends BackupInfo {
   json: string;
@@ -105,25 +110,59 @@ export class BrowserPlatform implements Platform {
     if (!v) throw new Error("picture not found");
     return v;
   }
+  private files(): Record<string, string> {
+    try {
+      return JSON.parse(localStorage.getItem(FILES) ?? "{}");
+    } catch {
+      return {};
+    }
+  }
+  private keepFile(name: string, json: string) {
+    try {
+      localStorage.setItem(FILES, JSON.stringify({ ...this.files(), [name]: json }));
+    } catch {
+      /* storage full: Recent boards just can't reopen it */
+    }
+  }
   async openBoardFile() {
-    return new Promise<{ name: string; json: string } | null>((resolve) => {
+    return new Promise<{ path: string; name: string; json: string } | null>((resolve) => {
       const input = document.createElement("input");
       input.type = "file";
       input.accept = ".whitey,application/json";
       input.onchange = async () => {
         const f = input.files?.[0];
-        resolve(f ? { name: f.name, json: await f.text() } : null);
+        if (!f) return resolve(null);
+        const json = await f.text();
+        this.keepFile(f.name, json);
+        resolve({ path: f.name, name: f.name, json });
       };
       input.click();
     });
   }
   async saveBoardFileAs(json: string) {
+    const name = "whiteboard.whitey";
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
-    a.download = "whiteboard.whitey";
+    a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    return a.download;
+    this.keepFile(name, json);
+    return { path: name, name };
+  }
+  async readBoardFile(path: string) {
+    const json = this.files()[path];
+    if (json === undefined) throw new Error("The file was moved or deleted.");
+    return json;
+  }
+  async saveExportFile(defaultName: string, bytes: Uint8Array, format: ExportFormat) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: FORMAT_INFO[format].mime }));
+    a.download = defaultName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const head = Array.from(bytes.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem(LAST_EXPORT, JSON.stringify({ name: defaultName, format, size: bytes.length, head }));
+    return defaultName;
   }
   async loadSettings(): Promise<Settings> {
     try {

@@ -1070,7 +1070,7 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(17); // 15 topics + "Opening Whitey when the computer starts" + shortcuts
+    await expect(manual.locator(".manual-topic")).toHaveCount(19); // 17 topics (find and export are new) + "Opening Whitey when the computer starts" + shortcuts
 
     await manual.locator(".manual-search").fill("rub");
     await expect(manual.locator(".manual-topic:visible")).toHaveCount(1);

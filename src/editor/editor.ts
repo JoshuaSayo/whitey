@@ -1,4 +1,4 @@
-import { fitView, visibleWorldRect, zoomAt } from "./camera";
+import { easeInOut, fitView, glideView, visibleWorldRect, zoomAt } from "./camera";
 import { moveLayer } from "../model/layers";
 import { itemsBBox, isEmptyBBox } from "../model/geometry";
 import { History } from "../model/history";
@@ -51,6 +51,7 @@ export interface LiveState {
   hover?: Vec;
   /** Items to outline while the pointer is over their row in the Layers panel. */
   highlight?: readonly string[];
+
 }
 
 export class Editor {
@@ -68,6 +69,8 @@ export class Editor {
   noteColor: NoteColor = "lemon";
 
   live: LiveState = {};
+  /** Find (Ctrl+F): every match gets a soft marker; `current` is the one she is looking at. */
+  found: { ids: readonly string[]; current: string | null } | null = null;
   editingNoteId: string | null = null;
   readOnly = false;
 
@@ -344,8 +347,48 @@ export class Editor {
   // ----- view -------------------------------------------------------------
 
   setView(v: View): void {
+    this.stopGlide();
     this.view = v;
     this.emit("view");
+  }
+
+  private glideFrame = 0;
+
+  /** Is the camera gliding (Find)? */
+  get gliding(): boolean {
+    return this.glideFrame !== 0;
+  }
+
+  /**
+   * Glide the camera to `target` over `ms` milliseconds, eased, then call `done`.
+   * Any other view change (she scrolls, zooms or drags) stops the glide where it is.
+   */
+  glideTo(target: View, ms = 520, done?: () => void): void {
+    this.stopGlide();
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (ms <= 0 || reduce || typeof requestAnimationFrame !== "function") {
+      this.setView(target);
+      done?.();
+      return;
+    }
+    const from = this.view;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / ms);
+      this.view = glideView(from, target, easeInOut(t), this.viewportW, this.viewportH);
+      this.emit("view");
+      if (t < 1) this.glideFrame = requestAnimationFrame(step);
+      else {
+        this.glideFrame = 0;
+        done?.();
+      }
+    };
+    this.glideFrame = requestAnimationFrame(step);
+  }
+
+  stopGlide(): void {
+    if (this.glideFrame) cancelAnimationFrame(this.glideFrame);
+    this.glideFrame = 0;
   }
 
   zoomBy(factor: number, sx = this.viewportW / 2, sy = this.viewportH / 2): void {
@@ -368,6 +411,11 @@ export class Editor {
 
   resetView(): void {
     this.setView({ x: -this.viewportW / 2, y: -this.viewportH / 2, zoom: 1 });
+  }
+
+  setFound(found: { ids: readonly string[]; current: string | null } | null): void {
+    this.found = found;
+    this.emit("overlay");
   }
 
   setLive(live: LiveState): void {

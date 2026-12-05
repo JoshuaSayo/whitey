@@ -21,7 +21,7 @@ export interface AddedAsset {
 
 export class AssetError extends Error {}
 
-type Entry = { state: "loading" } | { state: "ready"; bitmap: ImageBitmap } | { state: "missing" };
+type Entry = { state: "loading"; done: Promise<void> } | { state: "ready"; bitmap: ImageBitmap } | { state: "missing" };
 
 /**
  * Stores pasted pictures through the platform (Documents\Whitey\assets in the app)
@@ -50,8 +50,26 @@ export class AssetStore {
     return this.entries.get(name)?.state === "missing";
   }
 
-  private async load(name: string): Promise<void> {
-    this.entries.set(name, { state: "loading" });
+  /** Wait until these pictures are decoded (or known to be missing), e.g. before an export. */
+  async whenLoaded(names: readonly string[]): Promise<void> {
+    await Promise.all(
+      names.map((n) => {
+        const e = this.entries.get(n);
+        if (!e) return this.load(n);
+        return e.state === "loading" ? e.done : undefined;
+      }),
+    );
+  }
+
+  private load(name: string): Promise<void> {
+    // decode() starts with an await, so this entry is in place before it finishes.
+    const done = this.decode(name);
+    this.entries.set(name, { state: "loading", done });
+    return done;
+  }
+
+  private async decode(name: string): Promise<void> {
+    await Promise.resolve();
     try {
       const bytes = await this.platform.readAsset(name);
       const bitmap = await createImageBitmap(new Blob([bytes as BlobPart], { type: assetMime(name) }));

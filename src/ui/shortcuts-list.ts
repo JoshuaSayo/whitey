@@ -21,6 +21,8 @@ export const SHORTCUTS: [string, string][] = [
   ["Zoom to 100%", "Ctrl+0"],
   ["Keep on top (pin)", "Ctrl+T"],
   ["Save now / Open / Save a copy", "Ctrl+S / Ctrl+O / Ctrl+Shift+S"],
+  ["Find words in notes and text", "Ctrl+F, then Enter / Shift+Enter (or F3)"],
+  ["Export as picture or PDF", "Ctrl+Shift+E"],
   ["Pan", "Wheel, middle or right drag, pen barrel button"],
   ["Pen eraser end", "Erases while held (if your driver reports it)"],
   ["Help guide", "F1 or ?"],

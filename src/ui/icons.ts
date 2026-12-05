@@ -163,6 +163,24 @@ export const ICONS = {
     `<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.1-1.7-1.1-2.8 0-1 .8-1.6 1.8-1.6h2.2c2.2 0 3.8-1.6 3.8-3.9C20.5 6.6 16.7 3.5 12 3.5z" fill="#fbf4e8" stroke="${O}" stroke-width="1.3"/>` +
       `<circle cx="8" cy="10" r="1.5" fill="#d9435a"/><circle cx="11.5" cy="7.3" r="1.5" fill="#ee8427"/><circle cx="15.5" cy="8.2" r="1.5" fill="#2e7bd6"/><circle cx="7.8" cy="14.2" r="1.5" fill="#3b9a5e"/>`,
   ),
+  search: svg(
+    `<circle cx="10.5" cy="10.5" r="6" fill="#eaf4ff" stroke="${O}" stroke-width="1.5"/>` +
+      `<path d="M15 15l4.8 4.8" stroke="${O}" stroke-width="2"/>` +
+      `<path d="M8 8.6a3 3 0 0 1 2.6-1.5" stroke="#7466e8" stroke-width="1.3"/>`,
+  ),
+  recent: svg(
+    `<circle cx="12" cy="12" r="8" fill="#fff1a6" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M12 7.5V12l3 2" stroke="${O}" stroke-width="1.6"/>`,
+  ),
+  exportImage: svg(
+    `<rect x="3.5" y="5" width="13" height="11" rx="2" fill="#d6ecdc" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M5.5 14l3-3.2 2.4 2.2 1.6-1.4 2 2.4" stroke="#3b9a5e" stroke-width="1.3"/>` +
+      `<circle cx="13" cy="8.4" r="1.2" fill="#f5b83d"/>` +
+      `<path d="M15.5 19.5h5M18 13v6.5M15.8 15.2L18 13l2.2 2.2" stroke="#7466e8" stroke-width="1.6"/>`,
+  ),
+  close: svg(`<path d="M7 7l10 10M17 7L7 17" stroke="${O}" stroke-width="1.8"/>`),
+  up: svg(`<path d="M7 14l5-5 5 5" stroke="${O}" stroke-width="1.8"/>`),
+  down: svg(`<path d="M7 10l5 5 5-5" stroke="${O}" stroke-width="1.8"/>`),
 } as const;
 
 export type IconName = keyof typeof ICONS;

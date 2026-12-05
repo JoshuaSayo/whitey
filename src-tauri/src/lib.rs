@@ -99,6 +99,31 @@ fn write_board_file(path: String, json: String) -> Result<(), String> {
     atomic_write(&PathBuf::from(path), json.as_bytes())
 }
 
+/// Write an exported picture or PDF where the user picked in the Save dialog. The
+/// body is the raw file bytes; the `x-path` header carries the path, percent-encoded
+/// so any file name (spaces, accents, emoji) survives the trip.
+#[tauri::command]
+async fn write_export_file(request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    let path = request
+        .headers()
+        .get("x-path")
+        .and_then(|v| v.to_str().ok())
+        .and_then(storage::percent_decode)
+        .ok_or("missing file path")?;
+    match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => atomic_write(&PathBuf::from(path), bytes),
+        tauri::ipc::InvokeBody::Json(serde_json::Value::Array(values)) => {
+            let bytes = values
+                .iter()
+                .map(|v| v.as_u64().and_then(|n| u8::try_from(n).ok()))
+                .collect::<Option<Vec<u8>>>()
+                .ok_or("expected file bytes")?;
+            atomic_write(&PathBuf::from(path), &bytes)
+        }
+        _ => Err("expected file bytes".into()),
+    }
+}
+
 #[tauri::command]
 fn load_settings(cfg: State<Config>) -> Result<Option<String>, String> {
     match std::fs::read_to_string(&cfg.settings_path) {
@@ -197,6 +222,7 @@ pub fn run() {
             read_asset,
             read_board_file,
             write_board_file,
+            write_export_file,
             load_settings,
             save_settings,
         ])

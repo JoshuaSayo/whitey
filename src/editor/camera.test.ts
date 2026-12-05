@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ZOOM, MIN_ZOOM, pinchView, screenToWorld } from "./camera";
+import { MAX_ZOOM, MIN_ZOOM, glideView, pinchView, screenToWorld } from "./camera";
 
 describe("pinchView", () => {
   const start = { x: 100, y: 50, zoom: 1 };
@@ -29,5 +29,34 @@ describe("pinchView", () => {
     const huge = pinchView(start, p, { x: 51, y: 50 }, { x: 0, y: 0 }, { x: 5000, y: 0 });
     expect(huge.zoom).toBe(MAX_ZOOM);
     expect(Number.isFinite(huge.x) && Number.isFinite(huge.y)).toBe(true);
+  });
+});
+
+describe("glideView", () => {
+  const W = 1000;
+  const H = 600;
+  const center = (v: { x: number; y: number; zoom: number }) => ({ x: v.x + W / 2 / v.zoom, y: v.y + H / 2 / v.zoom });
+
+  it("starts and ends exactly at the two views", () => {
+    const a = { x: 0, y: 0, zoom: 1 };
+    const b = { x: 500, y: 200, zoom: 2 };
+    expect(glideView(a, b, 0, W, H)).toBe(a);
+    expect(glideView(a, b, 1, W, H)).toBe(b);
+  });
+
+  it("moves the center in a straight line", () => {
+    const a = { x: 0, y: 0, zoom: 1 };
+    const b = { x: 200, y: 100, zoom: 1 };
+    const mid = center(glideView(a, b, 0.5, W, H));
+    expect(mid.x).toBeCloseTo((center(a).x + center(b).x) / 2, 6);
+    expect(mid.y).toBeCloseTo((center(a).y + center(b).y) / 2, 6);
+  });
+
+  it("pulls back halfway when the two places are far apart", () => {
+    const a = { x: 0, y: 0, zoom: 1 };
+    const b = { x: 20000, y: 0, zoom: 1 };
+    expect(glideView(a, b, 0.5, W, H).zoom).toBeLessThan(0.5);
+    const near = { x: 50, y: 0, zoom: 1 };
+    expect(glideView(a, near, 0.5, W, H).zoom).toBeCloseTo(1, 6);
   });
 });
