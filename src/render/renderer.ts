@@ -1,15 +1,19 @@
 import { getStroke } from "perfect-freehand";
+import type { AssetStore } from "../editor/assets";
 import type { Editor } from "../editor/editor";
 import { NOTE_COLORS } from "../editor/editor";
 import { visibleWorldRect, worldToScreen } from "../editor/camera";
 import { bboxIntersects, inflate, itemBBox, itemsBBox, isEmptyBBox } from "../model/geometry";
-import type { BBox, Item, NoteItem, ShapeItem, StrokeItem, View } from "../model/types";
+import type { BBox, ImageItem, Item, NoteItem, ShapeItem, StrokeItem, TextItem, View } from "../model/types";
 
 export const PAPER = "#f8f5ef";
 const GRID_DOT = "rgba(120, 104, 84, 0.22)";
 export const ACCENT = "#7466e8";
 export const NOTE_FONT = `"Ink Free", "Segoe Print", "Bradley Hand", "Comic Neue", "Comic Sans MS", cursive, sans-serif`;
 export const NOTE_PAD = 14;
+/** Text layers use a clean sans-serif, like a design tool's default text. */
+export const TEXT_FONT = `"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif`;
+export const TEXT_LINE = 1.3;
 
 // ----- stroke geometry ------------------------------------------------------
 
@@ -59,17 +63,32 @@ export function strokePath(s: StrokeItem, last = true): Path2D {
   return path;
 }
 
-// ----- notes ------------------------------------------------------------
+// ----- notes and text ----------------------------------------------------
 
-const layoutCache = new WeakMap<NoteItem, string[]>();
+const layoutCache = new WeakMap<NoteItem | TextItem, string[]>();
 
 export function noteLines(ctx: CanvasRenderingContext2D, n: NoteItem): string[] {
   const cached = layoutCache.get(n);
   if (cached) return cached;
   ctx.font = `${n.fontSize}px ${NOTE_FONT}`;
-  const maxW = Math.max(10, n.w - NOTE_PAD * 2);
+  const lines = wrapLines(ctx, n.text, Math.max(10, n.w - NOTE_PAD * 2));
+  layoutCache.set(n, lines);
+  return lines;
+}
+
+export function textLines(ctx: CanvasRenderingContext2D, t: TextItem): string[] {
+  const cached = layoutCache.get(t);
+  if (cached) return cached;
+  ctx.font = `${t.fontSize}px ${TEXT_FONT}`;
+  const lines = wrapLines(ctx, t.text, Math.max(1, t.w));
+  layoutCache.set(t, lines);
+  return lines;
+}
+
+/** Word-wrap `text` to `maxW` using the context's current font. Long words break by character. */
+export function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const lines: string[] = [];
-  for (const para of n.text.split("\n")) {
+  for (const para of text.split("\n")) {
     const words = para.split(/(\s+)/);
     let line = "";
     for (const w of words) {
@@ -94,7 +113,6 @@ export function noteLines(ctx: CanvasRenderingContext2D, n: NoteItem): string[] 
     }
     lines.push(line.trimEnd());
   }
-  layoutCache.set(n, lines);
   return lines;
 }
 
@@ -113,12 +131,18 @@ export class Renderer {
   private raf = 0;
   /** Frame timing for the debug readout (ms of the last main render). */
   lastRenderMs = 0;
+  private measureCtx = document.createElement("canvas").getContext("2d")!;
 
   constructor(
     private readonly editor: Editor,
     private readonly main: HTMLCanvasElement,
     private readonly overlay: HTMLCanvasElement,
+    private readonly assets: AssetStore,
   ) {
+    assets.onLoaded(() => {
+      this.mainDirty = true;
+      this.schedule();
+    });
     this.mainCtx = main.getContext("2d", { alpha: false })!;
     this.overlayCtx = overlay.getContext("2d")!;
     editor.onChange((kinds) => {
@@ -219,7 +243,60 @@ export class Renderer {
       case "note":
         this.drawNote(ctx, it, hideText);
         break;
+      case "image":
+        this.drawImage(ctx, it);
+        break;
+      case "text":
+        if (!hideText) drawText(ctx, it);
+        break;
     }
+  }
+
+  private drawImage(ctx: CanvasRenderingContext2D, im: ImageItem): void {
+    const bmp = this.assets.bitmap(im.src);
+    if (bmp) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(bmp, im.x, im.y, im.w, im.h);
+      ctx.restore();
+      return;
+    }
+    // Placeholder while the picture loads (or if its file is gone).
+    const missing = this.assets.isMissing(im.src);
+    ctx.save();
+    ctx.fillStyle = missing ? "rgba(217, 67, 90, 0.06)" : "rgba(120, 104, 84, 0.08)";
+    ctx.fillRect(im.x, im.y, im.w, im.h);
+    ctx.lineWidth = Math.min(im.w, im.h) * 0.01 + 1 / Math.max(this.editor.view.zoom, 0.01);
+    ctx.strokeStyle = missing ? "rgba(217, 67, 90, 0.5)" : "rgba(120, 104, 84, 0.3)";
+    ctx.strokeRect(im.x, im.y, im.w, im.h);
+    if (missing) {
+      const fs = Math.max(4, Math.min(im.h * 0.12, im.w / 10));
+      ctx.fillStyle = "rgba(160, 50, 70, 0.8)";
+      ctx.font = `${fs}px ${TEXT_FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Picture not found", im.x + im.w / 2, im.y + im.h / 2, im.w * 0.9);
+    }
+    ctx.restore();
+  }
+
+  /** Width and height a text layer needs: its longest line (up to `maxW`) and its wrapped lines. */
+  measureText(text: string, fontSize: number, maxW: number): { w: number; h: number } {
+    const ctx = this.measureCtx;
+    ctx.font = `${fontSize}px ${TEXT_FONT}`;
+    let widest = 0;
+    for (const para of text.split("\n")) widest = Math.max(widest, ctx.measureText(para).width);
+    const w = Math.max(fontSize, Math.min(maxW, Math.ceil(widest + fontSize * 0.1)));
+    const lines = wrapLines(ctx, text, w);
+    return { w, h: Math.max(1, lines.length) * fontSize * TEXT_LINE };
+  }
+
+  /** The same text layer with its height fitted to its wrapped text (the same object when it already fits). */
+  fitText(t: TextItem): TextItem {
+    const lines = textLines(this.measureCtx, t);
+    const h = Math.max(1, lines.length) * t.fontSize * TEXT_LINE;
+    return Math.abs(h - t.h) < 0.01 ? t : { ...t, h };
   }
 
   private drawNote(ctx: CanvasRenderingContext2D, n: NoteItem, hideText: boolean): void {
@@ -390,6 +467,22 @@ export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w
   ctx.arcTo(x, y + h, x, y, rr);
   ctx.arcTo(x, y, x + w, y, rr);
   ctx.closePath();
+}
+
+export function drawText(ctx: CanvasRenderingContext2D, t: TextItem): void {
+  if (!t.text) return;
+  const lines = textLines(ctx, t);
+  ctx.fillStyle = t.color;
+  ctx.font = `${t.fontSize}px ${TEXT_FONT}`;
+  ctx.textBaseline = "top";
+  ctx.textAlign = "left";
+  const lh = t.fontSize * TEXT_LINE;
+  // Half the extra line height above the first line, like CSS line-height.
+  let y = t.y + (lh - t.fontSize) / 2;
+  for (const line of lines) {
+    ctx.fillText(line, t.x, y);
+    y += lh;
+  }
 }
 
 export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {

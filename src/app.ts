@@ -1,10 +1,13 @@
+import { AssetStore } from "./editor/assets";
 import { Autosaver, type SaveStatus } from "./editor/autosave";
 import { Editor, PEN_COLORS, PEN_WIDTHS, type Tool } from "./editor/editor";
 import { InputController } from "./editor/input";
+import { referencedAssets } from "./model/assets";
 import { createDocument, DocumentError, parseDocument, serializeDocument } from "./model/document";
 import type { WhiteyDocument } from "./model/types";
 import type { Platform, Settings, UpdateInfo } from "./platform/platform";
 import { Renderer } from "./render/renderer";
+import { ClipboardController } from "./ui/clipboard";
 import { ICONS, LOGO } from "./ui/icons";
 import { LayersPanel } from "./ui/layers";
 import { Manual } from "./ui/manual";
@@ -30,11 +33,14 @@ export class WhiteyApp implements AppActions {
   readonly tour: Tour;
   readonly manual: Manual;
   readonly layers: LayersPanel;
+  readonly assets: AssetStore;
+  readonly clipboard: ClipboardController;
 
   constructor(private readonly platform: Platform) {
     const board = document.getElementById("board") as HTMLCanvasElement;
     const overlay = document.getElementById("overlay") as HTMLCanvasElement;
-    this.renderer = new Renderer(this.editor, board, overlay);
+    this.assets = new AssetStore(platform);
+    this.renderer = new Renderer(this.editor, board, overlay, this.assets);
     this.ui = new WhiteyUI(this.editor, this.renderer, this);
     this.input = new InputController(this.editor, this.renderer, document.getElementById("stage")!, {
       editNote: (id) => this.ui.editNote(id),
@@ -55,6 +61,7 @@ export class WhiteyApp implements AppActions {
       openLayers: () => {
         if (!this.layers.open) this.layers.show();
       },
+      insertPicture: () => this.insertPicture(),
     });
     this.layers = new LayersPanel(this.editor, this.renderer, {
       onShow: () => {
@@ -63,6 +70,12 @@ export class WhiteyApp implements AppActions {
         this.ui.closePopover();
       },
       onVisibilityChange: (open) => this.ui.setLayersOpen(open),
+    });
+    this.assets.onLoaded((name) => this.layers.refreshThumbnails(name));
+    this.clipboard = new ClipboardController(this.editor, this.renderer, this.assets, document.getElementById("stage")!, {
+      blocked: () => this.ui.isEditingNote || this.ui.dialog.open,
+      toast: (text, ms) => this.ui.toast(text, ms),
+      onToolChanged: () => this.onToolPrefsChanged(),
     });
   }
 
@@ -235,8 +248,11 @@ export class WhiteyApp implements AppActions {
         "Open board",
       );
       if (!ok) return;
+      // Pictures travel inside board files made with "Save a copy as…".
+      const failed = await this.assets.importAssets(res.assets);
       await this.autosaver.snapshot("before-open");
       this.editor.commit(res.doc.items, "Open board", []);
+      if (failed) this.ui.toast(`${failed} picture(s) in that file could not be loaded.`, 5000);
       this.editor.setView(res.doc.view);
       this.ui.toast(`Opened ${file.name}`);
     } catch (err) {
@@ -246,8 +262,11 @@ export class WhiteyApp implements AppActions {
 
   async saveCopy(): Promise<void> {
     try {
-      const name = await this.platform.saveBoardFileAs(this.serialize());
-      if (name) this.ui.toast(`Saved a copy as ${name}`);
+      this.serialize();
+      // The copy carries its pictures, so it opens complete on another computer.
+      const { assets, missing } = await this.assets.exportAssets(referencedAssets(this.editor.items));
+      const name = await this.platform.saveBoardFileAs(serializeDocument(this.doc, new Date(), assets));
+      if (name) this.ui.toast(missing ? `Saved a copy as ${name}, but ${missing} picture(s) were missing and are not in it.` : `Saved a copy as ${name}`);
     } catch (err) {
       this.ui.toast(`Could not save the copy: ${String(err)}`, 5000);
     }
@@ -307,6 +326,11 @@ export class WhiteyApp implements AppActions {
     this.ui.closePopover();
     if (!this.manual.open) this.layers.close();
     this.manual.toggle(topic);
+  }
+
+  insertPicture(): void {
+    this.ui.closePopover();
+    if (!this.editor.readOnly) this.clipboard.pickPictures();
   }
 
   toggleLayers(): void {

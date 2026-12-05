@@ -263,11 +263,11 @@ export class Editor {
     this.commit(r.items, "Duplicate", r.newIds);
   }
 
-  /** Recolor selected strokes and shapes, or change the paper of selected notes. */
+  /** Recolor selected strokes, shapes and text layers (notes have their own paper colors). */
   recolorSelection(color: string): void {
     const next = this.items.map((it) => {
       if (!this.selection.has(it.id)) return it;
-      if (it.type === "stroke" || it.type === "shape") return it.color === color ? it : { ...it, color };
+      if (it.type === "stroke" || it.type === "shape" || it.type === "text") return it.color === color ? it : { ...it, color };
       return it;
     });
     if (next.some((it, i) => it !== this.items[i])) this.commit(next, "Recolor");

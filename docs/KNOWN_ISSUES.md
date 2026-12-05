@@ -7,5 +7,9 @@
 - **Not yet tested on her PC and XP-Pen.** Pressure feel, latency and palm behavior must be checked there (see [TESTING.md](TESTING.md#manual-checks-on-her-pc)).
 - **Large boards.** Rendering culls off-screen items and caches stroke paths, but performance with many thousands of strokes has not been measured.
 - **Fonts.** Sticky notes use "Ink Free" (bundled with Windows 10/11), falling back to "Segoe Print" and others.
-- **No text tool, image paste, export to PNG/PDF, multiple boards, tray icon or global hotkey** in v1.
+- **Picture files are never cleaned up.** Deleting a picture from the board leaves its file in `Documents\Whitey\assets` (undo, backups and copied items may still use it). Pasting the same picture again reuses the file. A manual cleanup is safe only for files no board or backup refers to; there is no cleanup tool yet.
+- **Pictures cost memory.** Each picture on the board is kept decoded while Whitey runs (a 4096 × 4096 picture is about 64 MB). Pictures larger than 4096 px are scaled down when pasted. Dozens of big photos on one board have not been tested.
+- **Copying out of Whitey gives text only.** Ctrl+C on Whitey items puts their notes' and text layers' words on the clipboard for other apps; pictures and drawings can only be pasted back into Whitey. Animated GIFs show their first frame. SVG files are not accepted.
+- **No text tool yet.** Text layers come from pasting or dropping text; there is no button to start a new empty text layer (sticky notes still can).
+- **No export to PNG/PDF, multiple boards, tray icon or global hotkey** in v1.
 - **Undo history is not saved** between sessions (the board and backups are).

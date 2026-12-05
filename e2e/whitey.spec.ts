@@ -347,6 +347,256 @@ test.describe("layers panel", () => {
   });
 });
 
+test.describe("pictures and text", () => {
+  /** Paste a picture the way Windows does after a screenshot: an image/png file on the clipboard. */
+  async function pastePicture(page: Page, w: number, h: number, extraText = "") {
+    await page.evaluate(
+      async ([w, h, extraText]) => {
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        const g = c.getContext("2d")!;
+        g.fillStyle = "#2e7bd6";
+        g.fillRect(0, 0, w, h);
+        const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), "image/png"));
+        const dt = new DataTransfer();
+        dt.items.add(new File([blob], "shot.png", { type: "image/png" }));
+        if (extraText) dt.setData("text/plain", extraText);
+        document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+      },
+      [w, h, extraText] as const,
+    );
+  }
+  async function pasteText(page: Page, text: string) {
+    await page.evaluate((text) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", text);
+      document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    }, text);
+  }
+  const pictureReady = (page: Page, src: string) =>
+    page.evaluate((src) => {
+      const a = (window as any).whitey.assets;
+      return a.bitmap(src) !== null && !a.isMissing(src);
+    }, src);
+
+  test("a pasted picture becomes a selected layer, survives a reload, and Ctrl+Z removes it", async ({ page }) => {
+    await pastePicture(page, 600, 300);
+    await expect.poll(async () => (await items(page)).length).toBe(1);
+    const [pic] = await items(page);
+    expect(pic.type).toBe("image");
+    expect([pic.w, pic.h]).toEqual([600, 300]);
+    expect(pic.src).toMatch(/^[0-9a-f]{64}\.png$/);
+    expect(await selection(page)).toEqual([pic.id]);
+    expect(await page.evaluate(() => (window as any).whitey.editor.tool)).toBe("lasso");
+    // the board file only refers to the picture; its pixels are stored separately
+    await expect(page.locator(".save-state")).toHaveText("Saved", { timeout: 8000 });
+    const saved = await savedDoc(page);
+    expect(saved.version).toBe(2);
+    expect(saved.items[0].src).toBe(pic.src);
+    expect(JSON.stringify(saved).length).toBeLessThan(2000);
+
+    await page.reload();
+    await expect(page.locator(".save-state")).toHaveText("Saved");
+    expect((await items(page))[0].src).toBe(pic.src);
+    await expect.poll(() => pictureReady(page, pic.src)).toBe(true);
+
+    await page.mouse.click(640, 400);
+    await page.keyboard.press("Control+z");
+    expect(await items(page)).toHaveLength(1); // the reload started a fresh undo history
+    await pastePicture(page, 200, 100);
+    await expect.poll(async () => (await items(page)).length).toBe(2);
+    await page.keyboard.press("Control+z");
+    expect(await items(page)).toHaveLength(1);
+  });
+
+  test("pasting the same picture twice offsets the second copy so both are visible", async ({ page }) => {
+    await pastePicture(page, 300, 200);
+    await expect.poll(async () => (await items(page)).length).toBe(1);
+    await pastePicture(page, 300, 200);
+    await expect.poll(async () => (await items(page)).length).toBe(2);
+    const [a, b] = await items(page);
+    expect(b.src).toBe(a.src);
+    expect(b.x - a.x).toBeCloseTo(24, 5);
+    expect(b.y - a.y).toBeCloseTo(24, 5);
+  });
+
+  test("text from another app becomes an editable text layer", async ({ page }) => {
+    await pasteText(page, "Grocery list\r\n- eggs\r\n");
+    await expect.poll(async () => (await items(page)).length).toBe(1);
+    const [t] = await items(page);
+    expect(t.type).toBe("text");
+    expect(t.text).toBe("Grocery list\n- eggs");
+    expect(t.h).toBeCloseTo(2 * 24 * 1.3, 1);
+    await expect(page.locator("#contextbar")).toContainText("Edit text");
+
+    // double-tap opens the editor; Esc keeps the change; Ctrl+Z restores the old words
+    const cx = 640;
+    const cy = 400;
+    await page.mouse.dblclick(cx, cy);
+    const ed = page.locator("#note-editor");
+    await expect(ed).toBeVisible();
+    await expect(ed).toHaveValue("Grocery list\n- eggs");
+    await ed.press("End");
+    await ed.pressSequentially("\n- milk");
+    await ed.press("Escape");
+    await expect(ed).toBeHidden();
+    let [edited] = await items(page);
+    expect(edited.text).toBe("Grocery list\n- eggs\n- milk");
+    expect(edited.h).toBeCloseTo(3 * 24 * 1.3, 1);
+    await page.keyboard.press("Control+z");
+    expect((await items(page))[0].text).toBe("Grocery list\n- eggs");
+
+    // picking a color recolors the selected text
+    await page.click('[data-color="#d9435a"]');
+    expect((await items(page))[0].color).toBe("#d9435a");
+
+    // the Edit text button works too, and emptying the text removes the layer
+    await page.locator("#contextbar").getByRole("button", { name: "Edit text" }).click();
+    await expect(ed).toBeVisible();
+    await ed.press("Control+a");
+    await ed.press("Delete");
+    await ed.press("Escape");
+    expect(await items(page)).toHaveLength(0);
+    await page.keyboard.press("Control+z");
+    expect(await items(page)).toHaveLength(1);
+  });
+
+  test("an Office-style clipboard with both text and a picture pastes the text", async ({ page }) => {
+    await pastePicture(page, 100, 40, "Cell A1");
+    await expect.poll(async () => (await items(page)).length).toBe(1);
+    const [t] = await items(page);
+    expect(t.type).toBe("text");
+    expect(t.text).toBe("Cell A1");
+  });
+
+  test("Ctrl+C / Ctrl+V copy layers with new ids, Ctrl+X cuts, and each paste undoes", async ({ page }) => {
+    await drag(page, hline(300, 500, 300));
+    await pasteText(page, "Label");
+    await expect.poll(async () => (await items(page)).length).toBe(2);
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Control+g");
+    await page.keyboard.press("Control+c");
+    await page.keyboard.press("Control+v");
+    await expect.poll(async () => (await items(page)).length).toBe(4);
+    let it = await items(page);
+    const [s0, t0, s1, t1] = it;
+    expect(new Set(it.map((i: any) => i.id)).size).toBe(4);
+    expect(s1.groupId).toBeTruthy();
+    expect(s1.groupId).toBe(t1.groupId);
+    expect(s1.groupId).not.toBe(s0.groupId);
+    expect(t1.x - t0.x).toBeCloseTo(24, 5);
+    expect(s1.points[0] - s0.points[0]).toBeCloseTo(24, 5);
+    expect((await selection(page)).sort()).toEqual([s1.id, t1.id].sort());
+
+    await page.keyboard.press("Control+v");
+    await expect.poll(async () => (await items(page)).length).toBe(6);
+    expect((await items(page))[5].x - t0.x).toBeCloseTo(48, 5);
+    await page.keyboard.press("Control+z");
+    await page.keyboard.press("Control+z");
+    expect(await items(page)).toHaveLength(2);
+
+    // cut, then paste puts it back where it was
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Control+x");
+    expect(await items(page)).toHaveLength(0);
+    await page.keyboard.press("Control+v");
+    await expect.poll(async () => (await items(page)).length).toBe(2);
+    it = await items(page);
+    expect(it[1].x).toBeCloseTo(t0.x, 5);
+    expect(it[0].id).not.toBe(s0.id);
+  });
+
+  test("a picture keeps its proportions from a side handle; text gets wider without growing its font", async ({ page }) => {
+    await pastePicture(page, 400, 200);
+    await expect.poll(async () => (await items(page)).length).toBe(1);
+    // picture spans x 440..840, y 300..500 on screen; drag the right-middle handle
+    await drag(page, [
+      [846, 400],
+      [946, 400],
+    ]);
+    const [pic] = await items(page);
+    expect(pic.w / pic.h).toBeCloseTo(2, 3);
+    expect(pic.w).toBeGreaterThan(450);
+
+    await page.keyboard.press("Delete");
+    await pasteText(page, "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen");
+    await expect.poll(async () => (await items(page)).length).toBe(1);
+    const [t] = await items(page);
+    const box = await page.evaluate(() => (window as any).whitey.renderer.selectionScreenBox());
+    const my = (box.minY + box.maxY) / 2;
+    await drag(page, [
+      [box.minX, my],
+      [box.minX + 200, my],
+    ]);
+    const [narrow] = await items(page);
+    expect(narrow.fontSize).toBe(t.fontSize);
+    expect(narrow.w).toBeLessThan(t.w - 150);
+    expect(narrow.h).toBeGreaterThan(t.h);
+  });
+
+  test("dropping a picture file on the board adds it where it was dropped", async ({ page }) => {
+    await page.evaluate(async () => {
+      const c = document.createElement("canvas");
+      c.width = 80;
+      c.height = 60;
+      c.getContext("2d")!.fillRect(0, 0, 80, 60);
+      const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), "image/png"));
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], "photo.png", { type: "image/png" }));
+      const stage = document.getElementById("stage")!;
+      stage.dispatchEvent(new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true, clientX: 300, clientY: 300 }));
+      stage.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true, clientX: 300, clientY: 300 }));
+    });
+    await expect.poll(async () => (await items(page)).length).toBe(1);
+    const [pic] = await items(page);
+    const center = await page.evaluate(
+      ([x, y]) => {
+        const v = (window as any).whitey.editor.view;
+        return { x: v.x + x / v.zoom, y: v.y + y / v.zoom };
+      },
+      [300, 300],
+    );
+    expect(pic.x + pic.w / 2).toBeCloseTo(center.x, 3);
+    expect(pic.y + pic.h / 2).toBeCloseTo(center.y, 3);
+  });
+
+  test("the Layers panel names picture and text layers", async ({ page }) => {
+    await pastePicture(page, 120, 80);
+    await expect.poll(async () => (await items(page)).length).toBe(1);
+    await pasteText(page, "Hello there");
+    await expect.poll(async () => (await items(page)).length).toBe(2);
+    await page.locator('[data-tour="layers"]').click();
+    await expect(page.locator("#layers .layer-row .layer-name")).toHaveText(["Text: Hello there", "Image"]);
+  });
+
+  test("a saved copy carries its pictures and opens complete in a fresh Whitey", async ({ page, browser }) => {
+    await pastePicture(page, 160, 90);
+    await expect.poll(async () => (await items(page)).length).toBe(1);
+    const [pic] = await items(page);
+    const download = page.waitForEvent("download");
+    await page.keyboard.press("Control+Shift+s");
+    const file = await (await download).path();
+    const fs = await import("node:fs");
+    const copy = JSON.parse(fs.readFileSync(file, "utf8"));
+    expect(Object.keys(copy.assets)).toEqual([pic.src]);
+
+    // another computer: empty storage, no pictures yet
+    const other = await browser.newPage();
+    await other.addInitScript(() => localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true })));
+    await other.goto("/");
+    await expect(other.locator(".save-state")).toHaveText(/New board/);
+    await other.bringToFront();
+    const chooser = other.waitForEvent("filechooser");
+    await other.keyboard.press("Control+o");
+    await (await chooser).setFiles(file);
+    await other.getByRole("button", { name: "Open board" }).click();
+    await expect.poll(async () => (await items(other)).length).toBe(1);
+    await expect.poll(() => pictureReady(other, pic.src)).toBe(true);
+    await other.close();
+  });
+});
+
 test("pin toggle is remembered between sessions", async ({ page }) => {
   const pin = page.locator(".pin-btn");
   await expect(pin).toHaveAttribute("aria-pressed", "false");
@@ -495,7 +745,7 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(14);
+    await expect(manual.locator(".manual-topic")).toHaveCount(15);
 
     await manual.locator(".manual-search").fill("rub");
     await expect(manual.locator(".manual-topic:visible")).toHaveCount(1);

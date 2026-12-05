@@ -12,12 +12,22 @@ type Gesture =
   | { kind: "erase"; last: Vec }
   | { kind: "lasso"; points: number[]; additive: boolean; startSX: number; startSY: number }
   | { kind: "move"; start: Vec; base: Map<string, Item>; moved: boolean }
-  | { kind: "resize"; handle: HandleId; anchor: Vec; box: BBox; base: Map<string, Item>; reflow: boolean }
+  | {
+      kind: "resize";
+      handle: HandleId;
+      anchor: Vec;
+      box: BBox;
+      base: Map<string, Item>;
+      /** Keep font sizes: a single note, or a single text layer resized from its side. */
+      reflow: boolean;
+      /** Always keep proportions: a single picture, or a text layer from its top or bottom. */
+      keepRatio: boolean;
+    }
   | { kind: "shape"; start: Vec; shape: ShapeItem }
   | { kind: "note"; start: Vec };
 
 export interface InputCallbacks {
-  /** Open the inline editor for a sticky note. */
+  /** Open the inline editor for a sticky note or a text layer. */
   editNote(id: string): void;
   /** Commit the open note editor (called before most other interactions). */
   commitNoteEdit(): void;
@@ -167,7 +177,7 @@ export class InputController {
     this.lastTap = { time: now, x: sx, y: sy };
     if (isDouble) {
       const hit = topItemAt(ed.items, p, tol);
-      if (hit && hit.type === "note") {
+      if (hit && (hit.type === "note" || hit.type === "text")) {
         this.lastTap.time = -Infinity;
         ed.select([hit.id]);
         this.cb.editNote(hit.id);
@@ -212,7 +222,17 @@ export class InputController {
     const base = new Map<string, Item>();
     for (const it of sel) base.set(it.id, it);
     ed.beginTransient();
-    return { kind: "resize", handle, anchor, box, base, reflow: sel.length === 1 && sel[0].type === "note" };
+    const one = sel.length === 1 ? sel[0] : null;
+    const side = handle === "e" || handle === "w";
+    return {
+      kind: "resize",
+      handle,
+      anchor,
+      box,
+      base,
+      reflow: one?.type === "note" || (one?.type === "text" && side),
+      keepRatio: one?.type === "image" || (one?.type === "text" && !side),
+    };
   }
 
   private onMove = (e: PointerEvent) => {
@@ -299,11 +319,19 @@ export class InputController {
           // Corners keep proportions (Shift does the same for a single note).
           const s = Math.max(sxScale, syScale);
           sxScale = syScale = s;
+        } else if (g.keepRatio) {
+          // A picture never stretches: its side handles scale it evenly too.
+          const s = handle === "e" || handle === "w" ? sxScale : syScale;
+          sxScale = syScale = s;
         }
         ed.updateTransient(
-          ed.items.map((it) =>
-            g.base.has(it.id) ? scaleItem(g.base.get(it.id)!, anchor.x, anchor.y, sxScale, syScale, g.reflow) : it,
-          ),
+          ed.items.map((it) => {
+            const base = g.base.get(it.id);
+            if (!base) return it;
+            const scaled = scaleItem(base, anchor.x, anchor.y, sxScale, syScale, g.reflow);
+            // Text layers grow or shrink in height to fit their rewrapped text.
+            return scaled.type === "text" ? this.renderer.fitText(scaled) : scaled;
+          }),
         );
         break;
       }

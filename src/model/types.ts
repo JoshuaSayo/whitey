@@ -59,7 +59,32 @@ export interface NoteItem extends BaseItem {
   fontSize: number;
 }
 
-export type Item = StrokeItem | ShapeItem | NoteItem;
+/**
+ * A pasted or dropped picture. `src` names a file in the board's asset store
+ * (content-addressed, e.g. "3f9a…c1.png"); the pixels are not kept in the board file.
+ */
+export interface ImageItem extends BaseItem {
+  type: "image";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  src: string;
+}
+
+/** Plain text without a paper background (a "text layer"). Wraps within `w`; `h` fits the text. */
+export interface TextItem extends BaseItem {
+  type: "text";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text: string;
+  color: string;
+  fontSize: number;
+}
+
+export type Item = StrokeItem | ShapeItem | NoteItem | ImageItem | TextItem;
 
 /** Camera: (x, y) is the world point at the top-left of the viewport. */
 export interface View {
@@ -69,13 +94,19 @@ export interface View {
 }
 
 export const DOC_FORMAT = "whitey";
-export const DOC_VERSION = 1;
+/** 2 added image and text layers (v0.1.3). */
+export const DOC_VERSION = 2;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;
   version: typeof DOC_VERSION;
   items: Item[];
   view: View;
+  /**
+   * Picture files embedded as base64, keyed by asset name. Only "Save a copy as…"
+   * writes this, so a copied board file carries its pictures; the workspace does not.
+   */
+  assets?: Record<string, string>;
   meta: {
     created: string;
     modified: string;
