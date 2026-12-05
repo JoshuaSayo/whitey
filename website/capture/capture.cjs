@@ -107,7 +107,7 @@ class Recorder {
     this.on = true;
     await this.cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: W * 2, maxHeight: H * 2, everyNthFrame: 1 });
   }
-  async stop(name, { holdEnd = 1.2, crop = null } = {}) {
+  async stop(name, { holdEnd = 1.2, crop = null, speed = 1 } = {}) {
     await sleep(300);
     this.on = false;
     await this.cdp.send("Page.stopScreencast");
@@ -125,7 +125,7 @@ class Recorder {
     fs.writeFileSync(concat, list.join("\n"));
     // crop is in CSS px [x, y, w, h] (screencast frames come at CSS size)
     const c = crop ? `crop=${crop[2]}:${crop[3]}:${crop[0]}:${crop[1]},` : "";
-    const vf = `fps=30,${c}scale=${crop ? crop[2] : 1440}:-2:flags=lanczos,format=yuv420p`;
+    const vf = `setpts=PTS/${speed},fps=30,${c}scale=${crop ? crop[2] : 1440}:-2:flags=lanczos,format=yuv420p`;
     execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", concat, "-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-movflags", "+faststart", "-an", path.join(OUT, `${name}.mp4`)]);
     execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(OUT, `${name}.mp4`), "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "36", "-row-mt", "1", "-an", path.join(OUT, `${name}.webm`)]);
     // poster = last frame of the encoded clip
@@ -311,7 +311,7 @@ async function buildBoard(page, pen, rec) {
   await sleep(400);
   await buildBoard(page, pen, rec);
   await sleep(800);
-  await rec.stop("hero", { holdEnd: 2 });
+  await rec.stop("hero", { holdEnd: 5, crop: [100, 0, 1152, 720], speed: 2 });
   await page.screenshot({ path: path.join(OUT, "board.png") });
   // the board inside the small pinned window of the "Pin on top" illustration
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(OUT, "board.png"), "-vf", "crop=2280:1520:200:0,scale=900:-2:flags=lanczos", "-q:v", "3", path.join(OUT, "board-crop.jpg")]);
