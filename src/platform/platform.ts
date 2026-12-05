@@ -1,0 +1,66 @@
+// The editor talks to the operating system only through this interface.
+// `tauri.ts` implements it for the desktop app; `browser.ts` is a localStorage
+// stand-in used for development in a plain browser and for automated UI tests.
+
+export interface Settings {
+  alwaysOnTop: boolean;
+  tool?: string;
+  color?: string;
+  widthIndex?: number;
+  eraserMode?: "precise" | "whole";
+  autoUpdate: boolean;
+}
+
+export const defaultSettings = (): Settings => ({ alwaysOnTop: false, autoUpdate: true });
+
+export interface BackupInfo {
+  name: string;
+  /** Milliseconds since epoch. */
+  modified: number;
+  size: number;
+}
+
+export interface WorkspaceFiles {
+  main: string | null;
+  /** The previous good save, kept next to the main file. */
+  previous: string | null;
+}
+
+export interface UpdateInfo {
+  version: string;
+  currentVersion: string;
+  notes: string;
+  date?: string;
+  install(onProgress: (downloaded: number, total: number | null) => void): Promise<void>;
+}
+
+export interface Platform {
+  readonly kind: "tauri" | "browser";
+  appVersion(): Promise<string>;
+  /** Human-readable folder where boards and backups live. */
+  dataLocation(): Promise<string>;
+
+  loadWorkspace(): Promise<WorkspaceFiles>;
+  /** Atomically replace the workspace file, keeping the previous version as a fallback. */
+  saveWorkspace(json: string): Promise<void>;
+  /** Move an unreadable workspace aside so it is never overwritten. Returns its new name. */
+  quarantineWorkspace(): Promise<string | null>;
+  snapshotBackup(json: string, reason: string): Promise<void>;
+  listBackups(): Promise<BackupInfo[]>;
+  readBackup(name: string): Promise<string>;
+
+  /** Ask for a file and return its contents, or null when cancelled. */
+  openBoardFile(): Promise<{ name: string; json: string } | null>;
+  /** Ask for a destination and write the board there. Returns the chosen name or null. */
+  saveBoardFileAs(json: string): Promise<string | null>;
+
+  loadSettings(): Promise<Settings>;
+  saveSettings(s: Settings): Promise<void>;
+
+  setAlwaysOnTop(on: boolean): Promise<void>;
+  /** Run `flush` before the window closes. */
+  onCloseRequested(flush: () => Promise<void>): void;
+
+  checkForUpdate(): Promise<UpdateInfo | null>;
+  relaunch(): Promise<void>;
+}

@@ -1,0 +1,89 @@
+import type { Platform } from "../platform/platform";
+
+export type SaveStatus = "saved" | "pending" | "saving" | "error" | "readonly";
+
+/**
+ * Debounced autosave. Saves ~1s after the last change, and at least every 5s
+ * during continuous work. Also takes periodic backup snapshots (every 10 minutes
+ * while the board keeps changing).
+ */
+export class Autosaver {
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private firstDirtyAt = 0;
+  private saving: Promise<void> | null = null;
+  private dirty = false;
+  private lastSnapshotAt = Date.now();
+  private changedSinceSnapshot = false;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  status: SaveStatus = "saved";
+  enabled = true;
+
+  constructor(
+    private readonly platform: Platform,
+    private readonly serialize: () => string,
+    private readonly onStatus: (s: SaveStatus, err?: unknown) => void,
+    private readonly debounceMs = 1000,
+    private readonly maxWaitMs = 5000,
+    private readonly snapshotEveryMs = 10 * 60 * 1000,
+  ) {}
+
+  markDirty(contentChanged = true): void {
+    if (!this.enabled) return;
+    if (contentChanged) this.changedSinceSnapshot = true;
+    const now = Date.now();
+    if (!this.dirty) this.firstDirtyAt = now;
+    this.dirty = true;
+    this.setStatus("pending");
+    if (this.timer) clearTimeout(this.timer);
+    const wait = Math.max(0, Math.min(this.debounceMs, this.firstDirtyAt + this.maxWaitMs - now));
+    this.timer = setTimeout(() => void this.flush(), wait);
+  }
+
+  /** Save now if anything is pending. Resolves when the data is on disk. */
+  async flush(): Promise<void> {
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    if (this.saving) await this.saving;
+    if (!this.dirty || !this.enabled) return;
+    this.dirty = false;
+    this.setStatus("saving");
+    const json = this.serialize();
+    this.saving = (async () => {
+      try {
+        await this.platform.saveWorkspace(json);
+        this.setStatus(this.dirty ? "pending" : "saved");
+        if (this.changedSinceSnapshot && Date.now() - this.lastSnapshotAt >= this.snapshotEveryMs) {
+          await this.snapshot("periodic", json);
+        }
+      } catch (err) {
+        this.dirty = true;
+        this.setStatus("error", err);
+        if (this.retryTimer) clearTimeout(this.retryTimer);
+        this.retryTimer = setTimeout(() => void this.flush(), 5000);
+      }
+    })();
+    try {
+      await this.saving;
+    } finally {
+      this.saving = null;
+    }
+  }
+
+  /** Write a timestamped backup of the current (or given) board. */
+  async snapshot(reason: string, json = this.serialize()): Promise<void> {
+    try {
+      await this.platform.snapshotBackup(json, reason);
+      this.lastSnapshotAt = Date.now();
+      this.changedSinceSnapshot = false;
+    } catch (err) {
+      console.warn("backup snapshot failed", err);
+    }
+  }
+
+  private setStatus(s: SaveStatus, err?: unknown) {
+    this.status = s;
+    this.onStatus(s, err);
+  }
+}

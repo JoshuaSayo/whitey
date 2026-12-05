@@ -1,0 +1,75 @@
+# Whitey architecture
+
+## Requirements in one paragraph
+
+Whitey is a personal, offline infinite whiteboard for one person on a Windows PC with an XP-Pen tablet. It needs smooth vector ink (pressure where available), a real eraser, lasso selection with move/resize/group, sticky notes and simple shapes, undo/redo for all of it, a window that can be pinned above other apps and remembers its size, position and mode, reliable autosave with backups, and in-app updates that install only with her consent. Full list and acceptance status: [REQUIREMENTS.md](REQUIREMENTS.md).
+
+## Stack decision
+
+| Option | Stylus & drawing | Vector canvas | Native window (always-on-top, state) | Size / memory | Packaging & updates | Verdict |
+|---|---|---|---|---|---|---|
+| **Tauri 2** (Rust shell + system WebView2, TypeScript UI) | Pointer Events in WebView2 report pen pressure, eraser end and barrel button through Windows Ink; coalesced events for high-rate samples | Canvas 2D with cached `Path2D` per stroke; full control of the data model | First-class: `setAlwaysOnTop`, window-state plugin, single-instance plugin | ~10 MB installer, uses the WebView2 already on Windows 10/11 | Official updater plugin with mandatory signature verification, NSIS installer, GitHub Releases via `tauri-action` | **Chosen** |
+| Electron | Same Chromium pointer events | Same | Good | ~90 MB install, ~150 MB+ RAM | `electron-updater` is mature | Works, but much heavier for a small always-open app |
+| WPF / WinUI 3 (.NET) | Best native ink (`InkCanvas`, WinTab via third-party) | InkCanvas is good for ink, weaker for mixed objects/infinite canvas | Excellent | Medium | Velopack/MSIX; fine | Strong for ink, but slower to build a custom infinite canvas, and cannot be built or tested in this Linux environment |
+| Qt (C++/PySide) | QTabletEvent incl. WinTab | QGraphicsView is capable | Good | Medium | No standard updater; more release plumbing | More work for the same result |
+| Plain web app / browser tab | Same pointer events | Same | **No** always-on-top or window control | n/a | n/a | Rejected: the brief excludes a browser tab |
+
+Why Tauri wins here: the riskiest needs (pinning, remembered window state, a single instance, signed updates, an installer) are built-in plugins; WebView2's pointer events are a well-trodden path for pen input on Windows; the app stays small enough to leave open all day; and the whole UI and document logic can be unit- and UI-tested headlessly. The main tradeoff is that pen input goes through Windows Ink rather than WinTab, so pressure depends on the XP-Pen driver's "Windows Ink" setting (see [KNOWN_ISSUES.md](KNOWN_ISSUES.md)).
+
+## Layers
+
+```
+src/                      web layer (runs in WebView2)
+  model/                  pure document logic, no DOM: unit-tested
+    types.ts              Item = Stroke | Shape | Note, View, WhiteyDocument
+    geometry.ts           bounds, hit tests, lasso test, translate/scale
+    erase.ts              precise (cut) and whole-stroke erasing
+    operations.ts         group/ungroup, z-order, delete, duplicate
+    history.ts            snapshot undo/redo
+    document.ts           versioned format, validation, migrations, serialize
+  editor/
+    editor.ts             editor state (items, selection, tool, view) + commands
+    input.ts              pointer/wheel gestures -> editor operations
+    camera.ts             screen <-> world transforms, zoom, fit
+    autosave.ts           debounced saving + periodic backups
+  render/renderer.ts      two canvases: board (items) and overlay (live ink, lasso, selection)
+  ui/                     toolbar, context bar, dialogs, icons, shortcuts
+  platform/               the only code that touches the OS
+    platform.ts           interface
+    tauri.ts              desktop implementation (IPC to Rust, plugins)
+    browser.ts            localStorage stand-in for development and UI tests
+  app.ts                  wires everything; load/recovery, pin, updates
+src-tauri/                desktop shell (Rust)
+  src/storage.rs          atomic saves, previous copy, backups, quarantine: unit-tested
+  src/lib.rs              commands, plugins (single-instance, window-state, dialog, process, updater)
+  tauri.conf.json         window, bundle (NSIS, per-user), updater endpoint + public key
+```
+
+Drawing, document state, persistence, OS integration and updating are separate modules, but there is no framework or dependency-injection layer: the app is small enough that plain classes are clearer.
+
+## Key design choices
+
+- **Immutable items + snapshot history.** Every edit produces new item objects and a new items array. Undo stores the before/after arrays (references only), so drawing, erasing, moving, resizing, grouping, reordering, opening a file and restoring a backup are all undoable the same way. Render caches (`Path2D`, bounds, note layout) are `WeakMap`s keyed by item, so they invalidate automatically.
+- **Two canvases.** The live stroke, lasso, eraser ring and selection handles draw on an overlay; the board only redraws when items or the view change. Items outside the viewport are culled by bounds.
+- **Ink rendering.** Raw samples `[x, y, pressure]` are stored; outlines are generated with `perfect-freehand` (MIT). Mouse strokes use uniform width, pen strokes use pressure. Stroke widths are chosen in screen pixels and stored in world units, so ink looks the same size on screen at whatever zoom she writes.
+- **Eraser.** "Precise" mode intersects each stroke segment with the eraser disk and splits the stroke into the remaining pieces (true vector removal, no painting over). "Whole strokes" removes any stroke it touches. Shapes are removed when the eraser touches their outline; sticky notes are never erased (delete them with the lasso) so brushing across a note can't destroy it. The eraser path is sampled every half-radius so fast motion leaves no gaps. A whole eraser drag is one undo step.
+- **Input safety.** One pointer drives a gesture at a time (extra pointers are ignored), the pointer is captured, a lost capture ends the gesture, temporary tools (Space-pan, pen eraser end) never change the selected tool, and a tap outside an open note only closes it.
+
+## Data and file format
+
+- Location: `Documents\Whitey\` (separate from the per-user install in `%LOCALAPPDATA%\Whitey`, so updates and reinstalls never touch it). Settings (pin, tool, color) are in `%APPDATA%\io.github.joshuasayo.whitey\settings.json`; window size/position are stored by the window-state plugin in the same folder.
+- `workspace.whitey`: JSON, `{ "format": "whitey", "version": 1, "items": [...], "view": {...}, "meta": {...} }`. Coordinates are rounded to 0.01 world units.
+- Saves are atomic (temp file, flush, rename). `workspace.previous.whitey` keeps a recent good copy (refreshed at most once a minute). `backups\` keeps the newest 60 timestamped snapshots: at every start, every 10 minutes of editing, on Ctrl+S, and before opening a file, restoring a backup, upgrading the format or installing an update.
+- Loading: invalid items are dropped individually; an unreadable file is renamed to `workspace.corrupt-<time>.whitey` (never overwritten) and Whitey falls back to the previous copy, then the newest backup. A file from a newer format opens read-only and is never overwritten.
+- Migrations: `MIGRATIONS[n]` upgrades version n to n+1; they run in sequence on load, and the original is backed up first. "Save a copy as…" and "Open a board file…" use the same `.whitey` format.
+
+## Window behavior
+
+- **Normal mode** is an ordinary, resizable window. It stays open with its content and view when other windows are minimized or moved, like any app window.
+- **Pinned mode** (pin button / Ctrl+T) calls `setAlwaysOnTop(true)`, which changes z-order without activating the window, so it never steals keyboard focus. The mode is restored at the next start.
+- Size, position and maximized state are restored by `tauri-plugin-window-state`. A second launch focuses the existing window (single-instance), which also prevents two copies writing the same board.
+- **Desktop widget / surviving Show Desktop (Win+D)** is a different capability and is not implemented. Windows hides normal and, as far as we know, pinned windows on Win+D; surviving it requires parenting the window into the desktop (`WorkerW`) or similar shell hacks that are fragile across Windows updates. See [DECISIONS.md](DECISIONS.md), D8 for the assessment and alternatives.
+
+## Updates
+
+`tauri-plugin-updater` fetches `https://github.com/JoshuaSayo/whitey/releases/latest/download/latest.json` (the repository is public, so no token is needed or embedded). The update package is verified against the minisign public key in `tauri.conf.json` before it runs. Whitey checks 20 s after start and every 6 hours when online; failures are silent. When an update exists, a pill appears in the status bar; the dialog shows the version and release notes, and only "Install and restart" saves, backs up and runs the NSIS installer in passive mode, then relaunches. Release procedure: [RELEASING.md](RELEASING.md).

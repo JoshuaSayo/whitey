@@ -1,0 +1,36 @@
+{
+  "name": "whitey",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Whitey: a calm, personal infinite whiteboard for pen and mouse.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "tauri": "tauri",
+    "app:dev": "tauri dev",
+    "app:build": "tauri build",
+    "icons": "node scripts/make-app-icon.mjs && tauri icon src-tauri/icons/app-icon.png"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
+    "@tauri-apps/plugin-window-state": "^2.5.1",
+    "perfect-freehand": "^1.2.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

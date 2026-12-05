@@ -1,0 +1,39 @@
+# Testing
+
+## Automated
+
+| Suite | Command | What it covers |
+|---|---|---|
+| Unit (Vitest) | `npm test` | Eraser segment/disk math and stroke splitting, whole-stroke mode, protected notes and filled shapes, fast-path erasing; bounds and hit tests; lasso rule; translate/scale; group/ungroup/order/delete/duplicate; undo/redo history; document round trip, invalid-item dropping, newer-format rejection, migrations; autosave debounce, max-wait, retry after failure, periodic snapshots, read-only mode |
+| UI (Playwright, Chromium) | `npm run e2e` | Real editor in a browser with the storage stand-in: drawing and reload, zoom keeps vector data, precise and whole eraser with undo/redo, lasso select + group + move + resize + ungroup + undo, sticky notes (create, edit, tap-outside, double-tap edit, recolor, delete), shapes and send-to-back, pin persistence, damaged-board recovery, newer-format read-only protection, fit to content |
+| Rust | `cd src-tauri && cargo test` | First run, atomic save/load, previous copy refresh, quarantine, backup naming/listing/pruning, path-traversal rejection |
+| Lint | `npm run typecheck`, `cargo clippy -- -D warnings`, `cargo fmt --check` | Types and Rust lints |
+| Windows build | CI job `windows-installer` | Builds the NSIS installer on `windows-latest` and uploads it as an artifact |
+
+CI (`.github/workflows/ci.yml`) runs all of these on every pull request.
+
+## Results log
+
+- 2026-12-05 (development container, Linux): 27/27 unit tests, 9/9 UI tests (Chrome), 6/6 Rust tests, typecheck and clippy clean.
+- 2026-12-05: Real Tauri debug build on Linux (WebKitGTK, virtual X display): app started, loaded a seeded board through IPC, made a `session-start` backup, accepted xdotool-driven pen strokes and a typed sticky note, autosaved to `workspace.whitey`, and wrote `settings.json`.
+- 2026-12-05 GitHub Actions (PR #1, run 47463503291): web job (typecheck, 27 unit, 9 UI tests), Rust job (fmt, clippy, 6 tests) and Windows job all passed. The Windows job produced a 2 MB unsigned NSIS installer (`whitey-windows-installer` artifact). It has not been installed or run on Windows yet.
+
+## Manual checks on her PC
+
+Not yet done. Use this list on the Windows PC with the XP-Pen, after installing from the CI artifact or a release:
+
+1. XP-Pen driver: Windows Ink enabled. Draw slowly and quickly with light and heavy pressure: lines get thicker with pressure, no gaps, no doubled strokes, no lag.
+2. Hover the pen without touching: nothing is drawn. Lift and touch repeatedly: no stray dots.
+3. Flip to the eraser end (if the pen has one): it erases while held, and the pen tool comes back after.
+4. Press the lower barrel button while dragging: the board pans instead of drawing (depends on driver mapping).
+5. Zoom with Ctrl+wheel and with the zoom buttons; write zoomed in; zoom out: ink is crisp at all levels.
+6. Lasso a word and a note together, move, resize from a corner, group, click away, click one part: the whole group selects.
+7. Add a sticky note, type, click away; double-click with the lasso to edit again.
+8. Pin (pushpin button): open a browser over Whitey; Whitey stays visible on top and typing in the browser is not interrupted. Unpin: Whitey goes behind normally.
+9. Minimize the browser and other apps: Whitey is still there with the same view.
+10. Resize and move the window, pin it, close Whitey with the X, reopen: same board, view, window size/position and pin.
+11. Turn off Wi-Fi, start Whitey: everything works; Menu > Check for updates shows a gentle message.
+12. Check `Documents\Whitey\backups` has snapshots; Menu > Restore from a backup lists them.
+13. After the first published release, run the update test in [RELEASING.md](RELEASING.md#testing-an-update-end-to-end-not-yet-done).
+
+Record results here with the date, Windows version, XP-Pen model and driver version.

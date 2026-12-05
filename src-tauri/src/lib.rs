@@ -1,0 +1,143 @@
+//! Whitey desktop shell: window behavior, local storage commands and updates.
+//! The whiteboard itself (drawing, document model, UI) lives in the web layer (../src).
+
+mod storage;
+
+use std::path::PathBuf;
+use storage::{atomic_write, BackupInfo, Storage, WorkspaceFiles};
+use tauri::{Manager, State};
+
+struct Config {
+    settings_path: PathBuf,
+}
+
+#[tauri::command]
+fn data_location(store: State<Storage>) -> String {
+    store.root().display().to_string()
+}
+
+#[tauri::command]
+fn load_workspace(store: State<Storage>) -> Result<WorkspaceFiles, String> {
+    store.load()
+}
+
+#[tauri::command]
+fn save_workspace(store: State<Storage>, json: String) -> Result<(), String> {
+    store.save(&json)
+}
+
+#[tauri::command]
+fn quarantine_workspace(store: State<Storage>) -> Result<Option<String>, String> {
+    store.quarantine()
+}
+
+#[tauri::command]
+fn snapshot_backup(store: State<Storage>, json: String, reason: String) -> Result<(), String> {
+    store.snapshot(&json, &reason).map(|_| ())
+}
+
+#[tauri::command]
+fn list_backups(store: State<Storage>) -> Result<Vec<BackupInfo>, String> {
+    store.list()
+}
+
+#[tauri::command]
+fn read_backup(store: State<Storage>, name: String) -> Result<String, String> {
+    store.read_backup(&name)
+}
+
+/// Read a board file the user picked in the Open dialog.
+#[tauri::command]
+fn read_board_file(path: String) -> Result<String, String> {
+    let meta = std::fs::metadata(&path).map_err(|e| format!("{e}"))?;
+    if meta.len() > 512 * 1024 * 1024 {
+        return Err("file is too large to be a Whitey board".into());
+    }
+    std::fs::read_to_string(&path).map_err(|e| format!("{e}"))
+}
+
+/// Write a board file to the location the user picked in the Save dialog.
+#[tauri::command]
+fn write_board_file(path: String, json: String) -> Result<(), String> {
+    atomic_write(&PathBuf::from(path), json.as_bytes())
+}
+
+#[tauri::command]
+fn load_settings(cfg: State<Config>) -> Result<Option<String>, String> {
+    match std::fs::read_to_string(&cfg.settings_path) {
+        Ok(s) => Ok(Some(s)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("{e}")),
+    }
+}
+
+#[tauri::command]
+fn save_settings(cfg: State<Config>, json: String) -> Result<(), String> {
+    atomic_write(&cfg.settings_path, json.as_bytes())
+}
+
+/// Boards live in Documents\Whitey so they are easy to find and back up, and are
+/// never inside the install folder. WHITEY_DATA_DIR overrides this for testing.
+fn data_dir(app: &tauri::App) -> PathBuf {
+    if let Ok(dir) = std::env::var("WHITEY_DATA_DIR") {
+        if !dir.is_empty() {
+            return PathBuf::from(dir);
+        }
+    }
+    app.path()
+        .document_dir()
+        .map(|d| d.join("Whitey"))
+        .or_else(|_| app.path().app_data_dir().map(|d| d.join("boards")))
+        .unwrap_or_else(|_| PathBuf::from("Whitey"))
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let mut builder = tauri::Builder::default();
+
+    #[cfg(desktop)]
+    {
+        // A second launch focuses the existing window instead of opening another
+        // copy that could overwrite the same board.
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }));
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    }
+
+    builder
+        // Remembers window size, position and maximized state between sessions.
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
+        .setup(|app| {
+            let root = data_dir(app);
+            app.manage(Storage::new(root));
+            let settings_path = app
+                .path()
+                .app_config_dir()
+                .map(|d| d.join("settings.json"))
+                .unwrap_or_else(|_| PathBuf::from("settings.json"));
+            app.manage(Config { settings_path });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            data_location,
+            load_workspace,
+            save_workspace,
+            quarantine_workspace,
+            snapshot_backup,
+            list_backups,
+            read_backup,
+            read_board_file,
+            write_board_file,
+            load_settings,
+            save_settings,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Whitey");
+}
