@@ -16,7 +16,7 @@ Whitey is a calm, offline, infinite whiteboard for Windows, made for an XP-Pen t
 - Pin Whitey above other windows (pushpin button, Ctrl+T). Window size, position and pin are remembered.
 - Autosave, a backup at every start and every 10 minutes, and Menu > Restore from a backup.
 - Save a copy / open a `.whitey` file (a copy carries its pictures along).
-- Updates: checks quietly when online, shows what's new, installs only on "Install and restart".
+- Updates: checks when online, pops up what's new (plus a Windows notification when Whitey is in the background), installs only on "Update now".
 
 New to it? A short welcome tour runs the first time, and the Help guide (book button or F1) explains every tool, with search, "Show me where" and "Try it".
 

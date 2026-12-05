@@ -597,6 +597,60 @@ test.describe("pictures and text", () => {
   });
 });
 
+test.describe("update pop-up", () => {
+  async function fakeUpdate(page: Page) {
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "whitey.e2e.update",
+        JSON.stringify({ version: "9.9.9", notes: "- Paste pictures with Ctrl+V.\n- A tidier welcome tour." }),
+      ),
+    );
+  }
+
+  test("a found update pops up what's new once she pauses; Update later keeps the pill", async ({ page }) => {
+    await fakeUpdate(page);
+    // she is drawing when the automatic check finds the update: no pop-up mid-stroke
+    await page.mouse.move(300, 300);
+    await page.mouse.down();
+    await page.evaluate(() => (window as any).whitey.checkForUpdates(false));
+    await page.mouse.move(500, 320, { steps: 5 });
+    const dlg = page.locator("#dialog");
+    await expect(dlg).toBeHidden();
+    await page.mouse.up();
+    await expect(dlg).toBeVisible({ timeout: 6000 });
+    await expect(dlg.locator("h2")).toHaveText(/Whitey 9\.9\.9 is ready/);
+    await expect(dlg.locator(".notes li")).toHaveText(["Paste pictures with Ctrl+V.", "A tidier welcome tour."]);
+    await expect(page.locator(".update-pill")).toHaveText("Update 9.9.9 ready");
+
+    await dlg.getByRole("button", { name: "Update later" }).click();
+    await expect(dlg).toBeHidden();
+    await expect(page.locator("#toast")).toContainText("Update 9.9.9 ready");
+    // the next automatic check this session does not nag again
+    await page.evaluate(() => (window as any).whitey.checkForUpdates(false));
+    await page.waitForTimeout(3500);
+    await expect(dlg).toBeHidden();
+    // the pill opens it again
+    await page.locator(".update-pill").click();
+    await expect(dlg).toBeVisible();
+    expect(await page.evaluate(() => (window as any).whiteyNotifications ?? [])).toEqual([]);
+  });
+
+  test("sends a Windows notification when Whitey is in the background, and Update now installs", async ({ page }) => {
+    await fakeUpdate(page);
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await page.evaluate(() => (window as any).whitey.checkForUpdates(false));
+    expect(await page.evaluate(() => (window as any).whiteyNotifications)).toEqual([
+      { title: "Whitey 9.9.9 is ready", body: expect.stringContaining("what's new") },
+    ]);
+    const dlg = page.locator("#dialog");
+    await expect(dlg).toBeVisible({ timeout: 6000 });
+    await dlg.getByRole("button", { name: "Update now" }).click();
+    // the stand-in "installs" and reloads, like the app restarting
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("whitey.e2e.update.installed"))).toBe("9.9.9");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("whitey.backups") ?? "")).toContain("before-update");
+  });
+});
+
 test("pin toggle is remembered between sessions", async ({ page }) => {
   const pin = page.locator(".pin-btn");
   await expect(pin).toHaveAttribute("aria-pressed", "false");

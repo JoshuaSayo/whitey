@@ -4,6 +4,7 @@ Release notes here are shown to her in Whitey's update dialog. Keep each entry s
 
 ## 0.1.4
 
+- New updates now pop up by themselves with what's new, and you choose "Update now" or "Update later". If Whitey is in the background, Windows shows a notification too. (This starts with the next update after this one.)
 - The welcome tour looks tidier: the Next button no longer sticks out of the tour box, the box keeps clear of the glowing highlight, and in a small window it no longer covers the toolbar.
 
 ## 0.1.3

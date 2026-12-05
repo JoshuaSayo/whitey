@@ -49,3 +49,10 @@ Josh asked for copy and paste of images or text that "automatically creates a la
 - **Pictures are files, not part of the board JSON.** Embedding base64 in `workspace.whitey` would make every autosave and each of the 60 backups carry every picture (tens of MB each). Files in `Documents\Whitey\assets`, named by content hash, keep saves small and let undo, backups and copied items share one file. They are never garbage-collected (an undone delete or an old backup may need them); see KNOWN_ISSUES.
 - **Format version 2.** A new item type is a format change: an older Whitey would silently drop image and text items and then save over the board, so v0.1.2 now refuses a version 2 board (read-only) instead. Auto-update keeps her on the newest version.
 - The eraser does not erase pictures or text, the same as sticky notes; delete them with the lasso or the Delete key.
+
+## D13. Updates pop up, with a notification in the background (2026-12-05)
+Josh asked for a pop-up in the app and a notification when there is a new update, with "update later" or "update now" and the changelog. Until v0.1.3 automatic checks were silent (only a status-bar pill).
+- When an automatic check finds an update, the update window pops up by itself with the CHANGELOG section as a list, "Update later" and "Update now". It waits until she pauses (2.5 s without a tap or key press, not during a stroke, a note edit, another dialog or the tour), so it never lands mid-stroke.
+- "Update later" closes it, leaves the pill, and says where to find it; the pop-up does not come back in the same session for that version, only at the next start. No "skip this version": updates are small and safe to take.
+- If Whitey is not the focused window (or is minimized) when the update is found, a Windows notification is sent as well (`tauri-plugin-notification`). Whitey only checks while it is open, so there is no notification when it is closed; clicking the notification is not wired to anything (the pop-up is waiting in Whitey).
+- This only affects updates found by v0.1.4 or later; v0.1.3 and older still show just the pill for v0.1.4.
