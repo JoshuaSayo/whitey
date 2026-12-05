@@ -392,7 +392,7 @@ test.describe("pictures and text", () => {
     // the board file only refers to the picture; its pixels are stored separately
     await expect(page.locator(".save-state")).toHaveText("Saved", { timeout: 8000 });
     const saved = await savedDoc(page);
-    expect(saved.version).toBe(2);
+    expect(saved.version).toBe(3);
     expect(saved.items[0].src).toBe(pic.src);
     expect(JSON.stringify(saved).length).toBeLessThan(2000);
 
@@ -597,6 +597,203 @@ test.describe("pictures and text", () => {
   });
 });
 
+test.describe("text boxes", () => {
+  const ed = (page: Page) => page.locator("#note-editor");
+  const bar = (page: Page) => page.locator("#contextbar");
+  async function addText(page: Page, x: number, y: number, words: string) {
+    await page.locator('[data-tour="text"]').click();
+    await page.mouse.click(x, y);
+    await expect(ed(page)).toBeVisible();
+    await page.keyboard.type(words);
+    await page.mouse.click(1000, 700);
+    await expect(ed(page)).toBeHidden();
+  }
+
+  test("the Text tool adds a box where she taps; it is one undo step, and an empty box leaves nothing behind", async ({ page }) => {
+    await drag(page, hline(300, 500, 600));
+    await page.click('[data-color="#2e7bd6"]');
+    await page.keyboard.press("t");
+    await expect(page.locator('[data-tour="text"]')).toHaveAttribute("aria-pressed", "true");
+    await page.mouse.click(500, 300);
+    await expect(ed(page)).toBeVisible();
+    await expect(ed(page)).toHaveAttribute("placeholder", "Type something");
+    await expect(ed(page)).toBeFocused();
+    // the bar is there while she types, and the tool is back to select (as in Canva)
+    await expect(bar(page).getByRole("button", { name: "Bigger text" })).toBeVisible();
+    await expect(page.locator('[data-tour="lasso"]')).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.type("Hello there");
+    await page.mouse.click(1000, 700);
+    await expect(ed(page)).toBeHidden();
+    let it = await items(page);
+    expect(it).toHaveLength(2);
+    const t = it[1];
+    expect(t).toMatchObject({ type: "text", text: "Hello there", color: "#2e7bd6" });
+    expect(t.fontSize).toBeCloseTo(24, 5);
+    // its top-left is near where she tapped, and the box fits the words
+    expect(t.x).toBeCloseTo((await page.evaluate(() => (window as any).whitey.editor.view.x)) + 500, 0);
+    expect(t.w).toBeGreaterThan(90);
+    expect(t.w).toBeLessThan(200);
+
+    // one Ctrl+Z takes the whole box away; Ctrl+Y brings it back with its words
+    await page.keyboard.press("Control+z");
+    expect(await items(page)).toHaveLength(1);
+    await page.keyboard.press("Control+y");
+    expect((await items(page))[1].text).toBe("Hello there");
+
+    // a box closed without typing disappears and adds no undo step
+    await page.keyboard.press("t");
+    await page.mouse.click(600, 450);
+    await expect(ed(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(ed(page)).toBeHidden();
+    expect(await items(page)).toHaveLength(2);
+    await page.keyboard.press("Control+z");
+    expect(await items(page)).toHaveLength(1);
+
+    // with the Text tool, tapping text that is already there edits it
+    await page.keyboard.press("Control+y");
+    const box = await page.evaluate(() => {
+      const w = (window as any).whitey;
+      const t = w.editor.items[1];
+      const v = w.editor.view;
+      return { x: (t.x - v.x) * v.zoom + 10, y: (t.y - v.y) * v.zoom + 10 };
+    });
+    await page.keyboard.press("t");
+    await page.mouse.click(box.x, box.y);
+    await expect(ed(page)).toHaveValue("Hello there");
+    await page.keyboard.press("Escape");
+    expect(await items(page)).toHaveLength(2);
+  });
+
+  test("the text bar changes size, bold, italic, alignment and color; each is one undo step and survives a reload", async ({ page }) => {
+    await addText(page, 400, 300, "Big idea");
+    const one = async () => (await items(page))[0];
+    const w0 = (await one()).w;
+    await bar(page).getByRole("button", { name: "Bigger text" }).click();
+    await bar(page).getByRole("button", { name: "Bigger text" }).click();
+    expect((await one()).fontSize).toBe(32);
+    expect((await one()).w).toBeCloseTo((w0 * 32) / 24, 3);
+    await expect(bar(page).locator(".size-value")).toHaveText("32");
+    await bar(page).getByRole("button", { name: "Smaller text" }).click();
+    expect((await one()).fontSize).toBe(28);
+
+    // the number opens a list of sizes
+    await bar(page).locator(".size-value").click();
+    await page.locator(".size-menu").getByRole("button", { name: "48", exact: true }).click();
+    expect((await one()).fontSize).toBe(48);
+
+    await bar(page).getByRole("button", { name: "Bold" }).click();
+    await bar(page).getByRole("button", { name: "Italic" }).click();
+    await bar(page).getByRole("button", { name: /Align text/ }).click();
+    await bar(page).locator(".text-color").click();
+    await page.locator('[data-text-color="#d9435a"]').click();
+    expect(await one()).toMatchObject({ fontSize: 48, bold: true, italic: true, align: "center", color: "#d9435a" });
+    await expect(bar(page).getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
+    await expect(bar(page).getByRole("button", { name: "Align text: centered" })).toBeVisible();
+
+    // each change is its own undo step
+    await page.keyboard.press("Control+z");
+    expect((await one()).color).not.toBe("#d9435a");
+    await page.keyboard.press("Control+z");
+    expect((await one()).align).toBeUndefined();
+    await page.keyboard.press("Control+y");
+    await page.keyboard.press("Control+y");
+
+    // Ctrl+B switches bold off for the selected text
+    await page.keyboard.press("Control+b");
+    expect((await one()).bold).toBeUndefined();
+    await page.keyboard.press("Control+b");
+
+    // the editor shows the same look while she types
+    await bar(page).getByRole("button", { name: "Edit text" }).click();
+    await expect(ed(page)).toHaveCSS("font-weight", "700");
+    await expect(ed(page)).toHaveCSS("font-style", "italic");
+    await expect(ed(page)).toHaveCSS("text-align", "center");
+    await page.keyboard.press("Escape");
+
+    await expect(page.locator(".save-state")).toHaveText("Saved", { timeout: 8000 });
+    await page.reload();
+    await expect(page.locator(".save-state")).toHaveText("Saved");
+    expect(await one()).toMatchObject({ text: "Big idea", fontSize: 48, bold: true, italic: true, align: "center", color: "#d9435a" });
+    expect((await savedDoc(page)).version).toBe(3);
+  });
+
+  test("using the bar while typing keeps the text open", async ({ page }) => {
+    await page.keyboard.press("t");
+    await page.mouse.click(400, 300);
+    await page.keyboard.type("Part one");
+    await bar(page).getByRole("button", { name: "Bigger text" }).click();
+    await bar(page).getByRole("button", { name: "Bold" }).click();
+    await expect(ed(page)).toBeVisible();
+    await expect(ed(page)).toBeFocused();
+    await page.keyboard.press("Control+i");
+    await page.keyboard.type(", part two");
+    await page.keyboard.press("Escape");
+    const [t] = await items(page);
+    expect(t).toMatchObject({ text: "Part one, part two", fontSize: 28, bold: true, italic: true });
+  });
+});
+
+test.describe("layers polish", () => {
+  const rows = (page: Page) => page.locator("#layers .layer-row");
+  const names = (page: Page) => page.locator("#layers .layer-row .layer-name");
+
+  test("strokes drawn one after another share one Drawing row that selects, opens and moves as one", async ({ page }) => {
+    for (let i = 0; i < 3; i++) await drag(page, hline(300, 500, 400 + i * 20));
+    await page.keyboard.press("t");
+    await page.mouse.click(700, 300);
+    await page.keyboard.type("Title");
+    await page.keyboard.press("Escape");
+    await page.locator('[data-tour="layers"]').click();
+    const it = await items(page);
+    const strokes = it.filter((i: any) => i.type === "stroke").map((i: any) => i.id);
+    await expect(names(page)).toHaveText(["Text: Title", "Drawing · 3 strokes"]);
+    await expect(rows(page).first().locator("canvas")).toBeVisible();
+
+    // tap selects every stroke in the drawing
+    await rows(page).filter({ hasText: "Drawing · 3 strokes" }).click();
+    expect((await selection(page)).sort()).toEqual(strokes.slice(0, 3).sort());
+
+    // open it and pick one stroke; the drawing row shows it is partly selected
+    await page.locator("#layers .layer-caret").click();
+    await expect(names(page)).toHaveText(["Text: Title", "Drawing · 3 strokes", "Drawing", "Drawing", "Drawing"]);
+    await page.locator("#layers .layer-row.child").first().click();
+    expect(await selection(page)).toHaveLength(1);
+    await expect(rows(page).filter({ hasText: "Drawing · 3 strokes" })).toHaveClass(/partial/);
+
+    // drag the whole drawing above the text
+    await page.locator("#layers .layer-caret").click();
+    const from = await rows(page).filter({ hasText: "Drawing · 3 strokes" }).boundingBox();
+    const to = await rows(page).filter({ hasText: "Text: Title" }).boundingBox();
+    await page.mouse.move(from!.x + 120, from!.y + from!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from!.x + 120, from!.y + from!.height / 2 - 20, { steps: 3 });
+    await page.mouse.move(to!.x + 120, to!.y + 4, { steps: 6 });
+    await page.mouse.up();
+    await expect(names(page)).toHaveText(["Drawing · 3 strokes", "Text: Title"]);
+    expect((await items(page)).map((i: any) => i.type)).toEqual(["text", "stroke", "stroke", "stroke"]);
+  });
+
+  test("the panel has Duplicate and Delete for the selection, and text rows show Aa", async ({ page }) => {
+    await page.keyboard.press("t");
+    await page.mouse.click(500, 300);
+    await page.keyboard.type("Copy me");
+    await page.keyboard.press("Escape");
+    await page.locator('[data-tour="layers"]').click();
+    await rows(page).filter({ hasText: "Text: Copy me" }).click();
+    const foot = page.locator("#layers .layers-foot");
+    await foot.getByRole("button", { name: "Duplicate" }).click();
+    await expect(names(page)).toHaveText(["Text: Copy me", "Text: Copy me"]);
+    expect(await items(page)).toHaveLength(2);
+    expect(await selection(page)).toEqual([(await items(page))[1].id]);
+    await foot.getByRole("button", { name: "Delete" }).click();
+    await expect(names(page)).toHaveText(["Text: Copy me"]);
+    await expect(foot).toContainText("Tap a layer");
+    await page.keyboard.press("Control+z");
+    await expect(names(page)).toHaveCount(2);
+  });
+});
+
 test.describe("update pop-up", () => {
   async function fakeUpdate(page: Page) {
     await page.evaluate(() =>
@@ -731,7 +928,7 @@ test.describe("first-run tour", () => {
     await expect(card).toHaveAttribute("data-step", "undo");
     await card.getByRole("button", { name: "Back" }).click();
     await expect(card).toHaveAttribute("data-step", "eraser");
-    for (const id of ["undo", "lasso", "layers", "note", "shapes", "move", "pin", "help", "done"]) {
+    for (const id of ["undo", "lasso", "layers", "note", "text", "shapes", "move", "pin", "help", "done"]) {
       await card.getByRole("button", { name: "Next" }).click();
       await expect(card).toHaveAttribute("data-step", id);
     }
@@ -810,7 +1007,7 @@ test.describe("first-run tour", () => {
     await expect(card).toBeHidden();
   });
 
-  test("the lasso and note steps complete when she does them", async ({ page }) => {
+  test("the lasso, note and text steps complete when she does them", async ({ page }) => {
     const card = page.locator(".tour-card");
     await card.getByRole("button", { name: "Show me around" }).click();
     await drag(page, hline(300, 600, 450));
@@ -832,6 +1029,11 @@ test.describe("first-run tour", () => {
     await page.mouse.click(800, 600);
     await page.keyboard.type("hello");
     await page.mouse.click(300, 700);
+    await expect(card).toHaveAttribute("data-step", "text");
+    await page.locator('[data-tour="text"]').click();
+    await page.mouse.click(700, 420);
+    await page.keyboard.type("a title");
+    await page.mouse.click(300, 760);
     await expect(card).toHaveAttribute("data-step", "shapes");
   });
 });
@@ -841,7 +1043,7 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(15);
+    await expect(manual.locator(".manual-topic")).toHaveCount(16);
 
     await manual.locator(".manual-search").fill("rub");
     await expect(manual.locator(".manual-topic:visible")).toHaveCount(1);

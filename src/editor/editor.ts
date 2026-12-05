@@ -15,7 +15,7 @@ import {
 import type { EraserMode } from "../model/erase";
 import type { Item, NoteColor, ShapeItem, ShapeKind, StrokeItem, Vec, View } from "../model/types";
 
-export type Tool = "pen" | "eraser" | "lasso" | "hand" | "shape" | "note";
+export type Tool = "pen" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text";
 
 export const PEN_COLORS = [
   { id: "ink", value: "#26262e", name: "Ink" },
@@ -181,6 +181,23 @@ export class Editor {
     this.emit("items", "selection", "history");
   }
 
+  /**
+   * Take back the last step and forget it (it is not offered to Redo), but only if it
+   * is the step named `label` that added `id`. Used when a new text box is closed empty,
+   * so "add" and "remove" do not leave two pointless undo steps.
+   */
+  dropLastStep(label: string, id: string): boolean {
+    if (this.inTransient || this.readOnly) return false;
+    const e = this.history.peek();
+    if (!e || e.label !== label || e.before.some((i) => i.id === id) || !e.after.some((i) => i.id === id)) return false;
+    if (e.after !== this.items) return false;
+    this.history.dropLast();
+    this.items = e.before;
+    this.selection = new Set(e.selectionBefore.filter((sid) => e.before.some((i) => i.id === sid)));
+    this.emit("items", "selection", "history");
+    return true;
+  }
+
   private pruneSelection(items: readonly Item[], sel: ReadonlySet<string>): string[] {
     if (sel.size === 0) return [];
     const ids = new Set(items.map((i) => i.id));
@@ -306,7 +323,7 @@ export class Editor {
   setColor(color: string): void {
     this.color = color;
     if (this.tool === "lasso" && this.selection.size > 0) this.recolorSelection(color);
-    else if (this.tool !== "pen" && this.tool !== "shape") this.setTool("pen");
+    else if (this.tool !== "pen" && this.tool !== "shape" && this.tool !== "text") this.setTool("pen");
     this.emit("tool");
   }
 

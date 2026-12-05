@@ -78,6 +78,7 @@ export class WhiteyApp implements AppActions {
     this.input = new InputController(this.editor, this.renderer, document.getElementById("stage")!, {
       editNote: (id) => this.ui.editNote(id),
       commitNoteEdit: () => this.ui.commitNoteEdit(),
+      addText: (at) => this.ui.addText(at),
     });
     this.ui.input = this.input;
     this.autosaver = new Autosaver(platform, () => this.serialize(), (s, err) => this.onSaveStatus(s, err));

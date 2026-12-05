@@ -2,6 +2,13 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.5
+
+- New Text button (the T next to the sticky note): tap anywhere on the board and start typing. Tap outside when you're done.
+- Select text to style it like in Canva: − and + make it smaller or bigger (tap the number for a list of sizes), B for bold, I for slanted, line it up left, in the middle or right, and A to change its color. Ctrl + B and Ctrl + I work too.
+- Layers is tidier: strokes you draw one after another now share one "Drawing" row (tap its little arrow to see each stroke), text rows show "Aa" in the text's own color, and Duplicate and Delete buttons sit at the bottom when something is selected.
+- The T key now picks Text. Sticky notes are still N.
+
 ## 0.1.4
 
 - New updates now pop up by themselves with what's new, and you choose "Update now" or "Update later". If Whitey is in the background, Windows shows a notification too. (This starts with the next update after this one.)

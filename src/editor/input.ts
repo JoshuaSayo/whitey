@@ -24,13 +24,16 @@ type Gesture =
       keepRatio: boolean;
     }
   | { kind: "shape"; start: Vec; shape: ShapeItem }
-  | { kind: "note"; start: Vec };
+  | { kind: "note"; start: Vec }
+  | { kind: "text"; start: Vec };
 
 export interface InputCallbacks {
   /** Open the inline editor for a sticky note or a text layer. */
   editNote(id: string): void;
   /** Commit the open note editor (called before most other interactions). */
   commitNoteEdit(): void;
+  /** Add a new text box at this world point and start typing in it. */
+  addText(at: Vec): void;
 }
 
 const TAP_SLOP = 4; // screen px
@@ -159,6 +162,8 @@ export class InputController {
       }
       case "note":
         return { kind: "note", start: p };
+      case "text":
+        return { kind: "text", start: p };
       case "lasso":
         return this.selectGesture(e, p, sx, sy);
       default:
@@ -359,6 +364,7 @@ export class InputController {
         break;
       }
       case "note":
+      case "text":
         break;
     }
   };
@@ -455,6 +461,19 @@ export class InputController {
         };
         ed.commit([...ed.items, note], "Add note");
         this.cb.editNote(note.id);
+        break;
+      }
+      case "text": {
+        if (cancelled) break;
+        // Tapping text that is already there edits it instead of starting a new box.
+        const hit = topItemAt(ed.items, g.start, 4 / ed.view.zoom);
+        if (hit && (hit.type === "text" || hit.type === "note")) {
+          ed.setTool("lasso");
+          ed.select([hit.id]);
+          this.cb.editNote(hit.id);
+          break;
+        }
+        this.cb.addText(g.start);
         break;
       }
       case "pan":

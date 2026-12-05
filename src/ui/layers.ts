@@ -1,6 +1,6 @@
 import type { Editor } from "../editor/editor";
 import { itemsBBox, isEmptyBBox } from "../model/geometry";
-import { itemLabel, layerEntries, layerLabel, overlappingEntries, type LayerEntry } from "../model/layers";
+import { isFolder, itemLabel, layerEntries, layerLabel, overlappingEntries, type LayerEntry } from "../model/layers";
 import type { Item } from "../model/types";
 import type { Renderer } from "../render/renderer";
 import { ICONS } from "./icons";
@@ -196,7 +196,7 @@ export class LayersPanel {
     const rows: Row[] = [];
     for (const e of shown) {
       rows.push({ entry: e });
-      if (e.kind === "group" && this.expanded.has(e.key)) for (const id of e.ids) rows.push({ entry: e, childId: id });
+      if (isFolder(e) && this.expanded.has(e.key)) for (const id of e.ids) rows.push({ entry: e, childId: id });
     }
     this.rows = rows;
 
@@ -240,19 +240,22 @@ export class LayersPanel {
     const el = document.createElement("div");
     el.className = "layer-row";
     if (childId) el.classList.add("child");
-    if (entry.kind === "group" && !childId) el.classList.add("group");
+    if (isFolder(entry) && !childId) el.classList.add(entry.kind);
     if (selected) el.classList.add("selected");
+    // Some strokes of a drawing picked on the board: show the row as partly selected.
+    else if (ids.some((id) => ed.selection.has(id))) el.classList.add("partial");
     el.style.top = `${index * ROW_H}px`;
     el.setAttribute("role", "option");
     el.setAttribute("aria-selected", String(selected));
     el.dataset.key = childId ?? entry.key;
 
-    if (entry.kind === "group" && !childId) {
+    if (isFolder(entry) && !childId) {
       const caret = document.createElement("button");
       caret.type = "button";
       caret.className = "layer-caret";
       const open = this.expanded.has(entry.key);
-      caret.setAttribute("aria-label", open ? "Hide what's in this group" : "Show what's in this group");
+      const what = entry.kind === "drawing" ? "drawing" : "group";
+      caret.setAttribute("aria-label", open ? `Hide what's in this ${what}` : `Show what's in this ${what}`);
       caret.setAttribute("aria-expanded", String(open));
       caret.innerHTML = ICONS.chevron;
       caret.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -326,7 +329,8 @@ export class LayersPanel {
     if (n === 0) {
       const hint = document.createElement("p");
       hint.className = "layers-hint";
-      hint.textContent = "Tap a layer to select it. Drag it up or down to move it in front or behind. Ctrl + tap picks more than one.";
+      hint.textContent =
+        "Tap a layer to select it. Drag it up or down to move it in front or behind. Ctrl + tap picks more than one. Strokes drawn one after another share one Drawing row.";
       this.foot.append(hint);
       return;
     }
@@ -338,13 +342,19 @@ export class LayersPanel {
     actions.className = "layers-actions";
     if (n > 1 && !ed.selectionIsOneGroup) actions.append(this.footButton("group", "Group", () => ed.groupSelection()));
     if (ed.selectionIsGrouped) actions.append(this.footButton("ungroup", "Ungroup", () => ed.ungroupSelection()));
+    if (!ed.readOnly) {
+      actions.append(
+        this.footButton("duplicate", "Duplicate", () => ed.duplicateSelection()),
+        this.footButton("trash", "Delete", () => ed.deleteSelection(), "danger"),
+      );
+    }
     this.foot.append(actions);
   }
 
-  private footButton(icon: "group" | "ungroup", label: string, run: () => void): HTMLButtonElement {
+  private footButton(icon: "group" | "ungroup" | "duplicate" | "trash", label: string, run: () => void, extra = ""): HTMLButtonElement {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "btn wide labeled";
+    b.className = `btn wide labeled ${extra}`.trim();
     b.innerHTML = ICONS[icon];
     const t = document.createElement("span");
     t.textContent = label;

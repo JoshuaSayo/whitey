@@ -1,0 +1,106 @@
+// Pure helpers for styling text layers (size, bold, italic, alignment, color). No DOM.
+
+import type { Item, TextAlign, TextItem } from "./types";
+
+/** Font sizes offered in the size list and stepped through by the − and + buttons (like Canva). */
+export const FONT_SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 56, 64, 72, 96, 120, 160] as const;
+
+/** The next size in the list above (dir 1) or below (dir -1) `size`, staying inside the list. */
+export function nextFontSize(size: number, dir: 1 | -1): number {
+  if (dir > 0) return FONT_SIZES.find((s) => s > size + 0.5) ?? FONT_SIZES[FONT_SIZES.length - 1];
+  for (let i = FONT_SIZES.length - 1; i >= 0; i--) if (FONT_SIZES[i] < size - 0.5) return FONT_SIZES[i];
+  return FONT_SIZES[0];
+}
+
+export interface TextStylePatch {
+  fontSize?: number;
+  bold?: boolean;
+  italic?: boolean;
+  align?: TextAlign;
+  color?: string;
+}
+
+/** The same text layer with a style patch applied (the same object when nothing changes). */
+export function styleTextItem(t: TextItem, patch: TextStylePatch): TextItem {
+  const next: TextItem = { ...t };
+  if (patch.fontSize !== undefined && patch.fontSize > 0 && Math.abs(patch.fontSize - t.fontSize) > 1e-9) {
+    // The box grows with the text, so every line breaks in the same place as before.
+    next.w = t.w * (patch.fontSize / t.fontSize);
+    next.h = t.h * (patch.fontSize / t.fontSize);
+    next.fontSize = patch.fontSize;
+  }
+  if (patch.bold !== undefined) {
+    if (patch.bold) next.bold = true;
+    else delete next.bold;
+  }
+  if (patch.italic !== undefined) {
+    if (patch.italic) next.italic = true;
+    else delete next.italic;
+  }
+  if (patch.align !== undefined) {
+    if (patch.align === "left") delete next.align;
+    else next.align = patch.align;
+  }
+  if (patch.color !== undefined) next.color = patch.color;
+  return sameText(t, next) ? t : next;
+}
+
+function sameText(a: TextItem, b: TextItem): boolean {
+  return (
+    a.fontSize === b.fontSize &&
+    a.w === b.w &&
+    a.h === b.h &&
+    a.color === b.color &&
+    !!a.bold === !!b.bold &&
+    !!a.italic === !!b.italic &&
+    (a.align ?? "left") === (b.align ?? "left")
+  );
+}
+
+/**
+ * Apply a style patch to the text layers among `ids` (or a patch worked out per layer,
+ * such as "one size bigger"). Other items are untouched. Returns the same array when nothing changes.
+ */
+export function styleText(
+  items: readonly Item[],
+  ids: ReadonlySet<string>,
+  patch: TextStylePatch | ((t: TextItem) => TextStylePatch),
+): readonly Item[] {
+  let changed = false;
+  const out = items.map((it) => {
+    if (it.type !== "text" || !ids.has(it.id)) return it;
+    const next = styleTextItem(it, typeof patch === "function" ? patch(it) : patch);
+    if (next !== it) changed = true;
+    return next;
+  });
+  return changed ? out : items;
+}
+
+export interface TextStyleSummary {
+  /** Font size when all agree (rounded for display), otherwise null. */
+  fontSize: number | null;
+  bold: boolean;
+  italic: boolean;
+  align: TextAlign;
+  color: string | null;
+}
+
+/** What the text controls should show for these text layers: a style is "on" only when all have it. */
+export function textStyleOf(texts: readonly TextItem[]): TextStyleSummary {
+  const first = texts[0];
+  const sizes = new Set(texts.map((t) => Math.round(t.fontSize)));
+  const aligns = new Set(texts.map((t) => t.align ?? "left"));
+  const colors = new Set(texts.map((t) => t.color));
+  return {
+    fontSize: first && sizes.size === 1 ? Math.round(first.fontSize) : null,
+    bold: texts.length > 0 && texts.every((t) => t.bold),
+    italic: texts.length > 0 && texts.every((t) => t.italic),
+    align: aligns.size === 1 && first ? (first.align ?? "left") : "left",
+    color: colors.size === 1 && first ? first.color : null,
+  };
+}
+
+/** The alignment the align button switches to next (left → center → right → left, as in Canva). */
+export function nextAlign(a: TextAlign): TextAlign {
+  return a === "left" ? "center" : a === "center" ? "right" : "left";
+}

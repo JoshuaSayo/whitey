@@ -3,12 +3,14 @@ import type { BBox, Item } from "./types";
 
 /**
  * One row of the Layers panel. A group is one row (with its members inside it),
- * shown where its topmost member sits; a loose item is one row.
+ * shown where its topmost member sits. Pen strokes drawn one after another, with
+ * nothing else in between, share one "drawing" row, because handwriting makes
+ * many strokes and a row for each would bury everything else. A loose item is one row.
  */
 export interface LayerEntry {
-  /** Stable key: the item id, or "group:<groupId>". */
+  /** Stable key: the item id, "group:<groupId>", or "drawing:<id of its bottom stroke>". */
   key: string;
-  kind: "item" | "group";
+  kind: "item" | "group" | "drawing";
   /** Member ids, topmost first. */
   ids: string[];
   groupId?: string;
@@ -18,9 +20,18 @@ export interface LayerEntry {
 export function layerEntries(items: readonly Item[]): LayerEntry[] {
   const groups = new Map<string, LayerEntry>();
   const out: LayerEntry[] = [];
+  let run: LayerEntry | null = null;
+  const endRun = () => {
+    if (run && run.ids.length > 1) {
+      run.kind = "drawing";
+      run.key = `drawing:${run.ids[run.ids.length - 1]}`;
+    }
+    run = null;
+  };
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
     if (it.groupId) {
+      endRun();
       const g = groups.get(it.groupId);
       if (g) g.ids.push(it.id);
       else {
@@ -28,8 +39,18 @@ export function layerEntries(items: readonly Item[]): LayerEntry[] {
         groups.set(it.groupId, e);
         out.push(e);
       }
-    } else out.push({ key: it.id, kind: "item", ids: [it.id] });
+    } else if (it.type === "stroke") {
+      if (run) (run as LayerEntry).ids.push(it.id);
+      else {
+        run = { key: it.id, kind: "item", ids: [it.id] };
+        out.push(run);
+      }
+    } else {
+      endRun();
+      out.push({ key: it.id, kind: "item", ids: [it.id] });
+    }
   }
+  endRun();
   return out;
 }
 
@@ -56,6 +77,11 @@ export function moveLayer(items: readonly Item[], key: string, toIndex: number):
   return out;
 }
 
+/** Rows that fold open to show their members (groups and drawings). */
+export function isFolder(entry: LayerEntry): boolean {
+  return entry.kind !== "item";
+}
+
 /** Layers whose area touches `area` (the "Overlapping" tab). */
 export function overlappingEntries(items: readonly Item[], entries: readonly LayerEntry[], area: BBox): LayerEntry[] {
   const byId = new Map(items.map((it) => [it.id, it]));
@@ -67,6 +93,7 @@ const SHAPE_NAMES = { rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow
 /** A short, friendly name for a layer row. */
 export function layerLabel(entry: LayerEntry, byId: ReadonlyMap<string, Item>): string {
   if (entry.kind === "group") return `Group · ${entry.ids.length} items`;
+  if (entry.kind === "drawing") return `Drawing · ${entry.ids.length} strokes`;
   return itemLabel(byId.get(entry.ids[0])!);
 }
 

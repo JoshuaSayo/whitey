@@ -305,7 +305,7 @@ describe("document format", () => {
     expect(droppedItems).toBe(0);
     expect(back.items).toEqual(doc.items);
     expect(back.view).toEqual({ x: 12.35, y: -7, zoom: 1.5 });
-    expect(JSON.parse(json).version).toBe(2);
+    expect(JSON.parse(json).version).toBe(3);
   });
 
   it("round-trips picture and text layers, and embeds pictures only when asked", () => {
@@ -345,9 +345,36 @@ describe("document format", () => {
     const v1 = { format: "whitey", version: 1, items: [hline("a"), note("n")], view: { x: 1, y: 2, zoom: 1 }, meta: {} };
     const res = parseDocument(JSON.stringify(v1));
     expect(res.migratedFrom).toBe(1);
-    expect(res.doc.version).toBe(2);
+    expect(res.doc.version).toBe(3);
     expect(res.doc.items).toEqual(v1.items);
     expect(res.droppedItems).toBe(0);
+  });
+
+  it("upgrades a version 2 board (text layers without styles) unchanged", () => {
+    const v2 = { format: "whitey", version: 2, items: [text("t"), hline("a")], view: { x: 0, y: 0, zoom: 1 }, meta: {} };
+    const res = parseDocument(JSON.stringify(v2));
+    expect(res.migratedFrom).toBe(2);
+    expect(res.doc.version).toBe(3);
+    expect(res.doc.items).toEqual(v2.items);
+  });
+
+  it("keeps bold, italic and alignment on text, and drops styles it does not know", () => {
+    const doc = createDocument();
+    const raw = JSON.parse(serializeDocument(doc));
+    raw.items = [
+      { ...text("a"), bold: true, italic: true, align: "center" },
+      { ...text("b"), bold: "yes", italic: 1, align: "justify" },
+      { ...text("c"), align: "right" },
+      { ...text("d"), align: "left", bold: false },
+    ];
+    const items = parseDocument(JSON.stringify(raw)).doc.items as any[];
+    expect(items[0]).toMatchObject({ bold: true, italic: true, align: "center" });
+    for (const k of ["bold", "italic", "align"]) expect(items[1]).not.toHaveProperty(k);
+    expect(items[2].align).toBe("right");
+    for (const k of ["bold", "align"]) expect(items[3]).not.toHaveProperty(k);
+    // round trip
+    const again = parseDocument(serializeDocument({ ...doc, items })).doc.items;
+    expect(again).toEqual(items);
   });
 
   it("drops invalid and duplicate items instead of failing", () => {
