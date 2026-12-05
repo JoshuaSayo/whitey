@@ -31,16 +31,24 @@ src/                      web layer (runs in WebView2)
     document.ts           versioned format, validation, migrations, serialize
     assets.ts             picture file names (content hash + extension), embedded-picture validation
     paste.ts              copy/paste payloads, fresh ids, paste offset, pasted-text cleanup
+    find.ts               Find on the board: matching (case/accent-insensitive), reading order, stepping
+    recent.ts             Recent boards list (newest first, last 8), settings cleanup
+    summary.ts            what a board/backup holds, in words; backup reasons
+    export.ts             export options, regions (board/selection/screen), pixel limits, file names
+    pdf.ts                one-page PDF around a JPEG (hand-written, no library)
   editor/
     editor.ts             editor state (items, selection, tool, view) + commands
     input.ts              pointer/wheel gestures -> editor operations
     camera.ts             screen <-> world transforms, zoom, fit, two-finger pinch
     autosave.ts           debounced saving + periodic backups
     assets.ts             AssetStore: stores pasted pictures, decodes and caches bitmaps for drawing
-  render/renderer.ts      two canvases: board (items) and overlay (live ink, lasso, selection)
+  render/renderer.ts      two canvases: board (items) and overlay (live ink, lasso, selection, find marks)
+  render/export.ts        PNG/JPG/PDF via an offscreen canvas with the same drawing code; SVG writer
   ui/                     toolbar, context bar, dialogs, icons, shortcuts,
                           tour.ts (first-run tour), manual.ts (Help guide), layers.ts (Layers panel, virtualized list),
-                          clipboard.ts (Ctrl+C/X/V, drag-and-drop, "Add a picture…")
+                          clipboard.ts (Ctrl+C/X/V, drag-and-drop, "Add a picture…"),
+                          find.ts (Ctrl+F bar, camera glide, found ring), export.ts (Export dialog),
+                          preview.ts (board pictures for backups, Recent boards, export)
   platform/               the only code that touches the OS
     platform.ts           interface
     tauri.ts              desktop and Android implementation (IPC to Rust, plugins; Android uses the fs plugin for picked files)
@@ -70,6 +78,7 @@ Drawing, document state, persistence, OS integration and updating are separate m
 - Location: `Documents\Whitey\` (separate from the per-user install in `%LOCALAPPDATA%\Whitey`, so updates and reinstalls never touch it). Settings (pin, tool, color) are in `%APPDATA%\io.github.joshuasayo.whitey\settings.json`; window size/position are stored by the window-state plugin in the same folder.
 - `workspace.whitey`: JSON, `{ "format": "whitey", "version": 3, "items": [...], "view": {...}, "meta": {...} }`. Coordinates are rounded to 0.01 world units. Version 2 (v0.1.3) added `image` and `text` items; version 3 (v0.1.5) added optional `bold`, `italic` and `align` on text items. Both migrations change nothing else.
 - `assets\<sha256>.<png|jpg|gif|webp>`: pasted and dropped pictures. An image item stores only this name (`src`), so the board file, autosaves and the 60 backups stay small. Names are the SHA-256 of the bytes, so the same picture is stored once, and both TypeScript (`ASSET_NAME_RE`) and Rust (`valid_asset_name`) accept nothing but `hex.ext`, so a name can never leave the folder. Bytes cross the IPC bridge raw (Tauri `InvokeBody::Raw` / `ipc::Response`), not as base64. Pictures over 4096 px on a side are scaled down on paste; other types (BMP and the like) are converted to PNG. Picture files are never deleted, because undo, backups and copies of the board may still point at them.
+- **Recent boards** (last 8 files opened or saved, with a tiny JPEG preview) and the last export choices live in `settings.json`, not in the board.
 - "Save a copy as…" embeds the board's pictures as base64 in an `assets` map, so the copy opens complete on another computer; "Open a board file…" stores each embedded picture only if its bytes match its hash name.
 - Saves are atomic (temp file, flush, rename). `workspace.previous.whitey` keeps a recent good copy (refreshed at most once a minute). `backups\` keeps the newest 60 timestamped snapshots: at every start, every 10 minutes of editing, on Ctrl+S, and before opening a file, restoring a backup, upgrading the format or installing an update.
 - Loading: invalid items are dropped individually; an unreadable file is renamed to `workspace.corrupt-<time>.whitey` (never overwritten) and Whitey falls back to the previous copy, then the newest backup. A file from a newer format opens read-only and is never overwritten.

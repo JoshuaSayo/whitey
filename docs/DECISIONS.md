@@ -93,3 +93,31 @@ Josh asked whether the PC version has a startup setting and how Whitey looks rig
 - **What she sees:** Whitey opens a moment after she signs in, exactly as a normal launch: same board and view, window size and place, pinned if it was pinned. No splash and no special minimized mode; the update pop-up still waits until she has been idle for a moment.
 - Desktop only. On Android there's no equivalent and the item is hidden.
 
+## D18. Find on the board (2026-12-05)
+She plans a webnovel/manhwa on one big board and asked for Ctrl+F to find an idea she wrote earlier, with an animation when it's found.
+- **What is searched:** the text of sticky notes and text boxes. Matching ignores case, accents and extra spaces. Handwriting is not searched: that needs handwriting recognition (Windows Ink's recognizer is not reachable from WebView2, and an offline model would be large); when nothing matches on a board with ink, the bar says so. Layer names were considered, but for notes and text they are the same words, and the others ("Drawing", "Rectangle") aren't what she'd look for.
+- **Order:** reading order (rows top to bottom, then left to right), so Next walks the board the way she reads it, like a browser's find.
+- **Showing a match:** if it's already on screen and readable, the camera stays put; otherwise it glides there (eased, about half a second, pulling back mid-way when the places are far apart so she sees where it's going), zooming only as far as needed for the text to be readable. Then a yellow ring pops and pulses twice around it; every other match keeps a soft highlighter mark while the bar is open. Reduced-motion settings skip the glide and the pulse. Any scroll or zoom stops the glide.
+- **Controls:** Ctrl+F or a magnifier button next to Layers (also Menu > Find on board…, which is how Android gets it). Enter / Shift+Enter or F3 / Shift+F3 step through matches, and Esc closes. The bar shows "2 of 5".
+
+## D19. Recent boards (2026-12-05)
+She asked for a Photoshop-style recent files menu with a limit so it doesn't get cluttered.
+- **Whitey still has one board** (the workspace); "Open a board file…" replaces it after a confirmation and a backup. Recent boards lists the board files she opened or saved with "Save a copy as…", so she can switch between, say, one file per story. Opening one works exactly like Open (confirm, backup first, undoable).
+- **Limit: 8.** Photoshop defaults to 20, which is a long list; 8 fits the dialog without scrolling on a laptop and covers a few projects. Newest first; opening or saving a file again moves it to the top.
+- **A dialog with little pictures** (a 120 × 80 JPEG made when the file is opened or saved, a few KB each, kept in settings.json) rather than a text submenu: she thinks visually and in Canva terms. Each row has the name, "Opened 2 hours ago" and the folder, and an × that only removes it from the list. A file that has gone missing offers to remove its entry.
+- Android: entries are content:// addresses; Android may stop letting Whitey reopen one after a restart, in which case she is told to open it again through the picker.
+
+## D20. Backup previews and a restore warning (2026-12-05)
+She asked to see how far along a backup was, and for a warning because restoring could wipe her current work by accident.
+- Tapping a backup no longer restores it. It opens a preview: a picture of the backed-up board, why it was made in plain words ("When Whitey opened", "Automatic, while you worked", "When you pressed Save"), what it holds ("12 pen strokes · 3 notes · 1 text box"), its first few notes, the same summary for the board now, and one sentence comparing them ("It has 3 fewer things than your board now. Newer work would be replaced.").
+- An amber box says that restoring replaces everything on the board, and that a backup of the current board is made first and Undo brings it back. "Back to the list" is focused by default; "Restore this backup" is red.
+- List rows say "Today, 9:14 PM" / "Yesterday, …" instead of a full date stamp.
+
+## D21. Export as PNG, JPG, SVG or PDF (2026-12-05)
+She asked for export options like Canva and Obsidian have.
+- **One dialog**, Canva's download panel as the model: What (whole board, selection, what's on screen), Format (PNG, JPG, SVG, PDF, each with a one-line hint), Size (1×, 2×, 3×; 2× by default) and Background (white, paper, see-through for PNG and SVG), with a live preview and the pixel size. It remembers format, size and background. The selection is preselected when something is selected.
+- **Same drawing code as the screen** for PNG, JPG and PDF (`Renderer.drawItemsAt` onto an offscreen canvas), so an export looks exactly like the board. Very big boards are scaled down to stay within canvas memory (12,000 px per side / 64 MP on Windows, 6,000 / 20 MP on Android) and the dialog says so.
+- **SVG is real vectors:** strokes as their outline paths, shapes, notes with wrapped text and a soft shadow, text boxes with their style, pictures embedded. Text uses the same fonts by name, so it looks right where Segoe UI / Ink Free exist.
+- **PDF is one page holding a sharp picture of the board** (JPEG inside a small hand-written PDF, no library), sized so it prints at the board's 100% size. A vector PDF would need a PDF library and font embedding; for printing and sending, a 2× picture is enough. Text in the PDF can't be selected.
+- Files are written where she picks in the Save dialog: a new `write_export_file` command takes the bytes raw (no base64) with the path percent-encoded in a header; Android writes through the fs plugin.
+

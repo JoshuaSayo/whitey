@@ -2,6 +2,13 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.8
+
+- Find an idea you wrote: press Ctrl + F (or the magnifier at the top) and type a word. Notes and text boxes with that word light up yellow, and Whitey glides to each one with a little ring around it. Enter goes to the next one.
+- Menu > Recent boards: the last 8 board files you opened or saved, each with a small picture. Tap one to open it again.
+- Backups now show what's inside before you restore: a picture of the board, how many notes and drawings it has, its first few notes, and how it compares with your board now. Whitey warns you before anything is replaced, and Undo still brings your board back.
+- Menu > Export as picture or PDF (Ctrl + Shift + E): save the whole board, just what you selected, or what's on screen as PNG, JPG, SVG or PDF. Pick the size and a white, paper or see-through background, with a preview.
+
 ## 0.1.7
 
 - New in the menu: "Open when Windows starts". Switch it on and Whitey opens by itself when you turn on your computer, with your board, window size and pin just as you left them. It's off unless you turn it on.
