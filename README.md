@@ -23,7 +23,7 @@ New to it? A short welcome tour runs the first time, and the Help guide (book bu
 
 ## Website
 
-The public site lives in [`website/`](website/) (static HTML/CSS/JS, deployed on Vercel). See [website/README.md](website/README.md).
+The public site, https://whitey-app.vercel.app, lives in [`website/`](website/) (static HTML/CSS/JS, deployed on Vercel). See [website/README.md](website/README.md).
 
 ## Install
 

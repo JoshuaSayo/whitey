@@ -72,6 +72,7 @@ Josh wants to share Whitey publicly, aimed at people who use Canva, Obsidian and
 - **All pictures and clips come from the real editor.** `website/capture/capture.cjs` drives the browser build with Playwright, draws with pen pointer events (with pressure) through the DevTools protocol, writes in the public-domain Hershey cursive stroke font, and encodes screencast frames into mp4 + webm with ffmpeg. Nothing is mocked except the "pin on top" desk illustration (CSS).
 - **Download button** links to `releases/latest`; `main.js` swaps in the exact `*_x64-setup.exe` URL, version and size from the GitHub API when it answers.
 - **Support** goes to Ko-fi (Josh's choice, ko-fi.com/deuswa), plus "Star on GitHub" and "Copy the link" for people who cannot donate.
+- **Address**: https://whitey-app.vercel.app (Josh's pick; `whitey.vercel.app` belongs to someone else). Vercel project `whitey` in Josh's Hobby account, Root Directory `website`, deploys from main.
 - **No analytics or cookies** on the site, matching the app's "no tracking" claim.
 - **Kept apart from the app** (Josh asked whether it should be separate): CI skips changes that only touch `website/**`, and Vercel's `ignoreCommand` skips deploys when nothing in `website/` changed. App releases are tag-based and never include the folder. A separate branch was not used because it would never merge into main and its clips would drift from the app.
 - **License: MIT** (Josh's choice), so the site can honestly say open source.

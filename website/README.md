@@ -19,7 +19,7 @@ python3 -m http.server -d website 8080   # then open http://localhost:8080
 ## Things to change
 
 - **Ko-fi link**: `KOFI_URL` at the top of `main.js` (and the two `data-kofi` links in `index.html`, used when JavaScript is off).
-- **Domain**: the `canonical` and `og:image` URLs in `index.html` assume `whitey.vercel.app`. Update them if the project gets another address.
+- **Domain**: the site lives at https://whitey-app.vercel.app (Vercel project `whitey`; `whitey-kappa.vercel.app` also works). The `canonical`, `og:url` and `og:image` URLs in `index.html` use that address; update them if the site moves to a custom domain.
 
 ## Re-recording the screenshots and clips
 
