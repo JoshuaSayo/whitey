@@ -97,6 +97,7 @@ h3 {
   line-height: 1.1;
   letter-spacing: -0.015em;
   margin: 0 0 0.5em;
+  text-wrap: balance;
 }
 h2 {
   font-size: clamp(2rem, 4vw, 3rem);
@@ -1015,6 +1016,19 @@ kbd {
   z-index: 60;
 }
 
+/* Grid children may shrink below their content width, so a long button or word never
+   pushes a card wider than the screen. */
+.hero > *,
+.feature > *,
+.pin-section > *,
+.trust > *,
+.support-card > *,
+.cards > *,
+.scraps > *,
+.mini-grid > * {
+  min-width: 0;
+}
+
 /* ---------- responsive ---------- */
 @media (max-width: 960px) {
   .nav nav {
@@ -1067,6 +1081,30 @@ kbd {
   body {
     font-size: 16px;
   }
+  .btn {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+  /* headings never outgrow the screen, even with large system text */
+  h1 {
+    font-size: min(2.5rem, 11vw);
+  }
+  h2 {
+    font-size: min(2rem, 10vw);
+  }
+  .support {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .support-card {
+    padding: 30px 22px;
+    border-radius: 22px;
+    gap: 20px;
+  }
+  .faq-list summary {
+    padding-right: 46px;
+  }
   .mini-grid {
     grid-template-columns: 1fr;
   }
@@ -1082,6 +1120,25 @@ kbd {
     right: auto;
     bottom: auto;
     margin: -10px 0 0 auto;
+  }
+}
+@media (max-width: 400px) {
+  .nav {
+    gap: 10px;
+    padding: 8px 8px 8px 12px;
+  }
+  .brand {
+    font-size: 1.25rem;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand img {
+    width: 28px;
+    height: 28px;
+  }
+  .nav .btn-small {
+    padding: 0.55em 0.85em;
+    white-space: nowrap;
   }
 }
 @media (prefers-reduced-motion: reduce) {
