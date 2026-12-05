@@ -1,37 +1,109 @@
-# Whitey
+<p align="center">
+  <a href="https://whitey-app.vercel.app">
+    <img src=".github/assets/banner.png" alt="Whitey: the whiteboard that's always there when you need it. Free and open source, for Windows and Android." width="100%">
+  </a>
+</p>
 
-**A personal whiteboard that's always there when you need it.**
+<p align="center">
+  <a href="https://github.com/JoshuaSayo/whitey/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/JoshuaSayo/whitey?style=flat-square&label=latest&color=6f57d6"></a>
+  <a href="https://github.com/JoshuaSayo/whitey/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/JoshuaSayo/whitey/total?style=flat-square&color=ee8427"></a>
+  <a href="https://github.com/JoshuaSayo/whitey/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/JoshuaSayo/whitey/ci.yml?branch=main&style=flat-square&label=checks"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-3b9a5e?style=flat-square"></a>
+  <img alt="Windows 10 and 11, Android 7+" src="https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20Android-4a443d?style=flat-square">
+  <a href="https://tauri.app"><img alt="Built with Tauri 2" src="https://img.shields.io/badge/built%20with-Tauri%202-24c8db?style=flat-square&logo=tauri&logoColor=white"></a>
+</p>
 
-Whitey is a calm, offline, infinite whiteboard for Windows and Android, made for an XP-Pen tablet (and a mouse) and for phones and tablets with a finger or an S Pen: handwritten notes, sketches, sticky notes and simple shapes to organize ideas. It can sit on top of other windows, saves everything automatically, and updates itself when you say so.
+<h3 align="center">
+  A calm, cozy, endless page for your thoughts. ✏️🗒️
+</h3>
 
-## What she can do
+<p align="center">
+  Write with your pen, stick notes everywhere, drop in pictures, and pin it on top of everything else.<br>
+  No account, no subscription, no ads, and your board never leaves your device.
+</p>
 
-- Write and draw on an endless canvas; zoom in for detail and ink stays sharp. Pen pressure works when the tablet driver reports it (Windows Ink).
-- 8 hand-picked colors, 3 sizes. An eraser that cuts through ink, or removes whole strokes.
-- Lasso to select, then move, resize, group or ungroup (labeled buttons), duplicate, or delete.
-- Canva-style Layers panel: every layer with a preview, tap to select, drag to restack, groups and runs of pen strokes fold open, Duplicate/Delete at the bottom, an Overlapping filter.
-- Sticky notes in five paper colors; rectangles, ellipses, lines and arrows to frame and connect ideas.
-- Paste pictures and screenshots (Ctrl+V), drag picture files in, or Menu > Add a picture: each becomes an image layer. Pasted text becomes an editable text layer. Ctrl+C / Ctrl+X / Ctrl+V copy and cut on the board too.
-- Text tool (T): tap and type. Canva-style text bar for size, bold, italic, alignment and color.
-- Undo and redo everything.
-- Pin Whitey above other windows (pushpin button, Ctrl+T). Window size, position and pin are remembered.
-- Autosave, a backup at every start and every 10 minutes, and Menu > Restore from a backup.
-- Save a copy / open a `.whitey` file (a copy carries its pictures along).
-- Updates: checks when online, pops up what's new (plus a Windows notification when Whitey is in the background), installs only on "Update now".
+<p align="center">
+  <a href="https://github.com/JoshuaSayo/whitey/releases/latest"><img alt="Download for Windows" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20Download-for%20Windows-6f57d6?style=for-the-badge"></a>
+  &nbsp;
+  <a href="https://github.com/JoshuaSayo/whitey/releases/latest"><img alt="Get the Android APK" src="https://img.shields.io/badge/Get%20the%20APK-for%20Android-3b9a5e?style=for-the-badge&logo=android&logoColor=white"></a>
+  &nbsp;
+  <a href="https://whitey-app.vercel.app"><img alt="Visit the website" src="https://img.shields.io/badge/%F0%9F%8C%90%20%20Visit-the%20website-ee8427?style=for-the-badge"></a>
+</p>
 
-New to it? A short welcome tour runs the first time, and the Help guide (book button or F1) explains every tool, with search, "Show me where" and "Try it".
+<br>
 
-## Website
+<p align="center">
+  <img src=".github/assets/hero.gif" alt="A board coming together in Whitey: handwriting, sticky notes, a pasted picture and doodles" width="760">
+  <br>
+  <sub><i>Recorded in the real app. No mock-ups, promise!</i></sub>
+</p>
 
-The public site, https://whitey-app.vercel.app, lives in [`website/`](website/) (static HTML/CSS/JS, deployed on Vercel). See [website/README.md](website/README.md).
+---
 
-## Install
+## 🌸 Why Whitey?
 
-Download `Whitey_<version>_x64-setup.exe` from [Releases](https://github.com/JoshuaSayo/whitey/releases) and run it (no admin needed). Her board is kept in `Documents\Whitey`. Test builds from pull requests are attached to the CI run as the `whitey-windows-installer` artifact.
+Whitey started as a gift: a whiteboard made for one person's Windows PC and XP-Pen tablet, so ideas have somewhere nice to land. It grew into something anyone can use.
 
-**Android:** download `Whitey_<version>_android.apk` from the same release on the phone or tablet and open it (allow installing apps from your browser when asked). Installing a newer APK keeps the board; uninstalling deletes it. Details: [docs/ANDROID.md](docs/ANDROID.md).
+> 📝 **It feels like paper.** A soft dot grid, a handful of hand-picked colors, and ink that stays crisp however far you zoom in.
+>
+> 📌 **It stays out of your way, and close by.** Pin it above your other windows and jot things down while you work.
+>
+> 💾 **It never loses your stuff.** Autosave, a backup every 10 minutes, and one tap to restore an older one.
 
-## Develop
+## 🎨 What she can do
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src=".github/assets/pen.gif" alt="Handwriting 'hello, ideas' with the pen" width="100%">
+      <h4>✏️ Write and draw, endlessly</h4>
+      An infinite canvas that feels like paper. Pen pressure works with tablets (Windows Ink) and the S Pen. 8 colors, 3 sizes, and an eraser that cuts through ink or lifts whole strokes.
+    </td>
+    <td width="50%" valign="top">
+      <img src=".github/assets/layers.gif" alt="Grouping a picture and an ellipse, shown in the Layers panel" width="100%">
+      <h4>🧩 Layers, the Canva way</h4>
+      Every layer with a little preview. Tap to select, drag to restack, group and ungroup with labeled buttons, and filter to what's overlapping.
+    </td>
+  </tr>
+</table>
+
+- 🗒️ **Sticky notes** in five paper colors, plus rectangles, ellipses, lines and arrows to frame and connect ideas.
+- 🖼️ **Pictures and screenshots:** paste them (Ctrl+V), drag files in, or use Menu > Add a picture. Pasted text becomes an editable text layer.
+- 🔤 **Text tool (T):** tap and type, then style it with a Canva-style bar for size, **bold**, *italic*, alignment and color.
+- 🪄 **Lasso** to select, then move, resize, duplicate or delete. Undo and redo everything.
+- 📌 **Pin on top** of other windows (pushpin button or Ctrl+T). Size, position and pin are remembered.
+- 💾 **Autosave and backups** at every start and every 10 minutes, with Menu > Restore from a backup. Save a copy or open a `.whitey` file, pictures included.
+- 📱 **Android phones and tablets:** pinch to zoom, two fingers to move, palm rejection while you write with a stylus, and tools that sit where your thumb is.
+- 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
+- 🧭 **Never lost:** a short welcome tour the first time, and a searchable Help guide (book button or F1) with "Show me where" and "Try it".
+
+## 📥 Install
+
+| Where | How |
+|---|---|
+| 🪟 **Windows 10 & 11** | Download `Whitey_<version>_x64-setup.exe` from the [latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and run it. No admin needed. Your board lives in `Documents\Whitey`. |
+| 🤖 **Android 7+** | On your phone or tablet, download `Whitey_<version>_android.apk` from the [latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and open it (allow installs from your browser when asked). Installing a newer APK keeps your board; uninstalling deletes it. More in [docs/ANDROID.md](docs/ANDROID.md). |
+
+Test builds from pull requests are attached to each CI run as the `whitey-windows-installer` and `whitey-android-apk` artifacts.
+
+## 💜 Support Whitey
+
+Whitey is free forever, with no ads and no tracking. If it makes your day a little nicer, you can buy us a coffee:
+
+<p>
+  <a href="https://ko-fi.com/deuswa"><img alt="Support Whitey on Ko-fi" src="https://img.shields.io/badge/Support%20on-Ko--fi-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white"></a>
+</p>
+
+Starring the repo ⭐, telling a friend, or [sharing an idea](https://github.com/JoshuaSayo/whitey/issues/new/choose) helps just as much.
+
+## 🤝 Contributing
+
+Kind contributions are very welcome, big or small: bug reports, ideas, translations, docs, or code. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and please be gentle with each other.
+
+<details>
+<summary><b>🛠️ Develop locally</b></summary>
+
+<br>
 
 Prerequisites: Node.js LTS and Rust stable. On Windows also the Visual Studio Build Tools "Desktop development with C++" workload; on Linux the WebKitGTK packages listed in `.github/workflows/ci.yml`.
 
@@ -44,23 +116,36 @@ npm run e2e        # UI tests (npx playwright install chromium first)
 cd src-tauri && cargo test
 ```
 
-Build an installer: `npm run app:build -- --config src-tauri/tauri.ci.conf.json` (unsigned, no updater artifacts) or see [docs/RELEASING.md](docs/RELEASING.md) for signed releases.
+Build an installer: `npm run app:build -- --config src-tauri/tauri.ci.conf.json` (unsigned, no updater artifacts) or see [docs/RELEASING.md](docs/RELEASING.md) for signed releases. Android builds are covered in [docs/ANDROID.md](docs/ANDROID.md).
 
-## Documentation
+The public website, https://whitey-app.vercel.app, lives in [`website/`](website/) (static HTML/CSS/JS on Vercel). See [website/README.md](website/README.md).
+
+</details>
+
+<details>
+<summary><b>📚 Documentation</b></summary>
+
+<br>
 
 - [Architecture and stack decision](docs/ARCHITECTURE.md)
 - [Requirements, assumptions and acceptance status](docs/REQUIREMENTS.md)
 - [Decision log](docs/DECISIONS.md)
 - [Testing (automated, results, manual checklist)](docs/TESTING.md)
 - [Releasing and updates](docs/RELEASING.md)
+- [Android](docs/ANDROID.md)
 - [Known issues](docs/KNOWN_ISSUES.md)
 - [Icons and licensing](docs/ICONS.md)
 - [Changelog](CHANGELOG.md)
 
-## License
+</details>
 
-No license has been chosen yet; all rights reserved by the repository owner. Bundled third-party code: Tauri (MIT/Apache-2.0), perfect-freehand (MIT). Icons are original (see docs/ICONS.md).
+## 📄 License
 
-## License
+[MIT](LICENSE). Bundled third-party code: Tauri (MIT/Apache-2.0) and perfect-freehand (MIT). Icons are original (see [docs/ICONS.md](docs/ICONS.md)); fonts on the website are under the SIL Open Font License.
 
-[MIT](LICENSE). Support development on [Ko-fi](https://ko-fi.com/deuswa).
+<br>
+
+<p align="center">
+  <img src="website/img/icon.svg" alt="" width="48"><br>
+  <sub>Made with 💜 and a lot of sticky notes.</sub>
+</p>
