@@ -5,7 +5,7 @@
 1. You push a tag such as `v0.2.0`.
 2. `.github/workflows/release.yml` builds the Windows installer on GitHub's Windows runner, signs the update package with the updater private key, and creates a **draft** GitHub Release containing `Whitey_0.2.0_x64-setup.exe`, its `.sig`, and `latest.json`.
 3. You review the draft and click **Publish release**.
-4. Her Whitey checks `https://github.com/JoshuaSayo/whitey/releases/latest/download/latest.json` (20 s after start, then every 6 hours, only when online). It shows "Update 0.2.0 ready" in the status bar. When she chooses **Install and restart**, Whitey saves and backs up her board, downloads the installer, verifies its signature against the public key built into the app, runs the installer in passive mode and reopens.
+4. Her Whitey checks `https://github.com/JoshuaSayo/whitey/releases/latest/download/latest.json` (20 s after start, then every 6 hours, only when online). It shows "Update 0.2.0 ready" in the status bar and pops up the release notes with **Update now** / **Update later** (from v0.1.4 on; a Windows notification too when Whitey is in the background). When she chooses **Update now**, Whitey saves and backs up her board, downloads the installer, verifies its signature against the public key built into the app, runs the installer in passive mode and reopens.
 
 Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whitey`) are outside the install folder, so updating never touches them.
 
@@ -48,7 +48,7 @@ First run on 2026-12-05 (v0.1.0 to v0.1.1 on Josh's PC): the update was found, v
 1. Release v0.1.0 as above and install it.
 2. Draw something, pin the window, resize it.
 3. Release v0.1.1 (any small change plus a changelog entry) and publish it.
-4. In the installed v0.1.0: Menu > Check for updates. Confirm the dialog shows 0.1.1 and its notes, click Install and restart, and check that the board, pin and window size are unchanged afterwards and About shows 0.1.1.
+4. In the installed v0.1.0: Menu > Check for updates. Confirm the dialog shows 0.1.1 and its notes, click Update now (Install and restart before v0.1.4), and check that the board, pin and window size are unchanged afterwards and About shows 0.1.1.
 5. Also check: with Wi-Fi off, Whitey starts and draws normally, and a manual check shows a gentle "could not check" message.
 
 ## If the repository becomes private

@@ -9,6 +9,7 @@
     "core:window:allow-destroy",
     "dialog:allow-open",
     "dialog:allow-save",
+    "notification:default",
     "process:allow-restart",
     "updater:default",
     "window-state:default"

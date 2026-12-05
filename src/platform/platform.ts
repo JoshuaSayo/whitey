@@ -69,5 +69,9 @@ export interface Platform {
   onCloseRequested(flush: () => Promise<void>): void;
 
   checkForUpdate(): Promise<UpdateInfo | null>;
+  /** Whether automatic update checks make sense here (the installed app, or a test stand-in). */
+  canAutoUpdate(): boolean;
+  /** Show a system notification (Windows toast). Best effort: never throws. */
+  notify(title: string, body: string): Promise<void>;
   relaunch(): Promise<void>;
 }

@@ -12,4 +12,5 @@
 - **Copying out of Whitey gives text only.** Ctrl+C on Whitey items puts their notes' and text layers' words on the clipboard for other apps; pictures and drawings can only be pasted back into Whitey. Animated GIFs show their first frame. SVG files are not accepted.
 - **No text tool yet.** Text layers come from pasting or dropping text; there is no button to start a new empty text layer (sticky notes still can).
 - **No export to PNG/PDF, multiple boards, tray icon or global hotkey** in v1.
+- **Update notifications only while Whitey is open.** Whitey checks for updates 20 s after it starts and every 6 hours while it runs; there is no background service. Clicking the Windows notification does not bring Whitey to the front by itself.
 - **Undo history is not saved** between sessions (the board and backups are).

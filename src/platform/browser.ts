@@ -6,6 +6,7 @@ const KEY = "whitey.workspace";
 const PREV = "whitey.workspace.prev";
 const SETTINGS = "whitey.settings";
 const BACKUPS = "whitey.backups";
+const FAKE_UPDATE = "whitey.e2e.update";
 
 interface StoredBackup extends BackupInfo {
   json: string;
@@ -136,8 +137,31 @@ export class BrowserPlatform implements Platform {
   onCloseRequested(flush: () => Promise<void>) {
     window.addEventListener("pagehide", () => void flush());
   }
+  /**
+   * No updates in the browser stand-in, except a pretend one that UI tests set up
+   * with localStorage "whitey.e2e.update" = {"version": "...", "notes": "..."}.
+   */
   async checkForUpdate(): Promise<UpdateInfo | null> {
-    return null;
+    const fake = localStorage.getItem(FAKE_UPDATE);
+    if (!fake) return null;
+    const { version, notes } = JSON.parse(fake);
+    return {
+      version,
+      currentVersion: APP_VERSION,
+      notes,
+      async install(onProgress) {
+        onProgress(1, 1);
+        localStorage.setItem(`${FAKE_UPDATE}.installed`, version);
+      },
+    };
+  }
+  canAutoUpdate() {
+    return localStorage.getItem(FAKE_UPDATE) !== null;
+  }
+  async notify(title: string, body: string) {
+    // Recorded for UI tests; a plain browser tab does not show system notifications here.
+    const w = window as unknown as { whiteyNotifications?: { title: string; body: string }[] };
+    (w.whiteyNotifications ??= []).push({ title, body });
   }
   async relaunch() {
     location.reload();
