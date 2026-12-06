@@ -560,6 +560,7 @@ h1 {
 .frame img {
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   border-radius: 10px;
