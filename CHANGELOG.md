@@ -2,6 +2,12 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.11
+
+- Whitey for Android is much smaller now: about 15 MB instead of 52 MB, so it downloads and updates faster. Everything works the same, handwriting search too.
+- Older phones get their own smaller version, and the update picks the right one for your phone by itself.
+- On your PC nothing changes in this update.
+
 ## 0.1.10
 
 - Find now searches your handwriting too. Type a word you wrote with the pen and Whitey glides to it, just like notes and text boxes. It forgives a letter or two, so try the start of a word if it isn't found.

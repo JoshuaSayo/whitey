@@ -1,4 +1,4 @@
-import { LATEST_FEED_URL, androidApkName, androidApkUrl, isNewerVersion, parseVersion } from "../model/version";
+import { LATEST_FEED_URL, androidApkKind, androidApkName, androidApkUrl, isNewerVersion, parseVersion, type AndroidApkKind } from "../model/version";
 import type { InstallOutcome, UpdateInfo } from "./platform";
 
 /**
@@ -24,6 +24,8 @@ export interface AndroidBridge {
    * "error: <reason>".
    */
   installApk(name: string): string;
+  /** The CPU types this phone runs, best first, comma-separated (Build.SUPPORTED_ABIS). Since 0.1.11. */
+  abis?(): string;
 }
 
 interface Job {
@@ -71,6 +73,16 @@ function downloadError(err: unknown): Error {
   return new Error(`couldn't download it: ${msg}`);
 }
 
+/** The release's 64-bit or 32-bit APK, whichever this phone runs. */
+export function apkKindFor(bridge: AndroidBridge): AndroidApkKind {
+  try {
+    const abis = typeof bridge.abis === "function" ? bridge.abis() : "";
+    return androidApkKind(abis.split(",").map((a) => a.trim()));
+  } catch {
+    return "64bit";
+  }
+}
+
 /** Read the release feed and offer the APK when it is newer than this app. */
 export async function checkAndroidUpdate(bridge: AndroidBridge, currentVersion: string): Promise<UpdateInfo | null> {
   const text = await waitFor(bridge, bridge.fetchText(LATEST_FEED_URL));
@@ -84,9 +96,10 @@ export async function checkAndroidUpdate(bridge: AndroidBridge, currentVersion: 
     notes: typeof feed.notes === "string" ? feed.notes : "",
     date: typeof feed.pub_date === "string" ? feed.pub_date : undefined,
     async install(onProgress): Promise<InstallOutcome> {
-      const name = androidApkName(version);
+      const kind = apkKindFor(bridge);
+      const name = androidApkName(version, kind);
       try {
-        await waitFor(bridge, bridge.downloadApk(androidApkUrl(version), name), onProgress);
+        await waitFor(bridge, bridge.downloadApk(androidApkUrl(version, kind), name), onProgress);
       } catch (e) {
         throw downloadError(e);
       }

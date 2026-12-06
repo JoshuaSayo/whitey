@@ -56,8 +56,8 @@ jobs:
           updaterJsonPreferNsis: true
 
   android:
-    name: Signed Android APK
-    # Runs after the Windows job has created the draft release, then attaches the APK to it.
+    name: Signed Android APKs
+    # Runs after the Windows job has created the draft release, then attaches the two APKs to it.
     needs: release
     runs-on: ubuntu-latest
     steps:
@@ -75,7 +75,7 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+          targets: aarch64-linux-android,armv7-linux-androideabi
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -87,17 +87,11 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           REQUIRE_KEYSTORE: "1"
         run: scripts/android-keystore.sh
-      - name: Build the APK
-        # The runner image sets ANDROID_NDK_LATEST_HOME as a shell variable (not in the env context).
-        run: |
-          export NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_HOME/ndk/$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1)}"
-          echo "NDK: $NDK_HOME"
-          npx tauri android build --apk
-      - name: Attach the APK to the draft release
+      - name: Build the APKs (64-bit and 32-bit phones)
+        run: scripts/android-build.sh dist-android
+      - name: Attach the APKs to the draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version=$(node -p "require('./package.json').version")
-          apk="Whitey_${version}_android.apk"
-          cp src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk "$apk"
-          gh release upload "v${version}" "$apk" --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "v${version}" dist-android/*.apk --clobber --repo "$GITHUB_REPOSITORY"

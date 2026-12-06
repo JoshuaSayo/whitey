@@ -25,11 +25,30 @@ export const RELEASES_URL = "https://github.com/JoshuaSayo/whitey/releases";
 /** The release feed the desktop updater reads too: version, release notes, Windows download. */
 export const LATEST_FEED_URL = `${RELEASES_URL}/latest/download/latest.json`;
 
-/** The signed APK attached to every release by .github/workflows/release.yml. */
-export function androidApkName(version: string): string {
-  return `Whitey_${version}_android.apk`;
+/**
+ * Each release carries two signed APKs (scripts/android-build.sh, DECISIONS D24):
+ * the main one for 64-bit ARM phones, nearly all phones, and a smaller one for
+ * older phones that only run 32-bit ARM apps.
+ */
+export type AndroidApkKind = "64bit" | "32bit";
+
+/**
+ * Which APK fits a phone, from Android's list of the CPU types it runs
+ * (Build.SUPPORTED_ABIS, best first). Phones with a 64-bit chip but a 32-bit
+ * Android list only the 32-bit types, so they get the 32-bit APK too. Anything
+ * unknown gets the main APK, the same one older Whitey versions download.
+ */
+export function androidApkKind(abis: readonly string[]): AndroidApkKind {
+  if (abis.includes("arm64-v8a")) return "64bit";
+  if (abis.includes("armeabi-v7a")) return "32bit";
+  return "64bit";
 }
 
-export function androidApkUrl(version: string): string {
-  return `${RELEASES_URL}/download/v${version}/${androidApkName(version)}`;
+/** The file name the release workflow gives that APK. */
+export function androidApkName(version: string, kind: AndroidApkKind = "64bit"): string {
+  return kind === "32bit" ? `Whitey_${version}_android-32bit.apk` : `Whitey_${version}_android.apk`;
+}
+
+export function androidApkUrl(version: string, kind: AndroidApkKind = "64bit"): string {
+  return `${RELEASES_URL}/download/v${version}/${androidApkName(version, kind)}`;
 }

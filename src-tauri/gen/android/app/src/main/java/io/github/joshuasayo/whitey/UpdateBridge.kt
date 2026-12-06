@@ -95,6 +95,13 @@ class UpdateBridge(private val activity: Activity) {
     if (!part.renameTo(apk)) throw IOException("could not save the download")
   }
 
+  /**
+   * The CPU types this phone runs, best first (for example "arm64-v8a,armeabi-v7a,armeabi").
+   * Each release has a 64-bit and a 32-bit APK; the board picks the one that fits.
+   */
+  @JavascriptInterface
+  fun abis(): String = Build.SUPPORTED_ABIS.joinToString(",")
+
   /** A job as JSON. A finished job is forgotten once it has been read. */
   @JavascriptInterface
   fun job(id: String): String {
@@ -209,6 +216,7 @@ class UpdateBridge(private val activity: Activity) {
 
   companion object {
     private const val RELEASES = "https://github.com/JoshuaSayo/whitey/releases/"
-    private val APK_NAME = Regex("^Whitey_[0-9]+\\.[0-9]+\\.[0-9]+_android\\.apk$")
+    // Whitey_<version>_android.apk (64-bit phones) or Whitey_<version>_android-32bit.apk.
+    private val APK_NAME = Regex("^Whitey_[0-9]+\\.[0-9]+\\.[0-9]+_android(-32bit)?\\.apk$")
   }
 }

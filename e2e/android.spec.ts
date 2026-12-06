@@ -28,7 +28,8 @@ async function open(page: Page, settings: object = { tourDone: true }) {
     /**
      * A stand-in for the app's native update helper (window.WhiteyAndroid, see
      * UpdateBridge.kt). The release feed it serves is window.e2eFeed (no newer
-     * version unless a test sets one); installApk answers window.e2eInstallAnswer.
+     * version unless a test sets one); installApk answers window.e2eInstallAnswer;
+     * abis reports window.e2eAbis (a 64-bit phone unless a test sets one).
      * Every call is recorded in window.e2eAndroidCalls.
      */
     function installFakeAndroidHelper() {
@@ -57,6 +58,9 @@ async function open(page: Page, settings: object = { tourDone: true }) {
         installApk(name: string) {
           calls.push(["install", name]);
           return w.e2eInstallAnswer ?? "installer";
+        },
+        abis() {
+          return w.e2eAbis ?? "arm64-v8a,armeabi-v7a,armeabi";
         },
       };
     }
@@ -290,6 +294,20 @@ test.describe("updates inside the app", () => {
     await expect.poll(async () => (await calls(page)).filter((c) => c[0] === "install").length).toBe(2);
     await dlg.getByRole("button", { name: "Close" }).tap();
     await expect(dlg).toBeHidden();
+  });
+
+  test("an older 32-bit phone downloads the 32-bit APK", async ({ page }) => {
+    await open(page);
+    await newVersion(page);
+    await page.evaluate(() => ((window as any).e2eAbis = "armeabi-v7a,armeabi"));
+    await page.evaluate(() => (window as any).whitey.checkForUpdates(true));
+    const dlg = page.locator("#dialog");
+    await dlg.getByRole("button", { name: "Update now" }).tap();
+    await expect(dlg.locator(".update-status")).toContainText("Android's installer is open");
+    expect((await calls(page)).slice(1)).toEqual([
+      ["download", "https://github.com/JoshuaSayo/whitey/releases/download/v9.9.9/Whitey_9.9.9_android-32bit.apk", "Whitey_9.9.9_android-32bit.apk"],
+      ["install", "Whitey_9.9.9_android-32bit.apk"],
+    ]);
   });
 
   test("asks her to allow installs the first time, then continues", async ({ page }) => {

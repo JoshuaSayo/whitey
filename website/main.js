@@ -21,7 +21,7 @@ if (isAndroid) {
 
 // Download buttons point straight at the latest installer and APK when GitHub answers.
 (async function latestRelease() {
-  const cacheKey = "whitey.latest.v2";
+  const cacheKey = "whitey.latest.v3";
   let rel = null;
   try {
     rel = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
@@ -37,7 +37,13 @@ if (isAndroid) {
         const a = (data.assets || []).find((x) => re.test(x.name));
         return a ? { url: a.browser_download_url, size: a.size } : null;
       };
-      rel = { version: data.tag_name.replace(/^v/, ""), exe: pick(/x64-setup\.exe$/i), apk: pick(/android\.apk$/i) };
+      // android.apk is for 64-bit phones (nearly all); android-32bit.apk for older ones.
+      rel = {
+        version: data.tag_name.replace(/^v/, ""),
+        exe: pick(/x64-setup\.exe$/i),
+        apk: pick(/android\.apk$/i),
+        apk32: pick(/android-32bit\.apk$/i),
+      };
       sessionStorage.setItem(cacheKey, JSON.stringify(rel));
     } catch {
       return; // the links already go to the releases page
@@ -47,6 +53,7 @@ if (isAndroid) {
   const main = isAndroid ? rel.apk : rel.exe;
   if (main) for (const a of document.querySelectorAll("[data-download]")) a.href = main.url;
   if (rel.apk) for (const a of document.querySelectorAll("[data-download-android]")) a.href = rel.apk.url;
+  if (rel.apk32) for (const a of document.querySelectorAll("[data-download-android-32]")) a.href = rel.apk32.url;
 
   let line = null;
   if (isApple) line = "Whitey is for Windows PCs and Android phones and tablets. There's no iPhone, iPad or Mac version yet.";
