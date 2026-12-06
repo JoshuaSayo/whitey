@@ -54,7 +54,8 @@ export function strokesLink(a: BBox, b: BBox): boolean {
 
 /** Group strokes into lines of handwriting, in reading order. */
 export function inkLines(items: readonly Item[]): InkLine[] {
-  const strokes = items.filter((i): i is StrokeItem => i.type === "stroke");
+  // Highlighter marks and hidden layers are not handwriting to read.
+  const strokes = items.filter((i): i is StrokeItem => i.type === "stroke" && !i.highlight && !i.hidden);
   if (strokes.length === 0 || strokes.length > MAX_INK_STROKES) return [];
   const boxes = strokes.map(itemBBox);
   const parent = strokes.map((_, i) => i);

@@ -119,6 +119,11 @@ export class TauriPlatform implements Platform {
     // Changes z-order only; it does not activate or focus the window.
     return getCurrentWindow().setAlwaysOnTop(on);
   }
+  async setFullscreen(on: boolean) {
+    // Android apps already fill the screen.
+    if (this.mobile) return;
+    return getCurrentWindow().setFullscreen(on);
+  }
   onCloseRequested(flush: () => Promise<void>) {
     // Android apps are never "closed" like a window; the app saves when it goes to the background.
     if (this.mobile) return;

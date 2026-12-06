@@ -16,6 +16,10 @@ export interface ManualHooks {
   openFind(): void;
   showRecent(): void;
   exportBoard(): void;
+  showSpots(): void;
+  present(): void;
+  showBackground(): void;
+  showPens(): void;
 }
 
 interface TopicAction {
@@ -54,9 +58,42 @@ export const TOPICS: Topic[] = [
       "With the tablet pen, press harder for a thicker line.",
       "Tap a color dot to change ink color, and a size dot for fine, medium or bold.",
       "Lines stay sharp when you zoom in, so you can write small details zoomed in.",
+      "Tap the pen again for My pens: three saved pens you can switch to in one tap (or press 1, 2 or 3).",
     ],
     showMe: '[data-tour="pen"]',
     actions: [{ label: "Try the pen", run: tool("pen"), close: true }],
+  },
+  {
+    id: "highlighter",
+    icon: "highlighter",
+    title: "Highlighter and My pens",
+    keywords: "highlighter highlight marker mark underline see-through transparent favorite favourite saved pens presets 1 2 3 quick switch",
+    steps: [
+      "Pick the highlighter (M) and drag over writing or a note. It's see-through, so the words stay readable.",
+      "It keeps its own color and size, so going back to the pen doesn't mix them up.",
+      "Tap the pen or highlighter again for My pens: three saved pens. Tap one (or press 1, 2 or 3) to switch to it.",
+      "To change a saved pen, set up the pen or highlighter the way you like, open My pens and tap “Save here” next to it.",
+      "Hold the highlighter still at the end of a stroke to make it a straight line, handy for underlining.",
+    ],
+    showMe: '[data-tour="highlighter"]',
+    actions: [
+      { label: "Try the highlighter", run: tool("highlighter"), close: true },
+      { label: "Open My pens", run: (_e, h) => h.showPens(), close: true },
+    ],
+  },
+  {
+    id: "straighten",
+    icon: "straighten",
+    title: "Neat shapes: hold to straighten",
+    keywords: "straighten neat clean shape line box rectangle square circle ellipse triangle arrow hold snap perfect rough draw panel",
+    steps: [
+      "Draw a line, box, circle, triangle or arrow with the pen, and at the end keep the pen still for a moment (without lifting it).",
+      "Your rough drawing turns into a clean one in the same color. A straight line keeps following the pen until you lift it, so you can aim it.",
+      "Boxes, circles, lines and arrows become shapes you can resize like the shape tools' ones. Undo (Ctrl+Z) takes it back.",
+      "Don't want it? Tap the pen again (My pens) and switch “Hold to straighten” off.",
+    ],
+    showMe: '[data-tour="pen"]',
+    actions: [{ label: "Try it with the pen", run: tool("pen"), close: true }],
   },
   {
     id: "erase",
@@ -93,6 +130,7 @@ export const TOPICS: Topic[] = [
       "Pick the lasso (L) and draw a loop around what you want. Or just tap one thing.",
       "Drag inside the dashed box to move the selection.",
       "Pull a round corner handle to resize. Corners keep the proportions.",
+      "While you drag, pink guide lines show when edges or middles line up with things nearby, and it snaps into line, like in Canva. Hold Alt to move freely.",
       "Hold Shift while tapping or looping to add more to the selection.",
       "Press Delete to remove the selection, or Esc to let go of it.",
     ],
@@ -126,10 +164,66 @@ export const TOPICS: Topic[] = [
       "A group is one layer. Tap its little arrow to see what's inside, then tap one item to pick just that one. Ungroup on that item takes it out of the group.",
       "Strokes you draw one after another share one “Drawing” row, so handwriting doesn't fill the list. Tap its little arrow to see each stroke.",
       "With something selected, the bottom of the panel has Duplicate and Delete (and Group or Ungroup when they fit).",
+      "The eye on a row hides that layer from the board (and from exports); tap it again to show it.",
+      "The lock keeps a layer from being picked, moved or erased, so you can trace over a reference picture. Tap it again to unlock.",
       "“Overlapping” shows only the layers that touch what you selected, handy on a busy board.",
     ],
     showMe: '[data-tour="layers"]',
     actions: [{ label: "Open Layers", run: (_e, h) => h.openLayers(), close: true }],
+  },
+  {
+    id: "rotate",
+    icon: "rotate",
+    title: "Turning and recoloring",
+    keywords: "rotate turn tilt angle spin upside down sideways recolor recolour color colour change selection",
+    steps: [
+      "Select something with the lasso. Tap Rotate in the little bar to turn it a quarter.",
+      "Or drag the round handle under the dashed box to turn it any way. It clicks into place when it's upright or at 45°; hold Shift for 15° steps.",
+      "Tap Color in the little bar to change the color of selected drawings and shapes. (Notes have their own paper colors, and text has its own A button.)",
+    ],
+    showMe: '[data-tour="lasso"]',
+    actions: [{ label: "Try the lasso", run: tool("lasso"), close: true }],
+  },
+  {
+    id: "spots",
+    icon: "spot",
+    title: "Spots: saved places on the board",
+    keywords: "spot spots bookmark bookmarks place saved chapter character page jump fly go to navigate slides outline",
+    steps: [
+      "Go to a part of your board, like a chapter or a character page, and tap the Spots button (the bookmark at the top).",
+      "Tap “Save this spot” and type a name, like “Chapter 3”. Press Enter.",
+      "Tap a spot in the list to fly back to it, at the same zoom.",
+      "The small buttons on a spot rename it, move it up the list, or remove it (removing a spot never changes the board).",
+      "Spots are saved with the board, and they are the slides when you present.",
+    ],
+    showMe: '[data-tour="spots"]',
+    actions: [{ label: "Open Spots", run: (_e, h) => h.showSpots(), close: true }],
+  },
+  {
+    id: "present",
+    icon: "present",
+    title: "Presenting your board",
+    keywords: "present presentation show slides slideshow full screen fullscreen pitch share meeting f5",
+    steps: [
+      "Menu > Present (F5), or “Present spots” in the Spots list.",
+      "The toolbar and panels go away and Whitey fills the screen. Clicking the board only moves it, so nothing gets drawn by accident.",
+      "If you saved spots, Whitey shows them in order: press the arrow keys (or Next and Back at the bottom) to glide from one to the next.",
+      "Press Esc (or Exit) to stop. You're back where you were.",
+    ],
+    actions: [{ label: "Present now", run: (_e, h) => h.present(), close: true }],
+  },
+  {
+    id: "background",
+    icon: "background",
+    title: "Board background",
+    keywords: "background paper pattern grid dots lines ruled plain blank color colour white cream pink blue green",
+    steps: [
+      "Menu > Board background…",
+      "Pick a pattern: dots, grid, lines (like a notebook) or plain.",
+      "Pick a paper color: cream, white, blush, mint or sky.",
+      "It's saved with the board. When you export with the Paper background, the export uses this paper color (the pattern isn't exported).",
+    ],
+    actions: [{ label: "Choose a background", run: (_e, h) => h.showBackground(), close: true }],
   },
   {
     id: "notes",
@@ -187,6 +281,7 @@ export const TOPICS: Topic[] = [
       "Click the shape button again to choose rectangle, ellipse, line or arrow, or to turn soft fill on.",
       "Hold Shift while dragging for a perfect square or circle, or a straight line.",
       "Shapes take the current ink color. Send a box to the back to frame notes.",
+      "Or draw a rough shape with the pen and hold still at the end: it turns neat (see Neat shapes).",
     ],
     showMe: '[data-tour="shape"]',
     actions: [
@@ -354,6 +449,56 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "The first time, Android asks you to let Whitey install apps. Turn on “Allow from this source”, come back, and tap Update now again.",
       "Whitey closes for a moment while it updates. Open it again and your board is right where you left it.",
       "Later? The green “Update ready” label at the bottom stays until you update. Nothing is installed unless you say so.",
+    ],
+  },
+  draw: {
+    steps: [
+      "Pick the pen and draw anywhere on the board.",
+      "With a stylus like the S Pen, press harder for a thicker line.",
+      "Tap a color dot to change ink color, and a size dot for fine, medium or bold.",
+      "Lines stay sharp when you zoom in, so you can write small details zoomed in.",
+      "Tap the pen again for My pens: three saved pens you can switch to in one tap.",
+    ],
+  },
+  highlighter: {
+    steps: [
+      "Pick the highlighter and drag over writing or a note. It's see-through, so the words stay readable.",
+      "It keeps its own color and size, so going back to the pen doesn't mix them up.",
+      "Tap the pen or highlighter again for My pens: three saved pens. Tap one to switch to it.",
+      "To change a saved pen, set up the pen or highlighter the way you like, open My pens and tap “Save here” next to it.",
+      "Hold the highlighter still at the end of a stroke to make it a straight line, handy for underlining.",
+    ],
+  },
+  straighten: {
+    steps: [
+      "Draw a line, box, circle, triangle or arrow, and at the end keep your finger or pen still for a moment (without lifting it).",
+      "Your rough drawing turns into a clean one in the same color. A straight line keeps following you until you lift, so you can aim it.",
+      "Boxes, circles, lines and arrows become shapes you can resize like the shape tools' ones. Undo takes it back.",
+      "Don't want it? Tap the pen again (My pens) and switch “Hold to straighten” off.",
+    ],
+  },
+  select: {
+    steps: [
+      "Pick the lasso and draw a loop around what you want. Or just tap one thing.",
+      "Drag inside the dashed box to move the selection.",
+      "Pull a round corner handle to resize. Corners keep the proportions.",
+      "While you drag, pink guide lines show when edges or middles line up with things nearby, and it snaps into line, like in Canva.",
+      "Tap Delete in the little bar to remove the selection, or tap an empty spot to let go of it.",
+    ],
+  },
+  rotate: {
+    steps: [
+      "Select something with the lasso. Tap Rotate in the little bar to turn it a quarter.",
+      "Or drag the round handle under the dashed box to turn it any way. It clicks into place when it's upright or at 45°.",
+      "Tap Color in the little bar to change the color of selected drawings and shapes. (Notes have their own paper colors, and text has its own A button.)",
+    ],
+  },
+  present: {
+    steps: [
+      "Menu > Present, or “Present spots” in the Spots list.",
+      "The toolbar and panels go away, so the board fills the screen. Touching the board only moves and zooms it, so nothing gets drawn by accident.",
+      "If you saved spots, tap Next and Back at the bottom to glide from one to the next.",
+      "Tap Exit to stop. You're back where you were.",
     ],
   },
   tablet: {

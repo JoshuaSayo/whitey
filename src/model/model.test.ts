@@ -14,7 +14,7 @@ import {
 } from "./operations";
 import { createDocument, DocumentError, migrate, parseDocument, serializeDocument } from "./document";
 import { assetMime, hexOf, isAssetName, referencedAssets, sanitizeAssets } from "./assets";
-import type { ImageItem, Item, NoteItem, ShapeItem, StrokeItem, TextItem } from "./types";
+import { DOC_VERSION, type ImageItem, type Item, type NoteItem, type ShapeItem, type StrokeItem, type TextItem } from "./types";
 
 const PIC = "0123456789abcdef0123456789abcdef.png";
 const image = (id: string, extra: Partial<ImageItem> = {}): ImageItem => ({
@@ -305,7 +305,7 @@ describe("document format", () => {
     expect(droppedItems).toBe(0);
     expect(back.items).toEqual(doc.items);
     expect(back.view).toEqual({ x: 12.35, y: -7, zoom: 1.5 });
-    expect(JSON.parse(json).version).toBe(3);
+    expect(JSON.parse(json).version).toBe(DOC_VERSION);
   });
 
   it("round-trips picture and text layers, and embeds pictures only when asked", () => {
@@ -345,7 +345,7 @@ describe("document format", () => {
     const v1 = { format: "whitey", version: 1, items: [hline("a"), note("n")], view: { x: 1, y: 2, zoom: 1 }, meta: {} };
     const res = parseDocument(JSON.stringify(v1));
     expect(res.migratedFrom).toBe(1);
-    expect(res.doc.version).toBe(3);
+    expect(res.doc.version).toBe(DOC_VERSION);
     expect(res.doc.items).toEqual(v1.items);
     expect(res.droppedItems).toBe(0);
   });
@@ -354,7 +354,7 @@ describe("document format", () => {
     const v2 = { format: "whitey", version: 2, items: [text("t"), hline("a")], view: { x: 0, y: 0, zoom: 1 }, meta: {} };
     const res = parseDocument(JSON.stringify(v2));
     expect(res.migratedFrom).toBe(2);
-    expect(res.doc.version).toBe(3);
+    expect(res.doc.version).toBe(DOC_VERSION);
     expect(res.doc.items).toEqual(v2.items);
   });
 

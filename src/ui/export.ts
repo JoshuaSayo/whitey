@@ -22,7 +22,7 @@ import {
 } from "../model/export";
 import type { Platform } from "../platform/platform";
 import { backgroundColor, exportBytes } from "../render/export";
-import type { Renderer } from "../render/renderer";
+import { paperColor, type Renderer } from "../render/renderer";
 import { ICONS } from "./icons";
 import { previewCanvas } from "./preview";
 import type { WhiteyUI } from "./ui";
@@ -162,7 +162,7 @@ export function openExportDialog(d: ExportDeps): void {
       );
 
       previewBox.replaceChildren();
-      previewBox.classList.toggle("checker", backgroundColor(opts.background, opts.format) === null);
+      previewBox.classList.toggle("checker", backgroundColor(opts.background, opts.format, paperColor(ed.look)) === null);
       if (!r || r.items.length === 0) {
         const empty = document.createElement("p");
         empty.textContent = opts.area === "screen" ? "Nothing is on screen right now." : "There is nothing on the board to export yet.";
@@ -172,7 +172,7 @@ export function openExportDialog(d: ExportDeps): void {
         go.textContent = "Export";
         return;
       }
-      previewBox.append(previewCanvas(d.renderer, r.items, 440, 200, backgroundColor(opts.background, opts.format), r.bbox));
+      previewBox.append(previewCanvas(d.renderer, r.items, 440, 200, backgroundColor(opts.background, opts.format, paperColor(ed.look)), r.bbox));
       const size = exportPixelSize(r.bbox, opts.scale, limits);
       if (opts.format === "svg") info.textContent = "Vector file: stays sharp at any size.";
       else {
@@ -203,6 +203,7 @@ export function openExportDialog(d: ExportDeps): void {
           w: size.w,
           h: size.h,
           background: opts.background,
+          paper: paperColor(ed.look),
         });
         const name = await d.platform.saveExportFile(exportFileName(opts.format, opts.area), bytes, opts.format);
         if (!name) {

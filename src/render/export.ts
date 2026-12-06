@@ -8,11 +8,13 @@ import { assetMime, referencedAssets } from "../model/assets";
 import { FORMAT_INFO, supportsTransparency, type ExportBackground, type ExportFormat } from "../model/export";
 import { buildPdf, pdfPageSize } from "../model/pdf";
 import type { BBox, ImageItem, Item, NoteItem, ShapeItem, StrokeItem, TextItem } from "../model/types";
-import { NOTE_FONT, NOTE_PAD, PAPER, TEXT_FONT, TEXT_LINE, noteFill, noteLines, strokeOptions, textLines, type Renderer } from "./renderer";
+import { HIGHLIGHT_ALPHA, NOTE_FONT, NOTE_PAD, PAPER, TEXT_FONT, TEXT_LINE, noteFill, noteLines, strokeOptions, textLines, type Renderer } from "./renderer";
+import { itemRotation, localBox } from "../model/geometry";
 
-export function backgroundColor(bg: ExportBackground, format: ExportFormat): string | null {
+/** The export's background: none, white, or the board's own paper color. */
+export function backgroundColor(bg: ExportBackground, format: ExportFormat, paper: string = PAPER): string | null {
   if (bg === "transparent" && supportsTransparency(format)) return null;
-  return bg === "paper" ? PAPER : "#ffffff";
+  return bg === "paper" ? paper : "#ffffff";
 }
 
 /** Draw `items` covering `bbox` onto a new canvas of `w` × `h` pixels. */
@@ -54,13 +56,15 @@ export interface ExportJob {
   w: number;
   h: number;
   background: ExportBackground;
+  /** The board's paper color, for the "Paper" background. */
+  paper?: string;
 }
 
 /** The finished file's bytes. Waits for pictures on the board to load first. */
 export async function exportBytes(job: ExportJob): Promise<Uint8Array> {
   const pictures = referencedAssets(job.items);
   await job.assets.whenLoaded(pictures);
-  const bg = backgroundColor(job.background, job.format);
+  const bg = backgroundColor(job.background, job.format, job.paper);
   switch (job.format) {
     case "png":
       return canvasBytes(rasterize(job.renderer, job.items, job.bbox, job.w, job.h, bg), FORMAT_INFO.png.mime);
@@ -100,7 +104,17 @@ function strokeSvg(s: StrokeItem): string {
     const [x1, y1] = o[(i + 1) % o.length];
     d += `Q${num(x0)} ${num(y0)} ${num((x0 + x1) / 2)} ${num((y0 + y1) / 2)}`;
   }
-  return `<path d="${d}Z" fill="${esc(s.color)}"/>`;
+  return s.highlight
+    ? `<path d="${d}Z" fill="${esc(s.color)}" fill-opacity="${HIGHLIGHT_ALPHA}" style="mix-blend-mode:multiply"/>`
+    : `<path d="${d}Z" fill="${esc(s.color)}"/>`;
+}
+
+/** Wrap a turned item's SVG in a rotation around its middle. */
+function turned(it: Item, svg: string): string {
+  const rot = itemRotation(it);
+  if (!rot || !svg || it.type === "stroke") return svg;
+  const { cx, cy } = localBox(it as NoteItem | ImageItem | TextItem | ShapeItem);
+  return `<g transform="rotate(${num((rot * 180) / Math.PI)} ${num(cx)} ${num(cy)})">${svg}</g>`;
 }
 
 function shapeSvg(s: ShapeItem): string {
@@ -176,11 +190,12 @@ export function buildSvg(items: readonly Item[], bbox: BBox, background: string 
   const parts: string[] = [];
   let clip = 0;
   for (const it of items) {
+    if (it.hidden) continue;
     if (it.type === "stroke") parts.push(strokeSvg(it));
-    else if (it.type === "shape") parts.push(shapeSvg(it));
-    else if (it.type === "note") parts.push(noteSvg(it, `note-clip-${clip++}`));
-    else if (it.type === "text") parts.push(textSvg(it));
-    else parts.push(imageSvg(it, assets));
+    else if (it.type === "shape") parts.push(turned(it, shapeSvg(it)));
+    else if (it.type === "note") parts.push(turned(it, noteSvg(it, `note-clip-${clip++}`)));
+    else if (it.type === "text") parts.push(turned(it, textSvg(it)));
+    else parts.push(turned(it, imageSvg(it, assets)));
   }
   const bg = background ? `<rect x="${num(bbox.minX)}" y="${num(bbox.minY)}" width="${num(w)}" height="${num(h)}" fill="${background}"/>` : "";
   return (

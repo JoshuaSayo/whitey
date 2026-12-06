@@ -126,6 +126,10 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
   #palette-inline { display: none; }
   #palette-compact { display: flex; }
 }
+/* Medium windows and tablets: the toolbar keeps to one row; Fit stays in the zoom box at the bottom. */
+@media (min-width: 601px) and (max-width: 1100px) and (min-height: 501px) {
+  .btn.tb-fit { display: none; }
+}
 @media (min-width: 601px) and (max-width: 680px) and (min-height: 501px) {
   #manual, #layers { top: 124px; } /* the toolbar wraps onto two rows */
 }
@@ -994,4 +998,111 @@ dialog { overflow-y: auto; }
 .dlg.update-dlg .actions { position: sticky; bottom: 0; background: var(--surface); padding: 8px 0 6px; margin-top: 0; }
 @media (max-height: 500px) {
   .dlg.update-dlg .notes { max-height: 30vh; }
+}
+
+/* ---------- v0.1.12: highlighter, My pens, Spots, background, Present, Layers eye & lock ---------- */
+#stage[data-tool="highlighter"] { cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect x='4' y='7' width='12' height='6' rx='1.5' fill='%23f5d43d' fill-opacity='0.7' stroke='%2337332e' stroke-width='1'/></svg>") 10 10, crosshair; }
+.menu-title { font-size: 12px; font-weight: 700; letter-spacing: 0.02em; color: var(--muted); padding: 8px 10px 4px; text-transform: uppercase; }
+.menu-hint { margin: 2px 10px 8px; font-size: 12.5px; line-height: 1.45; color: var(--muted); user-select: text; }
+
+.pens-menu .pen-row { display: flex; align-items: center; gap: 4px; }
+.pens-menu .pen-use { flex: 1; min-width: 0; }
+.pens-menu .pen-use span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pens-menu .pen-use[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.pen-sample { flex: none; }
+.btn.pen-save { width: auto; height: 32px; padding: 0 10px; font-size: 12.5px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.menu-item[role="menuitemcheckbox"][aria-checked="true"] span { color: var(--accent); font-weight: 600; }
+
+.color-dot { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.14); flex: none; }
+
+.bg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; padding: 2px 6px 6px; }
+.bg-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  color: inherit;
+  cursor: pointer;
+}
+.bg-tile:hover { background: var(--surface-2); }
+.bg-tile[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent); font-weight: 600; }
+.bg-sample { width: 44px; height: 32px; border-radius: 6px; background: #fbf8f2; box-shadow: inset 0 0 0 1px var(--line); }
+.pattern-dots .bg-sample { background-image: radial-gradient(rgba(120, 104, 84, 0.45) 1px, transparent 1.3px); background-size: 8px 8px; }
+.pattern-grid .bg-sample { background-image: linear-gradient(rgba(120, 104, 84, 0.25) 1px, transparent 1px), linear-gradient(90deg, rgba(120, 104, 84, 0.25) 1px, transparent 1px); background-size: 8px 8px; }
+.pattern-lines .bg-sample { background-image: linear-gradient(rgba(80, 120, 180, 0.35) 1px, transparent 1px); background-size: 100% 8px; }
+
+.spots-menu .spot-add { width: calc(100% - 8px); margin: 2px 4px 6px; justify-content: center; }
+.btn.labeled.primary { color: #fff; background: var(--accent); }
+.btn.labeled.primary:hover { background: #6455dc; }
+.spot-list { display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow-y: auto; }
+.spot-row { display: flex; align-items: center; gap: 8px; padding: 4px; border-radius: 10px; }
+.spot-row:hover { background: var(--surface-2); }
+.spot-thumb { flex: none; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); }
+.spot-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 6px 2px; }
+.spot-num { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 700; }
+.spot-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.spot-name-input { flex: 1; min-width: 0; font: inherit; padding: 6px 8px; border-radius: 8px; border: 1.5px solid var(--accent); background: #fff; color: var(--text); user-select: text; }
+.spot-tools { display: flex; flex: none; opacity: 0.55; }
+.spot-row:hover .spot-tools, .spot-row:focus-within .spot-tools { opacity: 1; }
+.btn.spot-tool { width: 30px; height: 30px; border-radius: 8px; }
+.btn.spot-tool svg { width: 18px; height: 18px; }
+.spots-menu .spot-present { width: calc(100% - 8px); margin: 6px 4px 2px; justify-content: center; }
+
+/* Present: only the board (and a small bar to step through spots). */
+[data-presenting="true"] #toolbar,
+[data-presenting="true"] #statusbar,
+[data-presenting="true"] #contextbar,
+[data-presenting="true"] #layers,
+[data-presenting="true"] #find-bar,
+[data-presenting="true"] #banner { display: none !important; }
+#present-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  background: rgba(38, 38, 46, 0.86);
+  color: #fff;
+  border-radius: 999px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+  z-index: 40;
+  transition: opacity 0.4s;
+}
+#present-bar[hidden] { display: none; }
+#present-bar.idle { opacity: 0; }
+#present-bar.idle:hover { opacity: 1; }
+.present-label { padding: 0 10px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+.present-btn { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.present-btn:hover { background: rgba(255, 255, 255, 0.22); }
+.present-btn[disabled] { opacity: 0.35; cursor: default; }
+.present-btn[hidden] { display: none; }
+.present-btn svg { width: 18px; height: 18px; }
+.present-btn svg path { stroke: #fff; }
+
+/* Layers: eye and lock on each row. */
+.layer-toggle { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer; opacity: 0.3; padding: 0; }
+.layer-toggle svg { width: 18px; height: 18px; }
+.layer-row:hover .layer-toggle, .layer-toggle:focus-visible { opacity: 0.75; }
+.layer-toggle[aria-pressed="true"] { opacity: 1; }
+.layer-toggle:hover { background: rgba(0, 0, 0, 0.06); opacity: 1; }
+.layer-row.is-hidden .layer-thumb, .layer-row.is-hidden .layer-name { opacity: 0.4; }
+[data-platform="android"] .layer-toggle { opacity: 0.7; width: 34px; height: 34px; }
+/* Small phones: nine tool buttons have to fit along the bottom. */
+@media (max-width: 400px) {
+  .dock .btn { width: 36px; }
+  .appbar .btn { width: 37px; }
+}
+
+/* Touch tablets: slightly smaller buttons so the toolbar keeps to one row. */
+@media (min-width: 601px) and (max-width: 1100px) and (min-height: 501px) and (pointer: coarse) {
+  :root { --btn: 42px; }
 }

@@ -1,4 +1,4 @@
-import { itemBBox, inflate, bboxContainsPoint, hitTest } from "./geometry";
+import { itemBBox, inflate, bboxContainsPoint, hitTest, isPickable } from "./geometry";
 import { newId } from "./ids";
 import type { Item, StrokeItem, Vec } from "./types";
 
@@ -87,14 +87,17 @@ export type EraserMode = "precise" | "whole";
  * Apply one eraser dab to the item list. Strokes are cut ("precise") or removed
  * entirely ("whole"); shapes are removed when the eraser touches their outline.
  * Sticky notes are never erased (delete them with the selection tools instead),
- * so a note cannot vanish by brushing across it.
+ * so a note cannot vanish by brushing across it. Hidden and locked layers are left alone.
  * Returns the same array instance when nothing changed.
  */
 export function eraseAt(items: readonly Item[], c: Vec, r: number, mode: EraserMode): readonly Item[] {
   let changed = false;
   const out: Item[] = [];
   for (const it of items) {
-    if (it.type === "stroke") {
+    if (!isPickable(it)) {
+      // Hidden and locked layers are safe from the eraser.
+      out.push(it);
+    } else if (it.type === "stroke") {
       if (mode === "whole") {
         if (hitTest(it, c, r)) {
           changed = true;

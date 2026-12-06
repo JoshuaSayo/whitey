@@ -186,6 +186,10 @@ export class BrowserPlatform implements Platform {
     this.onTop = on;
     document.documentElement.dataset.ontop = String(this.onTop);
   }
+  async setFullscreen(on: boolean) {
+    // UI tests can't enter real full screen; record the request instead.
+    document.documentElement.dataset.fullscreen = String(on);
+  }
   onCloseRequested(flush: () => Promise<void>) {
     window.addEventListener("pagehide", () => void flush());
   }

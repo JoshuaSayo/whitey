@@ -1,6 +1,7 @@
 /** Shortcut list shown in the Help guide and the shortcuts dialog. */
 export const SHORTCUTS: [string, string][] = [
-  ["Pen", "P"],
+  ["Pen / Highlighter", "P / M"],
+  ["My pens 1, 2, 3", "1 / 2 / 3"],
   ["Eraser", "E"],
   ["Lasso select", "L"],
   ["Hand (pan)", "H, or hold Space"],
@@ -23,6 +24,9 @@ export const SHORTCUTS: [string, string][] = [
   ["Save now / Open / Save a copy", "Ctrl+S / Ctrl+O / Ctrl+Shift+S"],
   ["Find words in notes, text and handwriting", "Ctrl+F, then Enter / Shift+Enter (or F3)"],
   ["Export as picture or PDF", "Ctrl+Shift+E"],
+  ["Present (spots are the slides)", "F5, then arrow keys; Esc to stop"],
+  ["Move without lining up", "Hold Alt while dragging"],
+  ["Turn in 15° steps", "Hold Shift on the round handle"],
   ["Pan", "Wheel, middle or right drag, pen barrel button"],
   ["Pen eraser end", "Erases while held (if your driver reports it)"],
   ["Help guide", "F1 or ?"],

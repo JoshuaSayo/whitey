@@ -30,6 +30,13 @@ export interface Settings {
   recent?: RecentFile[];
   /** The last export choices, so the dialog opens the way she left it. */
   export?: Partial<ExportOptions>;
+  /** The highlighter's own color and size. */
+  hlColor?: string;
+  hlWidthIndex?: number;
+  /** Three saved pens (see src/model/pens.ts); checked with sanitizeFavorites when read. */
+  favorites?: unknown;
+  /** Hold the pen still at the end of a stroke to make a clean shape (on unless she turned it off). */
+  straighten?: boolean;
 }
 
 export const defaultSettings = (): Settings => ({ alwaysOnTop: false, autoUpdate: true });
@@ -120,6 +127,8 @@ export interface Platform {
   saveSettings(s: Settings): Promise<void>;
 
   setAlwaysOnTop(on: boolean): Promise<void>;
+  /** Fill the whole screen (presenting) or go back to a normal window. */
+  setFullscreen(on: boolean): Promise<void>;
   /** Run `flush` before the window closes. */
   onCloseRequested(flush: () => Promise<void>): void;
 

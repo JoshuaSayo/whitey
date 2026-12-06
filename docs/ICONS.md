@@ -14,4 +14,6 @@ She likes Xournal's icons, so they were the reference. The toolbar screenshot sh
 
 If you would rather use the exact Xournal++ icons, it can be done by (1) choosing GPL-2.0-or-later for Whitey, (2) copying the needed SVGs with their copyright notices into `src/ui/xournalpp-icons/`, and (3) adding a notice in the About box and README.
 
+The icons added in v0.1.12 (highlighter, spots, present, background, eye, lock, rotate, straighten, rename) are original drawings in the same style. Nothing was taken from Inklus, which only inspired the features (D25).
+
 Third-party code that is bundled: `perfect-freehand` (MIT) for ink outlines, and the Tauri runtime and plugins (MIT/Apache-2.0).

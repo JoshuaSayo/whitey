@@ -51,7 +51,7 @@ export function findMatches(items: readonly Item[], query: string, ink: readonly
   if (!q) return [];
   const hits: FindMatch[] = [];
   for (const it of items) {
-    if (!searchable(it) || !normalizeForFind(it.text).includes(q)) continue;
+    if (it.hidden || !searchable(it) || !normalizeForFind(it.text).includes(q)) continue;
     hits.push({ id: it.id, kind: it.type, ids: [it.id], bbox: itemBBox(it), snippet: snippetAround(it.text, query) });
   }
   if (ink.length) {
@@ -59,7 +59,7 @@ export function findMatches(items: readonly Item[], query: string, ink: readonly
     for (const line of ink) {
       const guess = line.texts.find((t) => inkTextMatches(normalizeForFind(t), q));
       if (guess === undefined) continue;
-      const strokes = line.ids.map((id) => byId.get(id)).filter((i): i is Item => !!i);
+      const strokes = line.ids.map((id) => byId.get(id)).filter((i): i is Item => !!i && !i.hidden);
       const bbox = itemsBBox(strokes);
       if (strokes.length === 0 || isEmptyBBox(bbox)) continue;
       hits.push({ id: `ink:${line.ids[0]}`, kind: "ink", ids: strokes.map((s) => s.id), bbox, snippet: guess });

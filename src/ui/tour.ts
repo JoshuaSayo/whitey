@@ -114,6 +114,13 @@ export const TOUR_STEPS: TourStep[] = [
     dim: true,
   },
   {
+    id: "spots",
+    target: q('[data-tour="spots"]'),
+    title: "Spots: saved places",
+    body: "Save places on your board, like a chapter or a character page, and fly back to them in one tap. They're the slides when you present, too.",
+    dim: true,
+  },
+  {
     id: "pin",
     target: q(".pin-btn"),
     title: "Keep it on top",

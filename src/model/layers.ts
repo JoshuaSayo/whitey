@@ -100,7 +100,7 @@ export function layerLabel(entry: LayerEntry, byId: ReadonlyMap<string, Item>): 
 export function itemLabel(it: Item): string {
   switch (it.type) {
     case "stroke":
-      return "Drawing";
+      return it.highlight ? "Highlight" : "Drawing";
     case "shape":
       return SHAPE_NAMES[it.kind];
     case "note": {

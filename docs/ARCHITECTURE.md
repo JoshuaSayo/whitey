@@ -22,7 +22,7 @@ Why Tauri wins here: the riskiest needs (pinning, remembered window state, a sin
 src/                      web layer (runs in WebView2)
   model/                  pure document logic, no DOM: unit-tested
     types.ts              Item = Stroke | Shape | Note | Image | Text, View, WhiteyDocument
-    geometry.ts           bounds, hit tests, lasso test, translate/scale
+    geometry.ts           bounds, hit tests, lasso test, translate/scale/rotate (turned boxes keep `rot`), pickable (not hidden or locked)
     erase.ts              precise (cut) and whole-stroke erasing
     operations.ts         group/ungroup, z-order, delete, duplicate
     layers.ts             layer list for the Layers panel (groups and runs of strokes as one layer), drag-restack, overlap filter
@@ -37,6 +37,10 @@ src/                      web layer (runs in WebView2)
     summary.ts            what a board/backup holds, in words; backup reasons
     export.ts             export options, regions (board/selection/screen), pixel limits, file names
     pdf.ts                one-page PDF around a JPEG (hand-written, no library)
+    straighten.ts         hold to straighten: a rough stroke recognized as a line, arrow, box, ellipse or triangle
+    snap.ts               Canva-style alignment guides: edge/middle snapping while moving
+    spots.ts              Spots (saved places): names, view for a spot, reorder, which spot is on screen
+    pens.ts               My pens: the three saved pen/highlighter presets
   editor/
     editor.ts             editor state (items, selection, tool, view) + commands
     input.ts              pointer/wheel gestures -> editor operations
@@ -51,6 +55,7 @@ src/                      web layer (runs in WebView2)
                           clipboard.ts (Ctrl+C/X/V, drag-and-drop, "Add a picture…"),
                           find.ts (Ctrl+F bar, camera glide, found ring), export.ts (Export dialog),
                           preview.ts (board pictures for backups, Recent boards, export)
+                          spots.ts (Spots list), present.ts (Present mode: full screen, spots as slides)
   platform/               the only code that touches the OS
     platform.ts           interface
     tauri.ts              desktop and Android implementation (IPC to Rust, plugins; Android uses the fs plugin for picked files)
@@ -81,7 +86,7 @@ Drawing, document state, persistence, OS integration and updating are separate m
 ## Data and file format
 
 - Location: `Documents\Whitey\` (separate from the per-user install in `%LOCALAPPDATA%\Whitey`, so updates and reinstalls never touch it). Settings (pin, tool, color) are in `%APPDATA%\io.github.joshuasayo.whitey\settings.json`; window size/position are stored by the window-state plugin in the same folder.
-- `workspace.whitey`: JSON, `{ "format": "whitey", "version": 3, "items": [...], "view": {...}, "meta": {...} }`. Coordinates are rounded to 0.01 world units. Version 2 (v0.1.3) added `image` and `text` items; version 3 (v0.1.5) added optional `bold`, `italic` and `align` on text items. Both migrations change nothing else.
+- `workspace.whitey`: JSON, `{ "format": "whitey", "version": 4, "items": [...], "view": {...}, "meta": {...}, "look"?: {...}, "spots"?: [...] }`. Coordinates are rounded to 0.01 world units. Version 2 (v0.1.3) added `image` and `text` items; version 3 (v0.1.5) added optional `bold`, `italic` and `align` on text items; version 4 (v0.1.12) added optional `hidden`, `locked`, `highlight` (strokes) and `rot` (turned boxes) on items, and the board's `look` (background pattern and paper color, left out when default) and `spots` (saved places). The migrations change nothing else (D26).
 - `assets\<sha256>.<png|jpg|gif|webp>`: pasted and dropped pictures. An image item stores only this name (`src`), so the board file, autosaves and the 60 backups stay small. Names are the SHA-256 of the bytes, so the same picture is stored once, and both TypeScript (`ASSET_NAME_RE`) and Rust (`valid_asset_name`) accept nothing but `hex.ext`, so a name can never leave the folder. Bytes cross the IPC bridge raw (Tauri `InvokeBody::Raw` / `ipc::Response`), not as base64. Pictures over 4096 px on a side are scaled down on paste; other types (BMP and the like) are converted to PNG. Picture files are never deleted, because undo, backups and copies of the board may still point at them.
 - **Recent boards** (last 8 files opened or saved, with a tiny JPEG preview) and the last export choices live in `settings.json`, not in the board.
 - "Save a copy as…" embeds the board's pictures as base64 in an `assets` map, so the copy opens complete on another computer; "Open a board file…" stores each embedded picture only if its bytes match its hash name.

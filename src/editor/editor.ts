@@ -1,6 +1,7 @@
 import { easeInOut, fitView, glideView, visibleWorldRect, zoomAt } from "./camera";
 import { moveLayer } from "../model/layers";
-import { itemsBBox, isEmptyBBox } from "../model/geometry";
+import { isPickable, itemsBBox, isEmptyBBox, rotateItem, visibleItems } from "../model/geometry";
+import { DEFAULT_FAVORITES, type PenPreset } from "../model/pens";
 import { History } from "../model/history";
 import {
   bringToFront,
@@ -13,9 +14,10 @@ import {
   ungroupItems,
 } from "../model/operations";
 import type { EraserMode } from "../model/erase";
-import type { Item, NoteColor, ShapeItem, ShapeKind, StrokeItem, Vec, View } from "../model/types";
+import type { Guide } from "../model/snap";
+import { DEFAULT_LOOK, type BoardLook, type Item, type NoteColor, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type Vec, type View } from "../model/types";
 
-export type Tool = "pen" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text";
+export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text";
 
 export const PEN_COLORS = [
   { id: "ink", value: "#26262e", name: "Ink" },
@@ -30,6 +32,8 @@ export const PEN_COLORS = [
 
 /** Stroke widths in screen pixels; converted to world units at the zoom level you draw at. */
 export const PEN_WIDTHS = [2, 4, 8] as const;
+/** Highlighter widths in screen pixels: wide enough to cover a line of handwriting. */
+export const HIGHLIGHTER_WIDTHS = [12, 20, 32] as const;
 export const ERASER_SIZES = [8, 16, 32] as const;
 
 export const NOTE_COLORS: { id: NoteColor; value: string; name: string }[] = [
@@ -45,7 +49,8 @@ export interface FoundMarks {
   current: number;
 }
 
-export type ChangeKind = "items" | "view" | "selection" | "tool" | "overlay" | "history" | "editing";
+/** "board" is the board's own settings that are saved with it: the background and Spots. */
+export type ChangeKind = "items" | "view" | "selection" | "tool" | "overlay" | "history" | "editing" | "board";
 
 /** Things drawn on the overlay layer while an interaction is in progress. */
 export interface LiveState {
@@ -56,7 +61,10 @@ export interface LiveState {
   hover?: Vec;
   /** Items to outline while the pointer is over their row in the Layers panel. */
   highlight?: readonly string[];
-
+  /** Alignment guides while she drags things (board units). */
+  guides?: readonly Guide[];
+  /** The angle shown while she turns the selection, next to the pointer (screen pixels). */
+  angle?: { sx: number; sy: number; deg: number };
 }
 
 export class Editor {
@@ -68,6 +76,17 @@ export class Editor {
   tool: Tool = "pen";
   color: string = PEN_COLORS[0].value;
   widthIndex = 1;
+  /** The highlighter keeps its own color and size, so switching tools doesn't mix them up. */
+  hlColor: string = PEN_COLORS[3].value;
+  hlWidthIndex = 1;
+  /** Three saved pens (1, 2, 3). */
+  favorites: PenPreset[] = DEFAULT_FAVORITES.map((p) => ({ ...p }));
+  /** Hold the pen still at the end of a stroke to turn it into a clean shape. */
+  straighten = true;
+  /** The board's paper (saved with the board). */
+  look: BoardLook = { ...DEFAULT_LOOK };
+  /** Saved places on the board, in her order (saved with the board). */
+  spots: readonly Spot[] = [];
   shapeKind: ShapeKind = "rect";
   shapeFill = false;
   eraserMode: EraserMode = "precise";
@@ -81,6 +100,8 @@ export class Editor {
   found: FoundMarks | null = null;
   editingNoteId: string | null = null;
   readOnly = false;
+  /** Presenting: pointers only move and zoom the board, so a tap never leaves a mark. */
+  presenting = false;
 
   viewportW = 800;
   viewportH = 600;
@@ -111,13 +132,31 @@ export class Editor {
 
   // ----- document state -------------------------------------------------
 
-  load(items: readonly Item[], view: View): void {
+  load(items: readonly Item[], view: View, look: BoardLook = DEFAULT_LOOK, spots: readonly Spot[] = []): void {
     this.items = items;
     this.view = view;
+    this.look = { ...look };
+    this.spots = spots;
     this.selection = new Set();
     this.history.clear();
     this.editingNoteId = null;
-    this.emit("items", "view", "selection", "history");
+    this.emit("items", "view", "selection", "history", "board");
+  }
+
+  /** Change the board's paper pattern or color (saved with the board). */
+  setLook(patch: Partial<BoardLook>): void {
+    if (this.readOnly) return;
+    const next = { ...this.look, ...patch };
+    if (next.pattern === this.look.pattern && next.paper === this.look.paper) return;
+    this.look = next;
+    this.emit("board");
+  }
+
+  /** Replace the list of Spots (saved with the board). */
+  setSpots(spots: readonly Spot[]): void {
+    if (this.readOnly) return;
+    this.spots = spots;
+    this.emit("board");
   }
 
   /** Replace the item list as one undoable step. */
@@ -218,16 +257,22 @@ export class Editor {
   // ----- selection --------------------------------------------------------
 
   select(ids: Iterable<string>, additive = false): void {
-    const expanded = expandToGroups(this.items, ids);
+    const expanded = this.pickable(expandToGroups(this.items, ids));
     if (additive) for (const id of this.selection) expanded.add(id);
     this.selection = expanded;
     this.emit("selection");
   }
 
-  /** Select exactly these items, without pulling in the rest of their groups. */
+  /** Select exactly these items, without pulling in the rest of their groups. Hidden and locked ones are left out. */
   selectExact(ids: Iterable<string>): void {
-    this.selection = new Set(ids);
+    this.selection = this.pickable(ids);
     this.emit("selection");
+  }
+
+  private pickable(ids: Iterable<string>): Set<string> {
+    const want = new Set(ids);
+    if (want.size === 0) return want;
+    return new Set(this.items.filter((i) => want.has(i.id) && isPickable(i)).map((i) => i.id));
   }
 
   clearSelection(): void {
@@ -237,7 +282,7 @@ export class Editor {
   }
 
   selectAll(): void {
-    this.selection = new Set(this.items.map((i) => i.id));
+    this.selection = new Set(this.items.filter(isPickable).map((i) => i.id));
     this.emit("selection");
   }
 
@@ -291,6 +336,45 @@ export class Editor {
     this.commit(r.items, "Duplicate", r.newIds);
   }
 
+  /** Turn the selection by `angle` radians around its middle. */
+  rotateSelection(angle: number): void {
+    const sel = this.selectedItems();
+    const b = itemsBBox(sel);
+    if (isEmptyBBox(b) || angle === 0) return;
+    const cx = (b.minX + b.maxX) / 2;
+    const cy = (b.minY + b.maxY) / 2;
+    this.commit(
+      this.items.map((it) => (this.selection.has(it.id) ? rotateItem(it, cx, cy, angle) : it)),
+      "Turn",
+    );
+  }
+
+  /**
+   * Hide or show layers (the eye in Layers). Hidden things are not drawn, picked,
+   * erased or exported, and they leave the selection.
+   */
+  setHidden(ids: Iterable<string>, hidden: boolean): void {
+    this.setFlag(ids, "hidden", hidden, hidden ? "Hide" : "Show");
+  }
+
+  /** Lock or unlock layers (the lock in Layers). Locked things stay put: no picking, moving or erasing on the board. */
+  setLocked(ids: Iterable<string>, locked: boolean): void {
+    this.setFlag(ids, "locked", locked, locked ? "Lock" : "Unlock");
+  }
+
+  private setFlag(ids: Iterable<string>, flag: "hidden" | "locked", on: boolean, label: string): void {
+    const want = new Set(ids);
+    const next = this.items.map((it) => {
+      if (!want.has(it.id) || !!it[flag] === on) return it;
+      if (on) return { ...it, [flag]: true as const };
+      const { [flag]: _gone, ...rest } = it;
+      return rest as Item;
+    });
+    if (!next.some((it, i) => it !== this.items[i])) return;
+    const sel = on ? [...this.selection].filter((id) => !want.has(id)) : [...this.selection];
+    this.commit(next, label, sel);
+  }
+
   /** Recolor selected strokes, shapes and text layers (notes have their own paper colors). */
   recolorSelection(color: string): void {
     const next = this.items.map((it) => {
@@ -332,6 +416,11 @@ export class Editor {
   }
 
   setColor(color: string): void {
+    if (this.tool === "highlighter") {
+      this.hlColor = color;
+      this.emit("tool");
+      return;
+    }
     this.color = color;
     if (this.tool === "lasso" && this.selection.size > 0) this.recolorSelection(color);
     else if (this.tool !== "pen" && this.tool !== "shape" && this.tool !== "text") this.setTool("pen");
@@ -339,13 +428,56 @@ export class Editor {
   }
 
   setWidthIndex(i: number): void {
-    this.widthIndex = Math.max(0, Math.min(PEN_WIDTHS.length - 1, i));
+    const v = Math.max(0, Math.min(PEN_WIDTHS.length - 1, i));
+    if (this.tool === "highlighter") this.hlWidthIndex = v;
+    else this.widthIndex = v;
     this.emit("tool");
+  }
+
+  /** The color the palette shows as picked: the highlighter's own while it is the tool. */
+  get activeColor(): string {
+    return this.tool === "highlighter" ? this.hlColor : this.color;
+  }
+
+  get activeWidthIndex(): number {
+    return this.tool === "highlighter" ? this.hlWidthIndex : this.widthIndex;
   }
 
   /** Pen width in world units for the current zoom. */
   penWorldWidth(): number {
     return PEN_WIDTHS[this.widthIndex] / this.view.zoom;
+  }
+
+  highlighterWorldWidth(): number {
+    return HIGHLIGHTER_WIDTHS[this.hlWidthIndex] / this.view.zoom;
+  }
+
+  /** Switch to favorite pen `i` (0-2): its tool, color and size. */
+  useFavorite(i: number): void {
+    const p = this.favorites[i];
+    if (!p) return;
+    if (p.tool === "highlighter") {
+      this.hlColor = p.color;
+      this.hlWidthIndex = p.widthIndex;
+    } else {
+      this.color = p.color;
+      this.widthIndex = p.widthIndex;
+    }
+    if (this.tool !== p.tool) this.setTool(p.tool);
+    this.emit("tool");
+  }
+
+  /** Keep the pen or highlighter in hand now as favorite `i`. */
+  saveFavorite(i: number): void {
+    if (i < 0 || i >= this.favorites.length) return;
+    const tool = this.tool === "highlighter" ? "highlighter" : "pen";
+    const next = this.favorites.slice();
+    next[i] =
+      tool === "highlighter"
+        ? { tool, color: this.hlColor, widthIndex: this.hlWidthIndex }
+        : { tool, color: this.color, widthIndex: this.widthIndex };
+    this.favorites = next;
+    this.emit("tool");
   }
 
   eraserWorldRadius(): number {
@@ -404,7 +536,7 @@ export class Editor {
   }
 
   fitToContent(): void {
-    const b = itemsBBox(this.items);
+    const b = itemsBBox(visibleItems(this.items));
     if (isEmptyBBox(b)) {
       this.resetView();
       return;

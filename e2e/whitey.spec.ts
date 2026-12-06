@@ -392,7 +392,7 @@ test.describe("pictures and text", () => {
     // the board file only refers to the picture; its pixels are stored separately
     await expect(page.locator(".save-state")).toHaveText("Saved", { timeout: 8000 });
     const saved = await savedDoc(page);
-    expect(saved.version).toBe(3);
+    expect(saved.version).toBe(4);
     expect(saved.items[0].src).toBe(pic.src);
     expect(JSON.stringify(saved).length).toBeLessThan(2000);
 
@@ -715,7 +715,7 @@ test.describe("text boxes", () => {
     await page.reload();
     await expect(page.locator(".save-state")).toHaveText("Saved");
     expect(await one()).toMatchObject({ text: "Big idea", fontSize: 48, bold: true, italic: true, align: "center", color: "#d9435a" });
-    expect((await savedDoc(page)).version).toBe(3);
+    expect((await savedDoc(page)).version).toBe(4);
   });
 
   test("using the bar while typing keeps the text open", async ({ page }) => {
@@ -955,7 +955,7 @@ test.describe("first-run tour", () => {
     await expect(card).toHaveAttribute("data-step", "undo");
     await card.getByRole("button", { name: "Back" }).click();
     await expect(card).toHaveAttribute("data-step", "eraser");
-    for (const id of ["undo", "lasso", "layers", "note", "text", "shapes", "move", "pin", "help", "done"]) {
+    for (const id of ["undo", "lasso", "layers", "note", "text", "shapes", "move", "spots", "pin", "help", "done"]) {
       await card.getByRole("button", { name: "Next" }).click();
       await expect(card).toHaveAttribute("data-step", id);
     }
@@ -1070,7 +1070,7 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(19); // 17 topics (find and export are new) + "Opening Whitey when the computer starts" + shortcuts
+    await expect(manual.locator(".manual-topic")).toHaveCount(25); // 23 topics (v0.1.12 added highlighter, straighten, rotate, spots, present, background) + "Opening Whitey when the computer starts" + shortcuts
 
     await manual.locator(".manual-search").fill("rub");
     await expect(manual.locator(".manual-topic:visible")).toHaveCount(1);

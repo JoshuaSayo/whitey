@@ -179,8 +179,65 @@ export const ICONS = {
       `<path d="M15.5 19.5h5M18 13v6.5M15.8 15.2L18 13l2.2 2.2" stroke="#7466e8" stroke-width="1.6"/>`,
   ),
   close: svg(`<path d="M7 7l10 10M17 7L7 17" stroke="${O}" stroke-width="1.8"/>`),
+  rename: svg(
+    `<path d="M14.6 5.4l3 3-8.4 8.4-3.9.9.9-3.9z" fill="#fff1a6" stroke="${O}" stroke-width="1.35"/>` +
+      `<path d="M12.8 7.2l3 3M4.5 20h15" stroke="${O}" stroke-width="1.35"/>`,
+  ),
   up: svg(`<path d="M7 14l5-5 5 5" stroke="${O}" stroke-width="1.8"/>`),
   down: svg(`<path d="M7 10l5 5 5-5" stroke="${O}" stroke-width="1.8"/>`),
+  left: svg(`<path d="M14 7l-5 5 5 5" stroke="${O}" stroke-width="1.8"/>`),
+  right: svg(`<path d="M10 7l5 5-5 5" stroke="${O}" stroke-width="1.8"/>`),
+  highlighter: svg(
+    `<path d="M4 20h9" stroke="#f5d43d" stroke-width="3.2" opacity=".9"/>` +
+      `<path d="M7.4 15.6l-1.6 3h3.6l1.4-1.4z" fill="#f5d43d" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M7.4 15.6L16.6 4.8a1.8 1.8 0 0 1 2.6-.1l.8.8a1.8 1.8 0 0 1-.1 2.6L10.8 17.2z" fill="#fff6b8" stroke="${O}" stroke-width="1.35"/>` +
+      `<path d="M9.2 13.6l2.7 2.6" stroke="${O}" stroke-width="1.35"/>`,
+  ),
+  spot: svg(
+    `<path d="M7 3.8h10a1 1 0 0 1 1 1v15.4l-6-4-6 4V4.8a1 1 0 0 1 1-1z" fill="#c9bff7" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M12 7.2l1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z" fill="#fff" stroke="#7466e8" stroke-width="1"/>`,
+  ),
+  addSpot: svg(
+    `<path d="M6 3.8h9a1 1 0 0 1 1 1v15.4l-5.5-3.7L5 20.2V4.8a1 1 0 0 1 1-1z" fill="#c9bff7" stroke="${O}" stroke-width="1.4"/>` +
+      `<circle cx="17.5" cy="16.5" r="4" fill="#fff" stroke="#3b9a5e" stroke-width="1.4"/>` +
+      `<path d="M17.5 14.6v3.8M15.6 16.5h3.8" stroke="#3b9a5e" stroke-width="1.5"/>`,
+  ),
+  background: svg(
+    `<rect x="3.5" y="4" width="17" height="16" rx="2.4" fill="#fdf6ea" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M3.8 9.4h16.4M3.8 14.6h16.4M9.3 4.2v15.6M14.7 4.2v15.6" stroke="#b9a68c" stroke-width="1"/>`,
+  ),
+  present: svg(
+    `<rect x="3" y="4" width="18" height="12.5" rx="2" fill="#e4dafb" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M10.2 7.6v5.4l4.6-2.7z" fill="#7466e8" stroke="#7466e8" stroke-width="1.2"/>` +
+      `<path d="M12 16.5v3.5M8.5 20h7" stroke="${O}" stroke-width="1.4"/>`,
+  ),
+  eye: svg(
+    `<path d="M2.8 12s3.4-6 9.2-6 9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6z" fill="#fff" stroke="${O}" stroke-width="1.4"/>` +
+      `<circle cx="12" cy="12" r="2.8" fill="#7466e8" stroke="${O}" stroke-width="1.2"/>`,
+  ),
+  eyeOff: svg(
+    `<path d="M2.8 12s3.4-6 9.2-6 9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6z" fill="#f1eee9" stroke="#9a948b" stroke-width="1.4"/>` +
+      `<path d="M4.5 19.5l15-15" stroke="${O}" stroke-width="1.6"/>`,
+  ),
+  lock: svg(
+    `<rect x="5.5" y="10.5" width="13" height="9.5" rx="2" fill="#f5b83d" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="${O}" stroke-width="1.5"/>` +
+      `<circle cx="12" cy="15.2" r="1.3" fill="${O}"/>`,
+  ),
+  unlock: svg(
+    `<rect x="5.5" y="10.5" width="13" height="9.5" rx="2" fill="#f1eee9" stroke="#9a948b" stroke-width="1.4"/>` +
+      `<path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.8-1.2" stroke="#9a948b" stroke-width="1.5"/>`,
+  ),
+  rotate: svg(
+    `<path d="M18.5 12a6.5 6.5 0 1 1-2-4.7" stroke="${O}" stroke-width="1.7"/>` +
+      `<path d="M17.4 3.6l-.6 4.2-4.1-.7" stroke="#7466e8" stroke-width="1.7"/>` +
+      `<rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="#a9c9f3" stroke="#2f6fc2" stroke-width="1.2" transform="rotate(20 12 12)"/>`,
+  ),
+  straighten: svg(
+    `<path d="M4 17c2-1.5 3-4.5 5-4s1.6 3.5 4 3.2" stroke="#9a948b" stroke-width="1.4" stroke-dasharray="2 2"/>` +
+      `<rect x="11" y="4.5" width="9" height="7" rx="1.5" fill="#a9c9f3" stroke="#2f6fc2" stroke-width="1.5"/>` +
+      `<path d="M13.5 16.2l2.5 2.5 4-5" stroke="#3b9a5e" stroke-width="1.7"/>`,
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

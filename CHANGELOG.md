@@ -2,6 +2,18 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.12
+
+- Neat shapes: draw a line, box, circle, triangle or arrow and keep the pen still for a moment at the end. Your rough drawing turns into a clean one. Undo takes it back, and My pens can switch it off.
+- Highlighter (M): see-through color for marking words and notes. It keeps its own color and size.
+- My pens: tap the pen or highlighter again for three saved pens. Tap one, or press 1, 2 or 3, to switch in one go.
+- Pink guide lines show up while you move things, and they snap into line with what's nearby, like in Canva. Hold Alt to move freely.
+- Spots (the bookmark at the top): save places on your board, like "Chapter 3", and fly back to them in one tap.
+- Present (F5): the toolbar goes away and your spots become slides. Arrow keys or Next and Back glide between them, and Esc stops.
+- Board background (Menu): dots, grid, notebook lines or plain, on cream, white, blush, mint or sky paper.
+- Layers have an eye to hide something and a lock so it can't be moved or erased, handy for tracing over a picture.
+- Turn and recolor: select something, then tap Rotate or Color in the little bar, or drag the round handle under it to turn it any way.
+
 ## 0.1.11
 
 - Whitey for Android is much smaller now: about 15 MB instead of 52 MB, so it downloads and updates faster. Everything works the same, handwriting search too.

@@ -1,5 +1,15 @@
 import { isAssetName, sanitizeAssets } from "./assets";
-import { DOC_FORMAT, DOC_VERSION, type Item, type View, type WhiteyDocument } from "./types";
+import {
+  DOC_FORMAT,
+  DOC_VERSION,
+  type BoardLook,
+  type Item,
+  type PaperColor,
+  type Pattern,
+  type Spot,
+  type View,
+  type WhiteyDocument,
+} from "./types";
 
 export const APP_VERSION: string = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
 
@@ -33,7 +43,35 @@ export const MIGRATIONS: Record<number, Migration> = {
   1: (doc) => ({ ...doc, version: 2 }),
   // 2 → 3 only added optional text styles (bold, italic, align); existing items are unchanged.
   2: (doc) => ({ ...doc, version: 3 }),
+  // 3 → 4 only added optional fields (highlight, hidden, locked, rot, look, spots); existing items are unchanged.
+  3: (doc) => ({ ...doc, version: 4 }),
 };
+
+export const PATTERNS: readonly Pattern[] = ["dots", "grid", "lines", "plain"];
+export const PAPER_COLORS: readonly PaperColor[] = ["cream", "white", "blush", "mint", "sky"];
+
+/** A valid board look, or undefined for the default (dotted cream paper) or anything unreadable. */
+export function sanitizeLook(raw: any): BoardLook | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const pattern: Pattern = PATTERNS.includes(raw.pattern) ? raw.pattern : "dots";
+  const paper: PaperColor = PAPER_COLORS.includes(raw.paper) ? raw.paper : "cream";
+  return pattern === "dots" && paper === "cream" ? undefined : { pattern, paper };
+}
+
+/** Valid spots only (named, finite, positive zoom), names trimmed to 60 characters, ids unique. */
+export function sanitizeSpots(raw: any): Spot[] {
+  if (!Array.isArray(raw)) return [];
+  const out: Spot[] = [];
+  const seen = new Set<string>();
+  for (const s of raw) {
+    if (!s || typeof s !== "object" || typeof s.id !== "string" || seen.has(s.id)) continue;
+    if (!isNum(s.x) || !isNum(s.y) || !isNum(s.zoom) || s.zoom <= 0) continue;
+    const name = typeof s.name === "string" && s.name.trim() ? s.name.trim().slice(0, 60) : `Spot ${out.length + 1}`;
+    seen.add(s.id);
+    out.push({ id: s.id, name, x: s.x, y: s.y, zoom: s.zoom });
+  }
+  return out;
+}
 
 export function migrate(raw: any, migrations: Record<number, Migration> = MIGRATIONS, target = DOC_VERSION): any {
   let doc = raw;
@@ -58,12 +96,27 @@ const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFin
 export function sanitizeItem(raw: any): Item | null {
   if (!raw || typeof raw !== "object" || typeof raw.id !== "string") return null;
   const groupId = typeof raw.groupId === "string" ? raw.groupId : undefined;
-  const base = groupId ? { id: raw.id, groupId } : { id: raw.id };
+  const base = {
+    id: raw.id as string,
+    ...(groupId ? { groupId } : {}),
+    ...(raw.hidden === true ? { hidden: true as const } : {}),
+    ...(raw.locked === true ? { locked: true as const } : {}),
+  };
+  // A turn is kept only when it is a real number that actually turns something.
+  const rot = isNum(raw.rot) && Math.abs(raw.rot) > 1e-6 ? { rot: raw.rot as number } : {};
   switch (raw.type) {
     case "stroke": {
       if (!Array.isArray(raw.points) || raw.points.length < 3 || raw.points.length % 3 !== 0) return null;
       if (!raw.points.every(isNum) || !isNum(raw.width) || typeof raw.color !== "string") return null;
-      return { ...base, type: "stroke", color: raw.color, width: raw.width, pressure: !!raw.pressure, points: raw.points };
+      return {
+        ...base,
+        type: "stroke",
+        color: raw.color,
+        width: raw.width,
+        pressure: !!raw.pressure,
+        points: raw.points,
+        ...(raw.highlight === true ? { highlight: true as const } : {}),
+      };
     }
     case "shape": {
       if (!["rect", "ellipse", "line", "arrow"].includes(raw.kind)) return null;
@@ -79,6 +132,7 @@ export function sanitizeItem(raw: any): Item | null {
         color: raw.color,
         width: raw.width,
         fill: !!raw.fill,
+        ...(raw.kind === "rect" || raw.kind === "ellipse" ? rot : {}),
       };
     }
     case "note": {
@@ -94,11 +148,12 @@ export function sanitizeItem(raw: any): Item | null {
         text: typeof raw.text === "string" ? raw.text : "",
         color,
         fontSize: isNum(raw.fontSize) ? raw.fontSize : 20,
+        ...rot,
       };
     }
     case "image": {
       if (![raw.x, raw.y, raw.w, raw.h].every(isNum) || raw.w <= 0 || raw.h <= 0 || !isAssetName(raw.src)) return null;
-      return { ...base, type: "image", x: raw.x, y: raw.y, w: raw.w, h: raw.h, src: raw.src };
+      return { ...base, type: "image", x: raw.x, y: raw.y, w: raw.w, h: raw.h, src: raw.src, ...rot };
     }
     case "text": {
       if (![raw.x, raw.y, raw.w, raw.h].every(isNum) || typeof raw.text !== "string") return null;
@@ -115,6 +170,7 @@ export function sanitizeItem(raw: any): Item | null {
         ...(raw.bold === true ? { bold: true as const } : {}),
         ...(raw.italic === true ? { italic: true as const } : {}),
         ...(raw.align === "center" || raw.align === "right" ? { align: raw.align as "center" | "right" } : {}),
+        ...rot,
       };
     }
     default:
@@ -161,12 +217,16 @@ export function parseDocument(json: string): ParseResult {
   };
   const now = new Date().toISOString();
   const meta = migrated.meta ?? {};
+  const look = sanitizeLook(migrated.look);
+  const spots = sanitizeSpots(migrated.spots);
   return {
     doc: {
       format: DOC_FORMAT,
       version: DOC_VERSION,
       items,
       view,
+      ...(look ? { look } : {}),
+      ...(spots.length ? { spots } : {}),
       meta: {
         created: typeof meta.created === "string" ? meta.created : now,
         modified: typeof meta.modified === "string" ? meta.modified : now,
@@ -194,11 +254,16 @@ export function serializeDocument(doc: WhiteyDocument, now = new Date(), assets?
       const pts = it.points.map((v, i) => (i % 3 === 2 ? round(v, 3) : round(v, 2)));
       return { ...it, points: pts };
     }
+    if ("rot" in it && it.rot !== undefined) return { ...it, rot: round(it.rot, 5) };
     return it;
   });
-  const { assets: _ignored, ...rest } = doc;
+  const { assets: _ignored, look: rawLook, spots: rawSpots, ...rest } = doc;
+  const look = sanitizeLook(rawLook);
+  const spots = (rawSpots ?? []).map((s) => ({ ...s, x: round(s.x, 2), y: round(s.y, 2), zoom: round(s.zoom, 4) }));
   const out: WhiteyDocument = {
     ...rest,
+    ...(look ? { look } : {}),
+    ...(spots.length ? { spots } : {}),
     items,
     view: { x: round(doc.view.x, 2), y: round(doc.view.y, 2), zoom: round(doc.view.zoom, 4) },
     meta: { ...doc.meta, modified: now.toISOString(), app: APP_VERSION },

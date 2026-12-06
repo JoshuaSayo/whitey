@@ -30,6 +30,8 @@ export interface LayersHooks {
   /** Called when the panel opens, so other side panels can close. */
   onShow(): void;
   onVisibilityChange(open: boolean): void;
+  /** A short message at the bottom of the window. */
+  toast(text: string): void;
 }
 
 /**
@@ -281,6 +283,24 @@ export class LayersPanel {
     name.textContent = childId ? itemLabel(this.byId.get(childId)!) : layerLabel(entry, this.byId);
     el.append(name);
 
+    // Eye and lock, like in Canva and drawing apps. A group or drawing row hides or locks all of it.
+    const members = ids.map((id) => this.byId.get(id)).filter((i): i is Item => !!i);
+    const hidden = members.length > 0 && members.every((i) => i.hidden);
+    const locked = members.length > 0 && members.every((i) => i.locked);
+    if (hidden) el.classList.add("is-hidden");
+    if (locked) el.classList.add("is-locked");
+    if (!ed.readOnly) {
+      const eye = this.rowToggle(hidden ? "eyeOff" : "eye", hidden ? "Show on the board" : "Hide from the board", hidden, () =>
+        ed.setHidden(ids, !hidden),
+      );
+      eye.classList.add("layer-eye");
+      const lock = this.rowToggle(locked ? "lock" : "unlock", locked ? "Unlock so it can be moved" : "Lock so it stays put", locked, () =>
+        ed.setLocked(ids, !locked),
+      );
+      lock.classList.add("layer-lock");
+      el.append(eye, lock);
+    }
+
     if (!childId) {
       const handle = document.createElement("span");
       handle.className = "layer-handle";
@@ -294,6 +314,22 @@ export class LayersPanel {
     });
     el.addEventListener("pointerdown", (e) => this.onRowDown(e, row));
     return el;
+  }
+
+  private rowToggle(icon: "eye" | "eyeOff" | "lock" | "unlock", label: string, on: boolean, run: () => void): HTMLButtonElement {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "layer-toggle";
+    b.innerHTML = ICONS[icon];
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.setAttribute("aria-pressed", String(on));
+    b.addEventListener("pointerdown", (e) => e.stopPropagation());
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      run();
+    });
+    return b;
   }
 
   /** Redraw previews that show this picture (called once it has loaded). */
@@ -330,7 +366,7 @@ export class LayersPanel {
       const hint = document.createElement("p");
       hint.className = "layers-hint";
       hint.textContent =
-        "Tap a layer to select it. Drag it up or down to move it in front or behind. Ctrl + tap picks more than one. Strokes drawn one after another share one Drawing row.";
+        "Tap a layer to select it. Drag it up or down to move it in front or behind. Ctrl + tap picks more than one. The eye hides a layer; the lock keeps it from moving, so you can trace over it. Strokes drawn one after another share one Drawing row.";
       this.foot.append(hint);
       return;
     }
@@ -502,6 +538,13 @@ export class LayersPanel {
   private selectRow(row: Row, additive: boolean): void {
     const ed = this.editor;
     const ids = row.childId ? [row.childId] : row.entry.ids;
+    const members = ids.map((id) => this.byId.get(id)).filter((i): i is Item => !!i);
+    if (members.length && members.every((i) => i.hidden || i.locked)) {
+      this.hooks.toast(members.every((i) => i.locked) ? "This layer is locked. Tap its lock to move it again." : "This layer is hidden. Tap its eye to show it.");
+      if (members.every((i) => i.hidden)) return;
+      ed.revealItems(ids);
+      return;
+    }
     if (ed.tool !== "lasso") ed.setTool("lasso");
     if (additive) {
       const all = ids.every((id) => ed.selection.has(id));

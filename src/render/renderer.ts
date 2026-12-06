@@ -3,11 +3,29 @@ import type { AssetStore } from "../editor/assets";
 import type { Editor } from "../editor/editor";
 import { NOTE_COLORS } from "../editor/editor";
 import { visibleWorldRect, worldToScreen } from "../editor/camera";
-import { bboxIntersects, inflate, itemBBox, itemsBBox, isEmptyBBox } from "../model/geometry";
-import type { BBox, ImageItem, Item, NoteItem, ShapeItem, StrokeItem, TextItem, View } from "../model/types";
+import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox, localBox } from "../model/geometry";
+import type { BBox, BoardLook, ImageItem, Item, NoteItem, PaperColor, Pattern, ShapeItem, StrokeItem, TextItem, View } from "../model/types";
 
 export const PAPER = "#f8f5ef";
+/** Paper colors for Menu > Board background. Cream is the paper Whitey always had. */
+export const PAPERS: { id: PaperColor; value: string; name: string }[] = [
+  { id: "cream", value: PAPER, name: "Cream" },
+  { id: "white", value: "#ffffff", name: "White" },
+  { id: "blush", value: "#fbefee", name: "Blush" },
+  { id: "mint", value: "#edf6ef", name: "Mint" },
+  { id: "sky", value: "#edf3fb", name: "Sky" },
+];
+export const PATTERN_NAMES: Record<Pattern, string> = { dots: "Dots", grid: "Grid", lines: "Lines", plain: "Plain" };
+export function paperColor(look: BoardLook): string {
+  return PAPERS.find((p) => p.id === look.paper)?.value ?? PAPER;
+}
 const GRID_DOT = "rgba(120, 104, 84, 0.22)";
+const GRID_LINE = "rgba(120, 104, 84, 0.13)";
+const RULED_LINE = "rgba(80, 120, 180, 0.2)";
+/** Highlighter ink: see-through, and multiplied so dark ink under it stays dark. */
+export const HIGHLIGHT_ALPHA = 0.4;
+/** Pink, like the alignment guides in design tools. */
+const GUIDE = "#e5448b";
 export const ACCENT = "#7466e8";
 export const NOTE_FONT = `"Ink Free", "Segoe Print", "Bradley Hand", "Comic Neue", "Comic Sans MS", cursive, sans-serif`;
 export const NOTE_PAD = 14;
@@ -29,6 +47,7 @@ export function textFont(fontSize: number, look: TextLook = {}): string {
 // ----- stroke geometry ------------------------------------------------------
 
 export function strokeOptions(s: StrokeItem, last: boolean) {
+  if (s.highlight) return { size: s.width, thinning: 0, smoothing: 0.6, streamline: 0.45, simulatePressure: false, last };
   return s.pressure
     ? { size: s.width, thinning: 0.55, smoothing: 0.5, streamline: 0.3, simulatePressure: false, last }
     : { size: s.width, thinning: 0, smoothing: 0.5, streamline: 0.35, simulatePressure: false, last };
@@ -159,7 +178,7 @@ export class Renderer {
     this.mainCtx = main.getContext("2d", { alpha: false })!;
     this.overlayCtx = overlay.getContext("2d")!;
     editor.onChange((kinds) => {
-      if (kinds.has("items") || kinds.has("view") || kinds.has("editing")) this.mainDirty = true;
+      if (kinds.has("items") || kinds.has("view") || kinds.has("editing") || kinds.has("board")) this.mainDirty = true;
       if (kinds.has("overlay") || kinds.has("selection") || kinds.has("view") || kinds.has("items") || kinds.has("tool"))
         this.overlayDirty = true;
       this.schedule();
@@ -213,16 +232,44 @@ export class Renderer {
     const w = e.viewportW;
     const h = e.viewportH;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.fillStyle = PAPER;
+    ctx.fillStyle = paperColor(e.look);
     ctx.fillRect(0, 0, w, h);
-    this.drawGrid(ctx, v, w, h);
+    if (e.look.pattern === "dots") this.drawGrid(ctx, v, w, h);
+    else if (e.look.pattern === "grid") this.drawLines(ctx, v, w, h, true);
+    else if (e.look.pattern === "lines") this.drawLines(ctx, v, w, h, false);
 
     this.applyView(ctx, v);
     const visible = inflate(visibleWorldRect(v, w, h), 4 / v.zoom);
     for (const it of e.items) {
-      if (!bboxIntersects(itemBBox(it), visible)) continue;
+      if (it.hidden || !bboxIntersects(itemBBox(it), visible)) continue;
       this.drawItem(ctx, it, it.id === e.editingNoteId);
     }
+  }
+
+  /** Grid squares (both directions) or ruled lines (across only), fixed to the board as it moves. */
+  private drawLines(ctx: CanvasRenderingContext2D, v: View, w: number, h: number, both: boolean): void {
+    let spacing = both ? 32 : 40;
+    while (spacing * v.zoom < 14) spacing *= 2;
+    while (spacing * v.zoom > 64) spacing /= 2;
+    const step = spacing * v.zoom;
+    const offX = -((v.x * v.zoom) % step);
+    const offY = -((v.y * v.zoom) % step);
+    ctx.strokeStyle = both ? GRID_LINE : RULED_LINE;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let y = offY; y < h + step; y += step) {
+      const yy = Math.round(y) + 0.5;
+      ctx.moveTo(0, yy);
+      ctx.lineTo(w, yy);
+    }
+    if (both) {
+      for (let x = offX; x < w + step; x += step) {
+        const xx = Math.round(x) + 0.5;
+        ctx.moveTo(xx, 0);
+        ctx.lineTo(xx, h);
+      }
+    }
+    ctx.stroke();
   }
 
   private drawGrid(ctx: CanvasRenderingContext2D, v: View, w: number, h: number): void {
@@ -245,10 +292,22 @@ export class Renderer {
   }
 
   drawItem(ctx: CanvasRenderingContext2D, it: Item, hideText = false): void {
+    const rot = itemRotation(it);
+    if (rot && it.type !== "stroke") {
+      // Turned boxes: draw them upright in a turned frame around their middle.
+      const { cx, cy } = localBox(it as NoteItem | ImageItem | TextItem | ShapeItem);
+      const { rot: _r, ...upright } = it as NoteItem | ImageItem | TextItem | ShapeItem;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      ctx.translate(-cx, -cy);
+      this.drawItem(ctx, upright as Item, hideText);
+      ctx.restore();
+      return;
+    }
     switch (it.type) {
       case "stroke":
-        ctx.fillStyle = it.color;
-        ctx.fill(strokePath(it));
+        drawStroke(ctx, it, strokePath(it));
         break;
       case "shape":
         drawShape(ctx, it);
@@ -324,7 +383,7 @@ export class Renderer {
   drawItemsAt(ctx: CanvasRenderingContext2D, items: readonly Item[], pixelScale: number): void {
     this.exportScale = pixelScale;
     try {
-      for (const it of items) this.drawItem(ctx, it);
+      for (const it of items) if (!it.hidden) this.drawItem(ctx, it);
     } finally {
       this.exportScale = null;
     }
@@ -369,11 +428,8 @@ export class Renderer {
     ctx.clearRect(0, 0, this.overlay.width, this.overlay.height);
     this.applyView(ctx, e.view);
     const live = e.live;
-    if (live.shape) drawShape(ctx, live.shape);
-    if (live.stroke) {
-      ctx.fillStyle = live.stroke.color;
-      ctx.fill(strokePath(live.stroke, false));
-    }
+    if (live.shape) this.drawItem(ctx, live.shape);
+    if (live.stroke) drawStroke(ctx, live.stroke, strokePath(live.stroke, false));
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     if (live.lasso && live.lasso.length >= 4) {
@@ -391,6 +447,26 @@ export class Renderer {
       ctx.strokeStyle = ACCENT;
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+    if (live.guides && live.guides.length) {
+      ctx.strokeStyle = GUIDE;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (const g of live.guides) {
+        const a = g.axis === "x" ? worldToScreen(e.view, g.at, g.from) : worldToScreen(e.view, g.from, g.at);
+        const b = g.axis === "x" ? worldToScreen(e.view, g.at, g.to) : worldToScreen(e.view, g.to, g.at);
+        // Guides run a little past both things, like a ruler laid across them.
+        if (g.axis === "x") {
+          const x = Math.round(a.x) + 0.5;
+          ctx.moveTo(x, a.y - 12);
+          ctx.lineTo(x, b.y + 12);
+        } else {
+          const y = Math.round(a.y) + 0.5;
+          ctx.moveTo(a.x - 12, y);
+          ctx.lineTo(b.x + 12, y);
+        }
+      }
+      ctx.stroke();
     }
     if (live.eraser) {
       const s = worldToScreen(e.view, live.eraser.at.x, live.eraser.at.y);
@@ -451,6 +527,21 @@ export class Renderer {
         ctx.strokeStyle = ACCENT;
         ctx.stroke();
       }
+      if (!e.readOnly) drawRotateHandle(ctx, sb);
+    }
+    if (live.angle) {
+      // The angle while turning, in a small pill next to the pointer.
+      const text = `${live.angle.deg}°`;
+      ctx.font = `600 12px ${TEXT_FONT}`;
+      const tw = ctx.measureText(text).width;
+      const x = live.angle.sx + 18;
+      const y = live.angle.sy + 18;
+      ctx.fillStyle = "rgba(38, 38, 46, 0.86)";
+      roundRect(ctx, x, y, tw + 14, 22, 11);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x + 7, y + 11.5);
     }
   }
 
@@ -492,6 +583,25 @@ export class Renderer {
     }
   }
 
+  /** Draw what a part of the board looks like (`area` in board units) into a small canvas: the Spots list. */
+  drawRegion(canvas: HTMLCanvasElement, area: BBox, cssW: number, cssH: number): void {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    const ctx = canvas.getContext("2d")!;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = paperColor(this.editor.look);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const aw = Math.max(area.maxX - area.minX, 1);
+    const ah = Math.max(area.maxY - area.minY, 1);
+    const k = Math.max(cssW / aw, cssH / ah);
+    const ox = (cssW - aw * k) / 2 - area.minX * k;
+    const oy = (cssH - ah * k) / 2 - area.minY * k;
+    ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy);
+    const items = this.editor.items.filter((it) => !it.hidden && bboxIntersects(itemBBox(it), area));
+    this.drawItemsAt(ctx, items, dpr * k);
+  }
+
   /** Selection bounds in screen pixels, padded, or null when nothing is selected. */
   selectionScreenBox(): BBox | null {
     const e = this.editor;
@@ -505,6 +615,53 @@ export class Renderer {
 }
 
 export type HandleId = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
+
+/** Where the round "turn" handle sits: under the middle of the selection box, like in Canva. */
+export function rotateHandle(b: BBox): { x: number; y: number } {
+  return { x: (b.minX + b.maxX) / 2, y: b.maxY + 26 };
+}
+
+function drawRotateHandle(ctx: CanvasRenderingContext2D, sb: BBox): void {
+  const h = rotateHandle(sb);
+  ctx.beginPath();
+  ctx.moveTo(h.x, sb.maxY);
+  ctx.lineTo(h.x, h.y - 9);
+  ctx.lineWidth = 1.25;
+  ctx.strokeStyle = ACCENT;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(h.x, h.y, 9, 0, Math.PI * 2);
+  ctx.fillStyle = "#fff";
+  ctx.fill();
+  ctx.lineWidth = 1.75;
+  ctx.stroke();
+  // A small circular arrow inside.
+  ctx.beginPath();
+  ctx.arc(h.x, h.y, 4.2, -Math.PI * 0.15, Math.PI * 1.35);
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  const ax = h.x + 4.2 * Math.cos(-Math.PI * 0.15);
+  const ay = h.y + 4.2 * Math.sin(-Math.PI * 0.15);
+  ctx.beginPath();
+  ctx.moveTo(ax + 2.4, ay - 0.6);
+  ctx.lineTo(ax, ay);
+  ctx.lineTo(ax - 0.4, ay - 2.6);
+  ctx.stroke();
+}
+
+/** Ink, or highlighter ink (see-through and multiplied, so the writing under it stays readable). */
+export function drawStroke(ctx: CanvasRenderingContext2D, s: StrokeItem, path: Path2D): void {
+  ctx.fillStyle = s.color;
+  if (!s.highlight) {
+    ctx.fill(path);
+    return;
+  }
+  ctx.save();
+  ctx.globalAlpha = HIGHLIGHT_ALPHA;
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fill(path);
+  ctx.restore();
+}
 
 export function selectionHandles(b: BBox): { id: HandleId; x: number; y: number }[] {
   const mx = (b.minX + b.maxX) / 2;

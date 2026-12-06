@@ -45,6 +45,8 @@ export function exportRegion(
   selection: ReadonlySet<string>,
   screen: BBox,
 ): { items: Item[]; bbox: BBox } | null {
+  // Hidden layers stay out of exports, like in a design tool.
+  items = items.filter((it) => !it.hidden);
   if (area === "screen") {
     const inView = items.filter((it) => bboxIntersects(itemBBox(it), screen));
     return { items: inView, bbox: screen };

@@ -19,6 +19,11 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
       actions.findStep(e.shiftKey ? -1 : 1);
       return;
     }
+    if (e.key === "F5") {
+      e.preventDefault();
+      actions.togglePresent();
+      return;
+    }
     const target = e.target as HTMLElement;
     if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
     const ctrl = e.ctrlKey || e.metaKey;
@@ -68,6 +73,8 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
       handled = false;
     } else {
       if (lower === "p") editor.setTool("pen");
+      else if (lower === "m") editor.setTool("highlighter");
+      else if ((k === "1" || k === "2" || k === "3") && !e.shiftKey) editor.useFavorite(Number(k) - 1);
       else if (lower === "e") editor.setTool("eraser");
       else if (lower === "l" || lower === "s") editor.setTool("lasso");
       else if (lower === "h") editor.setTool("hand");

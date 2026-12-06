@@ -17,6 +17,10 @@ interface BaseItem {
   id: string;
   /** Items sharing a groupId are selected and transformed together. */
   groupId?: string;
+  /** Hidden from the board (eye button in Layers): not drawn, picked, erased or exported. */
+  hidden?: true;
+  /** Locked (lock button in Layers): drawn, but can't be picked, moved or erased on the board. */
+  locked?: true;
 }
 
 /** Freehand ink. `points` is a flat list of [x, y, pressure] triplets in world units. */
@@ -28,6 +32,8 @@ export interface StrokeItem extends BaseItem {
   /** True when the points carry real pen pressure (otherwise rendered with uniform width). */
   pressure: boolean;
   points: number[];
+  /** Highlighter ink: see-through, even width, drawn so ink under it stays readable. */
+  highlight?: true;
 }
 
 export type ShapeKind = "rect" | "ellipse" | "line" | "arrow";
@@ -44,6 +50,8 @@ export interface ShapeItem extends BaseItem {
   width: number;
   /** Soft translucent fill (rect/ellipse only). */
   fill: boolean;
+  /** Turn in radians around the box center (rect/ellipse only; lines and arrows turn their end points). */
+  rot?: number;
 }
 
 export type NoteColor = "lemon" | "peach" | "mint" | "sky" | "lilac";
@@ -57,6 +65,8 @@ export interface NoteItem extends BaseItem {
   text: string;
   color: NoteColor;
   fontSize: number;
+  /** Turn in radians around the center. */
+  rot?: number;
 }
 
 /**
@@ -70,6 +80,8 @@ export interface ImageItem extends BaseItem {
   w: number;
   h: number;
   src: string;
+  /** Turn in radians around the center. */
+  rot?: number;
 }
 
 export type TextAlign = "left" | "center" | "right";
@@ -88,6 +100,8 @@ export interface TextItem extends BaseItem {
   bold?: true;
   italic?: true;
   align?: "center" | "right";
+  /** Turn in radians around the center. */
+  rot?: number;
 }
 
 export type Item = StrokeItem | ShapeItem | NoteItem | ImageItem | TextItem;
@@ -99,15 +113,43 @@ export interface View {
   zoom: number;
 }
 
+/** The dotted paper the board has always had, or another pattern. */
+export type Pattern = "dots" | "grid" | "lines" | "plain";
+export type PaperColor = "cream" | "white" | "blush" | "mint" | "sky";
+
+/** How the board's paper looks (Menu > Board background). */
+export interface BoardLook {
+  pattern: Pattern;
+  paper: PaperColor;
+}
+
+export const DEFAULT_LOOK: BoardLook = { pattern: "dots", paper: "cream" };
+
+/** A saved place on the board (Spots): the world point at the middle of the screen, and the zoom. */
+export interface Spot {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  zoom: number;
+}
+
 export const DOC_FORMAT = "whitey";
-/** 2 added image and text layers (v0.1.3). 3 added bold, italic and alignment for text (v0.1.5). */
-export const DOC_VERSION = 3;
+/**
+ * 2 added image and text layers (v0.1.3). 3 added bold, italic and alignment for text (v0.1.5).
+ * 4 added highlighter ink, hidden/locked layers, turned items, the board background and Spots (v0.1.12).
+ */
+export const DOC_VERSION = 4;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;
   version: typeof DOC_VERSION;
   items: Item[];
   view: View;
+  /** Paper pattern and color. Left out when it is the default dotted cream paper. */
+  look?: BoardLook;
+  /** Saved places, in her order. Left out when there are none. */
+  spots?: Spot[];
   /**
    * Picture files embedded as base64, keyed by asset name. Only "Save a copy as…"
    * writes this, so a copied board file carries its pictures; the workspace does not.

@@ -30,4 +30,11 @@
 - **Android: the Layers panel can't pick several layers at once** (that needs Ctrl + tap). Use the lasso to select several things, then group from the bar.
 - **Android: copy and paste of pictures from other apps is untested**; Menu > Add a picture uses Android's picker.
 - **Uninstalling may leave the startup entry behind.** If "Open when Windows starts" was on, uninstalling Whitey can leave its Run entry in the registry; Windows skips it because the program is gone. Switch it off before uninstalling to be tidy.
+- **Hold to straighten guesses.** It turns a stroke into a clean shape only when the drawing is close to a line, box, circle, triangle or arrow; other shapes (stars, hearts, wobbly loops) stay as drawn. A triangle stays ink with straight sides (Whitey has no triangle shape to resize). Holding still mid-word can straighten a letter stroke; Undo puts it back, and My pens can switch it off.
+- **Guides only while moving.** Things snap into line when they are dragged, not when they are resized or turned, and loose pen strokes are never snapped to (so handwriting doesn't pull things around).
+- **Resizing a turned item along one side is approximate.** Corners keep a turned box's proportions exactly; a side handle on a turned item stretches it by how far the drag goes along that side, so it may not follow the pointer perfectly.
+- **Background and spots aren't undo steps.** Changing the board background or adding, renaming or removing a spot is saved right away, but Undo doesn't take it back (change it again instead).
+- **The board pattern isn't exported.** Exports with the Paper background use the paper color, without dots, grid or lines.
+- **Present: full screen not yet tried on Windows.** Presenting asks the window to go full screen (Tauri `setFullscreen`); it is tested in the browser build only. If Windows keeps the taskbar visible or the window doesn't come back to its old size, Esc still ends presenting.
+- **Older Whitey versions open a 0.1.12 board read-only** (format 4). They say it was saved by a newer Whitey and never overwrite it; update first.
 - **Undo history is not saved** between sessions (the board and backups are).

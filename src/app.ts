@@ -6,7 +6,8 @@ import { referencedAssets } from "./model/assets";
 import { createDocument, DocumentError, parseDocument, serializeDocument } from "./model/document";
 import { addRecent, folderOf, removeRecent, sanitizeRecent, timeAgo, RECENT_LIMIT, type RecentFile } from "./model/recent";
 import { backupReason, compareSummaries, describeSummary, summarizeItems } from "./model/summary";
-import type { Item, WhiteyDocument } from "./model/types";
+import { DEFAULT_LOOK, type Item, type WhiteyDocument } from "./model/types";
+import { sanitizeFavorites } from "./model/pens";
 import type { BoardFileRef, Platform, Settings, UpdateInfo } from "./platform/platform";
 import { Renderer } from "./render/renderer";
 import { ClipboardController } from "./ui/clipboard";
@@ -19,6 +20,8 @@ import { LayersPanel } from "./ui/layers";
 import { Manual, topicsFor } from "./ui/manual";
 import { installShortcuts } from "./ui/shortcuts";
 import { Tour, tourStepsFor } from "./ui/tour";
+import { Presenter } from "./ui/present";
+import { viewForSpot } from "./model/spots";
 import { WhiteyUI, type AppActions } from "./ui/ui";
 
 const UPDATE_FIRST_CHECK_MS = 20_000;
@@ -92,6 +95,7 @@ export class WhiteyApp implements AppActions {
   readonly find: FindBar;
   /** Reads handwriting in the background so Find can search it. */
   readonly ink: InkIndex;
+  readonly presenter: Presenter;
 
   constructor(private readonly platform: Platform) {
     const board = document.getElementById("board") as HTMLCanvasElement;
@@ -133,6 +137,10 @@ export class WhiteyApp implements AppActions {
       openFind: () => this.openFind(),
       showRecent: () => this.showRecent(),
       exportBoard: () => this.exportBoard(),
+      showSpots: () => this.ui.showSpotsMenu(),
+      present: () => this.presenter.start(),
+      showBackground: () => this.ui.showBackgroundMenu(),
+      showPens: () => this.ui.showPenMenu(),
       },
       topicsFor(platform.mobile),
     );
@@ -143,6 +151,7 @@ export class WhiteyApp implements AppActions {
         this.ui.closePopover();
       },
       onVisibilityChange: (open) => this.ui.setLayersOpen(open),
+      toast: (text) => this.ui.toast(text),
     });
     this.assets.onLoaded((name) => this.layers.refreshThumbnails(name));
     this.ink = new InkIndex(this.platform, this.editor);
@@ -159,6 +168,26 @@ export class WhiteyApp implements AppActions {
       },
       this.ink,
     );
+    this.presenter = new Presenter(this.editor, {
+      clearPanels: () => {
+        if (this.tour.active) this.tour.end(false);
+        this.manual.close();
+        this.layers.close();
+        this.find.close();
+        this.ui.closePopover();
+        this.ui.commitNoteEdit();
+      },
+      setFullscreen: (on) =>
+        void this.platform.setFullscreen(on).catch((err) => console.warn("full screen not available", err)),
+    });
+    this.ui.spotsHooks = {
+      drawSpot: (canvas, spot, w, h) => {
+        const ed = this.editor;
+        const v = viewForSpot(spot, ed.viewportW, ed.viewportH);
+        this.renderer.drawRegion(canvas, { minX: v.x, minY: v.y, maxX: v.x + ed.viewportW / v.zoom, maxY: v.y + ed.viewportH / v.zoom }, w, h);
+      },
+      present: () => this.presenter.start(),
+    };
     window.addEventListener("focus", () => (this.windowFocused = true));
     window.addEventListener("blur", () => (this.windowFocused = false));
     const touched = () => (this.lastInputAt = performance.now());
@@ -190,7 +219,7 @@ export class WhiteyApp implements AppActions {
     await this.loadWorkspace();
 
     this.editor.onChange((kinds) => {
-      if (kinds.has("items")) this.autosaver.markDirty(true);
+      if (kinds.has("items") || kinds.has("board")) this.autosaver.markDirty(true);
       else if (kinds.has("view")) this.autosaver.markDirty(false);
     });
     installShortcuts(this.editor, this.input, this.ui, this);
@@ -219,7 +248,8 @@ export class WhiteyApp implements AppActions {
   // ------------------------------------------------------------- persistence
 
   private serialize(): string {
-    this.doc = { ...this.doc, items: this.editor.items as WhiteyDocument["items"], view: this.editor.view };
+    const ed = this.editor;
+    this.doc = { ...this.doc, items: ed.items as WhiteyDocument["items"], view: ed.view, look: { ...ed.look }, spots: [...ed.spots] };
     return serializeDocument(this.doc);
   }
 
@@ -308,7 +338,7 @@ export class WhiteyApp implements AppActions {
 
   private adopt(doc: WhiteyDocument): void {
     this.doc = doc;
-    this.editor.load(doc.items, doc.view);
+    this.editor.load(doc.items, doc.view, doc.look, doc.spots);
   }
 
   private onSaveStatus(s: SaveStatus, err?: unknown): void {
@@ -363,6 +393,9 @@ export class WhiteyApp implements AppActions {
       this.editor.commit(res.doc.items, "Open board", []);
       if (failed) this.ui.toast(`${failed} picture(s) in that file could not be loaded.`, 5000);
       this.editor.setView(res.doc.view);
+      // The board's background and Spots come with it (they are not part of Undo).
+      this.editor.setLook(res.doc.look ?? DEFAULT_LOOK);
+      this.editor.setSpots(res.doc.spots ?? []);
       this.ui.toast(`Opened ${file.name}`);
       this.rememberRecent(file, "opened", res.doc.items);
       return true;
@@ -637,6 +670,8 @@ export class WhiteyApp implements AppActions {
             await this.autosaver.snapshot("before-restore");
             this.editor.commit(res.doc.items, "Restore backup", []);
             this.editor.setView(res.doc.view);
+            this.editor.setLook(res.doc.look ?? DEFAULT_LOOK);
+            this.editor.setSpots(res.doc.spots ?? []);
             close();
             this.ui.toast(`Restored the backup from ${when}. Press Ctrl+Z to undo.`, 4000);
           } catch (err) {
@@ -677,6 +712,14 @@ export class WhiteyApp implements AppActions {
     this.ui.closePopover();
     if (this.ui.dialog.open) this.ui.dialog.close();
     this.tour.start();
+  }
+
+  togglePresent(): void {
+    this.presenter.toggle();
+  }
+
+  isPresenting(): boolean {
+    return this.presenter.active;
   }
 
   dismissOverlays(): boolean {
@@ -782,17 +825,31 @@ export class WhiteyApp implements AppActions {
   private applyToolSettings(): void {
     const s = this.settings;
     const ed = this.editor;
-    const tools: Tool[] = ["pen", "eraser", "lasso", "hand", "shape", "note"];
+    const tools: Tool[] = ["pen", "highlighter", "eraser", "lasso", "hand", "shape", "note"];
+    const size = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < PEN_WIDTHS.length;
     if (s.tool && tools.includes(s.tool as Tool)) ed.tool = s.tool as Tool;
     if (s.color && PEN_COLORS.some((c) => c.value === s.color)) ed.color = s.color;
-    if (typeof s.widthIndex === "number" && s.widthIndex >= 0 && s.widthIndex < PEN_WIDTHS.length) ed.widthIndex = s.widthIndex;
+    if (size(s.widthIndex)) ed.widthIndex = s.widthIndex!;
+    if (s.hlColor && PEN_COLORS.some((c) => c.value === s.hlColor)) ed.hlColor = s.hlColor;
+    if (size(s.hlWidthIndex)) ed.hlWidthIndex = s.hlWidthIndex!;
     if (s.eraserMode === "precise" || s.eraserMode === "whole") ed.eraserMode = s.eraserMode;
+    ed.favorites = sanitizeFavorites(s.favorites);
+    ed.straighten = s.straighten !== false;
     ed.emit("tool");
   }
 
   onToolPrefsChanged(): void {
     const ed = this.editor;
-    Object.assign(this.settings, { tool: ed.tool, color: ed.color, widthIndex: ed.widthIndex, eraserMode: ed.eraserMode });
+    Object.assign(this.settings, {
+      tool: ed.tool,
+      color: ed.color,
+      widthIndex: ed.widthIndex,
+      hlColor: ed.hlColor,
+      hlWidthIndex: ed.hlWidthIndex,
+      eraserMode: ed.eraserMode,
+      favorites: ed.favorites,
+      straighten: ed.straighten,
+    });
     this.scheduleSettingsSave();
   }
 

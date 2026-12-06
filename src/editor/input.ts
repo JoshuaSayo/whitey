@@ -1,18 +1,61 @@
-import { panBy, pinchView, screenToWorld, zoomAt } from "./camera";
+import { panBy, pinchView, screenToWorld, visibleWorldRect, zoomAt } from "./camera";
 import type { Editor } from "./editor";
 import { eraseAlong } from "../model/erase";
-import { itemInLasso, itemsBBox, scaleItem, topItemAt, translateItem } from "../model/geometry";
+import {
+  isPickable,
+  itemInLasso,
+  itemRotation,
+  itemsBBox,
+  normalizeAngle,
+  rotateItem,
+  scaleItem,
+  topItemAt,
+  translateItem,
+} from "../model/geometry";
 import { newId } from "../model/ids";
+import { snapArea, snapBox, snapTargets } from "../model/snap";
+import { straighten, straightenedItem, type Straightened } from "../model/straighten";
 import type { BBox, Item, NoteItem, ShapeItem, StrokeItem, Vec, View } from "../model/types";
-import { selectionHandles, type HandleId, type Renderer } from "../render/renderer";
+import { rotateHandle, selectionHandles, type HandleId, type Renderer } from "../render/renderer";
+
+/** Holding the pen still this long at the end of a stroke straightens it. */
+export const HOLD_MS = 600;
+/** Moving less than this (screen px) still counts as holding still. */
+const HOLD_SLOP = 5;
+/** Strokes smaller than this on screen are never straightened. */
+const STRAIGHTEN_MIN_PX = 24;
+/** Edges this close on screen snap together while dragging. */
+const SNAP_PX = 7;
+
+interface Hold {
+  sx: number;
+  sy: number;
+  timer: ReturnType<typeof setTimeout> | null;
+}
 
 type Gesture =
   | { kind: "pan"; lastX: number; lastY: number; inert?: boolean }
   | { kind: "pinch"; ids: [number, number]; start: View; a0: Vec; b0: Vec }
-  | { kind: "draw"; stroke: StrokeItem; lastSX: number; lastSY: number }
+  | {
+      kind: "draw";
+      stroke: StrokeItem;
+      lastSX: number;
+      lastSY: number;
+      hold: Hold;
+      /** Set once she held still and the stroke became a clean shape. */
+      snapped?: { res: Straightened; item: Item };
+    }
   | { kind: "erase"; last: Vec }
   | { kind: "lasso"; points: number[]; additive: boolean; startSX: number; startSY: number }
-  | { kind: "move"; start: Vec; base: Map<string, Item>; moved: boolean }
+  | { kind: "move"; start: Vec; base: Map<string, Item>; moved: boolean; box: BBox; targets: BBox[] }
+  | {
+      kind: "rotate";
+      pivot: Vec;
+      startAngle: number;
+      base: Map<string, Item>;
+      /** The turn of a single box item when she started, so it can snap to upright and 45°. */
+      baseRot: number | null;
+    }
   | {
       kind: "resize";
       handle: HandleId;
@@ -143,7 +186,12 @@ export class InputController {
     const ed = this.editor;
     const isPenEraser = e.pointerType === "pen" && (e.button === 5 || (e.buttons & 32) !== 0);
     const wantsPan =
-      e.button === 1 || e.button === 2 || this.spaceHeld || ed.tool === "hand" || (isTouch && !this.fingerDraws);
+      e.button === 1 ||
+      e.button === 2 ||
+      this.spaceHeld ||
+      ed.tool === "hand" ||
+      ed.presenting ||
+      (isTouch && !this.fingerDraws);
     if (e.button !== 0 && !wantsPan && !isPenEraser) return;
     e.preventDefault();
 
@@ -199,17 +247,22 @@ export class InputController {
     const ed = this.editor;
     const p = this.world(e);
     switch (ed.tool) {
-      case "pen": {
+      case "pen":
+      case "highlighter": {
+        const hl = ed.tool === "highlighter";
         const stroke: StrokeItem = {
           id: newId("s"),
           type: "stroke",
-          color: ed.color,
-          width: ed.penWorldWidth(),
-          pressure: e.pointerType === "pen",
-          points: [p.x, p.y, this.pressureOf(e)],
+          color: hl ? ed.hlColor : ed.color,
+          width: hl ? ed.highlighterWorldWidth() : ed.penWorldWidth(),
+          pressure: !hl && e.pointerType === "pen",
+          points: [p.x, p.y, hl ? 0.5 : this.pressureOf(e)],
+          ...(hl ? { highlight: true as const } : {}),
         };
         ed.setLive({ stroke });
-        return { kind: "draw", stroke, lastSX: sx, lastSY: sy };
+        const g: Gesture & { kind: "draw" } = { kind: "draw", stroke, lastSX: sx, lastSY: sy, hold: { sx, sy, timer: null } };
+        this.armHold(g, sx, sy);
+        return g;
       }
       case "shape": {
         const shape: ShapeItem = {
@@ -257,8 +310,10 @@ export class InputController {
     }
 
     if (box) {
+      const reach = e.pointerType === "touch" ? HANDLE_HIT_TOUCH : HANDLE_HIT;
+      const rh = rotateHandle(box);
+      if (Math.hypot(rh.x - sx, rh.y - sy) <= reach) return this.startRotate(p);
       for (const h of selectionHandles(box)) {
-        const reach = e.pointerType === "touch" ? HANDLE_HIT_TOUCH : HANDLE_HIT;
         if (Math.hypot(h.x - sx, h.y - sy) <= reach) return this.startResize(h.id);
       }
       if (sx >= box.minX && sx <= box.maxX && sy >= box.minY && sy <= box.maxY && !e.shiftKey) {
@@ -278,9 +333,52 @@ export class InputController {
   private startMove(p: Vec): Gesture {
     const ed = this.editor;
     const base = new Map<string, Item>();
-    for (const it of ed.selectedItems()) base.set(it.id, it);
+    const sel = ed.selectedItems();
+    for (const it of sel) base.set(it.id, it);
     ed.beginTransient();
-    return { kind: "move", start: p, base, moved: false };
+    const area = snapArea(visibleWorldRect(ed.view, ed.viewportW, ed.viewportH), 200 / ed.view.zoom);
+    return { kind: "move", start: p, base, moved: false, box: itemsBBox(sel), targets: snapTargets(ed.items, ed.selection, area) };
+  }
+
+  /** Turn the selection around its middle with the round handle under the selection box. */
+  private startRotate(p: Vec): Gesture {
+    const ed = this.editor;
+    const sel = ed.selectedItems();
+    const b = itemsBBox(sel);
+    const pivot = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
+    const base = new Map<string, Item>();
+    for (const it of sel) base.set(it.id, it);
+    ed.beginTransient();
+    const one = sel.length === 1 ? sel[0] : null;
+    const boxLike = one && (one.type === "note" || one.type === "image" || one.type === "text" || (one.type === "shape" && (one.kind === "rect" || one.kind === "ellipse")));
+    return {
+      kind: "rotate",
+      pivot,
+      startAngle: Math.atan2(p.y - pivot.y, p.x - pivot.x),
+      base,
+      baseRot: boxLike ? itemRotation(one) : null,
+    };
+  }
+
+  /** (Re)start the hold-to-straighten timer from this spot. */
+  private armHold(g: Gesture & { kind: "draw" }, sx: number, sy: number): void {
+    if (g.hold.timer) clearTimeout(g.hold.timer);
+    g.hold.sx = sx;
+    g.hold.sy = sy;
+    g.hold.timer = this.editor.straighten ? setTimeout(() => this.onHold(g), HOLD_MS) : null;
+  }
+
+  /** She held the pen still: if the stroke looks like a shape, show the clean shape instead. */
+  private onHold(g: Gesture & { kind: "draw" }): void {
+    g.hold.timer = null;
+    if (this.active?.gesture !== g || g.snapped) return;
+    const ed = this.editor;
+    const res = straighten(g.stroke.points, STRAIGHTEN_MIN_PX / ed.view.zoom);
+    if (!res) return;
+    const item = straightenedItem(res, g.stroke, newId("h"));
+    if (!item) return;
+    g.snapped = { res, item };
+    ed.setLive(item.type === "shape" ? { shape: item } : { stroke: item as StrokeItem });
   }
 
   private startResize(handle: HandleId): Gesture {
@@ -341,6 +439,17 @@ export class InputController {
         break;
       }
       case "draw": {
+        if (g.snapped) {
+          // A straightened line or arrow keeps following the pen, so she can still aim its end.
+          const { res, item } = g.snapped;
+          if (res.kind !== "line" && res.kind !== "arrow") break;
+          const w = screenToWorld(ed.view, sx, sy);
+          if (item.type === "shape") g.snapped.item = { ...item, x2: w.x, y2: w.y };
+          else if (item.type === "stroke") g.snapped.item = { ...item, points: [item.points[0], item.points[1], 0.5, w.x, w.y, 0.5] };
+          const it = g.snapped.item;
+          ed.setLive(it.type === "shape" ? { shape: it } : { stroke: it as StrokeItem });
+          break;
+        }
         // Coalesced events give every sample the digitizer reported, for smooth ink.
         const events = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
         const samples = events.length > 0 ? events : [e];
@@ -359,6 +468,7 @@ export class InputController {
           g.stroke = { ...g.stroke, points: pts };
           ed.setLive({ stroke: g.stroke });
         }
+        if (Math.hypot(sx - g.hold.sx, sy - g.hold.sy) > HOLD_SLOP) this.armHold(g, sx, sy);
         break;
       }
       case "erase": {
@@ -376,11 +486,39 @@ export class InputController {
       }
       case "move": {
         const p = this.world(e);
-        const dx = p.x - g.start.x;
-        const dy = p.y - g.start.y;
+        let dx = p.x - g.start.x;
+        let dy = p.y - g.start.y;
         if (!g.moved && Math.hypot(dx, dy) * ed.view.zoom < TAP_SLOP) break;
         g.moved = true;
+        // Alignment guides: edges and middles snap to things nearby. Alt moves freely.
+        if (!e.altKey && g.targets.length) {
+          const b = g.box;
+          const r = snapBox({ minX: b.minX + dx, minY: b.minY + dy, maxX: b.maxX + dx, maxY: b.maxY + dy }, g.targets, SNAP_PX / ed.view.zoom);
+          dx += r.dx;
+          dy += r.dy;
+          if (r.guides.length || ed.live.guides) ed.setLive(r.guides.length ? { guides: r.guides } : {});
+        } else if (ed.live.guides) ed.setLive({});
         ed.updateTransient(ed.items.map((it) => (g.base.has(it.id) ? translateItem(g.base.get(it.id)!, dx, dy) : it)));
+        break;
+      }
+      case "rotate": {
+        const p = this.world(e);
+        let delta = normalizeAngle(Math.atan2(p.y - g.pivot.y, p.x - g.pivot.x) - g.startAngle);
+        const deg = Math.PI / 180;
+        if (e.shiftKey) {
+          // Shift: steps of 15°.
+          const total = (g.baseRot ?? 0) + delta;
+          delta = Math.round(total / (15 * deg)) * 15 * deg - (g.baseRot ?? 0);
+        } else {
+          // Upright and every 45° (one item), or every quarter turn (several) pull a little.
+          const stepDeg = g.baseRot !== null ? 45 : 90;
+          const total = (g.baseRot ?? 0) + delta;
+          const nearest = Math.round(total / (stepDeg * deg)) * stepDeg * deg;
+          if (Math.abs(total - nearest) < 4 * deg) delta = nearest - (g.baseRot ?? 0);
+        }
+        ed.updateTransient(ed.items.map((it) => (g.base.has(it.id) ? rotateItem(g.base.get(it.id)!, g.pivot.x, g.pivot.y, delta) : it)));
+        const shown = Math.round(normalizeAngle((g.baseRot ?? 0) + delta) / deg);
+        ed.setLive({ angle: { sx, sy, deg: shown === -180 ? 180 : shown } });
         break;
       }
       case "resize": {
@@ -499,7 +637,11 @@ export class InputController {
     const g = act.gesture;
     switch (g.kind) {
       case "draw":
-        if (!cancelled) ed.commit([...ed.items, g.stroke], "Draw");
+        if (g.hold.timer) clearTimeout(g.hold.timer);
+        if (!cancelled) {
+          if (g.snapped) ed.commit([...ed.items, g.snapped.item], "Straighten");
+          else ed.commit([...ed.items, g.stroke], "Draw");
+        }
         ed.setLive({});
         break;
       case "erase":
@@ -514,13 +656,19 @@ export class InputController {
         const sy = e ? this.local(e).sy : g.startSY;
         const isTap = g.points.length <= 6 && Math.hypot(sx - g.startSX, sy - g.startSY) < TAP_SLOP;
         if (isTap) break;
-        const hits = ed.items.filter((it) => itemInLasso(it, g.points)).map((it) => it.id);
+        const hits = ed.items.filter((it) => isPickable(it) && itemInLasso(it, g.points)).map((it) => it.id);
         ed.select(hits, g.additive);
         break;
       }
       case "move":
+        if (ed.live.guides) ed.setLive({});
         if (cancelled) ed.cancelTransient();
         else ed.endTransient("Move");
+        break;
+      case "rotate":
+        ed.setLive({});
+        if (cancelled) ed.cancelTransient();
+        else ed.endTransient("Turn");
         break;
       case "resize":
         if (cancelled) ed.cancelTransient();

@@ -1,4 +1,8 @@
-import { ERASER_SIZES, NOTE_COLORS, PEN_COLORS, PEN_WIDTHS, type Editor, type Tool } from "../editor/editor";
+import { ERASER_SIZES, HIGHLIGHTER_WIDTHS, NOTE_COLORS, PEN_COLORS, PEN_WIDTHS, type Editor, type Tool } from "../editor/editor";
+import { PATTERNS, PAPER_COLORS } from "../model/document";
+import type { PenPreset } from "../model/pens";
+import { PAPERS, PATTERN_NAMES } from "../render/renderer";
+import { buildSpotsMenu, type SpotsMenuHooks } from "./spots";
 import { worldToScreen } from "../editor/camera";
 import type { InputController } from "../editor/input";
 import { newId } from "../model/ids";
@@ -45,6 +49,9 @@ export interface AppActions {
   showRecent(): void;
   /** PNG, JPG, SVG or PDF of the board or the selection. */
   exportBoard(): void;
+  /** Hide everything but the board (and step through Spots, if there are any). */
+  togglePresent(): void;
+  isPresenting(): boolean;
 }
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -55,6 +62,21 @@ const NEW_TEXT_PX = 24;
 const ALIGN_ICON: Record<TextAlign, IconName> = { left: "alignLeft", center: "alignCenter", right: "alignRight" };
 const ALIGN_WORD: Record<TextAlign, string> = { left: "left", center: "centered", right: "right" };
 const SHAPE_KEY: Record<ShapeKind, string> = { rect: "R", ellipse: "O", line: "I", arrow: "A" };
+const SIZE_NAMES = ["Fine", "Medium", "Bold"];
+
+/** "Ink, fine" / "Honey highlighter, medium": a saved pen in words. */
+export function presetName(p: PenPreset): string {
+  const color = PEN_COLORS.find((c) => c.value === p.color)?.name ?? "Custom";
+  const size = SIZE_NAMES[p.widthIndex]?.toLowerCase() ?? "medium";
+  return p.tool === "highlighter" ? `${color} highlighter, ${size}` : `${color}, ${size}`;
+}
+
+/** A short sample line in a saved pen's color and size. */
+function presetSample(p: PenPreset): string {
+  const w = p.tool === "highlighter" ? [7, 10, 13][p.widthIndex] : [1.6, 2.8, 4.6][p.widthIndex];
+  const op = p.tool === "highlighter" ? 0.45 : 1;
+  return `<svg class="pen-sample" viewBox="0 0 44 20" width="44" height="20" aria-hidden="true"><path d="M4 13c6-7 10-7 14-3s9 5 13 0 7-5 9-3" fill="none" stroke="${p.color}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round"/></svg>`;
+}
 
 export { SHORTCUTS };
 
@@ -105,6 +127,9 @@ export class WhiteyUI {
   private redoBtn!: HTMLButtonElement;
   private pinBtn!: HTMLButtonElement;
   private menuBtn!: HTMLButtonElement;
+  private spotsBtn!: HTMLButtonElement;
+  /** Board-level things the Spots list needs (thumbnails, presenting). */
+  spotsHooks: SpotsMenuHooks | null = null;
   private zoomLabel!: HTMLButtonElement;
   private saveState!: HTMLElement;
   private updatePill!: HTMLButtonElement;
@@ -160,7 +185,28 @@ export class WhiteyUI {
       this.toolButtons.set(tool, b);
       return b;
     };
-    tools.append(toolBtn("pen", "pen", "Pen", "P"));
+    // Pen and highlighter: a second tap opens "My pens" (favorites and Hold to straighten).
+    for (const [tool, tip, key] of [
+      ["pen", "Pen (tap again for My pens)", "P"],
+      ["highlighter", "Highlighter (tap again for My pens)", "M"],
+    ] as const) {
+      const b = button(tool, tip, key, () => {
+        if (ed.tool === tool) this.showPenMenu(b);
+        else {
+          ed.setTool(tool);
+          this.actions.onToolPrefsChanged();
+        }
+      });
+      b.dataset.tour = tool;
+      b.dataset.popoverOwner = "pens";
+      b.insertAdjacentHTML("beforeend", `<span class="caret">${ICONS.chevron}</span>`);
+      b.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        this.showPenMenu(b);
+      });
+      this.toolButtons.set(tool, b);
+      tools.append(b);
+    }
 
     this.eraserBtn = button("eraser", "Eraser", "E", () => {
       if (ed.tool === "eraser") this.showEraserMenu();
@@ -223,7 +269,7 @@ export class WhiteyUI {
     this.undoBtn = button("undo", "Undo", "Ctrl+Z", () => ed.undo());
     this.redoBtn = button("redo", "Redo", "Ctrl+Y", () => ed.redo());
     this.undoBtn.dataset.tour = "undo";
-    hist.append(this.undoBtn, this.redoBtn, button("fit", "Fit everything in view", "Shift+1", () => ed.fitToContent()));
+    hist.append(this.undoBtn, this.redoBtn, button("fit", "Fit everything in view", "Shift+1", () => ed.fitToContent(), "tb-fit"));
     const appbar = document.createElement("div");
     appbar.className = "appbar";
     appbar.append(hist, sep());
@@ -239,11 +285,14 @@ export class WhiteyUI {
     const help = button("help", "Help: how to use Whitey", "F1", () => this.actions.openManual());
     help.dataset.tour = "help";
     const find = button("search", "Find words on the board", "Ctrl+F", () => this.actions.openFind(), "find-btn");
+    this.spotsBtn = button("spot", "Spots: save places on the board and fly back to them", null, () => this.showSpotsMenu());
+    this.spotsBtn.dataset.popoverOwner = "spots";
+    this.spotsBtn.dataset.tour = "spots";
     if (this.actions.isMobile()) {
       this.pinBtn.hidden = true;
       document.documentElement.dataset.platform = "android";
     }
-    win.append(this.pinBtn, find, this.layersBtn, help, this.menuBtn);
+    win.append(this.pinBtn, find, this.spotsBtn, this.layersBtn, help, this.menuBtn);
     appbar.append(win);
     tb.append(appbar);
   }
@@ -267,13 +316,13 @@ export class WhiteyUI {
   }
 
   private widthButtons(): HTMLElement[] {
-    const names = ["Fine", "Medium", "Bold"];
+    const names = SIZE_NAMES;
     return PEN_WIDTHS.map((w, i) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "btn width-btn";
       b.dataset.width = String(i);
-      b.dataset.tip = `${names[i]} (pen ${w}px, eraser ${ERASER_SIZES[i]}px)`;
+      b.dataset.tip = `${names[i]} (pen ${w}px, highlighter ${HIGHLIGHTER_WIDTHS[i]}px, eraser ${ERASER_SIZES[i]}px)`;
       b.dataset.key = i === 0 ? "[" : i === 2 ? "]" : "";
       b.setAttribute("aria-label", `${names[i]} size`);
       const d = Math.max(4, w * 1.5 + 2);
@@ -297,10 +346,10 @@ export class WhiteyUI {
     this.eraserBtn.dataset.tip =
       ed.eraserMode === "precise" ? "Eraser: cuts through ink (click again for options)" : "Eraser: removes whole strokes (click again for options)";
     for (const s of document.querySelectorAll<HTMLElement>("[data-color]"))
-      s.setAttribute("aria-pressed", String(s.dataset.color === ed.color));
+      s.setAttribute("aria-pressed", String(s.dataset.color === ed.activeColor));
     for (const s of document.querySelectorAll<HTMLElement>("[data-width]"))
-      s.setAttribute("aria-pressed", String(Number(s.dataset.width) === ed.widthIndex));
-    this.paletteCompactBtn.innerHTML = `<span style="width:20px;height:20px;border-radius:50%;background:${ed.color};box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)"></span>`;
+      s.setAttribute("aria-pressed", String(Number(s.dataset.width) === ed.activeWidthIndex));
+    this.paletteCompactBtn.innerHTML = `<span style="width:20px;height:20px;border-radius:50%;background:${ed.activeColor};box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)"></span>`;
     this.undoBtn.disabled = !ed.history.canUndo || ed.readOnly;
     this.redoBtn.disabled = !ed.history.canRedo || ed.readOnly;
     const pinned = this.actions.isPinned();
@@ -417,6 +466,151 @@ export class WhiteyUI {
     });
   }
 
+  /** My pens: three saved pens to switch to in one tap (keys 1, 2, 3), and Hold to straighten. */
+  showPenMenu(anchor: HTMLElement = this.toolButtons.get("pen")!): void {
+    const ed = this.editor;
+    this.popover(anchor, (p) => {
+      p.classList.add("pens-menu");
+      const title = document.createElement("div");
+      title.className = "menu-title";
+      title.textContent = "My pens";
+      p.append(title);
+      ed.favorites.forEach((preset, i) => {
+        const row = document.createElement("div");
+        row.className = "pen-row";
+        const use = document.createElement("button");
+        use.type = "button";
+        use.className = "menu-item pen-use";
+        use.dataset.pen = String(i + 1);
+        const current =
+          ed.tool === preset.tool && ed.activeColor === preset.color && ed.activeWidthIndex === preset.widthIndex;
+        use.setAttribute("aria-pressed", String(current));
+        use.innerHTML = `${presetSample(preset)}<span>${presetName(preset)}</span><kbd>${i + 1}</kbd>`;
+        use.addEventListener("click", () => {
+          this.closePopover();
+          ed.useFavorite(i);
+          this.actions.onToolPrefsChanged();
+        });
+        const save = document.createElement("button");
+        save.type = "button";
+        save.className = "btn pen-save";
+        save.textContent = "Save here";
+        save.dataset.tip = `Keep the ${ed.tool === "highlighter" ? "highlighter" : "pen"} you have now as pen ${i + 1}`;
+        save.addEventListener("click", () => {
+          ed.saveFavorite(i);
+          this.actions.onToolPrefsChanged();
+          this.toast(`Saved as pen ${i + 1}: ${presetName(ed.favorites[i])}`);
+          this.showPenMenu(anchor);
+        });
+        row.append(use, save);
+        p.append(row);
+      });
+      const sepEl = document.createElement("div");
+      sepEl.className = "menu-sep";
+      p.append(sepEl);
+      const hold = this.menuItem("straighten", `Hold to straighten: ${ed.straighten ? "On" : "Off"}`, null, () => {
+        ed.straighten = !ed.straighten;
+        ed.emit("tool");
+        this.actions.onToolPrefsChanged();
+        this.toast(ed.straighten ? "Hold the pen still at the end of a line or shape to make it neat" : "Hold to straighten is off");
+      });
+      hold.setAttribute("role", "menuitemcheckbox");
+      hold.setAttribute("aria-checked", String(ed.straighten));
+      hold.dataset.menu = "straighten";
+      const hint = document.createElement("p");
+      hint.className = "menu-hint";
+      hint.textContent = "Draw a line, box, circle, triangle or arrow, then keep the pen still for a moment to make it neat.";
+      p.append(hold, hint);
+      p.style.width = "360px";
+    });
+  }
+
+  /** Spots: save the place on screen, fly back to saved places, present them. */
+  showSpotsMenu(): void {
+    const hooks = this.spotsHooks;
+    if (!hooks) return;
+    this.popover(this.spotsBtn.offsetParent ? this.spotsBtn : this.menuBtn, (p) => buildSpotsMenu(p, this.editor, hooks, () => this.closePopover()));
+  }
+
+  /** Menu > Board background: the paper's pattern and color. */
+  showBackgroundMenu(): void {
+    const ed = this.editor;
+    this.popover(this.menuBtn, (p) => {
+      p.classList.add("bg-menu");
+      const title = (t: string) => {
+        const d = document.createElement("div");
+        d.className = "menu-title";
+        d.textContent = t;
+        return d;
+      };
+      const patterns = document.createElement("div");
+      patterns.className = "bg-tiles";
+      for (const pat of PATTERNS) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `bg-tile pattern-${pat}`;
+        b.dataset.pattern = pat;
+        b.setAttribute("aria-pressed", String(ed.look.pattern === pat));
+        b.innerHTML = `<span class="bg-sample"></span><span>${PATTERN_NAMES[pat]}</span>`;
+        b.addEventListener("click", () => {
+          ed.setLook({ pattern: pat });
+          for (const t of patterns.children) t.setAttribute("aria-pressed", String((t as HTMLElement).dataset.pattern === pat));
+        });
+        patterns.append(b);
+      }
+      const papers = document.createElement("div");
+      papers.className = "bg-tiles";
+      for (const id of PAPER_COLORS) {
+        const paper = PAPERS.find((x) => x.id === id)!;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "bg-tile paper";
+        b.dataset.paper = id;
+        b.setAttribute("aria-pressed", String(ed.look.paper === id));
+        b.innerHTML = `<span class="bg-sample" style="background:${paper.value}"></span><span>${paper.name}</span>`;
+        b.addEventListener("click", () => {
+          ed.setLook({ paper: id });
+          for (const t of papers.children) t.setAttribute("aria-pressed", String((t as HTMLElement).dataset.paper === id));
+        });
+        papers.append(b);
+      }
+      const hint = document.createElement("p");
+      hint.className = "menu-hint";
+      hint.textContent = "Saved with this board. Exports use the paper color when you pick the Paper background.";
+      p.append(title("Pattern"), patterns, title("Paper"), papers, hint);
+      p.style.width = "336px";
+    });
+    const pop = this.openPopover!;
+    const r = this.menuBtn.getBoundingClientRect();
+    pop.style.left = `${Math.max(8, Math.min(r.right - pop.offsetWidth, window.innerWidth - pop.offsetWidth - 8))}px`;
+  }
+
+  /** Recolor the selected ink, shapes and text from the selection bar. */
+  private showRecolorMenu(anchor: HTMLElement, current: string | null): void {
+    this.popover(anchor, (p) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      for (const c of PEN_COLORS) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "swatch";
+        b.dataset.recolor = c.value;
+        b.dataset.tip = c.name;
+        b.setAttribute("aria-label", `${c.name}`);
+        b.setAttribute("aria-pressed", String(c.value === current));
+        b.style.setProperty("--c", c.value);
+        b.innerHTML = "<span></span>";
+        b.addEventListener("click", () => {
+          this.closePopover();
+          this.editor.recolorSelection(c.value);
+        });
+        row.append(b);
+      }
+      p.append(row);
+      p.style.maxWidth = "340px";
+    });
+  }
+
   private showPaletteMenu(): void {
     this.popover(this.paletteCompactBtn, (p) => {
       const row1 = document.createElement("div");
@@ -456,6 +650,9 @@ export class WhiteyUI {
         s(),
         this.menuItem("search", "Find on board…", "Ctrl+F", () => a.openFind()),
         this.menuItem("picture", "Add a picture…", "Ctrl+V", () => a.insertPicture()),
+        this.menuItem("spot", "Spots (saved places)…", null, () => this.showSpotsMenu()),
+        this.menuItem("background", "Board background…", null, () => this.showBackgroundMenu()),
+        this.menuItem("present", "Present", "F5", () => a.togglePresent()),
       );
       if (mobile) {
         const finger = this.menuItem("pen", `Draw with finger: ${a.fingerDraws() ? "On" : "Off"}`, null, () => a.toggleFingerDraws());
@@ -515,6 +712,19 @@ export class WhiteyUI {
       this.textControls(bar, texts);
     }
     if (bar.childElementCount) bar.append(sep());
+    const rotate = labeledButton("rotate", "Rotate", null, () => ed.rotateSelection(Math.PI / 2));
+    rotate.dataset.tip = "Turn a quarter. Or drag the round handle under the box to turn it any way.";
+    bar.append(rotate);
+    const inked = sel.filter((i) => i.type === "stroke" || i.type === "shape");
+    if (inked.length) {
+      const colors = new Set(inked.map((i) => (i.type === "stroke" || i.type === "shape" ? i.color : "")));
+      const one = colors.size === 1 ? [...colors][0] : null;
+      const color = labeledButton("palette", "Color", null, () => this.showRecolorMenu(color, one));
+      color.dataset.tip = "Change the color of the selected drawing and shapes";
+      color.dataset.popoverOwner = "recolor";
+      color.querySelector("svg")!.outerHTML = `<span class="color-dot" style="background:${one ?? "conic-gradient(#d9435a,#ee8427,#d9a514,#3b9a5e,#2e7bd6,#7b5bd5,#d9435a)"}"></span>`;
+      bar.append(color);
+    }
     bar.append(button("duplicate", "Duplicate", "Ctrl+D", () => ed.duplicateSelection()));
     if (sel.some((i) => i.type === "note")) {
       bar.append(sep());
@@ -803,6 +1013,9 @@ export class WhiteyUI {
     ta.style.left = `${tl.x}px`;
     ta.style.top = `${tl.y}px`;
     ta.style.fontSize = `${note.fontSize * v.zoom}px`;
+    // A turned note or text box is typed into at the same turn.
+    ta.style.transformOrigin = `${(note.w * v.zoom) / 2}px ${(note.h * v.zoom) / 2}px`;
+    ta.style.transform = note.rot ? `rotate(${note.rot}rad)` : "";
     if (note.type === "text") {
       // Same font, size, style, color and wrap width as the text drawn on the board.
       // An empty new box is as wide as its "Type something" hint.

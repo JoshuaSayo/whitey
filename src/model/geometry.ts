@@ -31,6 +31,103 @@ export function inflate(b: BBox, d: number): BBox {
   return { minX: b.minX - d, minY: b.minY - d, maxX: b.maxX + d, maxY: b.maxY + d };
 }
 
+// ----- turning (rotation) ---------------------------------------------------
+
+/** Rotate point (x, y) by `a` radians around (cx, cy). */
+export function rotatePoint(x: number, y: number, cx: number, cy: number, a: number): Vec {
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const dx = x - cx;
+  const dy = y - cy;
+  return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c };
+}
+
+/** An angle in (-π, π]. */
+export function normalizeAngle(a: number): number {
+  let r = a % (Math.PI * 2);
+  if (r <= -Math.PI) r += Math.PI * 2;
+  if (r > Math.PI) r -= Math.PI * 2;
+  return r;
+}
+
+/** How far an item is turned (radians); 0 for strokes, lines and arrows, which turn their points instead. */
+export function itemRotation(item: Item): number {
+  return "rot" in item && item.rot ? item.rot : 0;
+}
+
+/** The item's own unturned box (notes, pictures, text, rectangles and ellipses). */
+export function localBox(item: BoxItem | ShapeItem): { cx: number; cy: number; w: number; h: number } {
+  if (item.type === "shape") {
+    const w = Math.abs(item.x2 - item.x1);
+    const h = Math.abs(item.y2 - item.y1);
+    return { cx: (item.x1 + item.x2) / 2, cy: (item.y1 + item.y2) / 2, w, h };
+  }
+  return { cx: item.x + item.w / 2, cy: item.y + item.h / 2, w: item.w, h: item.h };
+}
+
+/** Item with its turn taken away, and point `p` moved into that item's unturned frame. */
+function unturned(item: Item, p: Vec): { item: Item; p: Vec } {
+  const rot = itemRotation(item);
+  if (!rot || item.type === "stroke") return { item, p };
+  const { cx, cy } = localBox(item as BoxItem | ShapeItem);
+  const { rot: _r, ...rest } = item as BoxItem | ShapeItem;
+  return { item: rest as Item, p: rotatePoint(p.x, p.y, cx, cy, -rot) };
+}
+
+const withRot = <T extends object>(obj: T, rot: number): T => {
+  const r = normalizeAngle(rot);
+  const { rot: _old, ...rest } = obj as T & { rot?: number };
+  return (Math.abs(r) < 1e-6 ? rest : { ...rest, rot: r }) as T;
+};
+
+/**
+ * Turn an item by `a` radians around (px, py). Strokes, lines and arrows turn their
+ * points; boxes (notes, pictures, text, rectangles, ellipses) move their center and
+ * remember the turn in `rot`.
+ */
+export function rotateItem(item: Item, px: number, py: number, a: number): Item {
+  if (a === 0) return item;
+  switch (item.type) {
+    case "stroke": {
+      const pts = item.points.slice();
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      for (let i = 0; i < pts.length; i += 3) {
+        const dx = pts[i] - px;
+        const dy = pts[i + 1] - py;
+        pts[i] = px + dx * c - dy * s;
+        pts[i + 1] = py + dx * s + dy * c;
+      }
+      return { ...item, points: pts };
+    }
+    case "shape": {
+      if (item.kind === "line" || item.kind === "arrow") {
+        const p1 = rotatePoint(item.x1, item.y1, px, py, a);
+        const p2 = rotatePoint(item.x2, item.y2, px, py, a);
+        return { ...item, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
+      }
+      const { cx, cy, w, h } = localBox(item);
+      const c = rotatePoint(cx, cy, px, py, a);
+      return withRot({ ...item, x1: c.x - w / 2, y1: c.y - h / 2, x2: c.x + w / 2, y2: c.y + h / 2 }, itemRotation(item) + a);
+    }
+    case "note":
+    case "image":
+    case "text": {
+      const c = rotatePoint(item.x + item.w / 2, item.y + item.h / 2, px, py, a);
+      return withRot({ ...item, x: c.x - item.w / 2, y: c.y - item.h / 2 }, itemRotation(item) + a);
+    }
+  }
+}
+
+/** Axis-aligned bounds of a w × h box centered at (cx, cy) and turned by `rot`. */
+function turnedBoxBBox(cx: number, cy: number, w: number, h: number, rot: number): BBox {
+  const c = Math.abs(Math.cos(rot));
+  const s = Math.abs(Math.sin(rot));
+  const hw = (w * c + h * s) / 2;
+  const hh = (w * s + h * c) / 2;
+  return { minX: cx - hw, minY: cy - hh, maxX: cx + hw, maxY: cy + hh };
+}
+
 const bboxCache = new WeakMap<Item, BBox>();
 
 /** Visual bounds of an item, including stroke thickness. Cached per (immutable) item. */
@@ -53,6 +150,21 @@ export function itemBBox(item: Item): BBox {
     }
     case "shape": {
       const pad = item.width / 2 + (item.kind === "arrow" ? item.width * 3 + 6 : 1);
+      const rot = itemRotation(item);
+      if (rot) {
+        const { cx, cy, w, h } = localBox(item);
+        if (item.kind === "ellipse") {
+          // Exact bounds of a turned ellipse.
+          const a = w / 2;
+          const e = h / 2;
+          const c = Math.cos(rot);
+          const s = Math.sin(rot);
+          const hw = Math.sqrt(a * a * c * c + e * e * s * s);
+          const hh = Math.sqrt(a * a * s * s + e * e * c * c);
+          b = inflate({ minX: cx - hw, minY: cy - hh, maxX: cx + hw, maxY: cy + hh }, pad);
+        } else b = inflate(turnedBoxBBox(cx, cy, w, h, rot), pad);
+        break;
+      }
       b = inflate(
         {
           minX: Math.min(item.x1, item.x2),
@@ -66,9 +178,13 @@ export function itemBBox(item: Item): BBox {
     }
     case "note":
     case "image":
-    case "text":
-      b = { minX: item.x, minY: item.y, maxX: item.x + item.w, maxY: item.y + item.h };
+    case "text": {
+      const rot = itemRotation(item);
+      b = rot
+        ? turnedBoxBBox(item.x + item.w / 2, item.y + item.h / 2, item.w, item.h, rot)
+        : { minX: item.x, minY: item.y, maxX: item.x + item.w, maxY: item.y + item.h };
       break;
+    }
   }
   bboxCache.set(item, b);
   return b;
@@ -105,8 +221,14 @@ export function pointInPolygon(x: number, y: number, poly: number[]): boolean {
   return inside;
 }
 
-/** Representative sample points of an item, used for lasso selection. */
+/** Representative sample points of an item, used for lasso selection (and snapping outlines). */
 export function samplePoints(item: Item): Vec[] {
+  const rot = itemRotation(item);
+  if (rot && item.type !== "stroke") {
+    const { cx, cy } = localBox(item as BoxItem | ShapeItem);
+    const { item: flat } = unturned(item, { x: 0, y: 0 });
+    return samplePoints(flat).map((p) => rotatePoint(p.x, p.y, cx, cy, rot));
+  }
   switch (item.type) {
     case "stroke": {
       const out: Vec[] = [];
@@ -219,6 +341,10 @@ function boxHit(n: BoxItem, p: Vec, tol: number): boolean {
 /** Does point `p` (world) touch the item, with a tolerance in world units? */
 export function hitTest(item: Item, p: Vec, tol: number): boolean {
   if (!bboxContainsPoint(inflate(itemBBox(item), tol), p)) return false;
+  if (itemRotation(item)) {
+    const u = unturned(item, p);
+    return hitTest(u.item, u.p, tol);
+  }
   switch (item.type) {
     case "stroke":
       return strokeHit(item, p, tol);
@@ -235,10 +361,20 @@ export function bboxContainsPoint(b: BBox, p: Vec): boolean {
   return p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY;
 }
 
-/** Topmost item under a point, or undefined. */
+/** Can she pick (select, move, erase) this item on the board? Hidden and locked layers can't be. */
+export function isPickable(item: Item): boolean {
+  return !item.hidden && !item.locked;
+}
+
+/** Topmost item under a point that she can pick (hidden and locked layers are skipped), or undefined. */
 export function topItemAt(items: readonly Item[], p: Vec, tol: number): Item | undefined {
-  for (let i = items.length - 1; i >= 0; i--) if (hitTest(items[i], p, tol)) return items[i];
+  for (let i = items.length - 1; i >= 0; i--) if (isPickable(items[i]) && hitTest(items[i], p, tol)) return items[i];
   return undefined;
+}
+
+/** Items that are drawn on the board (everything but hidden layers). */
+export function visibleItems(items: readonly Item[]): readonly Item[] {
+  return items.some((i) => i.hidden) ? items.filter((i) => !i.hidden) : items;
 }
 
 export function translateItem(item: Item, dx: number, dy: number): Item {
@@ -270,6 +406,8 @@ export function scaleItem(item: Item, ax: number, ay: number, sx: number, sy: nu
   const tx = (x: number) => ax + (x - ax) * sx;
   const ty = (y: number) => ay + (y - ay) * sy;
   const k = Math.sqrt(Math.abs(sx * sy));
+  const rot = itemRotation(item);
+  if (rot && item.type !== "stroke") return scaleTurned(item as BoxItem | ShapeItem, tx, ty, sx, sy, k, rot, reflow);
   switch (item.type) {
     case "stroke": {
       const pts = item.points.slice();
@@ -324,4 +462,60 @@ function scaleBox(item: BoxItem, tx: (x: number) => number, ty: (y: number) => n
     w: Math.max(min, Math.abs(xB - xA)),
     h: Math.max(min, Math.abs(yB - yA)),
   };
+}
+
+/**
+ * Scale a turned box. Its center follows the scale; its sides grow by how much the
+ * scale stretches each side's direction, and an uneven scale tilts it a little, so
+ * the result stays a turned box (a true uneven scale would make a slanted one).
+ */
+function scaleTurned(
+  item: BoxItem | ShapeItem,
+  tx: (x: number) => number,
+  ty: (y: number) => number,
+  sx: number,
+  sy: number,
+  k: number,
+  rot: number,
+  reflow: boolean,
+): Item {
+  const { cx, cy, w, h } = localBox(item);
+  const c = Math.cos(rot);
+  const s = Math.sin(rot);
+  const fw = Math.hypot(sx * c, sy * s);
+  const fh = Math.hypot(sx * s, sy * c);
+  const nrot = Math.atan2(sy * s, sx * c);
+  const ncx = tx(cx);
+  const ncy = ty(cy);
+  switch (item.type) {
+    case "shape": {
+      const nw = w * fw;
+      const nh = h * fh;
+      return withRot(
+        { ...item, x1: ncx - nw / 2, y1: ncy - nh / 2, x2: ncx + nw / 2, y2: ncy + nh / 2, width: Math.max(0.5, item.width * k) },
+        nrot,
+      );
+    }
+    case "note": {
+      const nw = Math.max(40, w * fw);
+      const nh = Math.max(30, h * fh);
+      return withRot(
+        { ...item, x: ncx - nw / 2, y: ncy - nh / 2, w: nw, h: nh, fontSize: reflow ? item.fontSize : Math.max(4, item.fontSize * k) },
+        nrot,
+      );
+    }
+    case "image": {
+      const nw = Math.max(4, w * fw);
+      const nh = Math.max(4, h * fh);
+      return withRot({ ...item, x: ncx - nw / 2, y: ncy - nh / 2, w: nw, h: nh }, nrot);
+    }
+    case "text": {
+      const nw = Math.max(8, w * fw);
+      const nh = Math.max(8, h * fh);
+      return withRot(
+        { ...item, x: ncx - nw / 2, y: ncy - nh / 2, w: nw, h: nh, fontSize: reflow ? item.fontSize : Math.max(2, item.fontSize * k) },
+        nrot,
+      );
+    }
+  }
 }
