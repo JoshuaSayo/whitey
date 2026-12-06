@@ -77,12 +77,28 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
       <div align="left">Whitey runs on Android phones and tablets too. Pinch to zoom, drag with two fingers, and rest your palm while you write with a stylus. The tools sit where your thumb is.</div>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src=".github/assets/tidy.gif" alt="A wobbly hand-drawn box, circle and arrow turn into clean shapes when the pen is held still, a highlighter underlines the title, and a pink guide appears as the circle lines up with the box" width="100%">
+      <h4>✨ Rough sketch in, neat shape out</h4>
+      Draw a box, circle, line or arrow and keep the pen still for a moment: Whitey tidies it into a clean shape in the same color. Plus a see-through highlighter, three favorite pens, and pink guides that line things up as you move them, like in Canva.
+    </td>
+    <td width="50%" valign="top">
+      <img src=".github/assets/spots.jpg" alt="The Spots list with three saved places on the board, each with a small picture, and a Present spots button" width="100%">
+      <h4>🔖 Every chapter, one tap away</h4>
+      Save spots on your board, like a chapter, a character page or a scene, and fly back to them in one tap. Press Present (F5) and your spots become full-screen slides.
+    </td>
+  </tr>
 </table>
 
-- 🗒️ **Sticky notes** in five paper colors, plus rectangles, ellipses, lines and arrows to frame and connect ideas.
+- 🗒️ **Sticky notes** in five paper colors, plus rectangles, ellipses, lines and arrows to frame and connect ideas (or sketch one and hold the pen still).
+- 🖍️ **Highlighter (M) and My pens:** see-through marking with its own color and size, and three favorite pens a tap (or 1, 2, 3) away.
+- 🎨 **Pick your paper:** dots, grid, notebook lines or plain, on cream, white, blush, mint or sky (Menu > Board background).
 - 🖼️ **Pictures and screenshots:** paste them (Ctrl+V), drag files in, or use Menu > Add a picture. Pasted text becomes an editable text layer.
 - 🔤 **Text tool (T):** tap and type, then style it with a Canva-style bar for size, **bold**, *italic*, alignment and color.
-- 🪄 **Lasso** to select, then move, resize, duplicate or delete. Undo and redo everything.
+- 🪄 **Lasso** to select, then move, resize, turn, recolor, duplicate or delete, with pink guides that snap things into line. Undo and redo everything.
+- 👁️ **Hide and lock layers** from the Layers panel, handy for tracing over a reference picture.
+- 🔖 **Spots and Present:** save places on the board and fly back to them; Present (F5) shows them as full-screen slides.
 - 📌 **Pin on top** of other windows (pushpin button or Ctrl+T). Size, position and pin are remembered.
 - 🌅 **Opens with Windows** if you want it to (Menu > Open when Windows starts; off by default).
 - 🔍 **Find** an idea you wrote (Ctrl+F): matching notes, text and even handwriting light up and Whitey glides to each one.

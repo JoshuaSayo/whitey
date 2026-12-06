@@ -556,7 +556,9 @@ h1 {
   border: 1px solid var(--line);
   box-shadow: var(--shadow-lg);
 }
-.frame video {
+.frame video,
+.frame img {
+  display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;

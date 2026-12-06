@@ -3,7 +3,7 @@
 // Usage (from the repo root):
 //   npx vite build && npx vite preview --port 4173 --strictPort &
 //   npm i --no-save hersheytext
-//   node website/capture/capture.cjs
+//   node website/capture/capture.cjs          (ONLY=tidy re-records just the neat-shapes clip)
 //
 // Ink is drawn with pen pointer events (with pressure) through the Chrome DevTools protocol,
 // handwriting comes from the public-domain Hershey "cursive" stroke font, and clips are
@@ -71,7 +71,7 @@ class Pen {
       force,
     });
   }
-  async stroke(pts, { step = 5, base = 0.55 } = {}) {
+  async stroke(pts, { step = 5, base = 0.55, hold = 0 } = {}) {
     const d = densify(pts, step);
     const n = d.length;
     const pressure = (i) => {
@@ -85,6 +85,8 @@ class Pen {
       await this.ev("mouseMoved", d[i][0], d[i][1], pressure(i), 1);
       if (this.speed) await sleep(this.speed);
     }
+    // Keeping the pen still at the end straightens the stroke (hold to straighten).
+    if (hold) await sleep(hold);
     await this.ev("mouseReleased", d[n - 1][0], d[n - 1][1], 0, 0);
   }
   async write(lines, opts) {
@@ -240,6 +242,79 @@ const heart = (cx, cy, s) => {
   return pts;
 };
 
+/** A hand-drawn version of a polyline: every point nudged a little, the same way each run. */
+const rough = (pts, amt = 5, step = 8) =>
+  densify(pts, step).map(([x, y], i) => [x + Math.sin(i * 1.7) * amt * 0.6, y + Math.cos(i * 2.3) * amt * 0.6]);
+
+/** Clip: rough shapes become neat ones, a highlighter underline, and pink guides while moving. */
+async function tidyClip(browser, swatches) {
+  const { ctx, page, pen, rec } = await boot(browser);
+  pen.speed = 8;
+  await rec.start();
+  await sleep(300);
+  await page.click(`[data-color="${swatches[6]}"]`);
+  await pen.write(cursive("Chapter 3", 262, 150, 3.1, 0), { base: 0.6 });
+  await page.click(`[data-color="${swatches[0]}"]`);
+  // a wobbly box, held at the end
+  await pen.stroke(rough([[250, 300], [620, 302], [618, 520], [252, 518], [254, 306]], 6), { base: 0.5, step: 6, hold: 1500 });
+  await sleep(500);
+  // a wobbly circle, held
+  await page.click(`[data-color="${swatches[2]}"]`);
+  await pen.stroke(circle(940, 452, 150, 104, 1.04, 0.05), { base: 0.5, step: 6, hold: 1500 });
+  await sleep(500);
+  // an arrow drawn in one go: shaft, then a barb back from the tip, held
+  await page.click(`[data-color="${swatches[5]}"]`);
+  await pen.stroke(rough([[634, 410], [770, 412], [744, 392], [770, 412], [746, 432]], 3, 6), { base: 0.5, step: 5, hold: 1500 });
+  await sleep(500);
+  // the highlighter: a quick underline under the title, held straight
+  await page.keyboard.press("m");
+  await sleep(200);
+  await pen.stroke(rough([[262, 214], [560, 218]], 4, 10), { base: 0.6, step: 6, hold: 1500 });
+  await sleep(400);
+  // pink guides: drag the circle until its middle lines up with the box
+  await page.keyboard.press("l");
+  await page.mouse.click(1090, 452);
+  await sleep(700);
+  // drag from inside the selection (the right edge is a resize handle)
+  await page.mouse.move(960, 470);
+  await page.mouse.down();
+  for (let i = 1; i <= 30; i++) {
+    await page.mouse.move(960 + i * 0.3, 470 - i * 1.45);
+    await sleep(30);
+  }
+  await sleep(1800);
+  await page.mouse.up();
+  await sleep(300);
+  await page.keyboard.press("Escape");
+  await sleep(600);
+  await rec.stop("tidy", { holdEnd: 2, crop: [160, 84, 1080, 675], speed: 1.8 });
+  await ctx.close();
+}
+
+/** Still: the Spots list open on the finished board, cropped around the top right. */
+async function spotsShot(page) {
+  await page.evaluate(() => {
+    // spots centered on real things on the board, so the list's little pictures show them
+    const ed = window.whitey.editor;
+    const center = (it) => ({ x: it.x + it.w / 2, y: it.y + it.h / 2 });
+    const note = ed.items.find((i) => i.type === "note" && i.text.startsWith("Café"));
+    const pic = ed.items.find((i) => i.type === "image");
+    const text = ed.items.find((i) => i.type === "text");
+    const spots = [];
+    if (note) spots.push({ id: "s1", name: "Café moodboard", ...center(note), zoom: 2.2 });
+    if (pic) spots.push({ id: "s2", name: "Sunset picture", ...center(pic), zoom: 1.6 });
+    if (text) spots.push({ id: "s3", name: "Sunset walk, 6 pm?", ...center(text), zoom: 2.4 });
+    ed.setSpots(spots);
+  });
+  await page.locator('[data-tour="spots"]').click();
+  await sleep(500);
+  await page.screenshot({ path: path.join(OUT, "spots.png") });
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(OUT, "spots.png"), "-vf", "crop=1600:1000:1280:0,scale=800:-2:flags=lanczos", "-q:v", "3", path.join(OUT, "spots.jpg")]);
+  fs.rmSync(path.join(OUT, "spots.png"));
+  await page.keyboard.press("Escape");
+  await sleep(200);
+}
+
 /** The main board: a weekend moodboard, built step by step. */
 async function buildBoard(page, pen, rec) {
   const P = "#7b5ce6"; // purple swatch? picked at runtime below
@@ -351,6 +426,12 @@ async function phoneShot(browser) {
   const swatches = await page.$$eval("[data-color]", (els) => els.map((e) => e.getAttribute("data-color")));
   console.log("swatches", swatches);
   [page.__ink, page.__red, page.__orange, , , page.__blue, page.__purple] = swatches;
+  if (process.env.ONLY === "tidy") {
+    // re-record just the neat-shapes clip: ONLY=tidy node website/capture/capture.cjs
+    await ctx.close();
+    await tidyClip(browser, swatches);
+    return browser.close();
+  }
 
   // Clip 1: the whole board coming together (hero)
   await rec.start();
@@ -361,6 +442,8 @@ async function phoneShot(browser) {
   await page.screenshot({ path: path.join(OUT, "board.png") });
   // the board inside the small pinned window of the "Pin on top" illustration
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(OUT, "board.png"), "-vf", "crop=2280:1520:200:0,scale=900:-2:flags=lanczos", "-q:v", "3", path.join(OUT, "board-crop.jpg")]);
+
+  await spotsShot(page);
 
   // Layers panel open with the picture selected, for the next clip
   await tool(page, "layers");
@@ -426,6 +509,9 @@ async function phoneShot(browser) {
   await sleep(600);
   await rec.stop("pen", { holdEnd: 1.5, crop: [160, 120, 1080, 675] });
   await ctx.close();
+
+  // Clip 5: neat shapes, highlighter and guides
+  await tidyClip(browser, swatches);
 
   // Still: the Android phone layout (the browser stand-in reports itself as the Android app)
   await phoneShot(browser);
