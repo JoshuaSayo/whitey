@@ -2,6 +2,11 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## Unreleased
+
+- New switch: Menu > Check for updates automatically. It's on, like before. Turn it off and Whitey never goes online by itself; Menu > Check for updates still works whenever you like.
+- The installer now shows a short privacy note before installing: your boards stay on your PC, and checking for updates is the only thing Whitey does online.
+
 ## 0.1.12
 
 - Neat shapes: draw a line, box, circle, triangle or arrow and keep the pen still for a moment at the end. Your rough drawing turns into a clean one. Undo takes it back, and My pens can switch it off.

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Code signing policy · Whitey</title>
+    <meta name="description" content="How Whitey for Windows is code-signed: free code signing provided by SignPath.io, certificate by SignPath Foundation." />
+    <meta name="theme-color" content="#f8f5ef" />
+    <link rel="icon" href="/img/icon.svg" type="image/svg+xml" />
+    <link rel="canonical" href="https://whitey-app.vercel.app/code-signing" />
+    <link rel="preload" href="/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav" id="top">
+      <a class="brand" href="/" aria-label="Whitey home">
+        <img src="/img/icon.svg" alt="" width="34" height="34" />
+        <span>whitey</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="/#features">Features</a>
+        <a href="/#android">Android</a>
+        <a href="/#faq">FAQ</a>
+        <a href="/#support">Support</a>
+      </nav>
+      <a class="btn btn-small btn-primary" href="https://github.com/JoshuaSayo/whitey/releases/latest">Download</a>
+    </header>
+
+    <main id="main" class="legal">
+      <article class="legal-paper">
+        <p class="eyebrow">Whitey</p>
+        <h1>Code signing policy</h1>
+        <p class="legal-lead">Free code signing provided by <a href="https://signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a>.</p>
+        <p>This policy covers the Windows installer (<code>Whitey_&lt;version&gt;_x64-setup.exe</code>) and the Whitey program inside it (<code>whitey.exe</code>), published on <a href="https://github.com/JoshuaSayo/whitey/releases">GitHub Releases</a>. The same policy is kept in the repository as <a href="https://github.com/JoshuaSayo/whitey/blob/main/docs/CODE_SIGNING_POLICY.md">docs/CODE_SIGNING_POLICY.md</a>.</p>
+
+        <h2>What gets signed</h2>
+        <ul>
+          <li>Only files built from this repository's own source code, by the <a href="https://github.com/JoshuaSayo/whitey/blob/main/.github/workflows/release.yml">Release workflow</a> on GitHub-hosted runners, are submitted for signing.</li>
+          <li>Every signed file carries the product name <b>Whitey</b> and the release's version, and SignPath checks both before signing.</li>
+          <li>Third-party files are never signed with this certificate. The Windows build has no third-party executables; Microsoft's WebView2 bootstrapper, which the installer downloads only if WebView2 is missing, is signed by Microsoft.</li>
+          <li>Each signing request is approved by hand in SignPath before anything is signed. Nothing is signed automatically.</li>
+          <li>The Android APKs are signed separately with the project's own Android key and are not covered by this policy.</li>
+        </ul>
+
+        <h2>Team roles</h2>
+        <p>Whitey is maintained by one person, who holds every role.</p>
+        <div class="legal-table">
+          <table>
+            <thead><tr><th>Role</th><th>Who</th><th>What it means</th></tr></thead>
+            <tbody>
+              <tr><td>Committer and reviewer</td><td><a href="https://github.com/JoshuaSayo">JoshuaSayo</a></td><td>The only person who can change the repository. Every pull request from anyone else is reviewed by the maintainer before it is merged.</td></tr>
+              <tr><td>Approver</td><td><a href="https://github.com/JoshuaSayo">JoshuaSayo</a></td><td>Approves each signing request in SignPath, after checking it came from a tagged release built by the Release workflow.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Multi-factor authentication is required on the GitHub and SignPath accounts of every team member.</p>
+
+        <h2>Privacy</h2>
+        <p>This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it, with one exception: unless switched off, it asks GitHub whether a newer version exists (about 20 seconds after it starts and every 6 hours). The <a href="/privacy">privacy policy</a> explains it and how to turn it off, and the installer shows it before installing.</p>
+        <p>Third-party services involved:</p>
+        <ul>
+          <li><b>GitHub</b> (update checks and downloads): <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a></li>
+          <li><b>Microsoft</b> (WebView2 download during install, only when missing): <a href="https://privacy.microsoft.com/privacystatement">Microsoft Privacy Statement</a></li>
+        </ul>
+
+        <h2>Reporting a problem</h2>
+        <p>If you think a signed Whitey file is malicious or was signed by mistake, open an issue at <a href="https://github.com/JoshuaSayo/whitey/issues">github.com/JoshuaSayo/whitey/issues</a> or contact <a href="https://signpath.org/about">SignPath Foundation</a>.</p>
+      </article>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-brand">
+        <img src="/img/icon.svg" alt="" width="28" height="28" />
+        <span>whitey</span>
+        <span class="hand">made with care</span>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://github.com/JoshuaSayo/whitey">Source code</a>
+        <a href="https://github.com/JoshuaSayo/whitey/releases">All releases</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/code-signing">Code signing policy</a>
+        <a href="https://github.com/JoshuaSayo/whitey/issues">Report a problem</a>
+      </nav>
+      <p class="fine">Whitey is an independent project, not affiliated with Canva, Obsidian, XP-Pen, Samsung or Google. Android is a trademark of Google LLC.</p>
+    </footer>
+  </body>
+</html>

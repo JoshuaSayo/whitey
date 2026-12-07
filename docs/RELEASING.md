@@ -40,7 +40,7 @@ Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whi
 
 ## First install on her PC
 
-Download `Whitey_<version>_x64-setup.exe` from the release and run it. It installs per-user (no admin prompt) to `%LOCALAPPDATA%\Whitey` and adds Start menu entries. If WebView2 is missing (rare on Windows 10/11) the installer downloads it. SmartScreen may warn because the installer is not code-signed: More info > Run anyway.
+Download `Whitey_<version>_x64-setup.exe` from the release and run it. It installs per-user (no admin prompt) to `%LOCALAPPDATA%\Whitey` and adds Start menu entries. If WebView2 is missing (rare on Windows 10/11) the installer downloads it. Until code signing is switched on, SmartScreen may warn because the installer is not code-signed: More info > Run anyway.
 
 ## Testing an update end to end
 
@@ -56,9 +56,33 @@ First run on 2026-12-05 (v0.1.0 to v0.1.1 on Josh's PC): the update was found, v
 
 GitHub release downloads of a private repository need authentication, and Whitey must never contain a token. Options: publish releases to a separate public repository (change the `endpoints` URL in `tauri.conf.json` and the release workflow's target), or host `latest.json` and the installer on any static host (e.g. Cloudflare R2, S3, GitHub Pages of a public repo).
 
-## Windows code signing (optional)
+## Windows code signing (SignPath)
 
-Without an Authenticode certificate, SmartScreen shows a warning on first install. To remove it, buy a code-signing certificate (or use Azure Trusted Signing) and configure `bundle.windows.signCommand` or `certificateThumbprint` in `tauri.conf.json` plus the matching secrets in the release workflow. This is separate from the updater signature, which is already in place.
+Whitey uses SignPath Foundation's free code signing for open-source projects (D25). Policy: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md). This is separate from the updater signature, which stays as it is.
+
+**Switch:** the Release workflow signs when both the `SIGNPATH_API_TOKEN` secret and the `SIGNPATH_ORGANIZATION_ID` repository variable exist. Without them it builds unsigned exactly as before (tauri-action). Optional variables: `SIGNPATH_PROJECT_SLUG` (default `whitey`) and `SIGNPATH_SIGNING_POLICY_SLUG` (default `release-signing`).
+
+**What a signed release does** (`.github/workflows/release.yml`):
+1. `tauri build --no-bundle` builds `whitey.exe`; `scripts/patch-bundle-type.mjs` writes the NSIS bundle type into it (what `tauri bundle` would do, which would otherwise break the signature).
+2. Uploads `whitey.exe` as a workflow artifact and submits it to SignPath (artifact configuration `app-exe`). **You approve the request in SignPath** (web or the email link); the job waits up to 3 hours.
+3. `tauri bundle --bundles nsis --no-binary-patching` builds the installer around the signed `whitey.exe` and checks that its signature is still valid.
+4. Submits the installer (artifact configuration `installer`). **Approve the second request.**
+5. Signs the signed installer with the updater key (`tauri signer sign`), writes `latest.json` with `scripts/latest-json.mjs`, and creates the draft release with the installer, `.sig` and `latest.json`. The Android job then attaches the APKs as usual.
+
+So each signed release needs two approvals in SignPath, a few minutes apart.
+
+**SignPath setup, once approved by SignPath Foundation:**
+1. In SignPath, under the organization they create: add the predefined **GitHub.com** Trusted Build System and link it to the project, and install the [SignPath GitHub App](https://github.com/apps/signpath) on `JoshuaSayo/whitey`.
+2. Project slug `whitey`; signing policy `release-signing` with manual approval (the Foundation sets the certificate).
+3. Two artifact configurations, pasted from the repository: `.signpath/artifact-configurations/app-exe.xml` (slug `app-exe`) and `installer.xml` (slug `installer`). They require product name Whitey and the release version.
+4. Create an API token for a CI user with the Submitter role on the policy. Then on your PC:
+   ```
+   gh secret set SIGNPATH_API_TOKEN --repo JoshuaSayo/whitey
+   gh variable set SIGNPATH_ORGANIZATION_ID --repo JoshuaSayo/whitey --body <organization id>
+   ```
+5. Turn on multi-factor authentication for GitHub and SignPath (required by the Foundation).
+
+**First signed release, check:** the job log shows both signatures Valid; the installer's Properties > Digital Signatures shows SignPath Foundation; an update from the previous version installs (the updater signature is made over the signed file). If SignPath rejects the metadata check, compare the file's Product version (Properties > Details) with the `product-version` in the artifact configuration.
 
 ## Building locally
 

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy policy · Whitey</title>
+    <meta name="description" content="Whitey keeps your boards on your device. No account, no ads, no analytics. The only thing it does online by itself is check for updates, and you can turn that off." />
+    <meta name="theme-color" content="#f8f5ef" />
+    <link rel="icon" href="/img/icon.svg" type="image/svg+xml" />
+    <link rel="canonical" href="https://whitey-app.vercel.app/privacy" />
+    <link rel="preload" href="/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav" id="top">
+      <a class="brand" href="/" aria-label="Whitey home">
+        <img src="/img/icon.svg" alt="" width="34" height="34" />
+        <span>whitey</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="/#features">Features</a>
+        <a href="/#android">Android</a>
+        <a href="/#faq">FAQ</a>
+        <a href="/#support">Support</a>
+      </nav>
+      <a class="btn btn-small btn-primary" href="https://github.com/JoshuaSayo/whitey/releases/latest">Download</a>
+    </header>
+
+    <main id="main" class="legal">
+      <article class="legal-paper">
+        <p class="eyebrow">Whitey</p>
+        <h1>Privacy policy</h1>
+        <p class="legal-lead">Whitey keeps everything on your own device. No account, no ads, no analytics, no tracking.</p>
+        <p class="fine">Last updated 7 December 2026. Also in the repository as <a href="https://github.com/JoshuaSayo/whitey/blob/main/docs/PRIVACY.md">docs/PRIVACY.md</a>.</p>
+
+        <h2>What stays on your device</h2>
+        <ul>
+          <li><b>Your boards, pictures and settings.</b> On Windows they are in <code>Documents\Whitey</code> and <code>%APPDATA%\io.github.joshuasayo.whitey</code>; on Android they live inside the app. Whitey never uploads them.</li>
+          <li><b>Your handwriting.</b> On Windows, Find reads handwriting with the Windows Ink recognizer that is part of Windows, on your PC.</li>
+        </ul>
+
+        <h2>When Whitey goes online</h2>
+        <ol>
+          <li><b>Update checks (Windows and Android).</b> About 20 seconds after Whitey starts, and every 6 hours while it is open, it downloads a small file from GitHub to see whether a newer version exists. GitHub, Inc. sees your IP address and a normal web request; Whitey sends nothing about you or your boards. An update is downloaded only when you choose <b>Update now</b>.<br /><b>To turn this off:</b> Menu &gt; <b>Check for updates automatically</b> &gt; Off. Menu &gt; Check for updates still works whenever you want it.</li>
+          <li><b>Installing WebView2 (Windows installer only).</b> If Microsoft Edge WebView2 is missing (rare on Windows 10 and 11), the installer downloads it from Microsoft.</li>
+          <li><b>Handwriting reader (Android only).</b> Searching handwriting on Android needs Google's ML Kit handwriting models (about 40 MB). Whitey asks first and downloads them only when you tap Download; after that, recognition happens on the phone.</li>
+          <li><b>Links you click</b> (Help, GitHub, Ko-fi) open in your web browser.</li>
+        </ol>
+
+        <h2>Third-party privacy policies</h2>
+        <ul>
+          <li>GitHub: <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a></li>
+          <li>Microsoft: <a href="https://privacy.microsoft.com/privacystatement">Microsoft Privacy Statement</a></li>
+          <li>Google (Android handwriting models only): <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and <a href="https://developers.google.com/ml-kit/terms">ML Kit terms</a></li>
+          <li>This website is hosted by Vercel: <a href="https://vercel.com/legal/privacy-policy">Vercel Privacy Policy</a>. It uses no cookies or analytics.</li>
+        </ul>
+
+        <h2>Uninstalling</h2>
+        <ul>
+          <li><b>Windows:</b> Settings &gt; Apps &gt; Installed apps &gt; Whitey &gt; Uninstall (or Control Panel &gt; Programs and Features). Your boards in <code>Documents\Whitey</code> are kept; delete that folder too if you want them gone.</li>
+          <li><b>Android:</b> long-press Whitey &gt; App info &gt; Uninstall. This removes the board inside the app, so save a copy first (Menu &gt; Save a copy as…).</li>
+        </ul>
+
+        <h2>Questions</h2>
+        <p>Open an issue at <a href="https://github.com/JoshuaSayo/whitey/issues">github.com/JoshuaSayo/whitey/issues</a>.</p>
+      </article>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-brand">
+        <img src="/img/icon.svg" alt="" width="28" height="28" />
+        <span>whitey</span>
+        <span class="hand">made with care</span>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://github.com/JoshuaSayo/whitey">Source code</a>
+        <a href="https://github.com/JoshuaSayo/whitey/releases">All releases</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/code-signing">Code signing policy</a>
+        <a href="https://github.com/JoshuaSayo/whitey/issues">Report a problem</a>
+      </nav>
+      <p class="fine">Whitey is an independent project, not affiliated with Canva, Obsidian, XP-Pen, Samsung or Google. Android is a trademark of Google LLC.</p>
+    </footer>
+  </body>
+</html>

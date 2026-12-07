@@ -8,6 +8,8 @@ export interface ManualHooks {
   replayTour(): void;
   showBackups(): void;
   checkForUpdates(): void;
+  /** Turn "Check for updates automatically" on or off. */
+  toggleAutoUpdate(): void;
   togglePin(): void;
   /** Turn "Open Whitey when Windows starts" on or off. */
   toggleAutostart(): void;
@@ -382,14 +384,18 @@ export const TOPICS: Topic[] = [
     id: "updates",
     icon: "update",
     title: "Updates",
-    keywords: "update new version install upgrade notification later changelog what's new",
+    keywords: "update new version install upgrade notification later changelog what's new automatic online internet privacy offline",
     steps: [
       "When a new version is ready, Whitey shows you what's new in a little window (and a Windows notification if Whitey is in the background).",
       "Choose “Update now” (your board is saved first and Whitey reopens by itself) or “Update later”.",
       "Later? The green “Update ready” label at the bottom stays until you update, and Whitey asks again next time it starts.",
       "Nothing is installed unless you say so. Whitey works fine offline.",
+      "Checking for updates is the only time Whitey goes online by itself. To stop it, switch Menu > Check for updates automatically to Off; Menu > Check for updates still works whenever you want.",
     ],
-    actions: [{ label: "Check for updates", run: (_e, h) => h.checkForUpdates(), close: true }],
+    actions: [
+      { label: "Check for updates", run: (_e, h) => h.checkForUpdates(), close: true },
+      { label: "Switch automatic checks on or off", run: (_e, h) => h.toggleAutoUpdate() },
+    ],
   },
   {
     id: "tablet",

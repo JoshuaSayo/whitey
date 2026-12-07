@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration "installer": the NSIS installer
+  (Whitey_<version>_x64-setup.exe) that the Release workflow bundles around the
+  already signed whitey.exe. Paste this into SignPath > Project "whitey" >
+  Artifact configurations, slug installer.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <pe-file path="Whitey_${version}_x64-setup.exe" product-name="Whitey" product-version="${version}">
+    <authenticode-sign />
+  </pe-file>
+</artifact-configuration>

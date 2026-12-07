@@ -1,0 +1,51 @@
+PRIVACY
+=======
+
+Whitey keeps your boards on this computer (Documents\Whitey). It has no
+account, no ads and no analytics, and it never sends your boards, pictures
+or handwriting anywhere. Reading your handwriting for Find happens on this
+PC with the Windows Ink recognizer.
+
+Whitey goes online by itself for one thing: checking for updates. About
+20 seconds after it starts, and every 6 hours while it is open, it asks
+GitHub (github.com, run by GitHub, Inc.) whether a newer version exists.
+GitHub sees your IP address and that a copy of Whitey asked; nothing about
+you or your boards is sent. An update is only downloaded and installed when
+you click "Update now". To stop the checks, switch
+Menu > Check for updates automatically to Off.
+
+If Microsoft Edge WebView2 is missing (rare on Windows 10 and 11), this
+installer downloads it from Microsoft.
+
+Full privacy policy: https://whitey-app.vercel.app/privacy
+Code signing policy: https://whitey-app.vercel.app/code-signing
+
+To uninstall: Windows Settings > Apps > Installed apps > Whitey > Uninstall
+(or Control Panel > Programs and Features). Your boards in
+Documents\Whitey are kept unless you delete that folder yourself.
+
+
+LICENSE
+=======
+
+MIT License
+
+Copyright (c) 2026 JoshuaSayo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

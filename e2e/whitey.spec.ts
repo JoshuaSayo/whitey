@@ -886,6 +886,30 @@ test("Open when Windows starts is off by default and can be switched on and off"
   expect(await page.evaluate(() => localStorage.getItem("whitey.e2e.autostart"))).toBe("on");
 });
 
+test("automatic update checks are on by default and can be switched off", async ({ page }) => {
+  const menuItem = () => page.locator('[data-menu="autoupdate"]');
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(menuItem()).toHaveText(/Check for updates automatically: On/);
+  await expect(menuItem()).toHaveAttribute("aria-checked", "true");
+  await menuItem().click();
+  await expect(page.locator(".toast-msg").last()).toContainText("won't go online by itself");
+  await page.waitForTimeout(1000); // settings are saved after a short delay
+  await page.reload();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(menuItem()).toHaveText(/Check for updates automatically: Off/);
+  await expect(menuItem()).toHaveAttribute("aria-checked", "false");
+  await page.keyboard.press("Escape");
+
+  // Help explains it and can switch it back on.
+  await page.keyboard.press("F1");
+  await page.locator(".manual-search").fill("online");
+  const topic = page.locator('[data-topic="updates"]');
+  await expect(topic).toContainText("Check for updates automatically");
+  if (!(await topic.evaluate((d) => (d as HTMLDetailsElement).open))) await topic.locator("summary").click();
+  await topic.getByRole("button", { name: "Switch automatic checks on or off" }).click();
+  await expect(page.locator(".toast-msg").last()).toContainText("look for updates by itself");
+});
+
 test("a damaged board is moved aside and the previous save is restored", async ({ page }) => {
   await drag(page, hline(300, 500, 300));
   await expect(page.locator(".save-state")).toHaveText("Saved", { timeout: 8000 });

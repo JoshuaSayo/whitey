@@ -40,6 +40,9 @@ export interface AppActions {
   canAutostart(): boolean;
   autostartOn(): boolean;
   toggleAutostart(): void;
+  /** "Check for updates automatically" (on by default; off means Whitey never goes online by itself). */
+  autoUpdateOn(): boolean;
+  toggleAutoUpdate(): void;
   /** Find words in notes, text boxes and handwriting (Ctrl+F). */
   openFind(): void;
   /** F3 / Shift+F3: next or previous match. */
@@ -660,7 +663,7 @@ export class WhiteyUI {
         finger.setAttribute("aria-checked", String(a.fingerDraws()));
         finger.dataset.menu = "finger";
         p.append(finger);
-        if (a.canCheckForUpdates()) p.append(this.updateMenuItem());
+        if (a.canCheckForUpdates()) p.append(this.autoUpdateMenuItem(), this.updateMenuItem());
       } else {
         if (a.canAutostart()) {
           const startup = this.menuItem("power", `Open when Windows starts: ${a.autostartOn() ? "On" : "Off"}`, null, () => a.toggleAutostart());
@@ -669,7 +672,7 @@ export class WhiteyUI {
           startup.dataset.menu = "autostart";
           p.append(startup);
         }
-        p.append(this.updateMenuItem());
+        p.append(this.autoUpdateMenuItem(), this.updateMenuItem());
       }
       p.append(
         this.menuItem("layers", "Layers", null, () => a.toggleLayers()),
@@ -684,6 +687,17 @@ export class WhiteyUI {
     const pop = this.openPopover!;
     const r = this.menuBtn.getBoundingClientRect();
     pop.style.left = `${Math.max(8, Math.min(r.right - pop.offsetWidth, window.innerWidth - pop.offsetWidth - 8))}px`;
+  }
+
+  private autoUpdateMenuItem(): HTMLElement {
+    const a = this.actions;
+    const item = this.menuItem("update", `Check for updates automatically: ${a.autoUpdateOn() ? "On" : "Off"}`, null, () =>
+      a.toggleAutoUpdate(),
+    );
+    item.setAttribute("role", "menuitemcheckbox");
+    item.setAttribute("aria-checked", String(a.autoUpdateOn()));
+    item.dataset.menu = "autoupdate";
+    return item;
   }
 
   // ------------------------------------------------------------- contextbar

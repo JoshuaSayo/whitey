@@ -87,6 +87,8 @@ export class WhiteyApp implements AppActions {
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
   /** "Open Whitey when Windows starts", as Windows reports it. */
   private autostart = false;
+  private updateTimeout: ReturnType<typeof setTimeout> | null = null;
+  private updateInterval: ReturnType<typeof setInterval> | null = null;
   readonly tour: Tour;
   readonly manual: Manual;
   readonly layers: LayersPanel;
@@ -130,6 +132,7 @@ export class WhiteyApp implements AppActions {
       checkForUpdates: () => void this.checkForUpdates(true),
       togglePin: () => this.togglePin(),
       toggleAutostart: () => void this.toggleAutostart(),
+      toggleAutoUpdate: () => this.toggleAutoUpdate(),
       openLayers: () => {
         if (!this.layers.open) this.layers.show();
       },
@@ -239,10 +242,34 @@ export class WhiteyApp implements AppActions {
     // Handwriting for Find: ask the device once things have settled, then read in the background.
     setTimeout(() => void this.ink.start(), INK_START_MS);
 
-    if (this.settings.autoUpdate && this.platform.canAutoUpdate()) {
-      setTimeout(() => void this.checkForUpdates(false), UPDATE_FIRST_CHECK_MS);
-      setInterval(() => void this.checkForUpdates(false), UPDATE_INTERVAL_MS);
-    }
+    this.scheduleUpdateChecks();
+  }
+
+  /** Background update checks: 20 s after start, then every 6 hours, unless she switched them off. */
+  private scheduleUpdateChecks(): void {
+    if (this.updateTimeout) clearTimeout(this.updateTimeout);
+    if (this.updateInterval) clearInterval(this.updateInterval);
+    this.updateTimeout = this.updateInterval = null;
+    if (!this.autoUpdateOn() || !this.platform.canAutoUpdate()) return;
+    this.updateTimeout = setTimeout(() => void this.checkForUpdates(false), UPDATE_FIRST_CHECK_MS);
+    this.updateInterval = setInterval(() => void this.checkForUpdates(false), UPDATE_INTERVAL_MS);
+  }
+
+  autoUpdateOn(): boolean {
+    return this.settings.autoUpdate !== false;
+  }
+
+  /** Off means Whitey never goes online by itself; Menu > Check for updates still works. */
+  toggleAutoUpdate(): void {
+    this.settings.autoUpdate = !this.autoUpdateOn();
+    this.scheduleSettingsSave();
+    this.scheduleUpdateChecks();
+    this.ui.toast(
+      this.settings.autoUpdate
+        ? "Whitey will look for updates by itself and ask before installing anything."
+        : "Whitey won't go online by itself anymore. Use Menu > Check for updates when you like.",
+      4500,
+    );
   }
 
   // ------------------------------------------------------------- persistence

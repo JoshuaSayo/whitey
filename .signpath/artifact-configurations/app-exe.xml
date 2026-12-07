@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration "app-exe": the Whitey program (whitey.exe),
+  uploaded by the Release workflow as a single file (archive: false).
+  Paste this into SignPath > Project "whitey" > Artifact configurations, slug app-exe.
+  The workflow passes the release version (for example 0.1.13) as the "version" parameter,
+  and SignPath refuses the file unless its metadata says product Whitey, that version.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <pe-file product-name="Whitey" product-version="${version}">
+    <authenticode-sign />
+  </pe-file>
+</artifact-configuration>

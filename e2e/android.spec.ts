@@ -315,7 +315,7 @@ test.describe("updates inside the app", () => {
     await newVersion(page);
     await page.evaluate(() => ((window as any).e2eInstallAnswer = "permission"));
     await page.getByRole("button", { name: "Menu" }).tap();
-    await page.locator(".popover").getByText("Check for updates").tap();
+    await page.locator(".popover").getByText("Check for updates", { exact: true }).tap();
     const dlg = page.locator("#dialog");
     await expect(dlg).toBeVisible();
     await dlg.getByRole("button", { name: "Update now" }).tap();
@@ -333,7 +333,7 @@ test.describe("updates inside the app", () => {
   test("says so when the download isn't there, and when Whitey is up to date", async ({ page }) => {
     await open(page);
     await page.getByRole("button", { name: "Menu" }).tap();
-    await page.locator(".popover").getByText("Check for updates").tap();
+    await page.locator(".popover").getByText("Check for updates", { exact: true }).tap();
     await expect(page.locator("#toast")).toContainText("Whitey is up to date");
 
     await newVersion(page);

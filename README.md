@@ -117,6 +117,16 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 
 Test builds from pull requests are attached to each CI run as the `whitey-windows-installer` and `whitey-android-apk` artifacts.
 
+**Uninstall:** Windows Settings > Apps > Installed apps > Whitey > Uninstall (your boards in `Documents\Whitey` stay until you delete them). On Android, long-press Whitey > App info > Uninstall.
+
+### 🔏 Code signing policy
+
+Whitey has applied for free Windows code signing from SignPath Foundation's open-source program. Once it is approved: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). Only installers built from this repository by the [Release workflow](.github/workflows/release.yml) are signed, and each one is approved by hand. Team roles and details: [code signing policy](docs/CODE_SIGNING_POLICY.md) ([on the website](https://whitey-app.vercel.app/code-signing)).
+
+### 🔒 Privacy
+
+No account, no ads, no analytics. Your boards stay on your device. The only thing Whitey does online by itself is check GitHub for updates, and Menu > Check for updates automatically turns that off. Full [privacy policy](docs/PRIVACY.md) ([on the website](https://whitey-app.vercel.app/privacy)).
+
 ## 💜 Support Whitey
 
 Whitey is free forever, with no ads and no tracking. If it makes your day a little nicer, you can buy us a coffee:
@@ -163,6 +173,7 @@ The public website, https://whitey-app.vercel.app, lives in [`website/`](website
 - [Decision log](docs/DECISIONS.md)
 - [Testing (automated, results, manual checklist)](docs/TESTING.md)
 - [Releasing and updates](docs/RELEASING.md)
+- [Code signing policy](docs/CODE_SIGNING_POLICY.md) and [privacy policy](docs/PRIVACY.md)
 - [Android](docs/ANDROID.md)
 - [Known issues](docs/KNOWN_ISSUES.md)
 - [Icons and licensing](docs/ICONS.md)

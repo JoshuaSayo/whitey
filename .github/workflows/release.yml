@@ -9,6 +9,8 @@ on:
 
 permissions:
   contents: write
+  # SignPath reads the job details and downloads the uploaded artifacts with the workflow token.
+  actions: read
 
 jobs:
   release:
@@ -39,9 +41,36 @@ jobs:
       - name: Check the tag matches package.json and read release notes
         id: notes
         shell: bash
-        run: node scripts/release-notes.mjs "${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+        run: node scripts/release-notes.mjs "${GITHUB_REF_NAME}" --files release-notes >> "$GITHUB_OUTPUT"
 
+      # Windows code signing through SignPath Foundation's free open-source program
+      # (docs/CODE_SIGNING_POLICY.md, docs/RELEASING.md "Windows code signing").
+      # It switches on by itself once the SIGNPATH_API_TOKEN secret and the
+      # SIGNPATH_ORGANIZATION_ID variable exist; until then releases are built unsigned as before.
+      - name: Signed or unsigned build?
+        id: mode
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          ORG: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          if [ -n "$TOKEN" ] && [ -n "$ORG" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Windows code signing: on (SignPath)."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            if [ -n "$TOKEN$ORG" ]; then
+              echo "::warning::SignPath is half set up: add both the SIGNPATH_API_TOKEN secret and the SIGNPATH_ORGANIZATION_ID variable. Building unsigned."
+            else
+              echo "Windows code signing: off (no SignPath settings yet)."
+            fi
+          fi
+
+      # ---- Unsigned (until SignPath is set up): tauri-action builds and makes the draft.
       - uses: tauri-apps/tauri-action@v1
+        if: steps.mode.outputs.signed != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -54,6 +83,123 @@ jobs:
           releaseDraft: true
           prerelease: false
           updaterJsonPreferNsis: true
+
+      # ---- Signed: build the program, sign it, bundle the installer around it, sign that,
+      # then sign the update package and write latest.json for the signed installer.
+      - name: Build whitey.exe (no installer yet)
+        if: steps.mode.outputs.signed == 'true'
+        shell: bash
+        run: |
+          npx tauri build --no-bundle
+          node scripts/patch-bundle-type.mjs src-tauri/target/release/whitey.exe
+
+      - name: Upload whitey.exe for signing
+        id: upload-exe
+        if: steps.mode.outputs.signed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: src-tauri/target/release/whitey.exe
+          archive: false
+          overwrite: true
+          retention-days: 3
+
+      - name: Sign whitey.exe (approve the request in SignPath)
+        if: steps.mode.outputs.signed == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'whitey' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: app-exe
+          github-artifact-id: ${{ steps.upload-exe.outputs.artifact-id }}
+          parameters: |
+            version: "${{ steps.mode.outputs.version }}"
+          skip-decompress: true
+          wait-for-completion: true
+          # Each request waits for a person to approve it in SignPath.
+          wait-for-completion-timeout-in-seconds: 10800
+          output-artifact-directory: signed-exe
+
+      - name: Bundle the installer around the signed whitey.exe
+        if: steps.mode.outputs.signed == 'true'
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          Copy-Item signed-exe/whitey.exe src-tauri/target/release/whitey.exe -Force
+          npx tauri bundle --bundles nsis --no-binary-patching
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # The bundler must not have touched the signed program.
+          $sig = Get-AuthenticodeSignature src-tauri/target/release/whitey.exe
+          if ($sig.Status -ne "Valid") { Write-Error "whitey.exe signature is $($sig.Status) after bundling"; exit 1 }
+          Write-Host "whitey.exe signed by $($sig.SignerCertificate.Subject)"
+
+      - name: Upload the installer for signing
+        id: upload-installer
+        if: steps.mode.outputs.signed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: src-tauri/target/release/bundle/nsis/Whitey_${{ steps.mode.outputs.version }}_x64-setup.exe
+          archive: false
+          overwrite: true
+          retention-days: 3
+
+      - name: Sign the installer (approve the request in SignPath)
+        if: steps.mode.outputs.signed == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'whitey' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
+          parameters: |
+            version: "${{ steps.mode.outputs.version }}"
+          skip-decompress: true
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 10800
+          output-artifact-directory: signed-installer
+
+      - name: Sign the update package and make the draft release
+        if: steps.mode.outputs.signed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          VERSION: ${{ steps.mode.outputs.version }}
+        run: |
+          set -euo pipefail
+          exe="Whitey_${VERSION}_x64-setup.exe"
+          mkdir -p dist-windows
+          cp "signed-installer/${exe}" "dist-windows/${exe}"
+          powershell -NoProfile -Command "\$s = Get-AuthenticodeSignature 'dist-windows/${exe}'; if (\$s.Status -ne 'Valid') { Write-Error \$s.Status; exit 1 }; Write-Host ('installer signed by ' + \$s.SignerCertificate.Subject)"
+          # The updater checks this signature, so it must be made over the Authenticode-signed file.
+          npx tauri signer sign --app-version "${VERSION}" "dist-windows/${exe}"
+          node scripts/latest-json.mjs "${VERSION}" "dist-windows/${exe}" release-notes/notes.md dist-windows/latest.json
+          tag="v${VERSION}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "Whitey ${tag}" --notes-file release-notes/release-page.md
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+              --title "Whitey ${tag}" --notes-file release-notes/release-page.md
+          fi
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
+            "dist-windows/${exe}" "dist-windows/${exe}.sig" dist-windows/latest.json
+
+      # ---- Both: the release page links the code signing and privacy policies
+      # (latest.json keeps just the notes, which her update pop-up shows).
+      - name: Add the policy links to the release page
+        if: steps.mode.outputs.signed != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release edit "v${{ steps.mode.outputs.version }}" --repo "$GITHUB_REPOSITORY" --notes-file release-notes/release-page.md \
+            || echo "::warning::Could not add the policy links to the release page; add them by hand."
 
   android:
     name: Signed Android APKs

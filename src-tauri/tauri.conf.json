@@ -34,6 +34,8 @@
     "shortDescription": "A personal infinite whiteboard",
     "longDescription": "Whitey is a calm, personal infinite whiteboard for handwritten notes, sketches and sticky notes, made for pen tablets and mice.",
     "category": "Productivity",
+    "license": "MIT",
+    "licenseFile": "installer-notice.txt",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper" },
