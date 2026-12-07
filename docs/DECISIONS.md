@@ -167,3 +167,12 @@ She asked for export options like Canva and Obsidian have.
 - **PDF is one page holding a sharp picture of the board** (JPEG inside a small hand-written PDF, no library), sized so it prints at the board's 100% size. A vector PDF would need a PDF library and font embedding; for printing and sending, a 2× picture is enough. Text in the PDF can't be selected.
 - Files are written where she picks in the Save dialog: a new `write_export_file` command takes the bytes raw (no base64) with the path percent-encoded in a header; Android writes through the fs plugin.
 
+
+## D25. Trust without code signing (2026-12-07)
+VirusTotal showed 4 of 66 machine-learning false positives on the unsigned v0.1.12 installer, and SmartScreen warns on first install. Josh first asked for free signing through SignPath Foundation, then dropped it as too much hassle (two approvals per release, policy pages, account setup). Instead, all free and automatic:
+- **Checksums on every release:** a last `checksums` job writes `SHA256SUMS.txt` and a "Check your download" table with a VirusTotal link per file into the release page. The update pop-up reads `latest.json`, so she never sees it. Optional `VIRUSTOTAL_API_KEY` secret uploads the files so the links work at once.
+- **GitHub build attestations** (`actions/attest`, free for public repos) for the installer and both APKs; set to continue on error so they never block a release.
+- **winget** (`packaging/winget/`, `.github/workflows/winget.yml`): Microsoft scans each version, and winget installs skip SmartScreen. Josh submits the first version; later ones go automatically once `WINGET_TOKEN` exists.
+- **Site and README** show the current installer's SHA-256 (from the GitHub API's asset digest) and its VirusTotal link.
+- **False-positive reports** to the four engines and Microsoft, sent by Josh.
+Revisit signing if SmartScreen or antivirus flags keep costing users (Microsoft Store with MSIX is the free signed route; Azure Artifact Signing is US/Canada-only for individuals).

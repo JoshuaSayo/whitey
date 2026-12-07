@@ -402,7 +402,11 @@
           </details>
           <details>
             <summary>Windows says "Windows protected your PC". Is that okay?</summary>
-            <p>That message appears for apps from small, independent makers that haven't bought a code-signing certificate yet. Click <b>More info</b>, then <b>Run anyway</b>. The installer comes straight from the project's GitHub releases, and you can read all of its code there.</p>
+            <p>That message appears for apps from small, independent makers that haven't bought a code-signing certificate yet. Click <b>More info</b>, then <b>Run anyway</b>. The installer comes straight from the project's GitHub releases, and you can read all of its code there. See the next question for how to check the file yourself.</p>
+          </details>
+          <details>
+            <summary>How can I check the download is safe?</summary>
+            <p>Every installer is built from the public source code by GitHub, not on anyone's own computer, and from the next version on, each release page lists its files' fingerprints (SHA-256). The current Windows installer's fingerprint is <code class="hash" data-sha256-exe>37e75e67f40380787cd4440a56c634bbc9df394ec2418235cbbf15d4ac697eac</code>. You can see what dozens of antivirus scanners think of that exact file <a data-virustotal-exe href="https://www.virustotal.com/gui/file/37e75e67f40380787cd4440a56c634bbc9df394ec2418235cbbf15d4ac697eac" target="_blank" rel="noopener">on VirusTotal</a>. A few scanners that guess by "machine learning" sometimes flag small new apps that aren't code-signed; the big ones, like Microsoft Defender, don't. To check your own file, run <code>certutil -hashfile Whitey_…_x64-setup.exe SHA256</code> in a Command Prompt and compare. From the next version on, developers can also run <code>gh attestation verify</code> on a download to confirm it came from the project's GitHub build.</p>
           </details>
           <details>
             <summary>Where are my boards saved?</summary>

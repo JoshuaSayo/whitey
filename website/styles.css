@@ -1267,3 +1267,9 @@ kbd {
     translate: none;
   }
 }
+
+/* long fingerprints (SHA-256) wrap instead of widening the page */
+code.hash {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}

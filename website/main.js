@@ -21,7 +21,7 @@ if (isAndroid) {
 
 // Download buttons point straight at the latest installer and APK when GitHub answers.
 (async function latestRelease() {
-  const cacheKey = "whitey.latest.v3";
+  const cacheKey = "whitey.latest.v4";
   let rel = null;
   try {
     rel = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
@@ -35,7 +35,9 @@ if (isAndroid) {
       const data = await res.json();
       const pick = (re) => {
         const a = (data.assets || []).find((x) => re.test(x.name));
-        return a ? { url: a.browser_download_url, size: a.size } : null;
+        // GitHub lists each file's SHA-256 as digest: "sha256:…".
+        const sha256 = a && /^sha256:[0-9a-f]{64}$/.test(a.digest || "") ? a.digest.slice(7) : null;
+        return a ? { url: a.browser_download_url, size: a.size, sha256 } : null;
       };
       // android.apk is for 64-bit phones (nearly all); android-32bit.apk for older ones.
       rel = {
@@ -54,6 +56,10 @@ if (isAndroid) {
   if (main) for (const a of document.querySelectorAll("[data-download]")) a.href = main.url;
   if (rel.apk) for (const a of document.querySelectorAll("[data-download-android]")) a.href = rel.apk.url;
   if (rel.apk32) for (const a of document.querySelectorAll("[data-download-android-32]")) a.href = rel.apk32.url;
+  if (rel.exe?.sha256) {
+    for (const c of document.querySelectorAll("[data-sha256-exe]")) c.textContent = rel.exe.sha256;
+    for (const a of document.querySelectorAll("[data-virustotal-exe]")) a.href = `https://www.virustotal.com/gui/file/${rel.exe.sha256}`;
+  }
 
   let line = null;
   if (isApple) line = "Whitey is for Windows PCs and Android phones and tablets. There's no iPhone, iPad or Mac version yet.";

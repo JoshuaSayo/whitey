@@ -117,6 +117,13 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 
 Test builds from pull requests are attached to each CI run as the `whitey-windows-installer` and `whitey-android-apk` artifacts.
 
+### 🛡️ Is it safe? Check it yourself
+
+- Every installer and APK is built from this repository by GitHub Actions, never on someone's own PC.
+- Each release page lists the SHA-256 fingerprint of every file, with a VirusTotal link for each, and has a `SHA256SUMS.txt`. Compare with `certutil -hashfile Whitey_<version>_x64-setup.exe SHA256` (or PowerShell `Get-FileHash`).
+- From v0.1.13 on, each file has a GitHub build attestation: `gh attestation verify Whitey_<version>_x64-setup.exe --repo JoshuaSayo/whitey` proves it came from this repository's release workflow.
+- v0.1.12's Windows installer: SHA-256 `37e75e67f40380787cd4440a56c634bbc9df394ec2418235cbbf15d4ac697eac` ([VirusTotal](https://www.virustotal.com/gui/file/37e75e67f40380787cd4440a56c634bbc9df394ec2418235cbbf15d4ac697eac)). The installer isn't code-signed, so SmartScreen may warn, and a few machine-learning scanners flag it; those are false positives and have been reported.
+
 ## 💜 Support Whitey
 
 Whitey is free forever, with no ads and no tracking. If it makes your day a little nicer, you can buy us a coffee:

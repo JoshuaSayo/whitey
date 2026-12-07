@@ -61,3 +61,4 @@ Not yet done. Use this list on the Windows PC with the XP-Pen, after installing 
 19. Lock a pasted picture in Layers and trace over it with the pen: the picture never moves; hide it and export: it isn't in the file.
 
 Record results here with the date, Windows version, XP-Pen model and driver version.
+- 2026-12-07 (release trust: checksums, attestations, winget; container): release.yml and winget.yml parse as YAML (actionlint could not be run here); `scripts/release-checksums.mjs` builds the table from a SHA256SUMS.txt and replaces it on a re-run instead of adding a second; the three winget manifests validate against the 1.10.0 JSON schemas, and the installer hash matches the published v0.1.12 file (also GitHub's asset digest). Not covered until the next release: the attest steps, the checksums job, VirusTotal upload, `winget validate` on Windows, and the winget workflow.

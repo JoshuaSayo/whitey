@@ -35,6 +35,7 @@ Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whi
    git push origin v0.2.0
    ```
    The workflow fails early if the tag does not match `package.json` or the signing secret is missing.
+   The `checksums` job runs last: it uploads `SHA256SUMS.txt` and adds a "Check your download" table (SHA-256 + VirusTotal link per file) to the release page. The installer and APKs also get GitHub build attestations (`gh attestation verify <file> --repo JoshuaSayo/whitey`). With a `VIRUSTOTAL_API_KEY` secret (free key from virustotal.com), the files are also sent to VirusTotal so the links show results right away.
 4. Open the draft release on GitHub, check the assets (`.exe`, `.exe.sig`, `latest.json`, `_android.apk`, `_android-32bit.apk`; wait for the Android job, which finishes after the Windows one), and publish it. Publishing is what both apps see: Windows reads `latest.json`, and the Android app (0.1.9+) reads the same `latest.json` and downloads `Whitey_<version>_android.apk` (or the `-32bit` one) from the release, so never publish before both APKs are attached.
    From a terminal with the GitHub CLI signed in: `gh release edit vX.Y.Z --repo JoshuaSayo/whitey --draft=false --latest`.
 
@@ -55,6 +56,10 @@ First run on 2026-12-05 (v0.1.0 to v0.1.1 on Josh's PC): the update was found, v
 ## If the repository becomes private
 
 GitHub release downloads of a private repository need authentication, and Whitey must never contain a token. Options: publish releases to a separate public repository (change the `endpoints` URL in `tauri.conf.json` and the release workflow's target), or host `latest.json` and the installer on any static host (e.g. Cloudflare R2, S3, GitHub Pages of a public repo).
+
+## winget
+
+After publishing, `.github/workflows/winget.yml` submits the new version to winget when the `WINGET_TOKEN` secret exists. First submission and setup: [packaging/winget/README.md](../packaging/winget/README.md).
 
 ## Windows code signing (optional)
 

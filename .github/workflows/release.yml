@@ -9,6 +9,11 @@ on:
 
 permissions:
   contents: write
+  # Build provenance attestations (free for public repositories): anyone can check a
+  # download with `gh attestation verify <file> --repo JoshuaSayo/whitey`.
+  id-token: write
+  attestations: write
+  artifact-metadata: write
 
 jobs:
   release:
@@ -55,6 +60,13 @@ jobs:
           prerelease: false
           updaterJsonPreferNsis: true
 
+      - name: Attest the Windows installer (build provenance)
+        uses: actions/attest@v4
+        # Never hold up a release over this.
+        continue-on-error: true
+        with:
+          subject-path: src-tauri/target/release/bundle/nsis/*-setup.exe
+
   android:
     name: Signed Android APKs
     # Runs after the Windows job has created the draft release, then attaches the two APKs to it.
@@ -89,9 +101,52 @@ jobs:
         run: scripts/android-keystore.sh
       - name: Build the APKs (64-bit and 32-bit phones)
         run: scripts/android-build.sh dist-android
+      - name: Attest the APKs (build provenance)
+        uses: actions/attest@v4
+        continue-on-error: true
+        with:
+          subject-path: dist-android/*.apk
       - name: Attach the APKs to the draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version=$(node -p "require('./package.json').version")
           gh release upload "v${version}" dist-android/*.apk --clobber --repo "$GITHUB_REPOSITORY"
+
+  checksums:
+    name: Checksums on the release page
+    # Runs last, when the installer and both APKs are on the draft.
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write SHA256SUMS.txt and list the checksums on the release page
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="v$(node -p "require('./package.json').version")"
+          mkdir dl && cd dl
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.exe' --pattern '*.apk'
+          sha256sum -- * | sort -k2 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$tag" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          node ../scripts/release-checksums.mjs SHA256SUMS.txt "$GITHUB_REPOSITORY" > checksums.md
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body > body.md
+          # Re-runs replace the section instead of adding a second one.
+          node ../scripts/release-checksums.mjs --merge body.md checksums.md > new-body.md
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file new-body.md
+      # Optional: with a free VirusTotal API key in the VIRUSTOTAL_API_KEY secret, the files are
+      # sent for scanning so the release page's VirusTotal links show results straight away.
+      - name: Send the files to VirusTotal
+        env:
+          VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          if [ -z "$VT_KEY" ]; then echo "No VIRUSTOTAL_API_KEY secret; skipping."; exit 0; fi
+          cd dl
+          for f in *.exe *.apk; do
+            code=$(curl -s -o vt.json -w '%{http_code}' -H "x-apikey: $VT_KEY" -F "file=@$f" https://www.virustotal.com/api/v3/files)
+            echo "$f: HTTP $code"
+            [ "$code" = 200 ] || echo "::warning::VirusTotal did not accept $f (HTTP $code)"
+            sleep 16 # the free API allows 4 requests a minute
+          done
