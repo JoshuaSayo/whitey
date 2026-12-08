@@ -5,7 +5,9 @@
 //   npm i --no-save hersheytext
 //   node website/capture/capture.cjs          (ONLY=tidy re-records just the neat-shapes clip,
 //                                             ONLY=keys just the keyboard shortcuts clip,
-//                                             ONLY=colors just the palettes, dashes and eyedropper clip)
+//                                             ONLY=colors just the palettes, dashes and eyedropper clip,
+//                                             ONLY=toolbar just the customize-toolbar clip,
+//                                             ONLY=phone just the Android phone still)
 //
 // Ink is drawn with pen pointer events (with pressure) through the Chrome DevTools protocol,
 // handwriting comes from the public-domain Hershey "cursive" stroke font, and clips are
@@ -399,6 +401,62 @@ async function colorsClip(browser) {
   await ctx.close();
 }
 
+/** Clip: Customize toolbar. Buttons wiggle, two are hidden, the sticky note moves to the front, the toolbar goes to the left, then Hide the tools. */
+async function toolbarClip(browser) {
+  const { ctx, page, pen, rec } = await boot(browser);
+  await color(page, page.__purple ?? "#7b5bd5");
+  await pen.write(cursive("Chapter 7", 470, 400, 2.6, 0), { base: 0.55 });
+  await page.keyboard.press("n");
+  await page.mouse.click(560, 540);
+  await typeSlow(page, "Rooftop scene\n- first snow\n- she finally says it", 0);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("p");
+  await page.mouse.move(1010, 760);
+  await sleep(300);
+  await rec.start();
+  await sleep(700);
+  await page.click('button[aria-label="Menu"]');
+  await sleep(700);
+  await page.click('.menu-item:has-text("Customize toolbar")');
+  await page.mouse.move(1010, 760);
+  await sleep(1500);
+  // The buttons wiggle (never "stable" to Playwright), so tap them where they are.
+  const tapAt = async (sel) => {
+    const r = await page.locator(sel).boundingBox();
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+  };
+  for (const id of ["pin", "spots"]) {
+    await tapAt(`#toolbar [data-tb-item="${id}"]`);
+    await sleep(700);
+  }
+  // drag the sticky note button to the front
+  const from = await page.locator('#toolbar [data-tb-item="note"]').boundingBox();
+  const to = await page.locator('#toolbar [data-tb-item="pen"]').boundingBox();
+  const fx = from.x + from.width / 2;
+  const fy = from.y + from.height / 2;
+  await page.mouse.move(fx, fy);
+  await page.mouse.down();
+  for (let i = 1; i <= 30; i++) {
+    await page.mouse.move(fx + (to.x + 4 - fx) * (i / 30), fy + Math.sin((i / 30) * Math.PI) * 14);
+    await sleep(24);
+  }
+  await page.mouse.up();
+  await page.mouse.move(1010, 760);
+  await sleep(1000);
+  await page.click('#tb-customize [data-pos="left"]');
+  await page.mouse.move(1010, 760);
+  await sleep(1400);
+  await page.click('#tb-customize [data-tbc="done"]');
+  await page.mouse.move(1010, 760);
+  await sleep(1300);
+  await page.keyboard.press("Control+\\");
+  await sleep(1800);
+  await page.keyboard.press("Control+\\");
+  await sleep(1400);
+  await rec.stop("toolbar", { holdEnd: 1.5 });
+  await ctx.close();
+}
+
 /** Still: the Spots list open on the finished board, cropped around the top right. */
 async function spotsShot(page) {
   await page.evaluate(() => {
@@ -497,7 +555,7 @@ async function phoneShot(browser) {
   const cdp = await ctx.newCDPSession(page);
   const pen = new Pen(cdp, 0);
   const pick = async (hex) => {
-    await page.mouse.click(361, 822); // the color dot at the end of the bottom bar
+    await page.locator(".dock #palette-compact button").click(); // the color dot in the dock
     await page.locator(`[data-color="${hex}"]:visible`).first().click();
     await page.keyboard.press("Escape");
   };
@@ -505,7 +563,9 @@ async function phoneShot(browser) {
   await pen.write(cursive("Chapter 3", 34, 120, 2.3, 0), { base: 0.6 });
   await pick("#ee8427");
   await pen.stroke(wave(40, 300, 186, 4), { base: 0.5, step: 6 });
-  await page.locator("[data-tour='note']").click();
+  // Sticky notes are under More in the phone dock.
+  await page.locator(".more-btn").click();
+  await page.locator('.sheet-tile:has-text("Sticky note")').click();
   await page.mouse.click(40, 240);
   await page.keyboard.type("Night market scene\n- lanterns in the rain\n- the fox mask!");
   await page.keyboard.press("Escape");
@@ -527,6 +587,12 @@ async function phoneShot(browser) {
   await page.screenshot({ path: path.join(OUT, "phone.png") });
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(OUT, "phone.png"), "-vf", "scale=720:-2:flags=lanczos", "-q:v", "3", path.join(OUT, "phone.jpg")]);
   fs.rmSync(path.join(OUT, "phone.png"));
+  if (process.env.PHONE_ADD) {
+    // For the README: the same board with the + Add sheet open (framed in a phone like .github/assets/android.png).
+    await page.locator(".add-btn").click();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: process.env.PHONE_ADD });
+  }
   await ctx.close();
 }
 
@@ -536,6 +602,16 @@ async function phoneShot(browser) {
   const swatches = await page.$$eval("[data-color]", (els) => els.map((e) => e.getAttribute("data-color")));
   console.log("swatches", swatches);
   [page.__ink, page.__red, page.__orange, , , page.__blue, page.__purple] = swatches;
+  if (process.env.ONLY === "toolbar") {
+    await ctx.close();
+    await toolbarClip(browser);
+    return browser.close();
+  }
+  if (process.env.ONLY === "phone") {
+    await ctx.close();
+    await phoneShot(browser);
+    return browser.close();
+  }
   if (process.env.ONLY === "colors") {
     await ctx.close();
     await colorsClip(browser);
@@ -634,6 +710,7 @@ async function phoneShot(browser) {
   await tidyClip(browser, swatches);
   await keysClip(browser);
   await colorsClip(browser);
+  await toolbarClip(browser);
 
   // Still: the Android phone layout (the browser stand-in reports itself as the Android app)
   await phoneShot(browser);

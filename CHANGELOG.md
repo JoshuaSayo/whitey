@@ -2,6 +2,15 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.15
+
+- Make the toolbar yours: Menu > Customize toolbar. The buttons wiggle: drag one to move it, tap one to hide it, tap it again to bring it back. Hidden tools still work with their keys.
+- Put the toolbar at the top, at the bottom, or down the left or right side.
+- Preferences > Toolbar has the same choices as a list, and Reset puts everything back.
+- Hide the tools (Ctrl + backslash, or Menu > Hide the tools) for a clean board. Press it again, Esc, or the small button in the corner to bring them back.
+- On phones: a slim dock at the bottom with the 5 tools you pick, plus colors and More. + Add puts in a sticky note, text, a picture or a shape, like Canva. Tap a tool twice for its options.
+- On phones, the dock fades while you draw, and when something is selected it turns into Color, Rotate, Delete and Done.
+
 ## 0.1.14
 
 - Your own color palettes: Menu > Preferences > Colors. Make palettes of up to 8 colors, start from a copy or a theme (Pastel, Earthy, Bright, Grays), and change each color on a color wheel or with a hex code. Softer, bolder, lighter and darker change the whole palette at once.

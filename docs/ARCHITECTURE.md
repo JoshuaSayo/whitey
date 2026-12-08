@@ -45,6 +45,7 @@ src/                      web layer (runs in WebView2)
     prefs.ts              Preferences values with defaults: save timing, backup interval
     palettes.ts           color palettes (1-8 colors), color math for the wheel and whole-palette shifts, note tints, color names, the eyedropper's pick
     dash.ts               dashed lines: dash/gap lengths, cutting a freehand stroke into dashes that keep their pressure
+    toolbar.ts            her toolbar: button order, hidden buttons, side, phone dock and fade; dividers between kinds of buttons
   editor/
     editor.ts             editor state (items, selection, tool, view) + commands
     input.ts              pointer/wheel gestures -> editor operations
@@ -54,13 +55,13 @@ src/                      web layer (runs in WebView2)
     ink-index.ts          InkIndex: reads handwritten lines in the background (only changed ones) for Find
   render/renderer.ts      two canvases: board (items) and overlay (live ink, lasso, selection, find marks)
   render/export.ts        PNG/JPG/PDF via an offscreen canvas with the same drawing code; SVG writer
-  ui/                     toolbar, context bar, dialogs, icons, shortcuts,
+  ui/                     toolbar (desktop bar on any side, phone dock, + Add / More sheets, Customize toolbar), context bar, dialogs, icons, shortcuts,
                           tour.ts (first-run tour), manual.ts (Help guide), layers.ts (Layers panel, virtualized list),
                           clipboard.ts (Ctrl+C/X/V, drag-and-drop, "Add a picture…"),
                           find.ts (Ctrl+F bar, camera glide, found ring), export.ts (Export dialog),
                           preview.ts (board pictures for backups, Recent boards, export)
                           spots.ts (Spots list), present.ts (Present mode: full screen, spots as slides)
-                          preferences.ts (Preferences dialog: shortcuts editor, Colors), keymap.ts (the keys in effect),
+                          preferences.ts (Preferences dialog: shortcuts editor, Colors, Toolbar), keymap.ts (the keys in effect),
                           colors.ts (the palettes in effect), color-wheel.ts (hue/strength wheel, brightness, hex)
   platform/               the only code that touches the OS
     platform.ts           interface

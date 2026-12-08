@@ -271,6 +271,25 @@ export const ICONS = {
       `<path d="M15 4.5h1a3.5 3.5 0 0 1 3.5 3.5v8a3.5 3.5 0 0 1-3.5 3.5h-1z" fill="#7466e8"/>` +
       `<rect x="4.5" y="4.5" width="15" height="15" rx="3.5" stroke="${O}" stroke-width="1.3"/>`,
   ),
+  /** + Add (phones): a plus on a soft purple tile, like Canva's. */
+  add: svg(
+    `<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="#e6defc" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M12 8v8M8 12h8" stroke="#5b4bd0" stroke-width="2"/>`,
+  ),
+  /** More: three dots. */
+  more: svg(
+    `<circle cx="6" cy="12" r="1.8" fill="${O}"/><circle cx="12" cy="12" r="1.8" fill="${O}"/><circle cx="18" cy="12" r="1.8" fill="${O}"/>`,
+  ),
+  /** The toolbar itself: a bar of little buttons. */
+  toolbar: svg(
+    `<rect x="3" y="7.5" width="18" height="9" rx="3" fill="#fffdf8" stroke="${O}" stroke-width="1.4"/>` +
+      `<circle cx="7.5" cy="12" r="1.6" fill="#f5b83d"/><circle cx="12" cy="12" r="1.6" fill="#7466e8"/><circle cx="16.5" cy="12" r="1.6" fill="#3b9a5e"/>`,
+  ),
+  /** Hide the tools: corners of a clear frame. */
+  focus: svg(
+    `<path d="M4.5 9V6a1.5 1.5 0 0 1 1.5-1.5h3M15 4.5h3A1.5 1.5 0 0 1 19.5 6v3M19.5 15v3a1.5 1.5 0 0 1-1.5 1.5h-3M9 19.5H6A1.5 1.5 0 0 1 4.5 18v-3" stroke="${O}" stroke-width="1.6"/>` +
+      `<circle cx="12" cy="12" r="2.6" fill="#e6defc" stroke="#7466e8" stroke-width="1.4"/>`,
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

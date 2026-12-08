@@ -1071,7 +1071,7 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(27); // 25 topics (v0.1.12 added highlighter, straighten, rotate, spots, present, background; v0.1.13 Preferences; v0.1.14 Colors) + "Opening Whitey when the computer starts" + shortcuts
+    await expect(manual.locator(".manual-topic")).toHaveCount(28); // 26 topics (v0.1.12 added highlighter, straighten, rotate, spots, present, background; v0.1.13 Preferences; v0.1.14 Colors; v0.1.15 Toolbar) + "Opening Whitey when the computer starts" + shortcuts
 
     await manual.locator(".manual-search").fill("rub");
     await expect(manual.locator(".manual-topic:visible")).toHaveCount(1);

@@ -9,13 +9,25 @@ import { worldToScreen } from "../editor/camera";
 import type { InputController } from "../editor/input";
 import { newId } from "../model/ids";
 import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextStylePatch } from "../model/text";
-import type { ImageItem, Item, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
+import type { ImageItem, Item, NoteItem, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
 import type { Renderer } from "../render/renderer";
 import { NOTE_PAD, TEXT_FONT, TEXT_LINE } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
 import { actionForCombo, comboFromEvent, isFunctionKey } from "../model/keybinds";
 import { keymap } from "./keymap";
 import { shortcutRows } from "./shortcuts-list";
+import {
+  TOOLBAR_POSITIONS,
+  defaultToolbar,
+  itemInfo,
+  moreTools,
+  moveItem,
+  nudgeItem,
+  sectionOf,
+  setHidden,
+  toolbarRun,
+  type ToolbarLayout,
+} from "../model/toolbar";
 
 export interface AppActions {
   saveNow(): void;
@@ -60,9 +72,15 @@ export interface AppActions {
   openPreferences(section?: string): void;
   /** Change her palettes or the one in use (kept in settings). */
   setPalettes(list: Palette[], active: string): void;
+  /** Keep her toolbar layout (settings.toolbar). */
+  setToolbar(t: ToolbarLayout): void;
 }
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
+
+/** Same as the phone layouts in styles.css: phones upright, and phones (or tiny windows) on their side. */
+const PHONE_QUERY = "(max-width: 600px), (min-width: 601px) and (max-height: 500px)";
+const SECTION_CLASS = { tools: "tools-group", colors: "colors-group", history: "hist-group", app: "win-group" } as const;
 
 const SHAPE_LABEL: Record<ShapeKind, string> = { rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" };
 /** A new text box starts at this on-screen size, like pasted text. */
@@ -169,6 +187,16 @@ export class WhiteyUI {
   private banner = $("#banner");
 
   private toolButtons = new Map<Tool, HTMLButtonElement>();
+  /** Every toolbar button (and the colors block) by its id in src/model/toolbar.ts. */
+  private tbItems = new Map<string, HTMLElement>();
+  private layout: ToolbarLayout = defaultToolbar();
+  private customizing = false;
+  private customizePanel: HTMLElement | null = null;
+  private addBtn!: HTMLButtonElement;
+  private moreBtn!: HTMLButtonElement;
+  private focusExit!: HTMLButtonElement;
+  private focusToast: HTMLElement | null = null;
+  private phoneQuery = matchMedia(PHONE_QUERY);
   private shapeBtn!: HTMLButtonElement;
   private eraserBtn!: HTMLButtonElement;
   private undoBtn!: HTMLButtonElement;
@@ -202,6 +230,8 @@ export class WhiteyUI {
     private readonly actions: AppActions,
   ) {
     this.buildToolbar();
+    this.buildFocusExit();
+    this.setupFade();
     this.buildStatusbar();
     this.setupTooltips();
     this.setupNoteEditor();
@@ -234,31 +264,29 @@ export class WhiteyUI {
 
   private buildToolbar(): void {
     const ed = this.editor;
-    const tb = this.toolbar;
-    const tools = document.createElement("div");
-    tools.className = "group";
+    const put = <T extends HTMLElement>(id: string, el: T): T => {
+      el.dataset.tbItem = id;
+      this.tbItems.set(id, el);
+      return el;
+    };
 
     const toolBtn = (tool: Tool, icon: IconName, tip: string, key: string, keyExtra?: string) => {
-      const b = button(icon, tip, key, () => {
-        ed.setTool(tool);
-        this.actions.onToolPrefsChanged();
-      });
+      const b = button(icon, tip, key, () => this.pickTool(tool));
       if (keyExtra) b.dataset.kbExtra = keyExtra;
       b.dataset.tour = tool;
       this.toolButtons.set(tool, b);
-      return b;
+      return put(tool, b);
     };
-    // Pen and highlighter: a second tap opens "My pens" (favorites and Hold to straighten).
+    // Pen and highlighter: a second tap opens "My pens" (favorites and Hold to straighten);
+    // on a phone, the colors and sizes strip with My pens in it.
     for (const [tool, tip, key] of [
       ["pen", "Pen (tap again for My pens)", "kb:pen"],
       ["highlighter", "Highlighter (tap again for My pens)", "kb:highlighter"],
     ] as const) {
       const b = button(tool, tip, key, () => {
-        if (ed.tool === tool) this.showPenMenu(b);
-        else {
-          ed.setTool(tool);
-          this.actions.onToolPrefsChanged();
-        }
+        if (ed.tool !== tool) this.pickTool(tool);
+        else if (this.isPhone()) this.showPaletteMenu(b);
+        else this.showPenMenu(b);
       });
       b.dataset.tour = tool;
       b.dataset.popoverOwner = "pens";
@@ -268,15 +296,12 @@ export class WhiteyUI {
         this.showPenMenu(b);
       });
       this.toolButtons.set(tool, b);
-      tools.append(b);
+      put(tool, b);
     }
 
     this.eraserBtn = button("eraser", "Eraser", "kb:eraser", () => {
       if (ed.tool === "eraser") this.showEraserMenu();
-      else {
-        ed.setTool("eraser");
-        this.actions.onToolPrefsChanged();
-      }
+      else this.pickTool("eraser");
     });
     this.eraserBtn.dataset.popoverOwner = "eraser";
     this.eraserBtn.dataset.tour = "eraser";
@@ -287,9 +312,9 @@ export class WhiteyUI {
       this.showEraserMenu();
     });
     this.toolButtons.set("eraser", this.eraserBtn);
-    tools.append(this.eraserBtn);
-    tools.append(toolBtn("lasso", "lasso", "Lasso select", "kb:lasso"));
-    tools.append(toolBtn("hand", "hand", "Hand: drag to move around", "kb:hand", " / Space"));
+    put("eraser", this.eraserBtn);
+    toolBtn("lasso", "lasso", "Lasso select", "kb:lasso");
+    toolBtn("hand", "hand", "Hand: drag to move around", "kb:hand", " / Space");
 
     this.shapeBtn = button(ed.shapeKind, SHAPE_LABEL[ed.shapeKind], SHAPE_KEY[ed.shapeKind], () => {
       if (ed.tool === "shape") this.showShapeMenu();
@@ -302,18 +327,13 @@ export class WhiteyUI {
       this.showShapeMenu();
     });
     this.toolButtons.set("shape", this.shapeBtn);
-    tools.append(this.shapeBtn);
-    tools.append(toolBtn("note", "note", "Sticky note: click to place", "kb:note"));
-    tools.append(toolBtn("text", "text", "Text: tap where you want to type", "kb:text"));
-    tools.classList.add("tools-group");
-    // The dock holds the tools and colors. On wide screens it is part of the one
-    // toolbar row; on phones it becomes a bar along the bottom (portrait) or a rail
-    // down the left side (landscape), within thumb reach. See styles.css.
-    const dock = document.createElement("div");
-    dock.className = "dock";
-    dock.append(tools, sep());
+    put("shape", this.shapeBtn);
+    toolBtn("note", "note", "Sticky note: click to place", "kb:note");
+    toolBtn("text", "text", "Text: tap where you want to type", "kb:text");
 
-    // palette (inline on wide windows, in a popover on narrow ones)
+    // Colors: inline on wide windows, behind one button on narrow ones and touch screens.
+    const colorsItem = put("colors", document.createElement("div"));
+    colorsItem.className = "colors-item";
     const inline = document.createElement("div");
     inline.className = "group";
     inline.id = "palette-inline";
@@ -343,40 +363,491 @@ export class WhiteyUI {
     this.paletteCompactBtn = button("palette", "Colors and sizes", null, () => this.showPaletteMenu());
     this.paletteCompactBtn.dataset.popoverOwner = "palette";
     compact.append(this.paletteCompactBtn);
-    dock.append(inline, compact);
-    tb.append(dock, sep());
+    colorsItem.append(inline, compact);
 
-    const hist = document.createElement("div");
-    hist.className = "group hist-group";
-    this.undoBtn = button("undo", "Undo", "kb:undo", () => ed.undo());
-    this.redoBtn = button("redo", "Redo", "kb:redo", () => ed.redo());
+    this.undoBtn = put("undo", button("undo", "Undo", "kb:undo", () => ed.undo()));
+    this.redoBtn = put("redo", button("redo", "Redo", "kb:redo", () => ed.redo()));
     this.undoBtn.dataset.tour = "undo";
-    hist.append(this.undoBtn, this.redoBtn, button("fit", "Fit everything in view", "kb:fit", () => ed.fitToContent(), "tb-fit"));
-    const appbar = document.createElement("div");
-    appbar.className = "appbar";
-    appbar.append(hist, sep());
+    put("fit", button("fit", "Fit everything in view", "kb:fit", () => ed.fitToContent(), "tb-fit"));
 
-    const win = document.createElement("div");
-    win.className = "group win-group";
-    this.pinBtn = button("pinOff", "Keep Whitey on top of other windows", "kb:pin", () => this.actions.togglePin(), "pin-btn");
-    this.menuBtn = button("menu", "Menu", null, () => this.showMainMenu());
-    this.menuBtn.dataset.popoverOwner = "menu";
-    this.layersBtn = button("layers", "Layers: see everything as a list", null, () => this.actions.toggleLayers());
-    this.layersBtn.dataset.tour = "layers";
-    this.layersBtn.setAttribute("aria-pressed", "false");
-    const help = button("help", "Help: how to use Whitey", "kb:help", () => this.actions.openManual());
-    help.dataset.tour = "help";
-    const find = button("search", "Find words on the board", "kb:find", () => this.actions.openFind(), "find-btn");
-    this.spotsBtn = button("spot", "Spots: save places on the board and fly back to them", null, () => this.showSpotsMenu());
+    this.pinBtn = put("pin", button("pinOff", "Keep Whitey on top of other windows", "kb:pin", () => this.actions.togglePin(), "pin-btn"));
+    put("find", button("search", "Find words on the board", "kb:find", () => this.actions.openFind(), "find-btn"));
+    this.spotsBtn = put("spots", button("spot", "Spots: save places on the board and fly back to them", null, () => this.showSpotsMenu()));
     this.spotsBtn.dataset.popoverOwner = "spots";
     this.spotsBtn.dataset.tour = "spots";
-    if (this.actions.isMobile()) {
-      this.pinBtn.hidden = true;
-      document.documentElement.dataset.platform = "android";
+    this.layersBtn = put("layers", button("layers", "Layers: see everything as a list", null, () => this.actions.toggleLayers()));
+    this.layersBtn.dataset.tour = "layers";
+    this.layersBtn.setAttribute("aria-pressed", "false");
+    put("help", button("help", "Help: how to use Whitey", "kb:help", () => this.actions.openManual())).dataset.tour = "help";
+    this.menuBtn = put("menu", button("menu", "Menu", null, () => this.showMainMenu()));
+    this.menuBtn.dataset.popoverOwner = "menu";
+    this.menuBtn.dataset.tour = "menu";
+
+    // Phones: "+ Add" (notes, text, shapes, pictures as big tiles) and More (the other tools).
+    this.addBtn = button("add", "Add a note, text, a shape or a picture", null, () => this.showAddSheet(), "add-btn");
+    this.addBtn.dataset.popoverOwner = "add";
+    this.addBtn.dataset.tour = "add";
+    this.moreBtn = button("more", "More tools", null, () => this.showMoreSheet(), "more-btn");
+    this.moreBtn.dataset.popoverOwner = "more";
+    this.moreBtn.dataset.tour = "more";
+
+    if (this.actions.isMobile()) document.documentElement.dataset.platform = "android";
+    this.phoneQuery.addEventListener("change", () => {
+      if (this.customizing && this.isPhone()) this.endCustomize();
+      this.renderToolbar();
+    });
+    this.setupCustomize();
+    this.renderToolbar();
+  }
+
+  /** Choose a tool from the toolbar, the dock or More. */
+  private pickTool(tool: Tool): void {
+    this.editor.setTool(tool);
+    this.actions.onToolPrefsChanged();
+  }
+
+  /** Phones (and very small windows): the slim dock along the bottom, or a rail on the left when held sideways. */
+  isPhone(): boolean {
+    return this.phoneQuery.matches;
+  }
+
+  /** Her toolbar layout (from settings), then lay the buttons out again. */
+  setToolbarLayout(t: ToolbarLayout): void {
+    this.layout = t;
+    this.renderToolbar();
+  }
+
+  get toolbarLayout(): ToolbarLayout {
+    return this.layout;
+  }
+
+  /** Change the layout and keep it (settings.toolbar). */
+  private changeToolbar(t: ToolbarLayout): void {
+    this.layout = t;
+    this.actions.setToolbar(t);
+    this.renderToolbar();
+  }
+
+  /**
+   * Put the buttons where she wants them. Wide screens get one toolbar along the
+   * top, bottom, left or right with her order, hidden buttons left out and a
+   * divider wherever the kind of button changes. Phones get the dock (her tools,
+   * colors, More) and the small bars at the top (undo… and find… menu).
+   */
+  renderToolbar(): void {
+    const t = this.layout;
+    const root = document.documentElement;
+    const phone = this.isPhone();
+    root.dataset.toolbarPos = phone ? "phone" : t.pos;
+    root.dataset.fade = String(t.fade);
+    const skip = this.actions.isMobile() ? ["pin"] : [];
+    const group = (section: string) => {
+      const g = document.createElement("div");
+      g.className = `group ${SECTION_CLASS[section as keyof typeof SECTION_CLASS] ?? ""}`.trim();
+      return g;
+    };
+    for (const el of this.tbItems.values()) el.classList.remove("is-hidden");
+    if (phone) {
+      const dock = document.createElement("div");
+      dock.className = "dock";
+      for (const id of t.dock) dock.append(id === "add" ? this.addBtn : this.tbItems.get(id)!);
+      dock.append(this.tbItems.get("colors")!, this.moreBtn);
+      const appbar = document.createElement("div");
+      appbar.className = "appbar";
+      const left = group("history");
+      const right = group("app");
+      for (const id of t.order) {
+        if (t.hidden.includes(id) || skip.includes(id)) continue;
+        const s = sectionOf(id);
+        if (s === "history") left.append(this.tbItems.get(id)!);
+        else if (s === "app") right.append(this.tbItems.get(id)!);
+      }
+      appbar.append(left, right);
+      this.toolbar.replaceChildren(dock, appbar);
+    } else {
+      const out: HTMLElement[] = [];
+      let g: HTMLElement | null = null;
+      for (const id of toolbarRun(t, { customizing: this.customizing, skip })) {
+        if (id === "sep") {
+          out.push(sep());
+          g = null;
+          continue;
+        }
+        if (!g) out.push((g = group(sectionOf(id)!)));
+        const el = this.tbItems.get(id)!;
+        el.classList.toggle("is-hidden", t.hidden.includes(id));
+        g.append(el);
+      }
+      this.toolbar.replaceChildren(...out);
     }
-    win.append(this.pinBtn, find, this.spotsBtn, this.layersBtn, help, this.menuBtn);
-    appbar.append(win);
-    tb.append(appbar);
+    this.refreshToolbar();
+  }
+
+  // ------------------------------------------------------- customize toolbar
+
+  /**
+   * Menu > Customize toolbar: the buttons wiggle; drag one to move it, tap one to
+   * hide or show it, and pick where the toolbar sits. Phones change their dock in
+   * Preferences > Toolbar instead.
+   */
+  startCustomize(): void {
+    if (this.isPhone()) {
+      this.actions.openPreferences("toolbar");
+      return;
+    }
+    this.closePopover();
+    if (this.customizing) return;
+    this.setFocusMode(false);
+    this.customizing = true;
+    this.toolbar.classList.add("customizing");
+    document.documentElement.dataset.customizing = "true";
+    this.renderToolbar();
+    this.showCustomizePanel();
+  }
+
+  endCustomize(): void {
+    if (!this.customizing) return;
+    this.customizing = false;
+    this.toolbar.classList.remove("customizing");
+    delete document.documentElement.dataset.customizing;
+    this.customizePanel?.remove();
+    this.customizePanel = null;
+    this.renderToolbar();
+  }
+
+  get isCustomizing(): boolean {
+    return this.customizing;
+  }
+
+  private showCustomizePanel(): void {
+    this.customizePanel?.remove();
+    const p = document.createElement("div");
+    p.id = "tb-customize";
+    p.setAttribute("role", "dialog");
+    p.setAttribute("aria-label", "Customize your toolbar");
+    const h = document.createElement("h3");
+    h.innerHTML = `${ICONS.toolbar}<span>Customize your toolbar</span>`;
+    const tip = document.createElement("p");
+    tip.textContent = "Drag a button to move it. Tap a button to hide it, or tap a faded one to bring it back.";
+    const where = document.createElement("div");
+    where.className = "tbc-where";
+    where.innerHTML = `<span class="tbc-label">Where it sits</span>`;
+    const seg = document.createElement("div");
+    seg.className = "pref-seg";
+    seg.setAttribute("role", "radiogroup");
+    seg.setAttribute("aria-label", "Where the toolbar sits");
+    for (const pos of TOOLBAR_POSITIONS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = pos.label;
+      b.dataset.pos = pos.id;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(this.layout.pos === pos.id));
+      b.addEventListener("click", () => {
+        this.changeToolbar({ ...this.layout, pos: pos.id });
+        for (const o of seg.querySelectorAll("button")) o.setAttribute("aria-checked", String(o === b));
+      });
+      seg.append(b);
+    }
+    where.append(seg);
+    const foot = document.createElement("div");
+    foot.className = "tbc-foot";
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "pref-ghost";
+    reset.dataset.tbc = "reset";
+    reset.innerHTML = `${ICONS.reset}<span>Reset toolbar</span>`;
+    reset.addEventListener("click", () => {
+      const d = defaultToolbar();
+      this.changeToolbar({ ...this.layout, pos: d.pos, order: d.order, hidden: d.hidden });
+      for (const o of seg.querySelectorAll("button")) o.setAttribute("aria-checked", String((o as HTMLElement).dataset.pos === "top"));
+      this.toast("The toolbar is back the way Whitey came", 1800);
+    });
+    const done = document.createElement("button");
+    done.type = "button";
+    done.className = "pref-primary";
+    done.dataset.tbc = "done";
+    done.innerHTML = `${ICONS.check}<span>Done</span>`;
+    done.addEventListener("click", () => this.endCustomize());
+    foot.append(reset, done);
+    p.append(h, tip, where, foot);
+    document.body.append(p);
+    this.customizePanel = p;
+  }
+
+  /** While customizing, taps hide or show a button, and drags move it. Arrow keys move the focused one. */
+  private setupCustomize(): void {
+    const tb = this.toolbar;
+    let drag: { id: string; el: HTMLElement; x: number; y: number; moving: boolean } | null = null;
+    let swallowClick = false;
+    const itemOf = (t: EventTarget | null) => (t as HTMLElement | null)?.closest?.<HTMLElement>("[data-tb-item]") ?? null;
+
+    tb.addEventListener(
+      "click",
+      (e) => {
+        if (!this.customizing) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const item = itemOf(e.target);
+        if (!item || swallowClick) return;
+        const id = item.dataset.tbItem!;
+        if (!itemInfo(id)?.hideable) {
+          this.toast("The Menu always stays, so Preferences is one tap away", 2200);
+          return;
+        }
+        const hide = !this.layout.hidden.includes(id);
+        this.changeToolbar(setHidden(this.layout, id, hide));
+        item.focus({ preventScroll: true });
+      },
+      true,
+    );
+    tb.addEventListener(
+      "contextmenu",
+      (e) => {
+        if (!this.customizing) return;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      true,
+    );
+    tb.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (!this.customizing || e.button !== 0) return;
+        const el = itemOf(e.target);
+        if (!el) return;
+        drag = { id: el.dataset.tbItem!, el, x: e.clientX, y: e.clientY, moving: false };
+      },
+      true,
+    );
+    window.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      if (!drag.moving) {
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+        drag.moving = true;
+        drag.el.classList.add("dragging");
+        this.hideTip();
+      }
+      this.dragTo(drag.id, drag.el, e.clientX, e.clientY);
+    });
+    const end = () => {
+      if (!drag) return;
+      if (drag.moving) {
+        drag.el.classList.remove("dragging");
+        this.actions.setToolbar(this.layout);
+        swallowClick = true;
+        setTimeout(() => (swallowClick = false), 0);
+      }
+      drag = null;
+    };
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    tb.addEventListener("keydown", (e) => {
+      if (!this.customizing) return;
+      const item = itemOf(e.target);
+      if (!item) return;
+      const back = e.key === "ArrowLeft" || e.key === "ArrowUp";
+      const fwd = e.key === "ArrowRight" || e.key === "ArrowDown";
+      if (!back && !fwd) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.changeToolbar({ ...this.layout, order: nudgeItem(this.layout.order, item.dataset.tbItem!, back ? -1 : 1) });
+      item.focus({ preventScroll: true });
+    });
+  }
+
+  /** Live reorder while dragging: the button jumps to the slot nearest the pointer. */
+  private dragTo(id: string, el: HTMLElement, x: number, y: number): void {
+    const vertical = this.layout.pos === "left" || this.layout.pos === "right";
+    let best: { id: string; r: DOMRect; d: number } | null = null;
+    for (const other of this.toolbar.querySelectorAll<HTMLElement>("[data-tb-item]")) {
+      if (other === el) continue;
+      const r = other.getBoundingClientRect();
+      if (!r.width) continue;
+      const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+      if (!best || d < best.d) best = { id: other.dataset.tbItem!, r, d };
+    }
+    if (!best) return;
+    const after = vertical ? y > best.r.top + best.r.height / 2 : x > best.r.left + best.r.width / 2;
+    const rest = this.layout.order.filter((o) => o !== id);
+    const order = moveItem(this.layout.order, id, rest.indexOf(best.id) + (after ? 1 : 0));
+    if (order.join() === this.layout.order.join()) return;
+    this.layout = { ...this.layout, order };
+    this.renderToolbar();
+  }
+
+  // ------------------------------------------------------------ phone sheets
+
+  /** A sheet that slides up from the bottom (phones): a title and big labeled tiles. Tapping its button again closes it. */
+  private sheet(owner: string, title: string, build: (p: HTMLElement) => void): void {
+    if (this.openPopover?.dataset.sheet === owner) {
+      this.closePopover();
+      return;
+    }
+    this.closePopover();
+    const p = document.createElement("div");
+    p.className = "popover sheet";
+    p.dataset.sheet = owner;
+    p.setAttribute("role", "dialog");
+    p.setAttribute("aria-label", title);
+    const h = document.createElement("div");
+    h.className = "sheet-title";
+    h.textContent = title;
+    p.append(h);
+    build(p);
+    // Just above the dock (or beside the rail of a phone on its side), so the dock stays in reach.
+    const dock = this.toolbar.querySelector<HTMLElement>(".dock")?.getBoundingClientRect();
+    if (dock && dock.width > dock.height) p.style.bottom = `${Math.max(8, window.innerHeight - dock.top + 8)}px`;
+    else if (dock) p.style.left = `${dock.right + 8}px`;
+    this.popLayer.append(p);
+    this.openPopover = p;
+    this.hideTip();
+  }
+
+  private tile(icon: IconName, label: string, run: () => void, pressed?: boolean): HTMLButtonElement {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "sheet-tile";
+    b.innerHTML = `${ICONS[icon]}<span></span>`;
+    b.querySelector("span")!.textContent = label;
+    if (pressed !== undefined) b.setAttribute("aria-pressed", String(pressed));
+    b.addEventListener("click", () => {
+      this.closePopover();
+      run();
+    });
+    return b;
+  }
+
+  private tiles(...items: HTMLElement[]): HTMLElement {
+    const g = document.createElement("div");
+    g.className = "sheet-tiles";
+    g.append(...items);
+    return g;
+  }
+
+  /** The middle of the screen on the board. */
+  private screenCenter(): Vec {
+    const v = this.editor.view;
+    return { x: v.x + window.innerWidth / 2 / v.zoom, y: v.y + window.innerHeight / 2 / v.zoom };
+  }
+
+  /** "+ Add", like Canva's: a sticky note or text in the middle of the screen, a shape to draw, or a picture. */
+  showAddSheet(): void {
+    const ed = this.editor;
+    this.sheet("add", "Add to your board", (p) => {
+      const shape = (k: ShapeKind) =>
+        this.tile(k, SHAPE_LABEL[k], () => {
+          ed.shapeKind = k;
+          ed.setTool("shape");
+          ed.emit("tool");
+          this.toast(`Drag on the board to draw ${k === "ellipse" || k === "arrow" ? "an" : "a"} ${SHAPE_LABEL[k].toLowerCase()}`, 2200);
+        });
+      p.append(
+        this.tiles(
+          this.tile("note", "Sticky note", () => this.addNoteAt(this.screenCenter())),
+          this.tile("text", "Text", () => this.addText(this.screenCenter())),
+          this.tile("picture", "Picture", () => this.actions.insertPicture()),
+          shape("rect"),
+          shape("ellipse"),
+          shape("line"),
+          shape("arrow"),
+        ),
+      );
+    });
+  }
+
+  /** A new sticky note centered on a board point, ready to type in. */
+  addNoteAt(at: Vec): void {
+    const ed = this.editor;
+    if (ed.readOnly) return;
+    const w = 220 / ed.view.zoom;
+    const h = 160 / ed.view.zoom;
+    const note: NoteItem = { id: newId("n"), type: "note", x: at.x - w / 2, y: at.y - h / 2, w, h, text: "", color: ed.noteColor, fontSize: 20 / ed.view.zoom };
+    ed.commit([...ed.items, note], "Add note");
+    this.editNote(note.id);
+  }
+
+  /** More (phones): the tools that aren't in the dock, plus hiding the tools and changing the dock. */
+  showMoreSheet(): void {
+    const ed = this.editor;
+    this.sheet("more", "More tools", (p) => {
+      const icon = (id: string): IconName => (id === "shape" ? ed.shapeKind : (id as IconName));
+      const tools = moreTools(this.layout).map((id) =>
+        this.tile(icon(id), itemInfo(id)!.label, () => this.pickTool(id as Tool), ed.tool === id),
+      );
+      if (tools.length) p.append(this.tiles(...tools));
+      const row = document.createElement("div");
+      row.className = "sheet-actions";
+      const hide = labeledButton("focus", "Hide the tools", null, () => {
+        this.closePopover();
+        this.setFocusMode(true);
+      });
+      hide.dataset.sheetAction = "focus";
+      const change = labeledButton("toolbar", "Change the dock", null, () => {
+        this.closePopover();
+        this.actions.openPreferences("toolbar");
+      });
+      change.dataset.sheetAction = "dock";
+      row.append(hide, change);
+      p.append(row);
+    });
+  }
+
+  // -------------------------------------------------------------- focus mode
+
+  /** Hide the tools for a clear board; a small button in the corner (or her key) brings them back. */
+  setFocusMode(on: boolean): void {
+    const root = document.documentElement;
+    if (on === (root.dataset.focus === "true")) return;
+    if (on) {
+      this.closePopover();
+      this.endCustomize();
+      root.dataset.focus = "true";
+      const key = keymap.label("focus");
+      this.focusToast = this.toast(`Tools hidden. Tap the button in the corner${key ? ` or press ${key}` : ""} to bring them back`, 2600);
+    } else {
+      delete root.dataset.focus;
+      this.focusToast?.remove();
+      this.focusToast = null;
+    }
+    this.focusExit.hidden = !on;
+  }
+
+  toggleFocusMode(): void {
+    this.setFocusMode(document.documentElement.dataset.focus !== "true");
+  }
+
+  get focusMode(): boolean {
+    return document.documentElement.dataset.focus === "true";
+  }
+
+  private buildFocusExit(): void {
+    const b = button("focus", "Show the tools", "kb:focus", () => this.setFocusMode(false), "focus-exit");
+    b.id = "focus-exit";
+    b.hidden = true;
+    document.body.append(b);
+    this.focusExit = b;
+  }
+
+  /** Phones: the dock and the top bars fade while she draws, so the whole screen is hers. */
+  private setupFade(): void {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const root = document.documentElement;
+    this.stage.addEventListener("pointerdown", (e) => {
+      if (!this.isPhone() || !this.layout.fade) return;
+      const t = this.editor.tool;
+      if (t !== "pen" && t !== "highlighter" && t !== "eraser" && t !== "shape") return;
+      if (e.pointerType === "touch" && !this.actions.fingerDraws()) return;
+      if (timer) clearTimeout(timer);
+      root.dataset.drawing = "true";
+    });
+    const up = () => {
+      if (root.dataset.drawing !== "true") return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => delete root.dataset.drawing, 450);
+    };
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   }
 
   /** The active palette's colors, for the toolbar and the compact color menu. */
@@ -458,6 +929,10 @@ export class WhiteyUI {
     this.pinBtn.setAttribute("aria-pressed", String(pinned));
     this.pinBtn.dataset.tip = pinned ? "Pinned on top: click to unpin" : "Keep Whitey on top of other windows";
     this.stage.dataset.tool = ed.tool;
+    // Phones: More lights up while one of its tools is in hand.
+    const inMore = this.isPhone() && !this.layout.dock.includes(ed.tool);
+    this.moreBtn.setAttribute("aria-pressed", String(inMore));
+    this.moreBtn.dataset.tip = inMore ? `More tools (using ${itemInfo(ed.tool)?.label ?? ed.tool})` : "More tools";
   }
 
   setUpdateBadge(on: boolean): void {
@@ -482,11 +957,18 @@ export class WhiteyUI {
     const vh = window.innerHeight;
     let left = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), vw - pw - 8);
     let top = r.bottom + 8;
-    const dock = anchor.closest<HTMLElement>(".dock");
-    const rail = dock && getComputedStyle(dock).flexDirection === "column" && getComputedStyle(dock).position === "fixed";
-    if (rail) {
-      // Tools in the left rail (phones on their side) open their menus to the right.
-      left = Math.min(r.right + 8, vw - pw - 8);
+    const bar = anchor.closest<HTMLElement>(".dock, #toolbar");
+    const cs = bar ? getComputedStyle(bar) : null;
+    const rail = !!cs && cs.display !== "contents" && cs.flexDirection === "column" && cs.position === "fixed";
+    if (p.classList.contains("options-strip")) {
+      // Phones: the pen's colors and sizes sit in a strip just above the dock.
+      const dockTop = anchor.closest<HTMLElement>(".dock")?.getBoundingClientRect().top ?? r.top;
+      left = 8;
+      top = Math.max(8, dockTop - 8 - ph);
+    } else if (rail) {
+      // A toolbar down the side (or the rail of a phone on its side) opens its menus sideways, toward the board.
+      const toLeft = r.left > vw / 2;
+      left = toLeft ? Math.max(8, r.left - 8 - pw) : Math.min(r.right + 8, vw - pw - 8);
       top = Math.max(8, Math.min(r.top + r.height / 2 - ph / 2, vh - ph - 8));
     } else if (top + ph > vh - 8) {
       // Tools along the bottom (phones) open their menus upward; on the left rail, sideways.
@@ -975,10 +1457,17 @@ export class WhiteyUI {
     return true;
   }
 
-  private showPaletteMenu(): void {
-    this.popover(this.paletteCompactBtn, (p) => {
+  /**
+   * Colors, sizes, dashes, opacity and the eyedropper in one menu (narrow windows,
+   * touch screens). On a phone, tapping the pen again opens it as a strip above
+   * the dock, with My pens at the end.
+   */
+  private showPaletteMenu(anchor: HTMLElement = this.paletteCompactBtn): void {
+    const strip = this.isPhone() && anchor !== this.paletteCompactBtn;
+    this.popover(anchor, (p) => {
       p.classList.add("color-menu");
-      p.append(this.paletteHeader(() => this.showPaletteMenu()));
+      if (strip) p.classList.add("options-strip");
+      p.append(this.paletteHeader(() => this.showPaletteMenu(anchor)));
       const row1 = document.createElement("div");
       row1.className = "row";
       const custom = this.customSwatch.cloneNode(true) as HTMLButtonElement;
@@ -988,21 +1477,28 @@ export class WhiteyUI {
       row2.className = "row";
       const dash = button("dashed", "Dashed lines", "kb:dashed", () => {
         this.toggleDash();
-        this.showPaletteMenu();
+        this.showPaletteMenu(anchor);
       }, "dash-btn");
-      const opacity = button("opacity", "Opacity", null, () => this.showOpacityMenu(this.paletteCompactBtn), "opacity-btn");
+      const opacity = button("opacity", "Opacity", null, () => this.showOpacityMenu(anchor), "opacity-btn");
       opacity.dataset.popoverOwner = "opacity";
       const pick = button("eyedropper", "Pick a color from the board", "kb:eyedropper", () => this.startToolEyedropper(), "eyedropper-btn");
       row2.append(...this.widthButtons(), dash, opacity, pick);
       p.append(row1, row2);
-      p.style.maxWidth = "360px";
+      if (strip) {
+        const pens = labeledButton("pen", "My pens", null, () => this.showPenMenu(anchor));
+        pens.classList.add("strip-pens");
+        pens.dataset.popoverOwner = "pens";
+        p.append(pens);
+      } else p.style.maxWidth = "360px";
     });
     this.refreshToolbar();
     // The copies in the menu show the same state as the toolbar's own buttons.
     const pop = this.openPopover;
     if (pop) {
-      for (const sel of [".dash-btn", ".opacity-btn"]) {
-        const src = this.toolbar.querySelector<HTMLElement>(`#palette-inline ${sel}`)!;
+      for (const [sel, src] of [
+        [".dash-btn", this.dashBtn],
+        [".opacity-btn", this.opacityBtn],
+      ] as const) {
         const dst = pop.querySelector<HTMLElement>(sel)!;
         for (const a of ["aria-pressed", "data-badge", "data-tip", "class"]) {
           const v = src.getAttribute(a);
@@ -1040,6 +1536,8 @@ export class WhiteyUI {
         this.menuItem("spot", "Spots (saved places)…", null, () => this.showSpotsMenu()),
         this.menuItem("background", "Board background…", null, () => this.showBackgroundMenu()),
         this.menuItem("present", "Present", "kb:present", () => a.togglePresent()),
+        this.menuItem("toolbar", this.isPhone() ? "Change the dock…" : "Customize toolbar…", null, () => this.startCustomize()),
+        this.menuItem("focus", "Hide the tools", "kb:focus", () => this.setFocusMode(true)),
       );
       if (mobile) {
         const finger = this.menuItem("pen", `Draw with finger: ${a.fingerDraws() ? "On" : "Off"}`, null, () => a.toggleFingerDraws());
@@ -1068,10 +1566,11 @@ export class WhiteyUI {
       p.append(this.menuItem("info", "About Whitey", null, () => a.showAbout()));
       p.style.minWidth = "260px";
     });
-    // keep the menu inside the window on the right edge
+    // keep the menu inside the window on the right edge (a side toolbar already opens it sideways)
     const pop = this.openPopover!;
     const r = this.menuBtn.getBoundingClientRect();
-    pop.style.left = `${Math.max(8, Math.min(r.right - pop.offsetWidth, window.innerWidth - pop.offsetWidth - 8))}px`;
+    const side = !this.isPhone() && (this.layout.pos === "left" || this.layout.pos === "right");
+    if (!side) pop.style.left = `${Math.max(8, Math.min(r.right - pop.offsetWidth, window.innerWidth - pop.offsetWidth - 8))}px`;
   }
 
   // ------------------------------------------------------------- contextbar
@@ -1082,8 +1581,12 @@ export class WhiteyUI {
     const box = this.renderer.selectionScreenBox();
     if (!box || this.input?.busy || ed.tool !== "lasso") {
       bar.hidden = true;
+      bar.classList.remove("as-dock");
+      delete document.documentElement.dataset.selecting;
       return;
     }
+    // Phones: the selection's actions take the dock's place, like Canva's phone app.
+    const asDock = this.isPhone();
     const sel = ed.selectedItems();
     bar.replaceChildren();
     // Group and Ungroup come first, with words, so they are easy to find.
@@ -1129,23 +1632,46 @@ export class WhiteyUI {
     }
     bar.append(button("duplicate", "Duplicate", "kb:duplicate", () => ed.duplicateSelection()));
     bar.append(sep(), button("trash", "Delete", "Delete", () => ed.deleteSelection()));
+    bar.classList.toggle("as-dock", asDock);
+    if (asDock) {
+      const done = labeledButton("check", "Done", null, () => {
+        if (this.editingId) this.commitNoteEdit();
+        ed.clearSelection();
+      });
+      done.classList.add("dock-done");
+      // The actions scroll sideways when there are many; Done stays put at the right.
+      const row = document.createElement("div");
+      row.className = "dock-scroll";
+      row.append(...bar.childNodes);
+      bar.append(row, done);
+      document.documentElement.dataset.selecting = "true";
+      bar.style.left = "";
+      bar.style.top = "";
+      bar.hidden = false;
+      return;
+    }
+    delete document.documentElement.dataset.selecting;
     bar.hidden = false;
     const bw = bar.offsetWidth;
     const bh = bar.offsetHeight;
-    const { top: minTop, bottom: bottomRoom } = this.chromeInsets();
+    const { top: minTop, bottom: bottomRoom, left: minLeft, right: rightRoom } = this.chromeInsets();
     const maxTop = window.innerHeight - bh - bottomRoom;
     let top = box.minY - bh - 12;
     if (top < minTop) top = box.maxY + 12;
     if (top > maxTop) top = Math.max(minTop, Math.min(box.minY + 8, maxTop));
-    const left = Math.min(Math.max(8, (box.minX + box.maxX) / 2 - bw / 2), window.innerWidth - bw - 8);
+    const left = Math.min(Math.max(minLeft, (box.minX + box.maxX) / 2 - bw / 2), window.innerWidth - bw - rightRoom);
     bar.style.left = `${left}px`;
     bar.style.top = `${top}px`;
   }
 
   /** Space taken by the toolbar at the top and the status bar or dock at the bottom. */
-  chromeInsets(): { top: number; bottom: number } {
-    let top = 70;
-    let bottom = 56;
+  chromeInsets(): { top: number; bottom: number; left: number; right: number } {
+    // Phones lay out their own dock, whatever side the desktop toolbar was set to.
+    const pos = this.isPhone() ? "top" : this.layout.pos;
+    let top = pos === "top" ? 70 : 12;
+    let bottom = pos === "bottom" ? 120 : 56;
+    const left = pos === "left" ? 76 : 8;
+    const right = pos === "right" ? 76 : 8;
     const dock = this.toolbar.querySelector<HTMLElement>(".dock");
     if (dock && getComputedStyle(dock).position === "fixed") {
       const r = dock.getBoundingClientRect();
@@ -1154,7 +1680,7 @@ export class WhiteyUI {
       // A dock along the bottom also pushes the status bar up.
       if (r.width > r.height) bottom = window.innerHeight - r.top + 52;
     }
-    return { top, bottom };
+    return { top, bottom, left, right };
   }
 
   /** Canva-style text controls: size − / + with a size list, bold, italic, alignment and color. */

@@ -44,3 +44,7 @@
 - **Shortcuts follow the key's letter, digits follow the key.** A shortcut set to a letter follows what the key types on her keyboard layout; number keys are matched by position (so Shift+1 works on any layout). Some combinations are taken by Windows or WebView2 before Whitey sees them (for example Alt+Tab, Win+anything, Ctrl+Alt+Delete), so they can't be used.
 - **Keyboard shortcuts can't be changed on Android**, where the shortcuts list is hidden too. A tablet with a keyboard uses the default keys. Each device keeps its own settings, so keys changed on the PC don't carry over.
 
+- **The toolbar layout stays on one device.** Like palettes and shortcuts, the button order, hidden buttons, side and phone dock live in each device's settings.
+- **Customize toolbar is mouse, pen or keyboard on wide screens.** Dragging buttons with a finger works, but on phones the dock is changed in Preferences > Toolbar instead (no wiggle mode there). The phone dock always sits at the bottom (or the left edge when the phone is on its side); the toolbar's side choice is for wider screens.
+- **Side toolbars on short windows.** A toolbar on the left or right uses smaller buttons in windows under 780 px tall, and with every button showing it fits from about 680 px; in shorter windows it scrolls. Hiding a few buttons, or the top or bottom position, avoids that.
+- **Hide the tools isn't remembered.** Whitey always opens with its tools showing.

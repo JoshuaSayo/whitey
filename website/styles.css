@@ -1043,17 +1043,17 @@ kbd {
 .phone {
   position: relative;
   background: #1f1c27;
-  padding: 10px;
+  padding: 18px 10px 10px; /* a thicker top edge holds the camera, so it never covers the app's buttons */
   border-radius: 40px;
   box-shadow: var(--shadow-lg);
 }
 .phone::before {
   content: "";
   position: absolute;
-  top: 19px;
+  top: 5px;
   left: 50%;
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: #3a3646;
   transform: translateX(-50%);

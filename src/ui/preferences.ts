@@ -34,11 +34,23 @@ import {
   updatePalette,
   type Palette,
 } from "../model/palettes";
+import {
+  DOCK_CHOICES,
+  DOCK_MAX,
+  TOOLBAR_POSITIONS,
+  defaultToolbar,
+  isDefaultToolbar,
+  itemInfo,
+  nudgeItem,
+  setHidden,
+  setInDock,
+  type ToolbarLayout,
+} from "../model/toolbar";
 import { colorWheel } from "./color-wheel";
 import { ICONS, type IconName } from "./icons";
 import { keymap } from "./keymap";
 
-export type PrefsSection = "general" | "colors" | "saving" | "keys";
+export type PrefsSection = "general" | "colors" | "toolbar" | "saving" | "keys";
 
 /** What the Preferences page reads and changes; the app keeps and saves the values. */
 export interface PrefsHooks {
@@ -68,6 +80,13 @@ export interface PrefsHooks {
   /** The highlighter's color. */
   hlColor(): string;
   setHlColor(hex: string): void;
+  /** Her toolbar: order, hidden buttons, where it sits, the phone dock. */
+  toolbar(): ToolbarLayout;
+  setToolbar(t: ToolbarLayout): void;
+  /** True while the phone layout (dock along the bottom) is showing. */
+  isPhone(): boolean;
+  /** Close Preferences and let the toolbar buttons wiggle (Customize toolbar). */
+  customizeToolbar(): void;
   /** Every preference on this page back to how Whitey came. */
   resetEverything(): Promise<void>;
 }
@@ -75,6 +94,7 @@ export interface PrefsHooks {
 const SECTIONS: { id: PrefsSection; label: string; icon: IconName; desktopOnly?: true }[] = [
   { id: "general", label: "General", icon: "settings" },
   { id: "colors", label: "Colors", icon: "palette" },
+  { id: "toolbar", label: "Toolbar", icon: "toolbar" },
   { id: "saving", label: "Saving", icon: "saveClock" },
   { id: "keys", label: "Keyboard shortcuts", icon: "keyboard", desktopOnly: true },
 ];
@@ -157,6 +177,7 @@ export function buildPreferences(root: HTMLElement, close: () => void, hooks: Pr
     pane.dataset.section = id;
     if (id === "general") general(pane, hooks, show);
     else if (id === "colors") colorsPane(pane, hooks);
+    else if (id === "toolbar") toolbarPane(pane, hooks, close);
     else if (id === "saving") saving(pane, hooks);
     else stopKeys = shortcuts(pane, hooks, root);
   };
@@ -246,8 +267,210 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
     await hooks.resetEverything();
     reopen("general");
   });
-  reset.append(btn, el("span", "pref-hint", "Shortcuts, colors, saving and these switches go back to how Whitey came. Your boards stay as they are."));
+  reset.append(btn, el("span", "pref-hint", "Shortcuts, colors, the toolbar, saving and these switches go back to how Whitey came. Your boards stay as they are."));
   pane.append(reset);
+}
+
+// ------------------------------------------------------------------ toolbar
+
+const ITEM_ICON: Record<string, IconName> = {
+  pen: "pen",
+  highlighter: "highlighter",
+  eraser: "eraser",
+  lasso: "lasso",
+  hand: "hand",
+  shape: "rect",
+  note: "note",
+  text: "text",
+  colors: "palette",
+  undo: "undo",
+  redo: "redo",
+  fit: "fit",
+  pin: "pinOff",
+  find: "search",
+  spots: "spot",
+  layers: "layers",
+  help: "help",
+  menu: "menu",
+  add: "add",
+};
+
+/** Up and down arrows for a row in a list she can reorder. */
+function nudgeButtons(label: string, first: boolean, last: boolean, move: (step: -1 | 1) => void): HTMLElement {
+  const box = el("span", "tb-nudge");
+  for (const [step, icon, word] of [
+    [-1, "up", "earlier"],
+    [1, "down", "later"],
+  ] as const) {
+    const b = el("button", "pref-icon-btn");
+    b.type = "button";
+    b.innerHTML = ICONS[icon];
+    b.dataset.nudge = String(step);
+    b.setAttribute("aria-label", `Move ${label} ${word}`);
+    b.disabled = step < 0 ? first : last;
+    b.addEventListener("click", () => move(step));
+    box.append(b);
+  }
+  return box;
+}
+
+/**
+ * Preferences > Toolbar: where the toolbar sits, which buttons show and in what
+ * order, and the phone dock (up to 5 tools; the rest are under More).
+ */
+function toolbarPane(pane: HTMLElement, hooks: PrefsHooks, close: () => void): void {
+  const paint = () => {
+    const keepScroll = pane.scrollTop;
+    pane.replaceChildren();
+    build();
+    pane.scrollTop = keepScroll;
+  };
+  const set = (t: ToolbarLayout) => {
+    hooks.setToolbar(t);
+    paint();
+  };
+  const build = () => {
+    const t = hooks.toolbar();
+    pane.append(el("h3", "", "Toolbar"));
+    if (!hooks.isPhone()) {
+      const intro = el("div", "pref-card tb-arrange");
+      const words = el("div", "pref-words");
+      words.append(el("div", "pref-label", "Arrange it on the toolbar itself"), el("div", "pref-hint", "The buttons wiggle: drag them where you like, and tap one to hide it."));
+      const go = el("button", "pref-primary");
+      go.type = "button";
+      go.dataset.pref = "arrange";
+      go.innerHTML = `${ICONS.toolbar}<span>Customize toolbar</span>`;
+      go.addEventListener("click", () => {
+        close();
+        hooks.customizeToolbar();
+      });
+      intro.append(words, go);
+      pane.append(intro);
+    }
+
+    const where = el("div", "pref-card");
+    where.append(el("div", "pref-label", "Where the toolbar sits"));
+    where.append(el("div", "pref-hint", hooks.mobile ? "On tablets. Phones keep their tools along the bottom." : "In small windows the tools move to the bottom, like on a phone."));
+    const seg = el("div", "pref-seg");
+    seg.setAttribute("role", "radiogroup");
+    seg.setAttribute("aria-label", "Where the toolbar sits");
+    for (const p of TOOLBAR_POSITIONS) {
+      const b = el("button", "", p.label);
+      b.type = "button";
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(t.pos === p.id));
+      b.dataset.pref = `pos-${p.id}`;
+      b.addEventListener("click", () => set({ ...t, pos: p.id }));
+      seg.append(b);
+    }
+    where.append(seg);
+    pane.append(where);
+
+    const list = el("div", "pref-card");
+    list.append(el("div", "pref-label", "Buttons"));
+    list.append(el("div", "pref-hint", "Hidden buttons still work with their keys. The Menu always stays."));
+    const rows = el("div", "tb-rows");
+    const ids = t.order.filter((id) => !(hooks.mobile && id === "pin"));
+    ids.forEach((id, i) => {
+      const info = itemInfo(id)!;
+      const shown = !t.hidden.includes(id);
+      const row = el("div", "tb-row");
+      row.dataset.item = id;
+      row.classList.toggle("off", !shown);
+      const name = el("span", "tb-name");
+      name.innerHTML = ICONS[ITEM_ICON[id] ?? "menu"];
+      name.append(el("span", "", info.label));
+      row.append(name, nudgeButtons(info.label, i === 0, i === ids.length - 1, (step) => set({ ...t, order: nudgeItem(t.order, id, step) })));
+      const sw = el("button", "pref-switch");
+      sw.type = "button";
+      sw.setAttribute("role", "switch");
+      sw.setAttribute("aria-checked", String(shown));
+      sw.setAttribute("aria-label", `Show ${info.label}`);
+      sw.dataset.pref = `show-${id}`;
+      sw.innerHTML = "<span></span>";
+      if (!info.hideable) {
+        sw.disabled = true;
+        sw.dataset.tip = "The Menu always stays, so Preferences is one tap away";
+      }
+      sw.addEventListener("click", () => set(setHidden(t, id, shown)));
+      row.append(sw);
+      rows.append(row);
+    });
+    list.append(rows);
+    pane.append(list);
+
+    const dock = el("div", "pref-card");
+    dock.append(el("div", "pref-label", "Phone dock"));
+    dock.append(
+      el(
+        "div",
+        "pref-hint",
+        `Phones (and very small windows) keep up to ${DOCK_MAX} tools along the bottom, next to the colors. The rest are under More.`,
+      ),
+    );
+    const note = el("p", "pref-warn tb-full");
+    note.innerHTML = `${ICONS.info}<span>The dock holds ${DOCK_MAX}. Take one out first.</span>`;
+    note.hidden = true;
+    const drows = el("div", "tb-rows");
+    const inDock = t.dock;
+    const rest = DOCK_CHOICES.map((c) => c.id).filter((id) => !inDock.includes(id));
+    [...inDock, ...rest].forEach((id) => {
+      const choice = DOCK_CHOICES.find((c) => c.id === id)!;
+      const on = inDock.includes(id);
+      const row = el("div", "tb-row");
+      row.dataset.dock = id;
+      row.classList.toggle("off", !on);
+      const name = el("span", "tb-name");
+      name.innerHTML = ICONS[ITEM_ICON[id] ?? "menu"];
+      name.append(el("span", "", choice.label));
+      row.append(name);
+      if (on) {
+        const i = inDock.indexOf(id);
+        row.append(
+          nudgeButtons(choice.label, i === 0, i === inDock.length - 1, (step) => {
+            const d = [...inDock];
+            d.splice(i, 1);
+            d.splice(i + step, 0, id);
+            set({ ...t, dock: d });
+          }),
+        );
+      } else row.append(el("span", "tb-nudge"));
+      const sw = el("button", "pref-switch");
+      sw.type = "button";
+      sw.setAttribute("role", "switch");
+      sw.setAttribute("aria-checked", String(on));
+      sw.setAttribute("aria-label", `${choice.label} in the dock`);
+      sw.dataset.pref = `dock-${id}`;
+      sw.innerHTML = "<span></span>";
+      sw.disabled = on && inDock.length === 1;
+      sw.addEventListener("click", () => {
+        const r = setInDock(inDock, id, !on);
+        if (r.full) {
+          note.hidden = false;
+          return;
+        }
+        set({ ...t, dock: r.dock });
+      });
+      row.append(sw);
+      drows.append(row);
+    });
+    dock.append(drows, note);
+    dock.append(
+      switchRow("Fade the tools while I draw", "On phones, so the whole screen is yours. They come back when you lift the pen.", t.fade, (on) => {
+        set({ ...hooks.toolbar(), fade: on });
+      }, "fade"),
+    );
+    pane.append(dock);
+
+    const reset = el("button", "pref-ghost");
+    reset.type = "button";
+    reset.dataset.pref = "resetToolbar";
+    reset.innerHTML = `${ICONS.reset}<span>Reset toolbar</span>`;
+    reset.disabled = isDefaultToolbar(t);
+    reset.addEventListener("click", () => set(defaultToolbar()));
+    pane.append(reset);
+  };
+  build();
 }
 
 // ------------------------------------------------------------------- colors

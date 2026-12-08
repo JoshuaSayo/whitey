@@ -59,6 +59,7 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
     fit: () => editor.fitToContent(),
     present: () => actions.togglePresent(),
     pin: () => actions.togglePin(),
+    focus: () => ui.toggleFocusMode(),
     save: () => actions.saveNow(),
     open: () => actions.openBoard(),
     saveCopy: () => actions.saveCopy(),
@@ -101,6 +102,14 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
       if (actions.dismissOverlays()) return;
       if (ui.cancelEyedropper()) {
         ui.toast("No color picked", 1200);
+        return;
+      }
+      if (ui.isCustomizing) {
+        ui.endCustomize();
+        return;
+      }
+      if (ui.focusMode) {
+        ui.setFocusMode(false);
         return;
       }
       ui.closePopover();

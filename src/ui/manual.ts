@@ -21,8 +21,12 @@ export interface ManualHooks {
   present(): void;
   showBackground(): void;
   showPens(): void;
-  /** Menu > Preferences, optionally at one section ("general", "colors", "saving", "keys"). */
+  /** Menu > Preferences, optionally at one section ("general", "colors", "toolbar", "saving", "keys"). */
   openPreferences(section?: string): void;
+  /** Menu > Customize toolbar (on phones: Preferences > Toolbar). */
+  customizeToolbar(): void;
+  /** Hide or show the tools (focus mode). */
+  toggleFocus(): void;
 }
 
 interface TopicAction {
@@ -391,11 +395,30 @@ export const TOPICS: Topic[] = [
       "Keyboard shortcuts: click a key, then press the new keys. Esc cancels. The + gives an action a second key, and the little × on a key removes it.",
       "If the keys already belong to something else, Whitey asks: swap them, use them here, or cancel. Nothing ends up with two jobs.",
       "The round arrow puts one shortcut back, and Reset all shortcuts puts them all back. Tooltips, menus and this guide show your keys.",
-      "Colors has your palettes and the start colors for notes and the highlighter. Saving picks how often your board is saved and backed up. General has the other switches.",
+      "Colors has your palettes and the start colors for notes and the highlighter. Toolbar moves and hides buttons. Saving picks how often your board is saved and backed up. General has the other switches.",
     ],
     actions: [
       { label: "Change shortcuts", run: (_e, h) => h.openPreferences("keys"), close: true },
       { label: "Open Preferences", run: (_e, h) => h.openPreferences(), close: true },
+    ],
+  },
+  {
+    id: "toolbar",
+    icon: "toolbar",
+    title: "Moving and hiding toolbar buttons",
+    keywords: "toolbar customize customise buttons move reorder hide show position top bottom left right side dock focus hide ui clean tools rearrange",
+    steps: [
+      "Menu > Customize toolbar… makes the buttons wiggle. Drag one to move it, or click it to hide it (it gets an eye with a line). Click it again to bring it back.",
+      "“Where it sits” puts the toolbar at the top, at the bottom, or down the left or right side.",
+      "Hidden tools still work from their keys, and things like Layers, Find and Help are always in the Menu. The Menu itself can't be hidden.",
+      "Press Done (or Esc) when it looks right. Reset puts every button back where it started.",
+      "Want the whole board to yourself? Menu > Hide the tools (Ctrl + \\) hides the toolbar. Press it again, Esc, or “Show the tools” to bring it back.",
+      "Preferences > Toolbar has the same choices as a list, if you'd rather tick boxes.",
+    ],
+    showMe: '[data-tour="menu"]',
+    actions: [
+      { label: "Customize toolbar", run: (_e, h) => h.customizeToolbar(), close: true },
+      { label: "Hide the tools", run: (_e, h) => h.toggleFocus(), close: true },
     ],
   },
   {
@@ -482,9 +505,28 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "Menu > Preferences opens your settings.",
       "General: Draw with finger, Hold to straighten and update checks.",
       "Colors: your palettes, and the start colors for sticky notes and the highlighter.",
+      "Toolbar: which tools sit in your dock, and whether it fades while you draw.",
       "Saving: how often your board is saved and backed up.",
     ],
     actions: [{ label: "Open Preferences", run: (_e, h) => h.openPreferences(), close: true }],
+  },
+  toolbar: {
+    title: "Your dock: the tools at the bottom",
+    keywords: "dock toolbar tools bottom more add plus customize change pick favorite hide ui focus fade options",
+    steps: [
+      "The dock at the bottom holds up to 5 tools you pick, plus colors and More.",
+      "Tap a tool once to use it. Tap it again for its options (sizes, colors, dashed lines, My pens).",
+      "+ Add puts in a sticky note, a text box, a picture or a shape, like Canva's Add button.",
+      "More has every tool that isn't in your dock, plus Hide the tools and Change the dock.",
+      "Menu > Change the dock… (or Preferences > Toolbar) picks which tools sit in the dock.",
+      "While you draw, the dock fades so it isn't in the way. You can turn that off in Preferences > Toolbar.",
+      "When something is selected, the dock turns into its options (Color, Rotate, Delete…). Tap Done to go back.",
+    ],
+    showMe: '[data-tour="more"]',
+    actions: [
+      { label: "Change the dock", run: (_e, h) => h.customizeToolbar(), close: true },
+      { label: "Hide the tools", run: (_e, h) => h.toggleFocus(), close: true },
+    ],
   },
   saving: {
     steps: [
@@ -747,7 +789,9 @@ export class Manual {
   }
 
   showMe(selector: string): void {
-    const el = Array.from(document.querySelectorAll<HTMLElement>(selector)).find((e) => e.offsetParent !== null) ?? null;
+    const visible = (sel: string) => Array.from(document.querySelectorAll<HTMLElement>(sel)).find((e) => e.offsetParent !== null) ?? null;
+    // A button she hid (or one in the phone's More sheet) points at More, then the Menu, instead of nothing.
+    const el = visible(selector) ?? visible('[data-tour="more"]') ?? visible('[data-tour="menu"]');
     this.spotlight.show(el, { autoHideMs: 2600, pad: 6 });
   }
 

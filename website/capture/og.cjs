@@ -13,8 +13,8 @@ const path = require("path");
     .brand{font-size:34px}
     .shot{width:760px;transform:rotate(-2deg);margin-top:40px}
     .tag{font-size:30px;color:var(--orange)}
-    .ogphone{position:absolute;right:46px;top:232px;width:176px;padding:7px;border-radius:28px;transform:rotate(5deg)}
-    .ogphone::before{top:13px;width:7px;height:7px}
+    .ogphone{position:absolute;right:46px;top:232px;width:176px;padding:12px 7px 7px;border-radius:28px;transform:rotate(5deg)}
+    .ogphone::before{top:3px;width:6px;height:6px}
     .ogphone img{border-radius:22px}
   </style></head><body>
   <div>

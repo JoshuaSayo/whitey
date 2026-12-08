@@ -53,6 +53,8 @@ export interface Settings {
   dash?: boolean;
   /** How solid new pen lines and shapes are (0.1 to 1); unset = fully. */
   opacity?: number;
+  /** Her toolbar: order, hidden buttons, where it sits, the phone dock (see src/model/toolbar.ts); unset = Whitey's own. */
+  toolbar?: unknown;
 }
 
 export const defaultSettings = (): Settings => ({ alwaysOnTop: false, autoUpdate: true });

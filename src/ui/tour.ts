@@ -29,6 +29,21 @@ const visible = (...sels: string[]) => () => {
   }
   return null;
 };
+/**
+ * A tool's button, or where it went: the phone dock keeps only the tools she
+ * picked, so notes, text and shapes may be under + Add, and others under More.
+ */
+const tool = (name: string, canAdd = false) =>
+  visible(`[data-tour="${name}"]`, ...(canAdd ? ['[data-tour="add"]'] : []), '[data-tour="more"]');
+
+/** Words for a step whose tool sits under + Add or More on her phone. */
+const VIA_ADD: Record<string, string> = {
+  note: "Tap + Add, then Sticky note: it lands in the middle of the screen, ready to type. Double-tap a note with the lasso to edit it later.",
+  text: "Tap + Add, then Text, and type. The bar under your text makes it bigger or smaller, bold, lined up in the middle, or another color, like in Canva.",
+  shapes: "Tap + Add for boxes, circles, lines and arrows, then drag on the board to draw one. They help group and connect ideas.",
+};
+const VIA_MORE = " On your phone it's under More, the three dots.";
+
 const added = (ctx: TourContext, type: string) =>
   ctx.editor.items.some((i) => i.type === type && !ctx.before.has(i.id));
 
@@ -40,7 +55,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "pen",
-    target: q('[data-tour="pen"]'),
+    target: tool("pen"),
     title: "Your pen",
     body: "Draw anywhere with your tablet pen or the mouse. With the pen, pressing harder makes thicker lines.",
     task: { hint: "Try it: draw a little squiggle on the board.", done: (c) => added(c, "stroke") },
@@ -56,7 +71,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "eraser",
-    target: q('[data-tour="eraser"]'),
+    target: tool("eraser"),
     title: "The eraser",
     body: "It rubs out exactly the ink it touches, like a real eraser. If your pen has an eraser end, just flip the pen over.",
     task: {
@@ -66,42 +81,42 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "undo",
-    target: q('[data-tour="undo"]'),
+    target: visible('[data-tour="undo"]'),
     title: "Oops? Undo",
     body: "Undo takes back the last thing you did, and Redo brings it back. Ctrl+Z and Ctrl+Y do the same.",
     dim: true,
   },
   {
     id: "lasso",
-    target: q('[data-tour="lasso"]'),
+    target: tool("lasso"),
     title: "Select and move",
     body: "With the lasso, draw a loop around things to select them. Then drag to move them, pull a corner to resize, or use the little bar that appears to group, copy or delete.",
     task: { hint: "Try it: pick the lasso and draw a loop around your drawing.", done: (c) => c.editor.selection.size > 0 },
   },
   {
     id: "layers",
-    target: q('[data-tour="layers"]'),
+    target: visible('[data-tour="layers"]', '[data-tour="menu"]'),
     title: "Layers, like in Canva",
     body: "This shows everything on your board as a list, top first. Tap a layer to select it, drag it up or down to move it in front or behind, and group things from there too.",
     dim: true,
   },
   {
     id: "note",
-    target: q('[data-tour="note"]'),
+    target: tool("note", true),
     title: "Sticky notes",
     body: "Pick the sticky note, then click where you want it and type. Double-tap a note with the lasso to edit it later.",
     task: { hint: "Try it: add a note, write something, then tap outside it.", done: (c) => added(c, "note") && !c.editor.editingNoteId },
   },
   {
     id: "text",
-    target: q('[data-tour="text"]'),
+    target: tool("text", true),
     title: "Text boxes",
     body: "Pick Text, then tap where you want to type. The bar above your text makes it bigger or smaller, bold, lined up in the middle, or another color, like in Canva.",
     task: { hint: "Try it: add a text box, type a word, then tap outside it.", done: (c) => added(c, "text") && !c.editor.editingNoteId },
   },
   {
     id: "shapes",
-    target: q('[data-tour="shape"]'),
+    target: tool("shape", true),
     title: "Shapes for organizing",
     body: "Boxes, circles, lines and arrows help group and connect ideas. Click this button again to choose another shape, or to give boxes a soft fill.",
     dim: true,
@@ -115,7 +130,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "spots",
-    target: q('[data-tour="spots"]'),
+    target: visible('[data-tour="spots"]'),
     title: "Spots: saved places",
     body: "Save places on your board, like a chapter or a character page, and fly back to them in one tap. They're the slides when you present, too.",
     dim: true,
@@ -129,7 +144,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "help",
-    target: q('[data-tour="help"]'),
+    target: visible('[data-tour="help"]', '[data-tour="menu"]'),
     title: "Forgot something?",
     body: "The Help guide explains everything in short steps, and can show you where each button is. Everything you draw is saved by itself.",
     dim: true,
@@ -256,7 +271,8 @@ export class Tour {
     const h = document.createElement("h3");
     h.textContent = step.title;
     const p = document.createElement("p");
-    p.textContent = step.body;
+    const via = (step.target?.() as HTMLElement | null)?.dataset?.tour;
+    p.textContent = via === "add" && VIA_ADD[step.id] ? VIA_ADD[step.id] : via === "more" ? step.body + VIA_MORE : step.body;
     c.append(h, p);
     if (step.task) {
       const t = document.createElement("div");
@@ -337,10 +353,23 @@ export class Tour {
     const r = target.getBoundingClientRect();
     // Clear the highlight ring (6px padding, 3px border, up to 12px pulse) and,
     // for toolbar buttons, the whole toolbar, which wraps to two rows in a narrow window.
-    const bar = target.closest("#toolbar")?.getBoundingClientRect();
-    let top = Math.max(r.bottom + RING_GAP, bar ? bar.bottom + 12 : 0);
-    if (top + ch > window.innerHeight - 12) top = Math.max(12, r.top - ch - RING_GAP);
-    const left = Math.min(Math.max(12, r.left + r.width / 2 - cw / 2), window.innerWidth - cw - 12);
+    const tb = target.closest("#toolbar");
+    const bar = tb && getComputedStyle(tb).display !== "contents" ? tb.getBoundingClientRect() : undefined;
+    const pos = document.documentElement.dataset.toolbarPos;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let left = Math.min(Math.max(12, r.left + r.width / 2 - cw / 2), vw - cw - 12);
+    let top: number;
+    if (bar && (pos === "left" || pos === "right")) {
+      // A toolbar down the side: the card sits beside it, level with the button.
+      left = pos === "left" ? Math.min(bar.right + RING_GAP, vw - cw - 12) : Math.max(12, bar.left - RING_GAP - cw);
+      top = Math.min(Math.max(12, r.top + r.height / 2 - ch / 2), vh - ch - 12);
+    } else if (bar && pos === "bottom") {
+      top = Math.max(12, Math.min(r.top - RING_GAP, bar.top - 12) - ch);
+    } else {
+      top = Math.max(r.bottom + RING_GAP, bar ? bar.bottom + 12 : 0);
+      if (top + ch > vh - 12) top = Math.max(12, r.top - ch - RING_GAP);
+    }
     c.style.left = `${left}px`;
     c.style.top = `${top}px`;
   }

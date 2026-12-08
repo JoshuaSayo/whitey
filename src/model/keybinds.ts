@@ -71,6 +71,7 @@ export const KEY_ACTIONS: readonly KeyActionDef[] = [
   { id: "fit", label: "Fit everything in view", group: "view", defaults: ["Shift+1"] },
   { id: "present", label: "Present", group: "view", defaults: ["F5"], global: true },
   { id: "pin", label: "Keep on top (pin)", group: "view", defaults: ["Ctrl+T"] },
+  { id: "focus", label: "Hide or show the tools", group: "view", defaults: ["Ctrl+\\"] },
 
   { id: "save", label: "Save now", group: "file", defaults: ["Ctrl+S"] },
   { id: "open", label: "Open a board file", group: "file", defaults: ["Ctrl+O"] },

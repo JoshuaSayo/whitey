@@ -57,6 +57,8 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
 .group { display: flex; align-items: center; gap: 2px; }
 /* On wide screens the dock (tools + colors) and the app bar (undo… menu) are just parts of the one toolbar row. */
 .dock, .appbar { display: contents; }
+.colors-item { display: flex; align-items: center; gap: 2px; position: relative; }
+.dock .colors-item { display: contents; }
 .sep { width: 1px; align-self: stretch; margin: 6px 4px; background: var(--line); }
 
 .btn {
@@ -713,7 +715,7 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
     z-index: 10;
   }
   .dock > .group { display: contents; }
-  .dock > #palette-inline { display: none; }
+  .dock #palette-inline { display: none; }
   .appbar {
     position: fixed;
     top: 8px;
@@ -772,8 +774,8 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
     overflow-y: auto;
   }
   .dock > .group { display: contents; }
-  .dock > #palette-inline { display: none; }
-  .dock > #palette-compact { display: flex; }
+  .dock #palette-inline { display: none; }
+  .dock #palette-compact { display: flex; }
   .appbar {
     position: fixed;
     top: 8px;
@@ -1440,4 +1442,225 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
 }
 @media (prefers-reduced-motion: reduce) {
   .pal-slot[aria-checked="true"] > span, .pal-add-menu { animation: none; }
+}
+
+/* ---------- her toolbar: bottom, left or right (v0.1.15) ---------- */
+[data-toolbar-pos="bottom"] #toolbar { top: auto; bottom: 12px; }
+[data-toolbar-pos="bottom"] #statusbar { bottom: 74px; }
+[data-toolbar-pos="bottom"] #toast { bottom: 128px; }
+[data-toolbar-pos="bottom"] #manual,
+[data-toolbar-pos="bottom"] #layers { top: 12px; bottom: 120px; }
+[data-toolbar-pos="bottom"] #banner,
+[data-toolbar-pos="bottom"] #find-bar,
+[data-toolbar-pos="left"] #banner,
+[data-toolbar-pos="left"] #find-bar,
+[data-toolbar-pos="right"] #banner,
+[data-toolbar-pos="right"] #find-bar { top: 12px; }
+
+[data-toolbar-pos="left"] #toolbar,
+[data-toolbar-pos="right"] #toolbar {
+  --btn: 38px;
+  top: 50%;
+  bottom: auto;
+  margin: 0;
+  width: auto;
+  transform: translateY(-50%);
+  flex-direction: column;
+  flex-wrap: nowrap;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+[data-toolbar-pos="left"] #toolbar { left: 12px; right: auto; }
+[data-toolbar-pos="right"] #toolbar { right: 12px; left: auto; }
+@media (max-height: 780px) {
+  [data-toolbar-pos="left"] #toolbar,
+  [data-toolbar-pos="right"] #toolbar { --btn: 35px; padding: 4px; }
+}
+@media (max-height: 740px) {
+  [data-toolbar-pos="left"] #toolbar,
+  [data-toolbar-pos="right"] #toolbar { --btn: 32px; }
+  [data-toolbar-pos="left"] #toolbar .sep,
+  [data-toolbar-pos="right"] #toolbar .sep { margin: 2px 6px; }
+}
+[data-toolbar-pos="left"] #toolbar .group,
+[data-toolbar-pos="right"] #toolbar .group,
+[data-toolbar-pos="left"] #toolbar .colors-item,
+[data-toolbar-pos="right"] #toolbar .colors-item { flex-direction: column; }
+[data-toolbar-pos="left"] #toolbar .sep,
+[data-toolbar-pos="right"] #toolbar .sep { width: auto; height: 1px; margin: 4px 6px; align-self: stretch; }
+/* Down the side there is room for one colors button, not the whole row of colors. */
+[data-toolbar-pos="left"] #palette-inline,
+[data-toolbar-pos="right"] #palette-inline { display: none; }
+[data-toolbar-pos="left"] #palette-compact,
+[data-toolbar-pos="right"] #palette-compact { display: flex; }
+[data-toolbar-pos="left"] .btn.tb-fit,
+[data-toolbar-pos="right"] .btn.tb-fit { display: inline-grid; }
+[data-toolbar-pos="left"] #statusbar { left: 76px; }
+[data-toolbar-pos="right"] #statusbar { right: 76px; }
+[data-toolbar-pos="left"] #manual,
+[data-toolbar-pos="left"] #layers { top: 12px; }
+[data-toolbar-pos="right"] #manual,
+[data-toolbar-pos="right"] #layers { top: 12px; right: 76px; }
+
+/* ---------- Customize toolbar: the buttons wiggle ---------- */
+#toolbar.customizing { z-index: 31; box-shadow: var(--shadow), 0 0 0 3px var(--accent-ring); }
+#toolbar.customizing [data-tb-item] { touch-action: none; cursor: grab; animation: tb-wiggle 0.32s ease-in-out infinite alternate; }
+#toolbar.customizing [data-tb-item]:nth-child(2n) { animation-delay: -0.16s; }
+#toolbar.customizing [data-tb-item] * { pointer-events: none; }
+@keyframes tb-wiggle { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+#toolbar.customizing [data-tb-item]::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 8s2-3.5 5.5-3.5S13.5 8 13.5 8s-2 3.5-5.5 3.5S2.5 8 2.5 8z' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3Ccircle cx='8' cy='8' r='1.6' fill='%23fff'/%3E%3C/svg%3E") center / 11px no-repeat;
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+#toolbar.customizing [data-tb-item="menu"]::after {
+  background: #8a8f99 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='4.5' y='7.5' width='7' height='5' rx='1' fill='%23fff'/%3E%3Cpath d='M6 7.5V6a2 2 0 0 1 4 0v1.5' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") center / 11px no-repeat;
+}
+#toolbar.customizing .is-hidden { opacity: 0.35; }
+#toolbar.customizing .is-hidden::after {
+  background: #8a8f99 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 8s2-3.5 5.5-3.5S13.5 8 13.5 8s-2 3.5-5.5 3.5S2.5 8 2.5 8z' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3Cpath d='M3 13L13 3' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E") center / 11px no-repeat;
+}
+#toolbar.customizing .dragging { animation: none; transform: scale(1.12); z-index: 2; background: var(--accent-soft); box-shadow: 0 6px 16px rgba(72, 52, 28, 0.22); border-radius: 11px; cursor: grabbing; }
+/* Just under the toolbar (or above it, or at the top when it is on a side), so the board stays in view. */
+#tb-customize {
+  position: fixed;
+  left: 50%;
+  top: 84px;
+  transform: translateX(-50%);
+  z-index: 32;
+  width: min(420px, calc(100vw - 24px));
+  padding: 16px 18px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 18px 48px rgba(72, 52, 28, 0.22);
+  animation: find-in 0.18s ease-out;
+}
+[data-toolbar-pos="bottom"] #tb-customize { top: auto; bottom: 84px; }
+[data-toolbar-pos="left"] #tb-customize,
+[data-toolbar-pos="right"] #tb-customize { top: 16px; }
+#tb-customize h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 17px; }
+#tb-customize p { margin: 0 0 10px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+#tb-customize .tbc-where { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#tb-customize .tbc-label { font-weight: 600; font-size: 14px; }
+#tb-customize .pref-seg { margin: 4px 0 10px; }
+#tb-customize .tbc-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+/* ---------- phones: + Add and More sheets, the options strip, the selection dock ---------- */
+.add-btn svg, .more-btn svg { pointer-events: none; }
+.popover.sheet {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  top: auto !important;
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  border-radius: 20px;
+  padding: 10px 12px 14px;
+  animation: sheet-up 0.18s ease-out;
+  z-index: 30;
+}
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }
+.sheet-title { font-weight: 700; font-size: 15px; padding: 2px 4px 10px; }
+.sheet-title::before { content: ""; display: block; width: 36px; height: 4px; margin: 0 auto 10px; border-radius: 2px; background: var(--line); }
+.sheet-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.sheet-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 78px;
+  padding: 10px 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.sheet-tile svg { width: 30px; height: 30px; }
+.sheet-tile[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sheet-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.sheet-actions .btn.labeled { height: 42px; }
+.popover.options-strip { right: 8px; max-width: none; }
+.popover.options-strip .row { justify-content: space-between; }
+.popover.options-strip .strip-pens { margin-top: 6px; height: 38px; }
+#contextbar.as-dock {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  max-width: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  border-radius: 18px 18px 0 0;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  z-index: 11;
+}
+#contextbar.as-dock .dock-scroll {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#contextbar.as-dock .dock-scroll > * { flex: none; }
+#contextbar.as-dock .dock-done { flex: none; margin-left: auto; }
+[data-selecting="true"] .dock { visibility: hidden; }
+/* While she draws on a phone, the tools step back. */
+[data-fade="true"][data-drawing="true"] .dock,
+[data-fade="true"][data-drawing="true"] .appbar { opacity: 0.12; pointer-events: none; }
+.dock, .appbar { transition: opacity 0.25s; }
+
+/* ---------- Hide the tools (focus mode) ---------- */
+[data-focus="true"] #toolbar,
+[data-focus="true"] #statusbar { display: none !important; }
+.focus-exit {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 12;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  opacity: 0.7;
+}
+.focus-exit:hover { opacity: 1; }
+.focus-exit[hidden] { display: none; }
+
+/* ---------- Preferences > Toolbar ---------- */
+.tb-arrange { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; }
+.tb-arrange .pref-words { flex: 1 1 220px; }
+.tb-rows { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
+.tb-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 10px; }
+.tb-row:hover { background: var(--surface-2); }
+.tb-row.off .tb-name { opacity: 0.5; }
+.tb-name { flex: 1; display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; min-width: 0; }
+.tb-name svg { flex: none; width: 22px; height: 22px; }
+.tb-nudge { display: inline-flex; gap: 2px; min-width: 64px; }
+.pref-icon-btn { width: 30px; height: 30px; display: inline-grid; place-items: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer; padding: 0; }
+.pref-icon-btn:hover:not(:disabled) { background: var(--surface-2); }
+.pref-icon-btn:disabled { opacity: 0.25; cursor: default; }
+.pref-icon-btn svg { width: 18px; height: 18px; }
+.pref-switch:disabled { opacity: 0.45; cursor: default; }
+.tb-full { margin-top: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #toolbar.customizing [data-tb-item] { animation: none; }
+  .popover.sheet { animation: none; }
+  .dock, .appbar { transition: none; }
 }

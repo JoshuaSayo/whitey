@@ -72,9 +72,9 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
       The canvas never runs out. Zoom in to write the tiny details, zoom out to see the big picture, and one button fits everything back on screen. Everything is vector, so it stays sharp at any size.
     </td>
     <td width="50%" valign="top" align="center">
-      <img src=".github/assets/android.png" alt="Whitey on an Android phone: Chapter 3 handwritten in purple, a sticky note with scene ideas, a heart and a lantern doodle, with the tools along the bottom" width="200">
+      <img src=".github/assets/android.png" alt="Whitey on an Android phone: Chapter 3 handwritten in purple, a sticky note with scene ideas, a heart and a lantern doodle, with a slim dock of tools along the bottom" width="200">
       <h4>📱 Ideas don't wait until you're at your desk</h4>
-      <div align="left">Whitey runs on Android phones and tablets too. Pinch to zoom, drag with two fingers, and rest your palm while you write with a stylus. The tools sit where your thumb is.</div>
+      <div align="left">Whitey runs on Android phones and tablets too. Pinch to zoom, drag with two fingers, and rest your palm while you write with a stylus. The tools sit in a dock where your thumb is.</div>
     </td>
   </tr>
   <tr>
@@ -101,6 +101,18 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
       Make palettes of up to 8 colors for each story or mood, starting from Pastel, Earthy, Bright or Grays. Tune any color on a color wheel, draw dashed (D) or see-through lines, and pick up any color on the board with the eyedropper (K).
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src=".github/assets/toolbar.gif" alt="Customize toolbar: the buttons wiggle, the pin and Spots buttons are tapped and fade out, the sticky note button is dragged to the front, the toolbar moves to the left side, then every tool hides for a clean board and comes back" width="100%">
+      <h4>🧰 A toolbar that fits your hand</h4>
+      Menu &gt; Customize toolbar: drag buttons into the order you like, tap the ones you never use to hide them, and put the toolbar at the top, at the bottom or down either side. Hide the tools (Ctrl + \) when you just want to draw.
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src=".github/assets/android-add.png" alt="Whitey on an Android phone with the + Add sheet open: big buttons for a sticky note, text, a picture, a rectangle, an ellipse, a line and an arrow, above a slim dock of tools" width="200">
+      <h4>📲 A dock for your thumb</h4>
+      <div align="left">On phones the tools sit in a slim dock with the 5 you pick. + Add puts in notes, text, pictures and shapes like Canva, More holds the rest, and the dock fades while you draw.</div>
+    </td>
+  </tr>
 </table>
 
 - 🗒️ **Sticky notes** in five paper colors or any color from your palette, plus rectangles, ellipses, lines and arrows to frame and connect ideas (or sketch one and hold the pen still).
@@ -115,10 +127,11 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 - 🌅 **Opens with Windows** if you want it to (Menu > Open when Windows starts; off by default).
 - 🔍 **Find** an idea you wrote (Ctrl+F): matching notes, text and even handwriting light up and Whitey glides to each one.
 - ⌨️ **Preferences (Ctrl + ,):** change any keyboard shortcut by pressing the new keys (with a friendly warning when a key is taken), and choose how often Whitey saves and backs up.
+- 🧰 **Your own toolbar:** Menu > Customize toolbar to reorder and hide buttons and put the toolbar on any side, plus Hide the tools (Ctrl + \\) for a clean board.
 - 🌈 **Your own colors:** palettes of up to 8 colors with a color wheel and hex codes, dashed lines (D), see-through ink, an eyedropper (K, or Alt+click), recolor anything from your palette, and pick the color new notes and the highlighter start with.
 - 💾 **Autosave and backups** at every start and every 10 minutes (or as often as you choose). Menu > Restore from a backup shows a preview of each one and warns before replacing your board. Save a copy or open a `.whitey` file, pictures included, and get back to it from Recent boards.
 - 📤 **Export** the whole board, a selection or what's on screen as PNG, JPG, SVG or PDF, with a white, paper or see-through background.
-- 📱 **Android phones and tablets:** pinch to zoom, two fingers to move, palm rejection while you write with a stylus, and tools that sit where your thumb is.
+- 📱 **Android phones and tablets:** pinch to zoom, two fingers to move, palm rejection while you write with a stylus, and a slim dock of the tools you pick, with + Add and More.
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
 - 🧭 **Never lost:** a short welcome tour the first time, and a searchable Help guide (book button or F1) with "Show me where" and "Try it".
 

@@ -270,7 +270,7 @@ test.describe("Android", () => {
     await open(page, { mobile: true });
     await page.click('button[aria-label="Menu"]');
     await page.click('.menu-item:has-text("Preferences")');
-    await expect(page.locator(".prefs-nav button")).toHaveText(["General", "Colors", "Saving"]);
+    await expect(page.locator(".prefs-nav button")).toHaveText(["General", "Colors", "Toolbar", "Saving"]);
     await page.click('.prefs-nav [data-section="colors"]');
     await expect(page.locator(".cw-wheel")).toBeVisible();
     await page.click(".prefs-close");

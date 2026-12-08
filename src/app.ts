@@ -34,6 +34,7 @@ import { Manual, topicsFor } from "./ui/manual";
 import { installShortcuts } from "./ui/shortcuts";
 import { keymap } from "./ui/keymap";
 import { buildPreferences, type PrefsSection } from "./ui/preferences";
+import { defaultToolbar, sanitizeToolbar, toolbarSettings, type ToolbarLayout } from "./model/toolbar";
 import { sanitizeKeyOverrides, type KeyOverrides } from "./model/keybinds";
 import { autosaveTiming, sanitizeAutosave, sanitizeBackupMinutes, type AutosaveMode, type BackupMinutes } from "./model/prefs";
 import { Tour, tourStepsFor } from "./ui/tour";
@@ -160,6 +161,8 @@ export class WhiteyApp implements AppActions {
       showBackground: () => this.ui.showBackgroundMenu(),
       showPens: () => this.ui.showPenMenu(),
       openPreferences: (section) => this.openPreferences(section),
+      customizeToolbar: () => this.ui.startCustomize(),
+      toggleFocus: () => this.ui.toggleFocusMode(),
       },
       topicsFor(platform.mobile),
     );
@@ -858,6 +861,9 @@ export class WhiteyApp implements AppActions {
     colors.set(list, sanitizeActivePalette(s.palette, list));
     s.palettes = isDefaultPalettes(list) ? undefined : list;
     s.palette = colors.activeId === list[0].id ? undefined : colors.activeId;
+    const toolbar = sanitizeToolbar(s.toolbar);
+    s.toolbar = toolbarSettings(toolbar);
+    this.ui.setToolbarLayout(toolbar);
     this.applySaving();
   }
 
@@ -922,6 +928,13 @@ export class WhiteyApp implements AppActions {
             this.editor.emit("tool");
             this.onToolPrefsChanged();
           },
+          toolbar: () => this.ui.toolbarLayout,
+          setToolbar: (t) => {
+            this.ui.setToolbarLayout(t);
+            this.setToolbar(t);
+          },
+          isPhone: () => this.ui.isPhone(),
+          customizeToolbar: () => this.ui.startCustomize(),
           keyOverrides: () => keymap.changes,
           setKeyOverrides: (o: KeyOverrides) => {
             keymap.set(o);
@@ -938,6 +951,8 @@ export class WhiteyApp implements AppActions {
             this.setPalettes(defaultPalettes(), WHITEY_PALETTE.id);
             this.editor.setNoteColor(DEFAULT_NOTE_COLOR);
             this.editor.hlColor = DEFAULT_HIGHLIGHTER_COLOR;
+            this.ui.setToolbarLayout(defaultToolbar());
+            this.settings.toolbar = undefined;
             if (this.platform.mobile && !this.input.fingerDraws) this.toggleFingerDraws();
             if (this.autostart) await this.toggleAutostart();
             this.applySaving();
@@ -988,6 +1003,12 @@ export class WhiteyApp implements AppActions {
       dash: ed.dash || undefined,
       opacity: ed.opacity < 1 ? ed.opacity : undefined,
     });
+    this.scheduleSettingsSave();
+  }
+
+  /** Her toolbar layout, kept in settings (only what differs from Whitey's own). */
+  setToolbar(t: ToolbarLayout): void {
+    this.settings.toolbar = toolbarSettings(t);
     this.scheduleSettingsSave();
   }
 
