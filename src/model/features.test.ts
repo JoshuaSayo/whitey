@@ -14,7 +14,7 @@ import {
 } from "./export";
 import type { Item, NoteItem, StrokeItem, TextItem } from "./types";
 
-const note = (id: string, text: string, x = 0, y = 0): NoteItem => ({ id, type: "note", x, y, w: 200, h: 120, text, color: "lemon", fontSize: 18 });
+const note = (id: string, text: string, x = 0, y = 0): NoteItem => ({ id, type: "note", x, y, w: 200, h: 120, text, color: "#fff1a6", fontSize: 18 });
 const text = (id: string, t: string, x = 0, y = 0): TextItem => ({ id, type: "text", x, y, w: 300, h: 30, text: t, color: "#222", fontSize: 22 });
 const stroke = (id: string, x = 0, y = 0): StrokeItem => ({ id, type: "stroke", color: "#000", width: 2, pressure: false, points: [x, y, 0.5, x + 50, y + 10, 0.5] });
 

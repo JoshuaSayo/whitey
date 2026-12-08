@@ -14,7 +14,7 @@ const text = (id: string, x = 0, extra: Partial<TextItem> = {}): TextItem => ({
   fontSize: 24,
   ...extra,
 });
-const note = (id: string): NoteItem => ({ id, type: "note", x: 0, y: 0, w: 200, h: 150, text: " Buy milk ", color: "lemon", fontSize: 20 });
+const note = (id: string): NoteItem => ({ id, type: "note", x: 0, y: 0, w: 200, h: 150, text: " Buy milk ", color: "#fff1a6", fontSize: 20 });
 
 describe("copy and paste helpers", () => {
   it("round-trip Whitey items through the clipboard payload, dropping invalid ones", () => {

@@ -312,7 +312,17 @@ export function straightenedItem(res: Straightened, stroke: StrokeItem, shapeId:
     if (res.kind !== "line" && res.kind !== "arrow") return null;
     return { ...stroke, pressure: false, points: [res.a.x, res.a.y, 0.5, res.b.x, res.b.y, 0.5] };
   }
-  const base = { id: shapeId, type: "shape" as const, color: stroke.color, width, fill: false, ...(stroke.groupId ? { groupId: stroke.groupId } : {}) };
+  const base = {
+    id: shapeId,
+    type: "shape" as const,
+    color: stroke.color,
+    width,
+    fill: false,
+    ...(stroke.groupId ? { groupId: stroke.groupId } : {}),
+    // A dashed or see-through line stays that way when it becomes a neat shape.
+    ...(stroke.dash ? { dash: true as const } : {}),
+    ...(stroke.opacity !== undefined ? { opacity: stroke.opacity } : {}),
+  };
   switch (res.kind) {
     case "line":
     case "arrow":

@@ -43,6 +43,16 @@ export interface Settings {
   autosave?: string;
   /** Minutes between backup copies while the board changes. Unset = 10. */
   backupMinutes?: number;
+  /** Her color palettes (see src/model/palettes.ts); unset = only Whitey's own, unchanged. */
+  palettes?: unknown;
+  /** Id of the palette on the toolbar; unset = the first. */
+  palette?: string;
+  /** Paper color for new sticky notes ("#rrggbb"); unset = Lemon. */
+  noteColor?: string;
+  /** New pen lines and shapes are dashed. */
+  dash?: boolean;
+  /** How solid new pen lines and shapes are (0.1 to 1); unset = fully. */
+  opacity?: number;
 }
 
 export const defaultSettings = (): Settings => ({ alwaysOnTop: false, autoUpdate: true });

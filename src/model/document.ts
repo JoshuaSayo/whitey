@@ -1,4 +1,5 @@
 import { isAssetName, sanitizeAssets } from "./assets";
+import { DEFAULT_NOTE_COLOR, NOTE_PAPERS, normalizeHex } from "./palettes";
 import {
   DOC_FORMAT,
   DOC_VERSION,
@@ -45,7 +46,25 @@ export const MIGRATIONS: Record<number, Migration> = {
   2: (doc) => ({ ...doc, version: 3 }),
   // 3 → 4 only added optional fields (highlight, hidden, locked, rot, look, spots); existing items are unchanged.
   3: (doc) => ({ ...doc, version: 4 }),
+  // 4 → 5: sticky notes keep a real color instead of one of five names (dash and opacity are new optional fields).
+  4: (doc) => ({
+    ...doc,
+    version: 5,
+    items: Array.isArray(doc.items) ? doc.items.map((it: any) => (it && it.type === "note" ? { ...it, color: noteColorValue(it.color) } : it)) : doc.items,
+  }),
 };
+
+/** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
+export function noteColorValue(raw: unknown): string {
+  const named = NOTE_PAPERS.find((p) => p.id === raw);
+  return named ? named.value : (normalizeHex(raw) ?? DEFAULT_NOTE_COLOR);
+}
+
+/** Opacity is kept only when it makes ink see-through (0.1 to 0.99), to two places. */
+export function sanitizeOpacity(raw: unknown): number | undefined {
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw >= 0.995) return undefined;
+  return Math.round(Math.max(0.1, raw) * 100) / 100;
+}
 
 export const PATTERNS: readonly Pattern[] = ["dots", "grid", "lines", "plain"];
 export const PAPER_COLORS: readonly PaperColor[] = ["cream", "white", "blush", "mint", "sky"];
@@ -92,6 +111,12 @@ export function migrate(raw: any, migrations: Record<number, Migration> = MIGRAT
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
+/** Dashes and opacity of pen ink and shapes, left out when they are off. */
+function ink(raw: any): { dash?: true; opacity?: number } {
+  const opacity = sanitizeOpacity(raw.opacity);
+  return { ...(raw.dash === true ? { dash: true as const } : {}), ...(opacity !== undefined ? { opacity } : {}) };
+}
+
 /** Validate one item; invalid items are dropped rather than failing the whole board. */
 export function sanitizeItem(raw: any): Item | null {
   if (!raw || typeof raw !== "object" || typeof raw.id !== "string") return null;
@@ -115,7 +140,7 @@ export function sanitizeItem(raw: any): Item | null {
         width: raw.width,
         pressure: !!raw.pressure,
         points: raw.points,
-        ...(raw.highlight === true ? { highlight: true as const } : {}),
+        ...(raw.highlight === true ? { highlight: true as const } : ink(raw)),
       };
     }
     case "shape": {
@@ -133,11 +158,12 @@ export function sanitizeItem(raw: any): Item | null {
         width: raw.width,
         fill: !!raw.fill,
         ...(raw.kind === "rect" || raw.kind === "ellipse" ? rot : {}),
+        ...ink(raw),
       };
     }
     case "note": {
       if (![raw.x, raw.y, raw.w, raw.h].every(isNum)) return null;
-      const color = ["lemon", "peach", "mint", "sky", "lilac"].includes(raw.color) ? raw.color : "lemon";
+      const color = noteColorValue(raw.color);
       return {
         ...base,
         type: "note",

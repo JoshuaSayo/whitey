@@ -35,6 +35,8 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
     arrow: () => shape("arrow"),
     note: () => editor.setTool("note"),
     text: () => editor.setTool("text"),
+    eyedropper: () => ui.startToolEyedropper(),
+    dashed: () => ui.toggleDash(),
     thinner: () => editor.setWidthIndex(editor.widthIndex - 1),
     thicker: () => editor.setWidthIndex(editor.widthIndex + 1),
     bold: () => ui.toggleTextStyle("bold"),
@@ -97,6 +99,10 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
     if (combo === "Escape") {
       e.preventDefault();
       if (actions.dismissOverlays()) return;
+      if (ui.cancelEyedropper()) {
+        ui.toast("No color picked", 1200);
+        return;
+      }
       ui.closePopover();
       input.cancel();
       editor.clearSelection();

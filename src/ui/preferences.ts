@@ -16,10 +16,29 @@ import {
   type KeyOverrides,
 } from "../model/keybinds";
 import { AUTOSAVE_CHOICES, BACKUP_CHOICES, DEFAULT_AUTOSAVE, DEFAULT_BACKUP_MINUTES, type AutosaveMode, type BackupMinutes } from "../model/prefs";
+import {
+  DEFAULT_HIGHLIGHTER_COLOR,
+  DEFAULT_NOTE_COLOR,
+  MAX_COLORS,
+  NOTE_PAPERS,
+  STARTER_THEMES,
+  WHITEY_PALETTE,
+  addColor,
+  addPalette,
+  deletePalette,
+  describeColor,
+  removeColorAt,
+  samePalette,
+  setColorAt,
+  shiftColors,
+  updatePalette,
+  type Palette,
+} from "../model/palettes";
+import { colorWheel } from "./color-wheel";
 import { ICONS, type IconName } from "./icons";
 import { keymap } from "./keymap";
 
-export type PrefsSection = "general" | "saving" | "keys";
+export type PrefsSection = "general" | "colors" | "saving" | "keys";
 
 /** What the Preferences page reads and changes; the app keeps and saves the values. */
 export interface PrefsHooks {
@@ -40,12 +59,22 @@ export interface PrefsHooks {
   setBackupMinutes(n: BackupMinutes): void;
   keyOverrides(): KeyOverrides;
   setKeyOverrides(o: KeyOverrides): void;
+  palettes(): Palette[];
+  activePalette(): string;
+  setPalettes(list: Palette[], active: string): void;
+  /** Paper for new sticky notes. */
+  noteColor(): string;
+  setNoteColor(hex: string): void;
+  /** The highlighter's color. */
+  hlColor(): string;
+  setHlColor(hex: string): void;
   /** Every preference on this page back to how Whitey came. */
   resetEverything(): Promise<void>;
 }
 
 const SECTIONS: { id: PrefsSection; label: string; icon: IconName; desktopOnly?: true }[] = [
   { id: "general", label: "General", icon: "settings" },
+  { id: "colors", label: "Colors", icon: "palette" },
   { id: "saving", label: "Saving", icon: "saveClock" },
   { id: "keys", label: "Keyboard shortcuts", icon: "keyboard", desktopOnly: true },
 ];
@@ -127,6 +156,7 @@ export function buildPreferences(root: HTMLElement, close: () => void, hooks: Pr
     pane.scrollTop = 0;
     pane.dataset.section = id;
     if (id === "general") general(pane, hooks, show);
+    else if (id === "colors") colorsPane(pane, hooks);
     else if (id === "saving") saving(pane, hooks);
     else stopKeys = shortcuts(pane, hooks, root);
   };
@@ -216,8 +246,389 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
     await hooks.resetEverything();
     reopen("general");
   });
-  reset.append(btn, el("span", "pref-hint", "Shortcuts, saving and these switches go back to how Whitey came. Your boards stay as they are."));
+  reset.append(btn, el("span", "pref-hint", "Shortcuts, colors, saving and these switches go back to how Whitey came. Your boards stay as they are."));
   pane.append(reset);
+}
+
+// ------------------------------------------------------------------- colors
+
+/** A button that needs two taps within 4 seconds (for things that can't be undone). */
+function twoTap(label: string, armedLabel: string, icon: IconName, run: () => void): HTMLButtonElement {
+  const b = el("button", "pref-ghost");
+  b.type = "button";
+  const set = (t: string) => (b.innerHTML = `${ICONS[icon]}<span>${t}</span>`);
+  set(label);
+  let armed = false;
+  b.addEventListener("click", () => {
+    if (!armed) {
+      armed = true;
+      set(armedLabel);
+      b.classList.add("armed");
+      setTimeout(() => {
+        armed = false;
+        set(label);
+        b.classList.remove("armed");
+      }, 4000);
+      return;
+    }
+    run();
+  });
+  return b;
+}
+
+function strip(colors: readonly string[]): HTMLElement {
+  const s = el("span", "pal-strip");
+  for (const c of colors) {
+    const dot = el("span");
+    dot.style.background = c;
+    s.append(dot);
+  }
+  return s;
+}
+
+/**
+ * Preferences > Colors: her palettes (1 to 8 colors each, edited one color at a
+ * time with a color wheel or all at once), and the colors new sticky notes and
+ * the highlighter start with.
+ */
+function colorsPane(pane: HTMLElement, hooks: PrefsHooks): void {
+  let list = hooks.palettes();
+  let active = hooks.activePalette();
+  let editId = active;
+  let slot = 0;
+  /** Colors before a whole-palette slider started moving. */
+  let shiftBase: string[] | null = null;
+
+  const editing = () => list.find((p) => p.id === editId) ?? list[0];
+  const save = () => hooks.setPalettes(list, active);
+
+  pane.append(el("h3", "", "Colors"));
+  pane.append(el("p", "keys-sub", "Make palettes of up to 8 colors. The one in use shows on the toolbar."));
+
+  const cards = el("div", "pal-cards");
+  const addBtn = el("button", "pal-add");
+  addBtn.type = "button";
+  addBtn.dataset.pref = "addPalette";
+  addBtn.innerHTML = `${ICONS.plus}<span>Add new color palette</span>`;
+  const addMenu = el("div", "pal-add-menu");
+  addMenu.hidden = true;
+  const editor = el("div", "pref-card pal-editor");
+
+  const renderCards = () => {
+    cards.replaceChildren();
+    for (const p of list) {
+      const b = el("button", "pal-card");
+      b.type = "button";
+      b.dataset.palette = p.id;
+      b.setAttribute("aria-pressed", String(p.id === editId));
+      const name = el("span", "pal-card-name", p.name);
+      b.append(name, strip(p.colors));
+      if (p.id === active) b.append(el("span", "pal-badge", "In use"));
+      b.addEventListener("click", () => {
+        editId = p.id;
+        slot = 0;
+        renderCards();
+        renderEditor();
+      });
+      cards.append(b);
+    }
+    cards.append(addBtn);
+  };
+
+  const add = (colors: readonly string[], name: string) => {
+    const r = addPalette(list, colors, name);
+    list = r.list;
+    active = r.id;
+    editId = r.id;
+    slot = 0;
+    addMenu.hidden = true;
+    save();
+    renderCards();
+    renderEditor();
+    pane.querySelector<HTMLInputElement>(".pal-name")?.select();
+  };
+  addBtn.addEventListener("click", () => {
+    addMenu.hidden = !addMenu.hidden;
+    if (addMenu.hidden) return;
+    addMenu.replaceChildren(el("div", "pref-label", "Start from…"));
+    const choice = (id: string, label: string, colors: readonly string[], name: string) => {
+      const b = el("button", "pal-choice");
+      b.type = "button";
+      b.dataset.start = id;
+      b.append(el("span", "", label), strip(colors));
+      b.addEventListener("click", () => add(colors, name));
+      addMenu.append(b);
+    };
+    const cur = editing();
+    choice("copy", `A copy of "${cur.name}"`, cur.colors, cur.name);
+    for (const t of STARTER_THEMES) choice(t.id, t.name, t.colors, t.name);
+    choice("one", "Just one color", [cur.colors[0]], "My palette");
+  });
+
+  // ----- the palette being edited
+  const renderEditor = () => {
+    const p = editing();
+    if (slot >= p.colors.length) slot = p.colors.length - 1;
+    editor.replaceChildren();
+
+    const top = el("div", "pal-top");
+    const name = el("input", "pal-name");
+    name.type = "text";
+    name.maxLength = 40;
+    name.value = p.name;
+    name.setAttribute("aria-label", "Palette name");
+    name.addEventListener("input", () => {
+      list = updatePalette(list, p.id, { name: name.value });
+      const card = cards.querySelector(`[data-palette="${p.id}"] .pal-card-name`);
+      if (card) card.textContent = editing().name;
+    });
+    name.addEventListener("change", () => {
+      name.value = editing().name;
+      save();
+    });
+    const use = el("button", "pref-primary");
+    use.type = "button";
+    use.dataset.pref = "usePalette";
+    if (p.id === active) {
+      use.disabled = true;
+      use.innerHTML = `${ICONS.check}<span>In use</span>`;
+    } else use.innerHTML = `<span>Use this palette</span>`;
+    use.addEventListener("click", () => {
+      active = p.id;
+      save();
+      renderCards();
+      renderEditor();
+    });
+    top.append(name, use);
+
+    // One slot at a time: tap a color, change it on the wheel.
+    const slots = el("div", "pal-slots");
+    slots.setAttribute("role", "radiogroup");
+    slots.setAttribute("aria-label", "Colors in this palette");
+    const paintSlots = () => {
+      slots.replaceChildren();
+      editing().colors.forEach((c, i) => {
+        const b = el("button", "pal-slot");
+        b.type = "button";
+        b.dataset.slot = String(i);
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", String(i === slot));
+        b.setAttribute("aria-label", `Color ${i + 1}: ${describeColor(c)}`);
+        b.style.setProperty("--c", c);
+        b.innerHTML = `<span></span><small>${i + 1}</small>`;
+        b.addEventListener("click", () => {
+          slot = i;
+          paintSlots();
+          wheel.set(editing().colors[slot]);
+          paintRemove();
+        });
+        slots.append(b);
+      });
+      if (editing().colors.length < MAX_COLORS) {
+        const plus = el("button", "pal-slot pal-slot-add");
+        plus.type = "button";
+        plus.dataset.pref = "addColor";
+        plus.setAttribute("aria-label", "Add a color");
+        plus.innerHTML = ICONS.plus;
+        plus.addEventListener("click", () => {
+          const cur = editing().colors;
+          list = updatePalette(list, p.id, { colors: addColor(cur, cur[cur.length - 1]) });
+          slot = editing().colors.length - 1;
+          save();
+          renderCards();
+          paintSlots();
+          wheel.set(editing().colors[slot]);
+          paintRemove();
+        });
+        slots.append(plus);
+      }
+    };
+    /** Show colors without saving (while she drags). */
+    const preview = (colors: string[]) => {
+      list = updatePalette(list, p.id, { colors });
+      editing().colors.forEach((c, i) => slots.querySelector<HTMLElement>(`[data-slot="${i}"]`)?.style.setProperty("--c", c));
+      const s2 = cards.querySelector(`[data-palette="${p.id}"] .pal-strip`);
+      s2?.replaceWith(strip(editing().colors));
+    };
+
+    const wheelBox = el("div", "pal-wheel");
+    const wheel = colorWheel(
+      p.colors[slot],
+      (hex) => preview(setColorAt(editing().colors, slot, hex)),
+      (hex) => {
+        preview(setColorAt(editing().colors, slot, hex));
+        save();
+        paintSlots();
+      },
+    );
+    const remove = el("button", "pref-ghost pal-remove");
+    remove.type = "button";
+    remove.dataset.pref = "removeColor";
+    remove.innerHTML = `${ICONS.trash}<span>Remove this color</span>`;
+    const paintRemove = () => (remove.hidden = editing().colors.length <= 1);
+    remove.addEventListener("click", () => {
+      list = updatePalette(list, p.id, { colors: removeColorAt(editing().colors, slot) });
+      slot = Math.max(0, slot - 1);
+      save();
+      renderCards();
+      paintSlots();
+      wheel.set(editing().colors[slot]);
+      paintRemove();
+    });
+    wheelBox.append(wheel.el, remove);
+
+    // The whole palette at once: themes, and sliders that move every color together.
+    const whole = el("div", "pal-whole");
+    whole.append(el("div", "pref-label", "Change the whole palette"));
+    const slider = (id: string, left: string, right: string, apply: (v: number) => string[]) => {
+      const row = el("label", "pal-slider");
+      row.append(el("span", "", left));
+      const r = el("input");
+      r.type = "range";
+      r.min = "-60";
+      r.max = "60";
+      r.value = "0";
+      r.dataset.pref = id;
+      r.setAttribute("aria-label", `${left} or ${right}`);
+      r.addEventListener("input", () => {
+        shiftBase ??= editing().colors.slice();
+        preview(apply(Number(r.value) / 100));
+        wheel.set(editing().colors[slot]);
+      });
+      r.addEventListener("change", () => {
+        shiftBase = null;
+        r.value = "0";
+        save();
+        paintSlots();
+      });
+      row.append(r, el("span", "", right));
+      return row;
+    };
+    whole.append(
+      slider("soft", "Softer", "Bolder", (v) => shiftColors(shiftBase!, v, 0)),
+      slider("light", "Darker", "Lighter", (v) => shiftColors(shiftBase!, 0, v)),
+    );
+    const themes = el("div", "pal-themes");
+    themes.append(el("span", "pref-hint", "Or start over from:"));
+    for (const t of STARTER_THEMES) {
+      const b = el("button", "pal-theme");
+      b.type = "button";
+      b.dataset.theme = t.id;
+      b.append(strip(t.colors.slice(0, 4)), el("span", "", t.name));
+      b.addEventListener("click", () => {
+        list = updatePalette(list, p.id, { colors: t.colors });
+        slot = Math.min(slot, t.colors.length - 1);
+        save();
+        renderCards();
+        renderEditor();
+      });
+      themes.append(b);
+    }
+    whole.append(themes);
+
+    const foot = el("div", "pal-foot");
+    if (p.id === WHITEY_PALETTE.id && !samePalette(p, WHITEY_PALETTE)) {
+      const reset = el("button", "pref-ghost");
+      reset.type = "button";
+      reset.dataset.pref = "resetWhitey";
+      reset.innerHTML = `${ICONS.reset}<span>Reset to Whitey's colors</span>`;
+      reset.addEventListener("click", () => {
+        list = list.map((x) => (x.id === WHITEY_PALETTE.id ? { ...WHITEY_PALETTE, colors: WHITEY_PALETTE.colors.slice() } : x));
+        save();
+        renderCards();
+        renderEditor();
+      });
+      foot.append(reset);
+    }
+    if (list.length > 1) {
+      const del = twoTap("Delete this palette", "Sure? Tap again to delete it", "trash", () => {
+        list = deletePalette(list, p.id);
+        if (active === p.id) active = list[0].id;
+        editId = active;
+        slot = 0;
+        save();
+        renderCards();
+        renderEditor();
+      });
+      del.dataset.pref = "deletePalette";
+      foot.append(del);
+    }
+
+    editor.append(top, slots, wheelBox, whole);
+    if (foot.childElementCount) editor.append(foot);
+    paintSlots();
+    paintRemove();
+  };
+
+  // ----- colors new notes and the highlighter start with
+  const defaults = el("div", "pref-card pal-defaults");
+  defaults.append(el("div", "pref-label", "Start colors"));
+  defaults.append(el("div", "pref-hint", "New sticky notes and the highlighter use these. Things already on the board keep theirs."));
+  const defWheel = el("div", "pal-def-wheel");
+  let open: "note" | "hl" | null = null;
+  const defRow = (which: "note" | "hl", label: string, get: () => string, set: (hex: string) => void, quick: () => readonly string[]) => {
+    const row = el("div", "pal-def-row");
+    const sw = el("button", `pal-def ${which}`);
+    sw.type = "button";
+    sw.dataset.pref = which === "note" ? "noteColor" : "hlColor";
+    const paint = () => {
+      sw.style.setProperty("--c", get());
+      sw.setAttribute("aria-label", `${label}: ${describeColor(get())}. Tap for the color wheel`);
+      for (const q of row.querySelectorAll<HTMLElement>(".swatch")) q.setAttribute("aria-pressed", String(q.dataset.quick === get()));
+    };
+    sw.innerHTML = `<span class="pal-def-sample"></span><span class="pal-def-words"><b></b><small>Tap to pick any color</small></span>`;
+    sw.querySelector("b")!.textContent = label;
+    sw.addEventListener("click", () => {
+      open = open === which ? null : which;
+      defWheel.replaceChildren();
+      if (!open) return;
+      const w = colorWheel(get(), (hex) => sw.style.setProperty("--c", hex), (hex) => {
+        set(hex);
+        paint();
+      });
+      defWheel.append(w.el);
+      row.after(defWheel);
+    });
+    const picks = el("div", "pal-quick");
+    for (const c of quick()) {
+      const q = el("button", "swatch");
+      q.type = "button";
+      q.dataset.quick = c;
+      q.style.setProperty("--c", c);
+      q.setAttribute("aria-label", describeColor(c));
+      q.dataset.tip = describeColor(c);
+      q.innerHTML = "<span></span>";
+      q.addEventListener("click", () => {
+        set(c);
+        paint();
+        defWheel.replaceChildren();
+        open = null;
+      });
+      picks.append(q);
+    }
+    row.append(sw, picks);
+    paint();
+    return { row, paint };
+  };
+  const note = defRow("note", "Sticky notes", () => hooks.noteColor(), (h) => hooks.setNoteColor(h), () => NOTE_PAPERS.map((n) => n.value));
+  const hl = defRow("hl", "Highlighter", () => hooks.hlColor(), (h) => hooks.setHlColor(h), () => editing().colors);
+  const resetDefs = el("button", "pref-ghost");
+  resetDefs.type = "button";
+  resetDefs.dataset.pref = "resetStartColors";
+  resetDefs.innerHTML = `${ICONS.reset}<span>Reset start colors</span>`;
+  resetDefs.addEventListener("click", () => {
+    hooks.setNoteColor(DEFAULT_NOTE_COLOR);
+    hooks.setHlColor(DEFAULT_HIGHLIGHTER_COLOR);
+    note.paint();
+    hl.paint();
+    defWheel.replaceChildren();
+    open = null;
+  });
+  defaults.append(note.row, hl.row, resetDefs);
+
+  pane.append(cards, addMenu, editor, defaults);
+  renderCards();
+  renderEditor();
 }
 
 // ------------------------------------------------------------------- saving

@@ -24,7 +24,7 @@ const box = (id: string, x = 0, y = 0, extra: Partial<ShapeItem> = {}): ShapeIte
   fill: false,
   ...extra,
 });
-const note = (id: string, text: string): NoteItem => ({ id, type: "note", x: 0, y: 0, w: 100, h: 80, text, color: "lemon", fontSize: 20 });
+const note = (id: string, text: string): NoteItem => ({ id, type: "note", x: 0, y: 0, w: 100, h: 80, text, color: "#fff1a6", fontSize: 20 });
 
 const ids = (items: readonly Item[]) => items.map((i) => i.id);
 

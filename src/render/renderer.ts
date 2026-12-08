@@ -1,7 +1,8 @@
 import { getStroke } from "perfect-freehand";
 import type { AssetStore } from "../editor/assets";
 import type { Editor } from "../editor/editor";
-import { NOTE_COLORS } from "../editor/editor";
+import { dashPattern, dashRuns } from "../model/dash";
+import { noteColorValue } from "../model/document";
 import { visibleWorldRect, worldToScreen } from "../editor/camera";
 import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox, localBox } from "../model/geometry";
 import type { BBox, BoardLook, ImageItem, Item, NoteItem, PaperColor, Pattern, ShapeItem, StrokeItem, TextItem, View } from "../model/types";
@@ -68,10 +69,29 @@ function outlineToPath(outline: number[][]): Path2D {
   return path;
 }
 
-function toInput(s: StrokeItem): number[][] {
-  const p = s.points;
-  const out: number[][] = new Array(p.length / 3);
-  for (let i = 0, j = 0; i < p.length; i += 3, j++) out[j] = [p[i], p[i + 1], p[i + 2]];
+function toInput(p: readonly number[]): number[][] {
+  const out: number[][] = new Array(Math.floor(p.length / 3));
+  for (let i = 0, j = 0; i + 2 < p.length; i += 3, j++) out[j] = [p[i], p[i + 1], p[i + 2]];
+  return out;
+}
+
+/**
+ * The outlines to fill for a stroke: one for solid ink, one per dash for dashed
+ * ink (each dash keeps its pressure and gets round ends from the pen shape).
+ */
+export function strokeOutlines(s: StrokeItem, last = true): number[][][] {
+  const runs = s.dash && !s.highlight ? dashRuns(s.points, s.width) : [s.points];
+  const out: number[][][] = [];
+  for (const run of runs) {
+    const pts = toInput(run);
+    if (pts.length === 1) {
+      // A dot: a circle as a polygon, so screen and SVG draw it the same way.
+      const r = (s.pressure ? Math.max(0.35, pts[0][2]) : 1) * (s.width / 2);
+      const circle: number[][] = [];
+      for (let k = 0; k < 16; k++) circle.push([pts[0][0] + r * Math.cos((k / 16) * Math.PI * 2), pts[0][1] + r * Math.sin((k / 16) * Math.PI * 2)]);
+      out.push(circle);
+    } else if (pts.length > 1) out.push(getStroke(pts, strokeOptions(s, last)));
+  }
   return out;
 }
 
@@ -82,12 +102,15 @@ export function strokePath(s: StrokeItem, last = true): Path2D {
     const c = pathCache.get(s);
     if (c) return c;
   }
-  const pts = toInput(s);
+  const pts = toInput(s.points);
   let path: Path2D;
   if (pts.length === 1) {
     path = new Path2D();
     const r = (s.pressure ? Math.max(0.35, pts[0][2]) : 1) * (s.width / 2);
     path.arc(pts[0][0], pts[0][1], r, 0, Math.PI * 2);
+  } else if (s.dash && !s.highlight) {
+    path = new Path2D();
+    for (const o of strokeOutlines(s, last)) path.addPath(outlineToPath(o));
   } else path = outlineToPath(getStroke(pts, strokeOptions(s, last)));
   if (last) pathCache.set(s, path);
   return path;
@@ -147,7 +170,7 @@ export function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: num
 }
 
 export function noteFill(n: NoteItem): string {
-  return NOTE_COLORS.find((c) => c.id === n.color)?.value ?? NOTE_COLORS[0].value;
+  return noteColorValue(n.color);
 }
 
 // ----- renderer -----------------------------------------------------------
@@ -374,6 +397,18 @@ export class Renderer {
   /** Device pixels per board unit on the canvas being drawn. */
   private pixelScale(): number {
     return this.exportScale ?? this.editor.view.zoom * this.dpr;
+  }
+
+  /** The color of the board's pixel at a screen point (the eyedropper on pictures), or null. */
+  pixelAt(sx: number, sy: number): string | null {
+    try {
+      const d = this.mainCtx.getImageData(Math.round(sx * this.dpr), Math.round(sy * this.dpr), 1, 1).data;
+      if (d[3] === 0) return null;
+      const h = (v: number) => v.toString(16).padStart(2, "0");
+      return `#${h(d[0])}${h(d[1])}${h(d[2])}`;
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -653,7 +688,13 @@ function drawRotateHandle(ctx: CanvasRenderingContext2D, sb: BBox): void {
 export function drawStroke(ctx: CanvasRenderingContext2D, s: StrokeItem, path: Path2D): void {
   ctx.fillStyle = s.color;
   if (!s.highlight) {
-    ctx.fill(path);
+    if (s.opacity !== undefined && s.opacity < 1) {
+      // One fill for the whole stroke, so where it crosses itself it isn't darker.
+      ctx.save();
+      ctx.globalAlpha = s.opacity;
+      ctx.fill(path);
+      ctx.restore();
+    } else ctx.fill(path);
     return;
   }
   ctx.save();
@@ -708,7 +749,18 @@ export function drawText(ctx: CanvasRenderingContext2D, t: TextItem): void {
   ctx.textAlign = "left";
 }
 
+/** Canvas dash list for a dashed shape (round ends make each dash look a width longer). */
+export function shapeDash(s: ShapeItem): number[] {
+  if (!s.dash) return [];
+  const { on, off } = dashPattern(s.width);
+  return [on, off];
+}
+
 export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
+  const see = s.opacity !== undefined && s.opacity < 1;
+  if (see || s.dash) ctx.save();
+  if (see) ctx.globalAlpha = s.opacity!;
+  if (s.dash) ctx.setLineDash(shapeDash(s));
   ctx.lineWidth = s.width;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
@@ -734,10 +786,11 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   }
   if (s.fill && (s.kind === "rect" || s.kind === "ellipse")) {
     ctx.save();
-    ctx.globalAlpha = 0.16;
+    ctx.globalAlpha *= 0.16;
     ctx.fillStyle = s.color;
     ctx.fill();
     ctx.restore();
   }
   ctx.stroke();
+  if (see || s.dash) ctx.restore();
 }

@@ -4,7 +4,8 @@
 //   npx vite build && npx vite preview --port 4173 --strictPort &
 //   npm i --no-save hersheytext
 //   node website/capture/capture.cjs          (ONLY=tidy re-records just the neat-shapes clip,
-//                                             ONLY=keys just the keyboard shortcuts clip)
+//                                             ONLY=keys just the keyboard shortcuts clip,
+//                                             ONLY=colors just the palettes, dashes and eyedropper clip)
 //
 // Ink is drawn with pen pointer events (with pressure) through the Chrome DevTools protocol,
 // handwriting comes from the public-domain Hershey "cursive" stroke font, and clips are
@@ -320,6 +321,84 @@ async function keysClip(browser) {
   await ctx.close();
 }
 
+/** Clip: a Pastel palette made in Preferences > Colors, a color tuned on the wheel, then dashed and see-through ink and the eyedropper. */
+async function colorsClip(browser) {
+  const { ctx, page, pen, rec } = await boot(browser);
+  // Before recording: a title in Berry and a sticky note, so there is something to pick from.
+  await color(page, "#d9435a");
+  await pen.write(cursive("Chapter 5", 200, 210, 2.4, 0), { base: 0.55 });
+  await page.keyboard.press("n");
+  await page.mouse.click(980, 200);
+  await typeSlow(page, "Night market\n- lanterns\n- rain", 0);
+  await page.keyboard.press("Escape");
+  await page.mouse.move(1300, 860);
+  await sleep(300);
+  await rec.start();
+  await sleep(800);
+  await page.keyboard.press("Control+,");
+  await sleep(500);
+  await page.click('.prefs-nav [data-section="colors"]');
+  await sleep(900);
+  await page.click('[data-pref="addPalette"]');
+  await sleep(900);
+  await page.click('.pal-choice[data-start="pastel"]');
+  await sleep(900);
+  await page.click('.pal-slot[data-slot="6"]');
+  await sleep(600);
+  const wb = await page.locator(".cw-wheel").boundingBox();
+  const cx = wb.x + wb.width / 2;
+  const cy = wb.y + wb.height / 2;
+  const r = wb.width * 0.36;
+  await page.mouse.move(cx + r * Math.sin(3.6), cy - r * Math.cos(3.6));
+  await page.mouse.down();
+  for (let a = 3.6; a <= 4.6; a += 0.04) {
+    await page.mouse.move(cx + r * Math.sin(a), cy - r * Math.cos(a));
+    await sleep(16);
+  }
+  await page.mouse.up();
+  await sleep(900);
+  await page.keyboard.press("Escape");
+  await sleep(700);
+  // Dashed lines in the new colors, then a see-through bold line.
+  const pastel = await page.$$eval("#palette-inline .swatches [data-color]", (els) => els.map((e) => e.getAttribute("data-color")));
+  await page.keyboard.press("p");
+  await sleep(300);
+  await page.click(`#palette-inline [data-color="${pastel[1]}"]`);
+  await page.keyboard.press("d");
+  await sleep(400);
+  await pen.stroke(wave(200, 720, 420, 12), { base: 0.6, step: 6 });
+  await page.click(`#palette-inline [data-color="${pastel[6]}"]`);
+  await page.click('#palette-inline [data-width="2"]');
+  await page.keyboard.press("d");
+  await page.click("#palette-inline .opacity-btn");
+  await sleep(500);
+  await page.click('.opacity-step[data-opacity="0.5"]');
+  await sleep(400);
+  await page.keyboard.press("Escape");
+  await pen.stroke(wave(200, 720, 520, 10), { base: 0.7, step: 6 });
+  await sleep(400);
+  // The eyedropper picks up the title's Berry, and the pen draws with it.
+  await page.click("#palette-inline .opacity-btn");
+  await page.click('.opacity-step[data-opacity="1"]');
+  await page.keyboard.press("Escape");
+  await page.click('#palette-inline [data-width="1"]');
+  await page.keyboard.press("k");
+  await sleep(700);
+  const at = await page.evaluate(() => {
+    const ed = window.whitey.editor;
+    const s = ed.items.find((i) => i.type === "stroke" && i.color === "#d9435a");
+    const k = Math.floor(s.points.length / 6) * 3; // a point halfway along the first letter
+    return { x: (s.points[k] - ed.view.x) * ed.view.zoom, y: (s.points[k + 1] - ed.view.y) * ed.view.zoom };
+  });
+  await page.mouse.click(at.x, at.y);
+  await sleep(1200);
+  await pen.stroke(circle(318, 222, 172, 64), { base: 0.55, step: 6 });
+  await page.mouse.move(1150, 640);
+  await sleep(1400);
+  await rec.stop("colors", { holdEnd: 1.5 });
+  await ctx.close();
+}
+
 /** Still: the Spots list open on the finished board, cropped around the top right. */
 async function spotsShot(page) {
   await page.evaluate(() => {
@@ -366,7 +445,9 @@ async function buildBoard(page, pen, rec) {
   await page.keyboard.press("l");
   await page.mouse.click(560, 440);
   await sleep(250);
-  await page.locator('#contextbar [data-tip="Mint note"]').click().catch(() => {});
+  await page.locator('#contextbar button:has-text("Color")').click().catch(() => {});
+  await sleep(200);
+  await page.locator('.popover [data-tip="Mint paper"]').click().catch(() => {});
   await sleep(250);
   await page.keyboard.press("Escape");
 
@@ -455,6 +536,11 @@ async function phoneShot(browser) {
   const swatches = await page.$$eval("[data-color]", (els) => els.map((e) => e.getAttribute("data-color")));
   console.log("swatches", swatches);
   [page.__ink, page.__red, page.__orange, , , page.__blue, page.__purple] = swatches;
+  if (process.env.ONLY === "colors") {
+    await ctx.close();
+    await colorsClip(browser);
+    return browser.close();
+  }
   if (process.env.ONLY === "keys") {
     await ctx.close();
     await keysClip(browser);
@@ -547,6 +633,7 @@ async function phoneShot(browser) {
   // Clip 5: neat shapes, highlighter and guides
   await tidyClip(browser, swatches);
   await keysClip(browser);
+  await colorsClip(browser);
 
   // Still: the Android phone layout (the browser stand-in reports itself as the Android app)
   await phoneShot(browser);

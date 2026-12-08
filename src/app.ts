@@ -3,7 +3,20 @@ import { Autosaver, type SaveStatus } from "./editor/autosave";
 import { Editor, PEN_COLORS, PEN_WIDTHS, type Tool } from "./editor/editor";
 import { InputController } from "./editor/input";
 import { referencedAssets } from "./model/assets";
-import { createDocument, DocumentError, parseDocument, serializeDocument } from "./model/document";
+import { createDocument, DocumentError, parseDocument, sanitizeOpacity, serializeDocument } from "./model/document";
+import {
+  DEFAULT_HIGHLIGHTER_COLOR,
+  DEFAULT_NOTE_COLOR,
+  WHITEY_PALETTE,
+  clonePalette,
+  defaultPalettes,
+  isDefaultPalettes,
+  normalizeHex,
+  sanitizeActivePalette,
+  sanitizePalettes,
+  type Palette,
+} from "./model/palettes";
+import { colors } from "./ui/colors";
 import { addRecent, folderOf, removeRecent, sanitizeRecent, timeAgo, RECENT_LIMIT, type RecentFile } from "./model/recent";
 import { backupReason, compareSummaries, describeSummary, summarizeItems } from "./model/summary";
 import { DEFAULT_LOOK, type Item, type WhiteyDocument } from "./model/types";
@@ -112,6 +125,7 @@ export class WhiteyApp implements AppActions {
       commitNoteEdit: () => this.ui.commitNoteEdit(),
       addText: (at) => this.ui.addText(at),
       penSeen: () => this.onPenSeen(),
+      pickColor: (at, sx, sy) => this.ui.altPick(at, sx, sy),
     });
     this.ui.input = this.input;
     this.autosaver = new Autosaver(platform, () => this.serialize(), (s, err) => this.onSaveStatus(s, err));
@@ -840,6 +854,10 @@ export class WhiteyApp implements AppActions {
     keymap.set(keys);
     s.autosave = sanitizeAutosave(s.autosave) === "instant" ? undefined : sanitizeAutosave(s.autosave);
     s.backupMinutes = sanitizeBackupMinutes(s.backupMinutes) === 10 ? undefined : sanitizeBackupMinutes(s.backupMinutes);
+    const list = sanitizePalettes(s.palettes ?? undefined);
+    colors.set(list, sanitizeActivePalette(s.palette, list));
+    s.palettes = isDefaultPalettes(list) ? undefined : list;
+    s.palette = colors.activeId === list[0].id ? undefined : colors.activeId;
     this.applySaving();
   }
 
@@ -890,6 +908,20 @@ export class WhiteyApp implements AppActions {
             this.applySaving();
             this.scheduleSettingsSave();
           },
+          palettes: () => colors.list.map(clonePalette),
+          activePalette: () => colors.activeId,
+          setPalettes: (list, active) => this.setPalettes(list, active),
+          noteColor: () => this.editor.noteColor,
+          setNoteColor: (hex) => {
+            this.editor.setNoteColor(hex);
+            this.onToolPrefsChanged();
+          },
+          hlColor: () => this.editor.hlColor,
+          setHlColor: (hex) => {
+            this.editor.hlColor = hex;
+            this.editor.emit("tool");
+            this.onToolPrefsChanged();
+          },
           keyOverrides: () => keymap.changes,
           setKeyOverrides: (o: KeyOverrides) => {
             keymap.set(o);
@@ -903,6 +935,9 @@ export class WhiteyApp implements AppActions {
             this.settings.backupMinutes = undefined;
             this.settings.autoUpdate = true;
             this.editor.straighten = true;
+            this.setPalettes(defaultPalettes(), WHITEY_PALETTE.id);
+            this.editor.setNoteColor(DEFAULT_NOTE_COLOR);
+            this.editor.hlColor = DEFAULT_HIGHLIGHTER_COLOR;
             if (this.platform.mobile && !this.input.fingerDraws) this.toggleFingerDraws();
             if (this.autostart) await this.toggleAutostart();
             this.applySaving();
@@ -924,9 +959,13 @@ export class WhiteyApp implements AppActions {
     const tools: Tool[] = ["pen", "highlighter", "eraser", "lasso", "hand", "shape", "note"];
     const size = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < PEN_WIDTHS.length;
     if (s.tool && tools.includes(s.tool as Tool)) ed.tool = s.tool as Tool;
-    if (s.color && PEN_COLORS.some((c) => c.value === s.color)) ed.color = s.color;
+    // Any color is fine now: palettes and the eyedropper reach every color.
+    ed.color = normalizeHex(s.color) ?? PEN_COLORS[0].value;
     if (size(s.widthIndex)) ed.widthIndex = s.widthIndex!;
-    if (s.hlColor && PEN_COLORS.some((c) => c.value === s.hlColor)) ed.hlColor = s.hlColor;
+    ed.hlColor = normalizeHex(s.hlColor) ?? DEFAULT_HIGHLIGHTER_COLOR;
+    ed.noteColor = normalizeHex(s.noteColor) ?? DEFAULT_NOTE_COLOR;
+    ed.dash = s.dash === true;
+    ed.opacity = sanitizeOpacity(s.opacity) ?? 1;
     if (size(s.hlWidthIndex)) ed.hlWidthIndex = s.hlWidthIndex!;
     if (s.eraserMode === "precise" || s.eraserMode === "whole") ed.eraserMode = s.eraserMode;
     ed.favorites = sanitizeFavorites(s.favorites);
@@ -945,7 +984,18 @@ export class WhiteyApp implements AppActions {
       eraserMode: ed.eraserMode,
       favorites: ed.favorites,
       straighten: ed.straighten,
+      noteColor: ed.noteColor === DEFAULT_NOTE_COLOR ? undefined : ed.noteColor,
+      dash: ed.dash || undefined,
+      opacity: ed.opacity < 1 ? ed.opacity : undefined,
     });
+    this.scheduleSettingsSave();
+  }
+
+  /** Her palettes, put in use and kept in settings (nothing is kept while she has only Whitey's own). */
+  setPalettes(list: Palette[], active: string): void {
+    colors.set(list, active);
+    this.settings.palettes = isDefaultPalettes(colors.list) ? undefined : colors.list;
+    this.settings.palette = colors.activeId === colors.list[0].id ? undefined : colors.activeId;
     this.scheduleSettingsSave();
   }
 

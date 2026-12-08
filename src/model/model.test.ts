@@ -67,7 +67,7 @@ const rect = (id: string, extra: Partial<ShapeItem> = {}): ShapeItem => ({
   fill: false,
   ...extra,
 });
-const note = (id: string): NoteItem => ({ id, type: "note", x: 0, y: 0, w: 100, h: 80, text: "hi", color: "lemon", fontSize: 20 });
+const note = (id: string): NoteItem => ({ id, type: "note", x: 0, y: 0, w: 100, h: 80, text: "hi", color: "#fff1a6", fontSize: 20 });
 
 describe("eraser", () => {
   it("computes segment/disk intervals", () => {

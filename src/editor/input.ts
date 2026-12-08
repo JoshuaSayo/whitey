@@ -80,6 +80,13 @@ export interface InputCallbacks {
   addText(at: Vec): void;
   /** A pen (stylus) touched or hovered the board for the first time in this session. */
   penSeen?(): void;
+  /** Alt+click with the pen, highlighter or a shape tool: pick up the color there (board and screen points). */
+  pickColor?(at: Vec, sx: number, sy: number): void;
+}
+
+/** Dashes and opacity for new pen ink and shapes, left out when they are off. */
+function inkStyle(ed: Editor): { dash?: true; opacity?: number } {
+  return { ...(ed.dash ? { dash: true as const } : {}), ...(ed.opacity < 1 ? { opacity: ed.opacity } : {}) };
 }
 
 const TAP_SLOP = 4; // screen px
@@ -110,6 +117,11 @@ export class InputController {
   private inertTouches = new Set<number>();
   private lastPenAt = -Infinity;
   private penSeen = false;
+  /**
+   * The eyedropper: while set, the next tap on the board picks a color there
+   * instead of using the tool (board and screen points). Set with `pickNext`.
+   */
+  private picker: ((at: Vec, sx: number, sy: number) => void) | null = null;
 
   constructor(
     private readonly editor: Editor,
@@ -130,6 +142,17 @@ export class InputController {
 
   get busy(): boolean {
     return this.active !== null;
+  }
+
+  /** Let the next tap on the board pick a color (the eyedropper). Null stops waiting. */
+  pickNext(fn: ((at: Vec, sx: number, sy: number) => void) | null): void {
+    this.picker = fn;
+    if (fn) this.el.dataset.picking = "true";
+    else delete this.el.dataset.picking;
+  }
+
+  get picking(): boolean {
+    return this.picker !== null;
   }
 
   private local(e: PointerEvent | WheelEvent): { sx: number; sy: number } {
@@ -195,6 +218,14 @@ export class InputController {
     if (e.button !== 0 && !wantsPan && !isPenEraser) return;
     e.preventDefault();
 
+    // The eyedropper takes the next tap (a pan with the middle button or Space still pans).
+    const pick = this.picker ?? (e.altKey && ["pen", "highlighter", "shape"].includes(ed.tool) ? this.cb.pickColor : null);
+    if (pick && e.button === 0 && !this.spaceHeld && !isPenEraser && !ed.presenting && !ed.editingNoteId) {
+      this.pickNext(null);
+      pick(this.world(e), sx, sy);
+      return;
+    }
+
     if (ed.editingNoteId && !wantsPan) {
       // The first tap outside an open note just closes it, so it never
       // accidentally creates a new note or a stray mark.
@@ -257,7 +288,7 @@ export class InputController {
           width: hl ? ed.highlighterWorldWidth() : ed.penWorldWidth(),
           pressure: !hl && e.pointerType === "pen",
           points: [p.x, p.y, hl ? 0.5 : this.pressureOf(e)],
-          ...(hl ? { highlight: true as const } : {}),
+          ...(hl ? { highlight: true as const } : inkStyle(ed)),
         };
         ed.setLive({ stroke });
         const g: Gesture & { kind: "draw" } = { kind: "draw", stroke, lastSX: sx, lastSY: sy, hold: { sx, sy, timer: null } };
@@ -276,6 +307,7 @@ export class InputController {
           color: ed.color,
           width: ed.penWorldWidth(),
           fill: ed.shapeFill,
+          ...inkStyle(ed),
         };
         return { kind: "shape", start: p, shape };
       }

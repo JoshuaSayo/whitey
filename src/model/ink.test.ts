@@ -48,7 +48,7 @@ describe("grouping handwriting into lines", () => {
     expect(inkLines(scribble)).toEqual([]);
     const huge = Array.from({ length: MAX_INK_STROKES + 1 }, (_, i) => letter(`h${i}`, (i % 100) * 400, Math.floor(i / 100) * 400));
     expect(inkLines(huge)).toEqual([]);
-    const note: NoteItem = { id: "n", type: "note", x: 0, y: 0, w: 100, h: 100, text: "hi", color: "lemon", fontSize: 18 };
+    const note: NoteItem = { id: "n", type: "note", x: 0, y: 0, w: 100, h: 100, text: "hi", color: "#fff1a6", fontSize: 18 };
     expect(inkLines([note])).toEqual([]);
   });
 
@@ -96,7 +96,7 @@ describe("matching recognizer guesses", () => {
 
   it("finds handwritten lines with notes, in reading order, by any of the guesses", () => {
     const strokes = word("h", 3, 0, 300);
-    const note: NoteItem = { id: "n1", type: "note", x: 0, y: 0, w: 200, h: 100, text: "moon flower recipe", color: "lemon", fontSize: 18 };
+    const note: NoteItem = { id: "n1", type: "note", x: 0, y: 0, w: 200, h: 100, text: "moon flower recipe", color: "#fff1a6", fontSize: 18 };
     const ink = [
       { ids: strokes.map((s) => s.id), texts: ["moan flower", "moon flower"] },
       { ids: ["gone"], texts: ["moon flower"] }, // erased since it was read

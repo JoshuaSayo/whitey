@@ -43,6 +43,8 @@ src/                      web layer (runs in WebView2)
     pens.ts               My pens: the three saved pen/highlighter presets
     keybinds.ts           keyboard shortcuts: actions and default keys, reading key presses, her changes, clashes, reserved keys
     prefs.ts              Preferences values with defaults: save timing, backup interval
+    palettes.ts           color palettes (1-8 colors), color math for the wheel and whole-palette shifts, note tints, color names, the eyedropper's pick
+    dash.ts               dashed lines: dash/gap lengths, cutting a freehand stroke into dashes that keep their pressure
   editor/
     editor.ts             editor state (items, selection, tool, view) + commands
     input.ts              pointer/wheel gestures -> editor operations
@@ -58,7 +60,8 @@ src/                      web layer (runs in WebView2)
                           find.ts (Ctrl+F bar, camera glide, found ring), export.ts (Export dialog),
                           preview.ts (board pictures for backups, Recent boards, export)
                           spots.ts (Spots list), present.ts (Present mode: full screen, spots as slides)
-                          preferences.ts (Preferences dialog and the keyboard shortcuts editor), keymap.ts (the keys in effect)
+                          preferences.ts (Preferences dialog: shortcuts editor, Colors), keymap.ts (the keys in effect),
+                          colors.ts (the palettes in effect), color-wheel.ts (hue/strength wheel, brightness, hex)
   platform/               the only code that touches the OS
     platform.ts           interface
     tauri.ts              desktop and Android implementation (IPC to Rust, plugins; Android uses the fs plugin for picked files)

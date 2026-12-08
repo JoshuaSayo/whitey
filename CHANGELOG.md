@@ -2,6 +2,17 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.14
+
+- Your own color palettes: Menu > Preferences > Colors. Make palettes of up to 8 colors, start from a copy or a theme (Pastel, Earthy, Bright, Grays), and change each color on a color wheel or with a hex code. Softer, bolder, lighter and darker change the whole palette at once.
+- The little arrow next to the colors switches palettes, and the palette in use shows on the toolbar.
+- Dashed lines (D): for the pen, lines, arrows and shape outlines. Select things and press D to dash them too.
+- Opacity: the checkered button makes the pen and shapes see-through.
+- Eyedropper (K): pick up any color on the board, even from a picture, and add it to your palette if you like. Alt + click with the pen works too.
+- Select anything and tap Color to recolor it from your palette. Sticky notes get a soft, light version so the writing stays easy to read, and the five classic papers are still there.
+- Choose the color new sticky notes and the highlighter start with (Preferences > Colors).
+- Boards saved by this version need Whitey 0.1.14 or newer to edit.
+
 ## 0.1.13
 
 - New: Menu > Preferences (Ctrl + comma), one place for your settings.

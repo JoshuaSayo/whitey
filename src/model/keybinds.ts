@@ -47,9 +47,11 @@ export const KEY_ACTIONS: readonly KeyActionDef[] = [
   { id: "arrow", label: "Arrow", group: "tools", defaults: ["A"] },
   { id: "note", label: "Sticky note", group: "tools", defaults: ["N"] },
   { id: "text", label: "Text box", group: "tools", defaults: ["T"] },
+  { id: "eyedropper", label: "Pick a color from the board", group: "tools", defaults: ["K"] },
 
   { id: "thinner", label: "Thinner", group: "drawing", defaults: ["["] },
   { id: "thicker", label: "Thicker", group: "drawing", defaults: ["]"] },
+  { id: "dashed", label: "Dashed lines", group: "drawing", defaults: ["D"] },
   { id: "bold", label: "Bold text", group: "drawing", defaults: ["Ctrl+B"] },
   { id: "italic", label: "Italic text", group: "drawing", defaults: ["Ctrl+I"] },
 

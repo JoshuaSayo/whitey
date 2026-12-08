@@ -57,7 +57,7 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
     <td width="50%" valign="top">
       <img src=".github/assets/pen.gif" alt="Handwriting 'hello, ideas' with the pen" width="100%">
       <h4>✏️ Feels like writing on paper</h4>
-      Made with a pen tablet in mind. Press lightly for a thin line, harder for bolder. Works with any Windows Ink pen, the S Pen on Android, your finger, or a plain mouse. 8 hand-picked colors, 3 sizes, and an eraser that slices through ink or removes whole strokes.
+      Made with a pen tablet in mind. Press lightly for a thin line, harder for bolder. Works with any Windows Ink pen, the S Pen on Android, your finger, or a plain mouse. 8 hand-picked colors (or your own palettes), 3 sizes, and an eraser that slices through ink or removes whole strokes.
     </td>
     <td width="50%" valign="top">
       <img src=".github/assets/layers.gif" alt="Grouping a picture and an ellipse, shown in the Layers panel" width="100%">
@@ -90,15 +90,20 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
     </td>
   </tr>
   <tr>
-    <td colspan="2" valign="top" align="center">
-      <img src=".github/assets/keys.gif" alt="Preferences, Keyboard shortcuts: the Pen's key cap wiggles while it waits, E is pressed, a bubble says E is already Eraser's key, Swap them trades the keys with a sparkle, and K is added as a second key for sticky notes" width="560">
+    <td width="50%" valign="top">
+      <img src=".github/assets/keys.gif" alt="Preferences, Keyboard shortcuts: the Pen's key cap wiggles while it waits, E is pressed, a bubble says E is already Eraser's key, Swap them trades the keys with a sparkle, and K is added as a second key for sticky notes" width="100%">
       <h4>⌨️ Your keys, your way</h4>
-      <div align="left">Menu &gt; Preferences (Ctrl + ,) makes every shortcut yours: click a key, press the new one, and it pops into place. If the key is taken, Whitey asks whether to swap, use it here, or cancel. Choose how often your board saves, too.</div>
+      Menu &gt; Preferences (Ctrl + ,) makes every shortcut yours: click a key, press the new one, and it pops into place. If the key is taken, Whitey asks whether to swap, use it here, or cancel. Choose how often your board saves, too.
+    </td>
+    <td width="50%" valign="top">
+      <img src=".github/assets/colors.gif" alt="Preferences, Colors: a new Pastel palette is added and a color is changed on the color wheel. Back on the board, a dashed pink wave and a bold half see-through purple wave are drawn, then the eyedropper picks up the red of the Chapter 5 title and the pen circles it" width="100%">
+      <h4>🎨 Colors that feel like you</h4>
+      Make palettes of up to 8 colors for each story or mood, starting from Pastel, Earthy, Bright or Grays. Tune any color on a color wheel, draw dashed (D) or see-through lines, and pick up any color on the board with the eyedropper (K).
     </td>
   </tr>
 </table>
 
-- 🗒️ **Sticky notes** in five paper colors, plus rectangles, ellipses, lines and arrows to frame and connect ideas (or sketch one and hold the pen still).
+- 🗒️ **Sticky notes** in five paper colors or any color from your palette, plus rectangles, ellipses, lines and arrows to frame and connect ideas (or sketch one and hold the pen still).
 - 🖍️ **Highlighter (M) and My pens:** see-through marking with its own color and size, and three favorite pens a tap (or 1, 2, 3) away.
 - 🎨 **Pick your paper:** dots, grid, notebook lines or plain, on cream, white, blush, mint or sky (Menu > Board background).
 - 🖼️ **Pictures and screenshots:** paste them (Ctrl+V), drag files in, or use Menu > Add a picture. Pasted text becomes an editable text layer.
@@ -110,6 +115,7 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 - 🌅 **Opens with Windows** if you want it to (Menu > Open when Windows starts; off by default).
 - 🔍 **Find** an idea you wrote (Ctrl+F): matching notes, text and even handwriting light up and Whitey glides to each one.
 - ⌨️ **Preferences (Ctrl + ,):** change any keyboard shortcut by pressing the new keys (with a friendly warning when a key is taken), and choose how often Whitey saves and backs up.
+- 🌈 **Your own colors:** palettes of up to 8 colors with a color wheel and hex codes, dashed lines (D), see-through ink, an eyedropper (K, or Alt+click), recolor anything from your palette, and pick the color new notes and the highlighter start with.
 - 💾 **Autosave and backups** at every start and every 10 minutes (or as often as you choose). Menu > Restore from a backup shows a preview of each one and warns before replacing your board. Save a copy or open a `.whitey` file, pictures included, and get back to it from Recent boards.
 - 📤 **Export** the whole board, a selection or what's on screen as PNG, JPG, SVG or PDF, with a white, paper or see-through background.
 - 📱 **Android phones and tablets:** pinch to zoom, two fingers to move, palm rejection while you write with a stylus, and tools that sit where your thumb is.

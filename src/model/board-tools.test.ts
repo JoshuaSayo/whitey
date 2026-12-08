@@ -8,7 +8,7 @@ import { DEFAULT_FAVORITES, sanitizeFavorites, samePreset } from "./pens";
 import { snapBox, snapTargets } from "./snap";
 import { currentSpotIndex, moveSpot, nextSpotName, removeSpot, renameSpot, spotFromView, viewForSpot } from "./spots";
 import { straighten } from "./straighten";
-import type { BBox, ImageItem, Item, NoteItem, ShapeItem, Spot, StrokeItem, TextItem } from "./types";
+import { DOC_VERSION, type BBox, type ImageItem, type Item, type NoteItem, type ShapeItem, type Spot, type StrokeItem, type TextItem } from "./types";
 
 const stroke = (id: string, pts: number[], extra: Partial<StrokeItem> = {}): StrokeItem => {
   const points: number[] = [];
@@ -23,7 +23,7 @@ const note = (id: string, x = 0, y = 0, extra: Partial<NoteItem> = {}): NoteItem
   w: 100,
   h: 50,
   text: "hello",
-  color: "lemon",
+  color: "#fff1a6",
   fontSize: 16,
   ...extra,
 });
@@ -303,11 +303,11 @@ describe("format 4", () => {
     const v3 = { format: "whitey", version: 3, items: [note("n"), rect("r")], view: { x: 0, y: 0, zoom: 1 }, meta: {} };
     const res = parseDocument(JSON.stringify(v3));
     expect(res.migratedFrom).toBe(3);
-    expect(res.doc.version).toBe(4);
+    expect(res.doc.version).toBe(DOC_VERSION);
     expect(res.doc.items).toEqual(v3.items);
     expect(res.doc).not.toHaveProperty("look");
     expect(res.doc).not.toHaveProperty("spots");
-    expect(migrate({ version: 3 }).version).toBe(4);
+    expect(migrate({ version: 3 }).version).toBe(DOC_VERSION);
   });
 
   it("keeps highlighter ink, hidden, locked and turns, and drops what it doesn't understand", () => {

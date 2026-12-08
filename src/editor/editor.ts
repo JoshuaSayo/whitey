@@ -15,20 +15,13 @@ import {
 } from "../model/operations";
 import type { EraserMode } from "../model/erase";
 import type { Guide } from "../model/snap";
-import { DEFAULT_LOOK, type BoardLook, type Item, type NoteColor, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type Vec, type View } from "../model/types";
+import { DEFAULT_HIGHLIGHTER_COLOR, DEFAULT_NOTE_COLOR, WHITEY_COLORS, noteTint } from "../model/palettes";
+import { DEFAULT_LOOK, type BoardLook, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type Vec, type View } from "../model/types";
 
 export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text";
 
-export const PEN_COLORS = [
-  { id: "ink", value: "#26262e", name: "Ink" },
-  { id: "berry", value: "#d9435a", name: "Berry" },
-  { id: "tangerine", value: "#ee8427", name: "Tangerine" },
-  { id: "honey", value: "#d9a514", name: "Honey" },
-  { id: "leaf", value: "#3b9a5e", name: "Leaf" },
-  { id: "ocean", value: "#2e7bd6", name: "Ocean" },
-  { id: "grape", value: "#7b5bd5", name: "Grape" },
-  { id: "pebble", value: "#8a8f99", name: "Pebble" },
-] as const;
+/** Whitey's own eight colors (the built-in "Whitey" palette). */
+export const PEN_COLORS = WHITEY_COLORS;
 
 /** Stroke widths in screen pixels; converted to world units at the zoom level you draw at. */
 export const PEN_WIDTHS = [2, 4, 8] as const;
@@ -36,13 +29,35 @@ export const PEN_WIDTHS = [2, 4, 8] as const;
 export const HIGHLIGHTER_WIDTHS = [12, 20, 32] as const;
 export const ERASER_SIZES = [8, 16, 32] as const;
 
-export const NOTE_COLORS: { id: NoteColor; value: string; name: string }[] = [
-  { id: "lemon", value: "#fff1a6", name: "Lemon" },
-  { id: "peach", value: "#ffd8c4", name: "Peach" },
-  { id: "mint", value: "#cdeedb", name: "Mint" },
-  { id: "sky", value: "#cfe5fb", name: "Sky" },
-  { id: "lilac", value: "#e4dafb", name: "Lilac" },
-];
+/** Opacity choices she can tap; the slider allows any step of 5% from 10% up. */
+export const OPACITY_STEPS = [0.25, 0.5, 0.75, 1] as const;
+
+/** Ink that can be dashed or see-through: pen strokes (not the highlighter) and shapes. */
+export function isInk(it: Item): it is StrokeItem | ShapeItem {
+  return (it.type === "stroke" && !it.highlight) || it.type === "shape";
+}
+
+/** Set or clear an item's dashes or opacity, leaving the field out when it is off. */
+function withInkStyle<T extends StrokeItem | ShapeItem>(it: T, patch: { dash?: boolean; opacity?: number }): T {
+  let out: T = it;
+  if (patch.dash !== undefined && !!it.dash !== patch.dash) {
+    if (patch.dash) out = { ...out, dash: true as const };
+    else {
+      const { dash: _d, ...rest } = out;
+      out = rest as T;
+    }
+  }
+  if (patch.opacity !== undefined) {
+    const o = patch.opacity >= 0.995 ? undefined : Math.round(Math.max(0.1, patch.opacity) * 100) / 100;
+    if (o !== out.opacity) {
+      if (o === undefined) {
+        const { opacity: _o, ...rest } = out;
+        out = rest as T;
+      } else out = { ...out, opacity: o };
+    }
+  }
+  return out;
+}
 
 export interface FoundMarks {
   groups: readonly (readonly string[])[];
@@ -77,7 +92,7 @@ export class Editor {
   color: string = PEN_COLORS[0].value;
   widthIndex = 1;
   /** The highlighter keeps its own color and size, so switching tools doesn't mix them up. */
-  hlColor: string = PEN_COLORS[3].value;
+  hlColor: string = DEFAULT_HIGHLIGHTER_COLOR;
   hlWidthIndex = 1;
   /** Three saved pens (1, 2, 3). */
   favorites: PenPreset[] = DEFAULT_FAVORITES.map((p) => ({ ...p }));
@@ -90,7 +105,12 @@ export class Editor {
   shapeKind: ShapeKind = "rect";
   shapeFill = false;
   eraserMode: EraserMode = "precise";
-  noteColor: NoteColor = "lemon";
+  /** The paper color for new sticky notes (Preferences > Colors, or a color tapped while the Note tool is out). */
+  noteColor: string = DEFAULT_NOTE_COLOR;
+  /** New pen strokes and shapes are dashed (D). */
+  dash = false;
+  /** How solid new pen strokes and shapes are (1 = fully). */
+  opacity = 1;
 
   live: LiveState = {};
   /**
@@ -375,22 +395,63 @@ export class Editor {
     this.commit(next, label, sel);
   }
 
-  /** Recolor selected strokes, shapes and text layers (notes have their own paper colors). */
-  recolorSelection(color: string): void {
+  /**
+   * Recolor the selection: ink, shapes and text take `color`; sticky notes take
+   * `noteColor`, a soft light version of it unless a paper color is given.
+   */
+  recolorSelection(color: string, noteColor: string = noteTint(color)): void {
     const next = this.items.map((it) => {
       if (!this.selection.has(it.id)) return it;
+      if (it.type === "note") return it.color === noteColor ? it : { ...it, color: noteColor };
       if (it.type === "stroke" || it.type === "shape" || it.type === "text") return it.color === color ? it : { ...it, color };
       return it;
     });
     if (next.some((it, i) => it !== this.items[i])) this.commit(next, "Recolor");
   }
 
-  setNoteColor(color: NoteColor): void {
+  /** The paper color for new sticky notes. Notes already on the board keep theirs. */
+  setNoteColor(color: string): void {
+    if (this.noteColor === color) return;
     this.noteColor = color;
-    const next = this.items.map((it) =>
-      this.selection.has(it.id) && it.type === "note" && it.color !== color ? { ...it, color } : it,
-    );
-    if (next.some((it, i) => it !== this.items[i])) this.commit(next, "Note color");
+    this.emit("tool");
+  }
+
+  /** Selected ink and shapes that can be dashed or see-through. */
+  selectedInk(): (StrokeItem | ShapeItem)[] {
+    return this.items.filter((it): it is StrokeItem | ShapeItem => this.selection.has(it.id) && isInk(it));
+  }
+
+  private styleSelectedInk(patch: { dash?: boolean; opacity?: number }, label: string): boolean {
+    const next = this.items.map((it) => (this.selection.has(it.id) && isInk(it) ? withInkStyle(it, patch) : it));
+    if (!next.some((it, i) => it !== this.items[i])) return false;
+    this.commit(next, label);
+    return true;
+  }
+
+  /**
+   * Dashed lines (D). With ink or shapes selected, their dashes go on (or off when
+   * they are all dashed already), like Bold for text. Otherwise new lines are dashed or not.
+   */
+  toggleDash(): boolean {
+    const ink = this.tool === "lasso" ? this.selectedInk() : [];
+    if (ink.length) {
+      const on = !ink.every((it) => it.dash);
+      this.styleSelectedInk({ dash: on }, on ? "Dashed lines" : "Solid lines");
+      return on;
+    }
+    this.dash = !this.dash;
+    this.emit("tool");
+    return this.dash;
+  }
+
+  /** Opacity of the selected ink and shapes, or of new ones when nothing is selected. */
+  setOpacity(value: number): void {
+    const v = Math.max(0.1, Math.min(1, value));
+    if (this.tool === "lasso" && this.selectedInk().length) {
+      this.styleSelectedInk({ opacity: v }, "Opacity");
+      return;
+    }
+    this.opacity = Math.round(v * 100) / 100;
     this.emit("tool");
   }
 
@@ -421,6 +482,11 @@ export class Editor {
       this.emit("tool");
       return;
     }
+    // With the Note tool out, a color picks the paper for new notes (a soft version of it).
+    if (this.tool === "note") {
+      this.setNoteColor(noteTint(color));
+      return;
+    }
     this.color = color;
     if (this.tool === "lasso" && this.selection.size > 0) this.recolorSelection(color);
     else if (this.tool !== "pen" && this.tool !== "shape" && this.tool !== "text") this.setTool("pen");
@@ -434,9 +500,9 @@ export class Editor {
     this.emit("tool");
   }
 
-  /** The color the palette shows as picked: the highlighter's own while it is the tool. */
+  /** The color the palette shows as picked: the highlighter's own while it is the tool, the paper for new notes with the Note tool. */
   get activeColor(): string {
-    return this.tool === "highlighter" ? this.hlColor : this.color;
+    return this.tool === "highlighter" ? this.hlColor : this.tool === "note" ? this.noteColor : this.color;
   }
 
   get activeWidthIndex(): number {
@@ -452,7 +518,7 @@ export class Editor {
     return HIGHLIGHTER_WIDTHS[this.hlWidthIndex] / this.view.zoom;
   }
 
-  /** Switch to favorite pen `i` (0-2): its tool, color and size. */
+  /** Switch to favorite pen `i` (0-2): its tool, color and size (and a pen's dashes and opacity). */
   useFavorite(i: number): void {
     const p = this.favorites[i];
     if (!p) return;
@@ -462,6 +528,8 @@ export class Editor {
     } else {
       this.color = p.color;
       this.widthIndex = p.widthIndex;
+      this.dash = !!p.dash;
+      this.opacity = p.opacity ?? 1;
     }
     if (this.tool !== p.tool) this.setTool(p.tool);
     this.emit("tool");
@@ -475,7 +543,13 @@ export class Editor {
     next[i] =
       tool === "highlighter"
         ? { tool, color: this.hlColor, widthIndex: this.hlWidthIndex }
-        : { tool, color: this.color, widthIndex: this.widthIndex };
+        : {
+            tool,
+            color: this.color,
+            widthIndex: this.widthIndex,
+            ...(this.dash ? { dash: true } : {}),
+            ...(this.opacity < 1 ? { opacity: this.opacity } : {}),
+          };
     this.favorites = next;
     this.emit("tool");
   }

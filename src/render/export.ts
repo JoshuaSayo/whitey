@@ -2,13 +2,12 @@
 // the same drawing code as the screen (Renderer.drawItemsAt), so an export
 // looks exactly like the board; SVG writes real vector shapes and text.
 
-import { getStroke } from "perfect-freehand";
 import type { AssetStore } from "../editor/assets";
 import { assetMime, referencedAssets } from "../model/assets";
 import { FORMAT_INFO, supportsTransparency, type ExportBackground, type ExportFormat } from "../model/export";
 import { buildPdf, pdfPageSize } from "../model/pdf";
 import type { BBox, ImageItem, Item, NoteItem, ShapeItem, StrokeItem, TextItem } from "../model/types";
-import { HIGHLIGHT_ALPHA, NOTE_FONT, NOTE_PAD, PAPER, TEXT_FONT, TEXT_LINE, noteFill, noteLines, strokeOptions, textLines, type Renderer } from "./renderer";
+import { HIGHLIGHT_ALPHA, NOTE_FONT, NOTE_PAD, PAPER, TEXT_FONT, TEXT_LINE, noteFill, noteLines, shapeDash, strokeOutlines, textLines, type Renderer } from "./renderer";
 import { itemRotation, localBox } from "../model/geometry";
 
 /** The export's background: none, white, or the board's own paper color. */
@@ -89,24 +88,27 @@ const num = (n: number) => String(Math.round(n * 100) / 100);
 
 function strokeSvg(s: StrokeItem): string {
   const p = s.points;
+  const see = s.opacity !== undefined && s.opacity < 1 ? ` fill-opacity="${num(s.opacity)}"` : "";
   if (p.length === 3) {
     const r = (s.pressure ? Math.max(0.35, p[2]) : 1) * (s.width / 2);
-    return `<circle cx="${num(p[0])}" cy="${num(p[1])}" r="${num(r)}" fill="${esc(s.color)}"/>`;
+    return `<circle cx="${num(p[0])}" cy="${num(p[1])}" r="${num(r)}" fill="${esc(s.color)}"${see}/>`;
   }
-  const pts: number[][] = [];
-  for (let i = 0; i < p.length; i += 3) pts.push([p[i], p[i + 1], p[i + 2]]);
-  const o = getStroke(pts, strokeOptions(s, true));
-  if (o.length < 2) return "";
-  // The same smooth outline as on screen: quadratic curves through the midpoints.
-  let d = `M${num(o[0][0])} ${num(o[0][1])}`;
-  for (let i = 1; i < o.length; i++) {
-    const [x0, y0] = o[i];
-    const [x1, y1] = o[(i + 1) % o.length];
-    d += `Q${num(x0)} ${num(y0)} ${num((x0 + x1) / 2)} ${num((y0 + y1) / 2)}`;
+  // The same smooth outlines as on screen (one per dash for dashed ink): quadratic curves through the midpoints.
+  let d = "";
+  for (const o of strokeOutlines(s, true)) {
+    if (o.length < 2) continue;
+    d += `M${num(o[0][0])} ${num(o[0][1])}`;
+    for (let i = 1; i < o.length; i++) {
+      const [x0, y0] = o[i];
+      const [x1, y1] = o[(i + 1) % o.length];
+      d += `Q${num(x0)} ${num(y0)} ${num((x0 + x1) / 2)} ${num((y0 + y1) / 2)}`;
+    }
+    d += "Z";
   }
+  if (!d) return "";
   return s.highlight
-    ? `<path d="${d}Z" fill="${esc(s.color)}" fill-opacity="${HIGHLIGHT_ALPHA}" style="mix-blend-mode:multiply"/>`
-    : `<path d="${d}Z" fill="${esc(s.color)}"/>`;
+    ? `<path d="${d}" fill="${esc(s.color)}" fill-opacity="${HIGHLIGHT_ALPHA}" style="mix-blend-mode:multiply"/>`
+    : `<path d="${d}" fill="${esc(s.color)}"${see}/>`;
 }
 
 /** Wrap a turned item's SVG in a rotation around its middle. */
@@ -123,7 +125,12 @@ function shapeSvg(s: ShapeItem): string {
   const w = Math.abs(s.x2 - s.x1);
   const h = Math.abs(s.y2 - s.y1);
   const fill = s.fill && (s.kind === "rect" || s.kind === "ellipse") ? `fill="${esc(s.color)}" fill-opacity="0.16"` : `fill="none"`;
-  const line = `stroke="${esc(s.color)}" stroke-width="${num(s.width)}" stroke-linecap="round" stroke-linejoin="round"`;
+  const dash = shapeDash(s);
+  const see = s.opacity !== undefined && s.opacity < 1 ? ` opacity="${num(s.opacity)}"` : "";
+  const line =
+    `stroke="${esc(s.color)}" stroke-width="${num(s.width)}" stroke-linecap="round" stroke-linejoin="round"` +
+    (dash.length ? ` stroke-dasharray="${dash.map(num).join(" ")}"` : "") +
+    see;
   if (s.kind === "rect") {
     const r = Math.max(0, Math.min(10, w / 6, h / 6));
     return `<rect x="${num(minX)}" y="${num(minY)}" width="${num(w)}" height="${num(h)}" rx="${num(r)}" ${fill} ${line}/>`;

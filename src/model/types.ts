@@ -34,6 +34,10 @@ export interface StrokeItem extends BaseItem {
   points: number[];
   /** Highlighter ink: see-through, even width, drawn so ink under it stays readable. */
   highlight?: true;
+  /** Drawn as dashes (pen ink only, never the highlighter). */
+  dash?: true;
+  /** How solid the ink is, 0.1 to 0.99; left out when fully solid (pen ink only). */
+  opacity?: number;
 }
 
 export type ShapeKind = "rect" | "ellipse" | "line" | "arrow";
@@ -52,9 +56,11 @@ export interface ShapeItem extends BaseItem {
   fill: boolean;
   /** Turn in radians around the box center (rect/ellipse only; lines and arrows turn their end points). */
   rot?: number;
+  /** Dashed outline or line. */
+  dash?: true;
+  /** How solid the shape is, 0.1 to 0.99; left out when fully solid. */
+  opacity?: number;
 }
-
-export type NoteColor = "lemon" | "peach" | "mint" | "sky" | "lilac";
 
 export interface NoteItem extends BaseItem {
   type: "note";
@@ -63,7 +69,8 @@ export interface NoteItem extends BaseItem {
   w: number;
   h: number;
   text: string;
-  color: NoteColor;
+  /** The paper color, "#rrggbb" (format 4 and older kept one of five names). */
+  color: string;
   fontSize: number;
   /** Turn in radians around the center. */
   rot?: number;
@@ -138,8 +145,9 @@ export const DOC_FORMAT = "whitey";
 /**
  * 2 added image and text layers (v0.1.3). 3 added bold, italic and alignment for text (v0.1.5).
  * 4 added highlighter ink, hidden/locked layers, turned items, the board background and Spots (v0.1.12).
+ * 5 added dashed lines and opacity for ink and shapes, and any color for sticky notes (v0.1.14).
  */
-export const DOC_VERSION = 4;
+export const DOC_VERSION = 5;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

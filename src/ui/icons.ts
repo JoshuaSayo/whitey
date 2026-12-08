@@ -253,6 +253,24 @@ export const ICONS = {
       `<rect x="11" y="4.5" width="9" height="7" rx="1.5" fill="#a9c9f3" stroke="#2f6fc2" stroke-width="1.5"/>` +
       `<path d="M13.5 16.2l2.5 2.5 4-5" stroke="#3b9a5e" stroke-width="1.7"/>`,
   ),
+  check: svg(`<path d="M6 12.5l4 4 8-9" stroke="#3b9a5e" stroke-width="2"/>`),
+  /** Pick a color from the board. */
+  eyedropper: svg(
+    `<path d="M14.2 6.6l3.2 3.2-7.9 7.9c-.6.6-1.3.9-2.1 1l-1.8.2.2-1.8c.1-.8.4-1.5 1-2.1z" fill="#cfe5fb" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M7.4 14.8l5.4-5.4" stroke="#2e7bd6" stroke-width="2.2" stroke-opacity=".75"/>` +
+      `<path d="M13 5.4l5.6 5.6M15.4 4.6a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8l-1.4 1.4-4-4z" fill="#7466e8" stroke="${O}" stroke-width="1.4"/>`,
+  ),
+  /** Dashed lines. */
+  dashed: svg(
+    `<path d="M4.5 19.5l2.6-2.6M10.4 13.6l3.2-3.2M16.9 7.1l2.6-2.6" stroke="${O}" stroke-width="2.3"/>`,
+  ),
+  /** Opacity: a checkerboard fading into solid ink. */
+  opacity: svg(
+    `<rect x="4.5" y="4.5" width="15" height="15" rx="3.5" fill="#fff" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M8 4.5h3.5V8H8zM4.5 8H8v3.5H4.5zM8 11.5h3.5V15H8zM4.5 15H8v3.5a1 1 0 0 1-.4 0H6.5a2 2 0 0 1-2-2zM11.5 8H15v3.5h-3.5zM11.5 15H15v3.5h-3.5z" fill="#d8d2c8"/>` +
+      `<path d="M15 4.5h1a3.5 3.5 0 0 1 3.5 3.5v8a3.5 3.5 0 0 1-3.5 3.5h-1z" fill="#7466e8"/>` +
+      `<rect x="4.5" y="4.5" width="15" height="15" rx="3.5" stroke="${O}" stroke-width="1.3"/>`,
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

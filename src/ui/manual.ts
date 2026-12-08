@@ -21,7 +21,7 @@ export interface ManualHooks {
   present(): void;
   showBackground(): void;
   showPens(): void;
-  /** Menu > Preferences, optionally at one section ("general", "saving", "keys"). */
+  /** Menu > Preferences, optionally at one section ("general", "colors", "saving", "keys"). */
   openPreferences(section?: string): void;
 }
 
@@ -82,6 +82,35 @@ export const TOPICS: Topic[] = [
     actions: [
       { label: "Try the highlighter", run: tool("highlighter"), close: true },
       { label: "Open My pens", run: (_e, h) => h.showPens(), close: true },
+    ],
+  },
+  {
+    id: "colors",
+    icon: "palette",
+    title: "Colors, palettes and dashed lines",
+    keywords:
+      "color colour palette palettes theme pastel earthy bright gray wheel hex custom eyedropper picker pick sample dashed dash dotted line opacity transparent transparency see-through fade note paper default canva",
+    steps: [
+      "Tap a color on the toolbar. The little arrow next to the colors switches between your palettes.",
+      "Menu > Preferences > Colors: make palettes of up to 8 colors. “Add new color palette” starts from a copy, a theme (Pastel, Earthy, Bright, Grays) or just one color.",
+      "Tap a color in a palette to change it on the color wheel: around the wheel is the shade, the middle is softer, and the slider makes it brighter or darker. You can type a hex code like #7466e8 too.",
+      "Softer/Bolder and Darker/Lighter change every color in the palette at once.",
+      "The eyedropper (K) picks up any color on the board, even from a picture. Alt + click with the pen does it too. A picked color can join your palette.",
+      "Dashed lines (D) makes the pen, lines, arrows and shape outlines dashed. Opacity (the checkered button) makes them see-through.",
+      "Select things and tap Color to recolor them from your palette. Sticky notes get a soft, light version so the writing stays easy to read; “Note papers” has the five classic ones.",
+      "Preferences > Colors also sets the color new sticky notes and the highlighter start with.",
+    ],
+    showMe: "#palette-inline .swatches, #palette-compact",
+    actions: [
+      { label: "Make a palette", run: (_e, h) => h.openPreferences("colors"), close: true },
+      {
+        label: "Try dashed lines",
+        run: (e) => {
+          e.setTool("pen");
+          if (!e.dash) e.toggleDash();
+        },
+        close: true,
+      },
     ],
   },
   {
@@ -237,7 +266,7 @@ export const TOPICS: Topic[] = [
       "Pick the sticky note (N), then click where you want it and type.",
       "Tap outside the note (or press Esc) when you're done.",
       "To edit it later, double-tap it with the lasso, or select it and tap Edit text.",
-      "Select a note to change its paper color in the little bar.",
+      "Select a note and tap Color to change its paper: any palette color (a soft version of it) or one of the classic papers.",
       "Resize a note with its corner handles to give the text more room.",
     ],
     showMe: '[data-tour="note"]',
@@ -362,7 +391,7 @@ export const TOPICS: Topic[] = [
       "Keyboard shortcuts: click a key, then press the new keys. Esc cancels. The + gives an action a second key, and the little × on a key removes it.",
       "If the keys already belong to something else, Whitey asks: swap them, use them here, or cancel. Nothing ends up with two jobs.",
       "The round arrow puts one shortcut back, and Reset all shortcuts puts them all back. Tooltips, menus and this guide show your keys.",
-      "Saving picks how often your board is saved and backed up. General has the other switches.",
+      "Colors has your palettes and the start colors for notes and the highlighter. Saving picks how often your board is saved and backed up. General has the other switches.",
     ],
     actions: [
       { label: "Change shortcuts", run: (_e, h) => h.openPreferences("keys"), close: true },
@@ -428,6 +457,17 @@ export const TOPICS: Topic[] = [
 
 /** Android wording: touch gestures, app storage, updates through Android's installer, and no pin. */
 const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
+  colors: {
+    steps: [
+      "Tap the colors button in the dock for your palette, sizes, dashed lines, opacity and the eyedropper. The names at the top switch palettes.",
+      "Menu > Preferences > Colors: make palettes of up to 8 colors. “Add new color palette” starts from a copy, a theme (Pastel, Earthy, Bright, Grays) or just one color.",
+      "Tap a color in a palette to change it on the color wheel, with the brightness slider or a hex code like #7466e8.",
+      "Softer/Bolder and Darker/Lighter change every color in the palette at once.",
+      "The eyedropper picks up any color on the board, even from a picture. A picked color can join your palette.",
+      "Select things and tap Color to recolor them from your palette. Sticky notes get a soft, light version so the writing stays easy to read.",
+      "Preferences > Colors also sets the color new sticky notes and the highlighter start with.",
+    ],
+  },
   navigate: {
     keywords: "pan scroll move around zoom in out fit view hand pinch two fingers lost",
     steps: [
@@ -441,6 +481,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
     steps: [
       "Menu > Preferences opens your settings.",
       "General: Draw with finger, Hold to straighten and update checks.",
+      "Colors: your palettes, and the start colors for sticky notes and the highlighter.",
       "Saving: how often your board is saved and backed up.",
     ],
     actions: [{ label: "Open Preferences", run: (_e, h) => h.openPreferences(), close: true }],

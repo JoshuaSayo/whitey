@@ -17,7 +17,7 @@ const BOARD = [
 ];
 const doc = (items: object[]) => ({
   format: "whitey",
-  version: 4,
+  version: 5,
   items,
   view: { x: -640, y: -400, zoom: 1 },
   meta: { created: "2026-12-01T00:00:00.000Z", modified: "2026-12-01T00:00:00.000Z", app: "0.1.7" },

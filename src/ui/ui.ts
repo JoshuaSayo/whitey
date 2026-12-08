@@ -1,4 +1,6 @@
-import { ERASER_SIZES, HIGHLIGHTER_WIDTHS, NOTE_COLORS, PEN_COLORS, PEN_WIDTHS, type Editor, type Tool } from "../editor/editor";
+import { ERASER_SIZES, HIGHLIGHTER_WIDTHS, OPACITY_STEPS, PEN_WIDTHS, type Editor, type Tool } from "../editor/editor";
+import { MAX_COLORS, NOTE_PAPERS, addColor, colorAt, describeColor, noteTint, updatePalette, type Palette } from "../model/palettes";
+import { colors } from "./colors";
 import { PATTERNS, PAPER_COLORS } from "../model/document";
 import type { PenPreset } from "../model/pens";
 import { PAPERS, PATTERN_NAMES } from "../render/renderer";
@@ -7,7 +9,7 @@ import { worldToScreen } from "../editor/camera";
 import type { InputController } from "../editor/input";
 import { newId } from "../model/ids";
 import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextStylePatch } from "../model/text";
-import type { ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
+import type { ImageItem, Item, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
 import type { Renderer } from "../render/renderer";
 import { NOTE_PAD, TEXT_FONT, TEXT_LINE } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
@@ -56,6 +58,8 @@ export interface AppActions {
   isPresenting(): boolean;
   /** Menu > Preferences (Ctrl+,), optionally at one section. */
   openPreferences(section?: string): void;
+  /** Change her palettes or the one in use (kept in settings). */
+  setPalettes(list: Palette[], active: string): void;
 }
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -68,18 +72,34 @@ const ALIGN_WORD: Record<TextAlign, string> = { left: "left", center: "centered"
 const SHAPE_KEY: Record<ShapeKind, string> = { rect: "kb:rect", ellipse: "kb:ellipse", line: "kb:line", arrow: "kb:arrow" };
 const SIZE_NAMES = ["Fine", "Medium", "Bold"];
 
-/** "Ink, fine" / "Honey highlighter, medium": a saved pen in words. */
+/** "Ink, fine" / "Honey highlighter, medium" / "Light blue, bold, dashed, 50%": a saved pen in words. */
 export function presetName(p: PenPreset): string {
-  const color = PEN_COLORS.find((c) => c.value === p.color)?.name ?? "Custom";
+  const color = describeColor(p.color);
   const size = SIZE_NAMES[p.widthIndex]?.toLowerCase() ?? "medium";
-  return p.tool === "highlighter" ? `${color} highlighter, ${size}` : `${color}, ${size}`;
+  if (p.tool === "highlighter") return `${color} highlighter, ${size}`;
+  return [color, size, p.dash ? "dashed" : "", p.opacity !== undefined && p.opacity < 1 ? `${Math.round(p.opacity * 100)}%` : ""].filter(Boolean).join(", ");
 }
 
-/** A short sample line in a saved pen's color and size. */
+/** A short sample line in a saved pen's color, size, dashes and opacity. */
 function presetSample(p: PenPreset): string {
   const w = p.tool === "highlighter" ? [7, 10, 13][p.widthIndex] : [1.6, 2.8, 4.6][p.widthIndex];
-  const op = p.tool === "highlighter" ? 0.45 : 1;
-  return `<svg class="pen-sample" viewBox="0 0 44 20" width="44" height="20" aria-hidden="true"><path d="M4 13c6-7 10-7 14-3s9 5 13 0 7-5 9-3" fill="none" stroke="${p.color}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round"/></svg>`;
+  const op = p.tool === "highlighter" ? 0.45 : (p.opacity ?? 1);
+  const dash = p.tool === "pen" && p.dash ? ` stroke-dasharray="${w * 2 + 2} ${w * 2 + 3}"` : "";
+  return `<svg class="pen-sample" viewBox="0 0 44 20" width="44" height="20" aria-hidden="true"><path d="M4 13c6-7 10-7 14-3s9 5 13 0 7-5 9-3" fill="none" stroke="${p.color}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round"${dash}/></svg>`;
+}
+
+/** A round color button (the toolbar's colors and the color menus). */
+function swatch(color: string, onClick: () => void, dataKey = "color", tip = describeColor(color)): HTMLButtonElement {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "swatch";
+  b.dataset[dataKey] = color;
+  b.dataset.tip = tip;
+  b.setAttribute("aria-label", `${tip} color`);
+  b.style.setProperty("--c", color);
+  b.innerHTML = "<span></span>";
+  b.addEventListener("click", onClick);
+  return b;
 }
 
 /**
@@ -163,6 +183,14 @@ export class WhiteyUI {
   private saveState!: HTMLElement;
   private updatePill!: HTMLButtonElement;
   private paletteCompactBtn!: HTMLButtonElement;
+  private swatchBox!: HTMLElement;
+  private customSwatch!: HTMLButtonElement;
+  private paletteSwitch!: HTMLButtonElement;
+  private dashBtn!: HTMLButtonElement;
+  private opacityBtn!: HTMLButtonElement;
+  /** What the eyedropper does with the color it picks, while it waits for a tap. */
+  private pickInto: ((hex: string) => boolean | void) | null = null;
+  private pickHint: HTMLElement | null = null;
   private openPopover: HTMLElement | null = null;
   private tipTimer: ReturnType<typeof setTimeout> | null = null;
   private editingId: string | null = null;
@@ -192,6 +220,11 @@ export class WhiteyUI {
     document.addEventListener("pointerdown", (e) => {
       if (this.openPopover && !this.openPopover.contains(e.target as Node) && !(e.target as HTMLElement).closest?.("[data-popover-owner]"))
         this.closePopover();
+    });
+    colors.onChange(() => {
+      this.paintSwatches();
+      this.refreshToolbar();
+      if (!this.contextbar.hidden) this.refreshContextbar();
     });
     this.refreshToolbar();
     this.refreshZoom();
@@ -284,7 +317,26 @@ export class WhiteyUI {
     const inline = document.createElement("div");
     inline.className = "group";
     inline.id = "palette-inline";
-    inline.append(...this.paletteSwatches(), sep(), ...this.widthButtons());
+    this.swatchBox = document.createElement("div");
+    this.swatchBox.className = "swatches";
+    this.customSwatch = swatch("#000000", () => {}, "custom");
+    this.customSwatch.classList.add("custom-swatch");
+    this.customSwatch.addEventListener("click", () => this.offerAddToPalette(this.editor.activeColor));
+    this.paletteSwitch = button("chevron", "Palettes", null, () => this.showPaletteSwitch(this.paletteSwitch), "palette-switch");
+    this.paletteSwitch.dataset.popoverOwner = "palettes";
+    this.dashBtn = button("dashed", "Dashed lines", "kb:dashed", () => this.toggleDash(), "dash-btn");
+    this.opacityBtn = button("opacity", "Opacity", null, () => this.showOpacityMenu(this.opacityBtn), "opacity-btn");
+    this.opacityBtn.dataset.popoverOwner = "opacity";
+    this.paintSwatches();
+    inline.append(
+      this.swatchBox,
+      this.paletteSwitch,
+      button("eyedropper", "Pick a color from the board", "kb:eyedropper", () => this.startToolEyedropper(), "eyedropper-btn"),
+      sep(),
+      ...this.widthButtons(),
+      this.dashBtn,
+      this.opacityBtn,
+    );
     const compact = document.createElement("div");
     compact.className = "group";
     compact.id = "palette-compact";
@@ -327,22 +379,21 @@ export class WhiteyUI {
     tb.append(appbar);
   }
 
+  /** The active palette's colors, for the toolbar and the compact color menu. */
   private paletteSwatches(): HTMLElement[] {
-    return PEN_COLORS.map((c) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "swatch";
-      b.dataset.color = c.value;
-      b.dataset.tip = c.name;
-      b.setAttribute("aria-label", `${c.name} color`);
-      b.style.setProperty("--c", c.value);
-      b.innerHTML = "<span></span>";
-      b.addEventListener("click", () => {
-        this.editor.setColor(c.value);
+    return colors.active.colors.map((c) =>
+      swatch(c, () => {
+        this.editor.setColor(c);
         this.actions.onToolPrefsChanged();
-      });
-      return b;
-    });
+      }),
+    );
+  }
+
+  /** Repaint the toolbar's colors from the active palette (after Preferences > Colors or a palette switch). */
+  private paintSwatches(): void {
+    this.swatchBox.replaceChildren(...this.paletteSwatches(), this.customSwatch);
+    this.paletteSwitch.dataset.tip = `Palette: ${colors.active.name} (tap to switch)`;
+    this.paletteSwitch.setAttribute("aria-label", `Palettes (using ${colors.active.name})`);
   }
 
   private widthButtons(): HTMLElement[] {
@@ -377,9 +428,29 @@ export class WhiteyUI {
       ed.eraserMode === "precise" ? "Eraser: cuts through ink (click again for options)" : "Eraser: removes whole strokes (click again for options)";
     for (const s of document.querySelectorAll<HTMLElement>("[data-color]"))
       s.setAttribute("aria-pressed", String(s.dataset.color === ed.activeColor));
+    // A color from the eyedropper (or another palette) shows as one more swatch, so she can see what's in hand.
+    const inPalette = colors.active.colors.includes(ed.activeColor);
+    this.customSwatch.hidden = inPalette;
+    if (!inPalette) {
+      const name = describeColor(ed.activeColor);
+      this.customSwatch.style.setProperty("--c", ed.activeColor);
+      this.customSwatch.dataset.custom = ed.activeColor;
+      this.customSwatch.dataset.tip = `${name} ${ed.activeColor} (picked, not in this palette)`;
+      this.customSwatch.setAttribute("aria-label", `${name}, picked color`);
+      this.customSwatch.setAttribute("aria-pressed", "true");
+    }
+    const inkTool = ed.tool !== "highlighter" && ed.tool !== "note";
+    this.dashBtn.setAttribute("aria-pressed", String(ed.dash && inkTool));
+    this.dashBtn.classList.toggle("dim", !inkTool);
+    this.dashBtn.dataset.tip = ed.dash ? "Dashed lines: on (pen, lines, arrows and shapes)" : "Dashed lines: off (pen, lines, arrows and shapes)";
+    const pct = Math.round(ed.opacity * 100);
+    this.opacityBtn.classList.toggle("dim", !inkTool);
+    this.opacityBtn.dataset.badge = pct < 100 ? `${pct}` : "";
+    this.opacityBtn.dataset.tip = `Opacity: ${pct}% (pen, lines and shapes)`;
+    this.opacityBtn.setAttribute("aria-label", `Opacity ${pct}%`);
     for (const s of document.querySelectorAll<HTMLElement>("[data-width]"))
       s.setAttribute("aria-pressed", String(Number(s.dataset.width) === ed.activeWidthIndex));
-    this.paletteCompactBtn.innerHTML = `<span style="width:20px;height:20px;border-radius:50%;background:${ed.activeColor};box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)"></span>`;
+    this.paletteCompactBtn.innerHTML = `<span style="width:20px;height:20px;border-radius:50%;background:${ed.activeColor};box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)${ed.dash && inkTool ? ";outline:2px dashed rgba(59,56,51,.5);outline-offset:2px" : ""}"></span>`;
     this.undoBtn.disabled = !ed.history.canUndo || ed.readOnly;
     this.redoBtn.disabled = !ed.history.canRedo || ed.readOnly;
     const pinned = this.actions.isPinned();
@@ -615,44 +686,330 @@ export class WhiteyUI {
     pop.style.left = `${Math.max(8, Math.min(r.right - pop.offsetWidth, window.innerWidth - pop.offsetWidth - 8))}px`;
   }
 
-  /** Recolor the selected ink, shapes and text from the selection bar. */
+  /**
+   * The selection's Color menu: the active palette's colors (with a palette
+   * switcher), the eyedropper, and the classic papers when notes are selected.
+   * Ink, shapes and text take the color; notes take a soft, light version of it.
+   */
   private showRecolorMenu(anchor: HTMLElement, current: string | null): void {
+    const ed = this.editor;
+    const sel = ed.selectedItems();
+    const onlyNotes = sel.length > 0 && sel.every((i) => i.type === "note");
+    const hasNotes = sel.some((i) => i.type === "note");
     this.popover(anchor, (p) => {
+      p.classList.add("color-menu");
+      p.append(this.paletteHeader(() => this.showRecolorMenu(anchor, current)));
       const row = document.createElement("div");
       row.className = "row";
-      for (const c of PEN_COLORS) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "swatch";
-        b.dataset.recolor = c.value;
-        b.dataset.tip = c.name;
-        b.setAttribute("aria-label", `${c.name}`);
-        b.setAttribute("aria-pressed", String(c.value === current));
-        b.style.setProperty("--c", c.value);
-        b.innerHTML = "<span></span>";
-        b.addEventListener("click", () => {
+      for (const c of colors.active.colors) {
+        const shown = onlyNotes ? noteTint(c) : c;
+        const b = swatch(shown, () => {
           this.closePopover();
-          this.editor.recolorSelection(c.value);
-        });
+          ed.recolorSelection(c);
+        }, "recolor", onlyNotes ? `${describeColor(c)} (soft, for notes)` : describeColor(c));
+        b.setAttribute("aria-pressed", String(shown === current));
         row.append(b);
       }
       p.append(row);
+      if (hasNotes) {
+        const t = document.createElement("div");
+        t.className = "menu-title";
+        t.textContent = "Note papers";
+        const papers = document.createElement("div");
+        papers.className = "row";
+        for (const n of NOTE_PAPERS) {
+          const b = swatch(n.value, () => {
+            this.closePopover();
+            ed.recolorSelection(n.value, n.value);
+          }, "paper", `${n.name} paper`);
+          b.classList.add("note-swatch");
+          b.setAttribute("aria-pressed", String(n.value === current));
+          papers.append(b);
+        }
+        p.append(t, papers);
+      }
+      p.append(
+        this.menuItem("eyedropper", "Pick a color from the board", "kb:eyedropper", () =>
+          this.startEyedropper((hex) => ed.recolorSelection(hex), "Tap a color on the board for the selection"),
+        ),
+      );
       p.style.maxWidth = "340px";
     });
   }
 
+  /** "Palette: Whitey ▾" at the top of a color menu: switch palettes without leaving the menu. */
+  private paletteHeader(reopen: () => void): HTMLElement {
+    const head = document.createElement("div");
+    head.className = "palette-head";
+    if (colors.list.length > 1) {
+      for (const pal of colors.list) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "palette-tab";
+        b.dataset.palette = pal.id;
+        b.textContent = pal.name;
+        b.setAttribute("aria-pressed", String(pal.id === colors.activeId));
+        b.addEventListener("click", () => {
+          this.usePalette(pal.id);
+          reopen();
+        });
+        head.append(b);
+      }
+    } else {
+      const t = document.createElement("span");
+      t.className = "menu-title";
+      t.textContent = colors.active.name;
+      head.append(t);
+    }
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "palette-edit";
+    edit.textContent = "Edit…";
+    edit.dataset.tip = "Make and change palettes (Preferences > Colors)";
+    edit.addEventListener("click", () => {
+      this.closePopover();
+      this.actions.openPreferences("colors");
+    });
+    head.append(edit);
+    return head;
+  }
+
+  private usePalette(id: string): void {
+    this.actions.setPalettes(colors.list, id);
+    this.toast(`Palette: ${colors.active.name}`, 1600);
+  }
+
+  /** The toolbar's palette switcher: her palettes, and a way to make and change them. */
+  private showPaletteSwitch(anchor: HTMLElement): void {
+    this.popover(anchor, (p) => {
+      p.classList.add("palettes-menu");
+      const title = document.createElement("div");
+      title.className = "menu-title";
+      title.textContent = "Palettes";
+      p.append(title);
+      for (const pal of colors.list) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "menu-item palette-row";
+        b.dataset.palette = pal.id;
+        b.setAttribute("aria-pressed", String(pal.id === colors.activeId));
+        const dots = pal.colors.map((c) => `<i style="background:${c}"></i>`).join("");
+        b.innerHTML = `<span class="palette-name"></span><span class="pal-strip">${dots}</span>`;
+        b.querySelector(".palette-name")!.textContent = pal.name;
+        b.addEventListener("click", () => {
+          this.closePopover();
+          this.usePalette(pal.id);
+        });
+        p.append(b);
+      }
+      const s2 = document.createElement("div");
+      s2.className = "menu-sep";
+      p.append(s2, this.menuItem("palette", "Make and change palettes…", null, () => this.actions.openPreferences("colors")));
+      p.style.minWidth = "280px";
+    });
+  }
+
+  /** Opacity for the pen, lines and shapes (or the selected ones): a slider and quick choices. */
+  private showOpacityMenu(anchor: HTMLElement): void {
+    const ed = this.editor;
+    const ink = ed.tool === "lasso" ? ed.selectedInk() : [];
+    const current = ink.length ? (ink[0].opacity ?? 1) : ed.opacity;
+    this.popover(anchor, (p) => {
+      p.classList.add("opacity-menu");
+      const title = document.createElement("div");
+      title.className = "menu-title";
+      title.textContent = ink.length ? "Opacity of the selection" : "Opacity";
+      const row = document.createElement("div");
+      row.className = "opacity-row";
+      const range = document.createElement("input");
+      range.type = "range";
+      range.min = "10";
+      range.max = "100";
+      range.step = "5";
+      range.value = String(Math.round(current * 100));
+      range.setAttribute("aria-label", "Opacity");
+      range.style.setProperty("--c", ink.length ? ink[0].color : ed.color);
+      const value = document.createElement("output");
+      value.className = "opacity-value";
+      const show = () => {
+        value.textContent = `${range.value}%`;
+        range.style.setProperty("--v", `${range.value}%`);
+      };
+      range.addEventListener("input", show);
+      range.addEventListener("change", () => {
+        ed.setOpacity(Number(range.value) / 100);
+        this.actions.onToolPrefsChanged();
+      });
+      row.append(range, value);
+      const quick = document.createElement("div");
+      quick.className = "row opacity-quick";
+      for (const v of OPACITY_STEPS) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn wide opacity-step";
+        b.dataset.opacity = String(v);
+        b.textContent = `${Math.round(v * 100)}%`;
+        b.setAttribute("aria-pressed", String(Math.abs(current - v) < 0.001));
+        b.addEventListener("click", () => {
+          range.value = String(Math.round(v * 100));
+          show();
+          ed.setOpacity(v);
+          this.actions.onToolPrefsChanged();
+          for (const q of quick.children) q.setAttribute("aria-pressed", String(q === b));
+        });
+        quick.append(b);
+      }
+      const hint = document.createElement("p");
+      hint.className = "menu-hint";
+      hint.textContent = "Lower is more see-through. Works for the pen, lines, arrows and shapes.";
+      p.append(title, row, quick, hint);
+      p.style.width = "280px";
+      show();
+    });
+  }
+
+  /** Dashed lines (D): for the selected ink and shapes, or for new ones. */
+  toggleDash(): void {
+    const ed = this.editor;
+    const selected = ed.tool === "lasso" && ed.selectedInk().length > 0;
+    const on = ed.toggleDash();
+    if (!selected) {
+      this.actions.onToolPrefsChanged();
+      const where = ed.tool === "highlighter" || ed.tool === "note" ? " (for the pen, lines and shapes)" : "";
+      this.toast(on ? `Dashed lines on${where}` : "Dashed lines off", 1600);
+    }
+  }
+
+  // ------------------------------------------------------------- eyedropper
+
+  /** The toolbar's eyedropper: the color goes into the pen (or the highlighter or new notes), or onto the selection. */
+  startToolEyedropper(): void {
+    const ed = this.editor;
+    if (ed.tool === "lasso" && ed.selection.size) {
+      this.startEyedropper((hex) => ed.recolorSelection(hex), "Tap a color on the board for the selection");
+      return;
+    }
+    this.startEyedropper((hex) => {
+      ed.setColor(hex);
+      this.actions.onToolPrefsChanged();
+      return this.offerAddToPalette(hex);
+    }, "Tap any color on the board to pick it up");
+  }
+
+  /**
+   * Wait for a tap on the board and hand the color there to `apply`. Esc (or the button again) cancels.
+   * `apply` returns true when it already told her what happened (so there is no second "Picked" message).
+   */
+  startEyedropper(apply: (hex: string) => boolean | void, hint: string): void {
+    this.closePopover();
+    if (this.pickInto) {
+      this.cancelEyedropper();
+      return;
+    }
+    this.pickInto = apply;
+    document.documentElement.dataset.picking = "true";
+    this.input.pickNext((at, sx, sy) => this.pickAt(at, sx, sy));
+    this.pickHint?.remove();
+    this.pickHint = this.toast(`${hint} (Esc to cancel)`, 6000);
+  }
+
+  /** Stop waiting for an eyedropper tap. Returns true if it was waiting. */
+  cancelEyedropper(): boolean {
+    if (!this.pickInto) return false;
+    this.pickInto = null;
+    this.endPicking();
+    this.input.pickNext(null);
+    return true;
+  }
+
+  private endPicking(): void {
+    delete document.documentElement.dataset.picking;
+    this.pickHint?.remove();
+    this.pickHint = null;
+  }
+
+  /** The color at a board point: a thing's own color, or the pixel when it is a picture. */
+  colorAtPoint(at: Vec, sx: number, sy: number): string | null {
+    const found = colorAt(this.editor.items, at, 4 / this.editor.view.zoom);
+    return found === "picture" ? this.renderer.pixelAt(sx, sy) : found;
+  }
+
+  /** Alt+click with the pen, highlighter or a shape: pick up the color there. */
+  altPick(at: Vec, sx: number, sy: number): void {
+    const hex = this.colorAtPoint(at, sx, sy);
+    if (!hex) return;
+    this.editor.setColor(hex);
+    this.actions.onToolPrefsChanged();
+    this.toast(`Picked ${describeColor(hex)} ${hex}`, 1600);
+  }
+
+  private pickAt(at: Vec, sx: number, sy: number): void {
+    const apply = this.pickInto;
+    this.pickInto = null;
+    this.endPicking();
+    if (!apply) return;
+    const hex = this.colorAtPoint(at, sx, sy);
+    if (!hex) {
+      this.toast("Nothing to pick there. Tap some ink, a shape, a note, text or a picture.", 3000);
+      return;
+    }
+    if (apply(hex) !== true) this.toast(`Picked ${describeColor(hex)} ${hex}`, 1800);
+  }
+
+  /** After a pick: "Add to palette" when the color isn't in the active palette. Returns true if it showed a message. */
+  private offerAddToPalette(hex: string): boolean {
+    const pal = colors.active;
+    if (pal.colors.includes(hex)) return false;
+    const picked = `Picked ${describeColor(hex)} ${hex}.`;
+    if (pal.colors.length >= MAX_COLORS) {
+      this.toast(`${picked} ${pal.name} is full (8 colors), so change a color in Preferences > Colors to keep it.`, 3600);
+      return true;
+    }
+    this.toast(`${picked} It isn't in ${pal.name} yet.`, 4200, {
+      label: "Add to palette",
+      run: () => {
+        this.actions.setPalettes(updatePalette(colors.list, pal.id, { colors: addColor(colors.active.colors, hex) }), pal.id);
+        this.toast(`Added to ${pal.name}`, 1600);
+      },
+    });
+    return true;
+  }
+
   private showPaletteMenu(): void {
     this.popover(this.paletteCompactBtn, (p) => {
+      p.classList.add("color-menu");
+      p.append(this.paletteHeader(() => this.showPaletteMenu()));
       const row1 = document.createElement("div");
       row1.className = "row";
-      row1.append(...this.paletteSwatches());
+      const custom = this.customSwatch.cloneNode(true) as HTMLButtonElement;
+      custom.addEventListener("click", () => this.offerAddToPalette(this.editor.activeColor));
+      row1.append(...this.paletteSwatches(), custom);
       const row2 = document.createElement("div");
       row2.className = "row";
-      row2.append(...this.widthButtons());
+      const dash = button("dashed", "Dashed lines", "kb:dashed", () => {
+        this.toggleDash();
+        this.showPaletteMenu();
+      }, "dash-btn");
+      const opacity = button("opacity", "Opacity", null, () => this.showOpacityMenu(this.paletteCompactBtn), "opacity-btn");
+      opacity.dataset.popoverOwner = "opacity";
+      const pick = button("eyedropper", "Pick a color from the board", "kb:eyedropper", () => this.startToolEyedropper(), "eyedropper-btn");
+      row2.append(...this.widthButtons(), dash, opacity, pick);
       p.append(row1, row2);
-      p.style.maxWidth = "340px";
+      p.style.maxWidth = "360px";
     });
     this.refreshToolbar();
+    // The copies in the menu show the same state as the toolbar's own buttons.
+    const pop = this.openPopover;
+    if (pop) {
+      for (const sel of [".dash-btn", ".opacity-btn"]) {
+        const src = this.toolbar.querySelector<HTMLElement>(`#palette-inline ${sel}`)!;
+        const dst = pop.querySelector<HTMLElement>(sel)!;
+        for (const a of ["aria-pressed", "data-badge", "data-tip", "class"]) {
+          const v = src.getAttribute(a);
+          if (v !== null) dst.setAttribute(a, v);
+        }
+      }
+    }
   }
 
   private showMainMenu(): void {
@@ -746,30 +1103,31 @@ export class WhiteyUI {
     const rotate = labeledButton("rotate", "Rotate", null, () => ed.rotateSelection(Math.PI / 2));
     rotate.dataset.tip = "Turn a quarter. Or drag the round handle under the box to turn it any way.";
     bar.append(rotate);
-    const inked = sel.filter((i) => i.type === "stroke" || i.type === "shape");
-    if (inked.length) {
-      const colors = new Set(inked.map((i) => (i.type === "stroke" || i.type === "shape" ? i.color : "")));
-      const one = colors.size === 1 ? [...colors][0] : null;
+    // One Color button for everything that has a color (text on its own has the text bar's A instead).
+    const colorable = texts.length === sel.length ? [] : sel.filter((i): i is Exclude<Item, ImageItem> => i.type !== "image");
+    if (colorable.length) {
+      const set = new Set(colorable.map((i) => i.color));
+      const one = set.size === 1 ? [...set][0] : null;
       const color = labeledButton("palette", "Color", null, () => this.showRecolorMenu(color, one));
-      color.dataset.tip = "Change the color of the selected drawing and shapes";
+      color.dataset.tip = sel.some((i) => i.type === "note")
+        ? "Change the color (sticky notes get a soft version of it)"
+        : "Change the color of the selected drawing and shapes";
       color.dataset.popoverOwner = "recolor";
       color.querySelector("svg")!.outerHTML = `<span class="color-dot" style="background:${one ?? "conic-gradient(#d9435a,#ee8427,#d9a514,#3b9a5e,#2e7bd6,#7b5bd5,#d9435a)"}"></span>`;
       bar.append(color);
     }
-    bar.append(button("duplicate", "Duplicate", "kb:duplicate", () => ed.duplicateSelection()));
-    if (sel.some((i) => i.type === "note")) {
-      bar.append(sep());
-      for (const c of NOTE_COLORS) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "swatch note-swatch";
-        b.style.setProperty("--c", c.value);
-        b.dataset.tip = `${c.name} note`;
-        b.innerHTML = "<span></span>";
-        b.addEventListener("click", () => ed.setNoteColor(c.id));
-        bar.append(b);
-      }
+    const ink = ed.selectedInk();
+    if (ink.length) {
+      const dashed = ink.every((i) => i.dash);
+      const dash = button("dashed", dashed ? "Dashed: tap for solid lines" : "Make the lines dashed", "kb:dashed", () => this.toggleDash(), "dash-btn");
+      dash.setAttribute("aria-pressed", String(dashed));
+      const op = Math.round((ink.every((i) => (i.opacity ?? 1) === (ink[0].opacity ?? 1)) ? (ink[0].opacity ?? 1) : 1) * 100);
+      const opacity = button("opacity", `Opacity: ${op}%`, null, () => this.showOpacityMenu(opacity), "opacity-btn");
+      opacity.dataset.popoverOwner = "opacity";
+      opacity.dataset.badge = op < 100 ? String(op) : "";
+      bar.append(dash, opacity);
     }
+    bar.append(button("duplicate", "Duplicate", "kb:duplicate", () => ed.duplicateSelection()));
     bar.append(sep(), button("trash", "Delete", "Delete", () => ed.deleteSelection()));
     bar.hidden = false;
     const bw = bar.offsetWidth;
@@ -872,25 +1230,25 @@ export class WhiteyUI {
 
   private showTextColorMenu(anchor: HTMLElement, current: string | null): void {
     this.popover(anchor, (p) => {
+      p.classList.add("color-menu");
+      p.append(this.paletteHeader(() => this.showTextColorMenu(anchor, current)));
       const row = document.createElement("div");
       row.className = "row";
-      for (const c of PEN_COLORS) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "swatch";
-        b.dataset.textColor = c.value;
-        b.dataset.tip = c.name;
-        b.setAttribute("aria-label", `${c.name} text`);
-        b.setAttribute("aria-pressed", String(c.value === current));
-        b.style.setProperty("--c", c.value);
-        b.innerHTML = "<span></span>";
-        b.addEventListener("click", () => {
+      for (const c of colors.active.colors) {
+        const b = swatch(c, () => {
           this.closePopover();
-          this.restyleText("Text color", { color: c.value });
-        });
+          this.restyleText("Text color", { color: c });
+        }, "textColor");
+        b.setAttribute("aria-label", `${describeColor(c)} text`);
+        b.setAttribute("aria-pressed", String(c === current));
         row.append(b);
       }
-      p.append(row);
+      p.append(
+        row,
+        this.menuItem("eyedropper", "Pick a color from the board", "kb:eyedropper", () =>
+          this.startEyedropper((hex) => this.restyleText("Text color", { color: hex }), "Tap a color on the board for the text"),
+        ),
+      );
       p.style.maxWidth = "340px";
     });
   }
@@ -1155,13 +1513,25 @@ export class WhiteyUI {
 
   // ----------------------------------------------------------------- toasts
 
-  toast(msg: string, ms = 2600): void {
+  toast(msg: string, ms = 2600, action?: { label: string; run: () => void }): HTMLElement {
     const el = document.createElement("div");
     el.className = "toast-msg";
     el.textContent = msg;
+    if (action) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "toast-action";
+      b.textContent = action.label;
+      b.addEventListener("click", () => {
+        el.remove();
+        action.run();
+      });
+      el.append(b);
+    }
     this.toastBox.append(el);
     setTimeout(() => el.remove(), ms);
     while (this.toastBox.children.length > 3) this.toastBox.firstElementChild?.remove();
+    return el;
   }
 
   // ---------------------------------------------------------------- dialogs

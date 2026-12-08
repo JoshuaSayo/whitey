@@ -8,6 +8,10 @@ export interface PenPreset {
   color: string;
   /** Index into the size buttons (0 fine, 1 medium, 2 bold). */
   widthIndex: number;
+  /** Dashed lines (pens only). */
+  dash?: boolean;
+  /** How solid the ink is, 0.1 to 0.99 (pens only; left out when fully solid). */
+  opacity?: number;
 }
 
 export const FAVORITE_COUNT = 3;
@@ -20,7 +24,7 @@ export const DEFAULT_FAVORITES: readonly PenPreset[] = [
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 
-/** Three valid presets: anything unreadable falls back to the default for that slot. */
+/** Three valid presets: anything unreadable falls back to the default for that slot. Highlighters are never dashed or see-through. */
 export function sanitizeFavorites(raw: unknown): PenPreset[] {
   const list = Array.isArray(raw) ? raw : [];
   return DEFAULT_FAVORITES.map((def, i) => {
@@ -29,10 +33,18 @@ export function sanitizeFavorites(raw: unknown): PenPreset[] {
     const tool: PenKind = r.tool === "highlighter" ? "highlighter" : r.tool === "pen" ? "pen" : def.tool;
     const color = typeof r.color === "string" && COLOR_RE.test(r.color) ? r.color.toLowerCase() : def.color;
     const widthIndex = Number.isInteger(r.widthIndex) && r.widthIndex >= 0 && r.widthIndex <= 2 ? r.widthIndex : def.widthIndex;
-    return { tool, color, widthIndex };
+    if (tool === "highlighter") return { tool, color, widthIndex };
+    const op = typeof r.opacity === "number" && Number.isFinite(r.opacity) && r.opacity < 0.995 ? Math.round(Math.max(0.1, r.opacity) * 100) / 100 : undefined;
+    return { tool, color, widthIndex, ...(r.dash === true ? { dash: true } : {}), ...(op !== undefined ? { opacity: op } : {}) };
   });
 }
 
 export function samePreset(a: PenPreset, b: PenPreset): boolean {
-  return a.tool === b.tool && a.color.toLowerCase() === b.color.toLowerCase() && a.widthIndex === b.widthIndex;
+  return (
+    a.tool === b.tool &&
+    a.color.toLowerCase() === b.color.toLowerCase() &&
+    a.widthIndex === b.widthIndex &&
+    !!a.dash === !!b.dash &&
+    (a.opacity ?? 1) === (b.opacity ?? 1)
+  );
 }
