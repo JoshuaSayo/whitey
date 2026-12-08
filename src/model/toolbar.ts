@@ -6,7 +6,7 @@
  */
 
 export type ToolbarPos = "top" | "bottom" | "left" | "right";
-export type ToolbarSection = "tools" | "colors" | "history" | "app";
+export type ToolbarSection = "board" | "tools" | "colors" | "history" | "app";
 
 export interface ToolbarItemInfo {
   id: string;
@@ -18,6 +18,7 @@ export interface ToolbarItemInfo {
 
 /** Every button the toolbar can hold, in the default order. */
 export const TOOLBAR_ITEMS: readonly ToolbarItemInfo[] = [
+  { id: "background", label: "Board background", section: "board", hideable: true },
   { id: "pen", label: "Pen", section: "tools", hideable: true },
   { id: "highlighter", label: "Highlighter", section: "tools", hideable: true },
   { id: "eraser", label: "Eraser", section: "tools", hideable: true },
@@ -26,6 +27,7 @@ export const TOOLBAR_ITEMS: readonly ToolbarItemInfo[] = [
   { id: "shape", label: "Shapes", section: "tools", hideable: true },
   { id: "note", label: "Sticky note", section: "tools", hideable: true },
   { id: "text", label: "Text", section: "tools", hideable: true },
+  { id: "picture", label: "Picture", section: "tools", hideable: true },
   { id: "colors", label: "Colors and sizes", section: "colors", hideable: true },
   { id: "undo", label: "Undo", section: "history", hideable: true },
   { id: "redo", label: "Redo", section: "history", hideable: true },
@@ -51,9 +53,9 @@ export const TOOLBAR_POSITIONS: { id: ToolbarPos; label: string }[] = [
   { id: "right", label: "Right" },
 ];
 
-/** What the phone dock can hold: the tools, plus "+ Add" (notes, text, shapes and pictures as big tiles). */
+/** What the phone dock can hold: the tools and the background, plus "+ Add" (notes, text, shapes and pictures as big tiles). */
 export const DOCK_CHOICES: { id: string; label: string }[] = [
-  ...TOOLBAR_ITEMS.filter((i) => i.section === "tools").map(({ id, label }) => ({ id, label })),
+  ...TOOLBAR_ITEMS.filter((i) => i.section === "tools" || i.section === "board").map(({ id, label }) => ({ id, label })),
   { id: "add", label: "+ Add" },
 ];
 export const DOCK_MAX = 5;
@@ -193,5 +195,5 @@ export function toolbarRun(t: ToolbarLayout, opts: { customizing?: boolean; skip
 
 /** Tools that aren't in the phone dock, in toolbar order, for the More sheet. */
 export function moreTools(t: ToolbarLayout): string[] {
-  return t.order.filter((id) => sectionOf(id) === "tools" && !t.dock.includes(id));
+  return t.order.filter((id) => (sectionOf(id) === "tools" || sectionOf(id) === "board") && !t.dock.includes(id));
 }

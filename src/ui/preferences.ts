@@ -64,6 +64,9 @@ export interface PrefsHooks {
   setAutoUpdate(on: boolean): void;
   canAutostart(): boolean;
   autostartOn(): boolean;
+  /** Keep Whitey on top of other windows (the same as the pin button and Ctrl+T). */
+  pinned(): boolean;
+  setPinned(on: boolean): Promise<void>;
   setAutostart(on: boolean): Promise<void>;
   autosave(): AutosaveMode;
   setAutosave(m: AutosaveMode): void;
@@ -237,18 +240,34 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
       ),
     );
   }
-  if (hooks.canAutostart()) {
-    card.append(
+  pane.append(card);
+  // The window: on top of others, and opening by itself (Windows only).
+  if (!hooks.mobile) {
+    const win = el("div", "pref-card");
+    win.dataset.prefCard = "window";
+    win.append(el("div", "pref-label", "Window"));
+    win.append(
       switchRow(
-        "Open when Windows starts",
-        "Whitey opens by itself, just as you left it.",
-        hooks.autostartOn(),
-        (on) => hooks.setAutostart(on),
-        "autostart",
+        "Keep Whitey on top of other windows",
+        "The same as the pin button on the toolbar, or Ctrl+T.",
+        hooks.pinned(),
+        (on) => hooks.setPinned(on),
+        "pin",
       ),
     );
+    if (hooks.canAutostart()) {
+      win.append(
+        switchRow(
+          "Open Whitey when Windows starts",
+          "Whitey opens by itself, just as you left it.",
+          hooks.autostartOn(),
+          (on) => hooks.setAutostart(on),
+          "autostart",
+        ),
+      );
+    }
+    pane.append(win);
   }
-  pane.append(card);
 
   // Two taps, so a stray click can't undo all her choices.
   const reset = el("div", "pref-reset-all");
@@ -520,6 +539,8 @@ function strip(colors: readonly string[]): HTMLElement {
  */
 function colorsPane(pane: HTMLElement, hooks: PrefsHooks): void {
   let list = hooks.palettes();
+  /** Each palette's colors when Preferences opened, for "Reset colors". */
+  const opened = new Map(list.map((x) => [x.id, x.colors.slice()] as const));
   let active = hooks.activePalette();
   let editId = active;
   let slot = 0;
@@ -557,13 +578,54 @@ function colorsPane(pane: HTMLElement, hooks: PrefsHooks): void {
         renderCards();
         renderEditor();
       });
-      cards.append(b);
+      const wrap = el("div", "pal-card-wrap");
+      wrap.append(b);
+      // A trash button on every palette but Whitey's own (the toolbar always needs one palette).
+      if (p.id !== WHITEY_PALETTE.id) {
+        const del = el("button", "pal-card-del");
+        del.type = "button";
+        del.dataset.deletePalette = p.id;
+        del.innerHTML = ICONS.trash;
+        const tip = `Delete "${p.name}"`;
+        del.dataset.tip = tip;
+        del.setAttribute("aria-label", tip);
+        let armed = false;
+        del.addEventListener("click", () => {
+          if (!armed) {
+            armed = true;
+            del.classList.add("armed");
+            del.dataset.tip = "Sure? Tap again to delete it";
+            setTimeout(() => {
+              armed = false;
+              del.classList.remove("armed");
+              del.dataset.tip = tip;
+            }, 4000);
+            return;
+          }
+          removePalette(p.id);
+        });
+        wrap.append(del);
+      }
+      cards.append(wrap);
     }
     cards.append(addBtn);
   };
 
+  const removePalette = (id: string) => {
+    list = deletePalette(list, id);
+    if (active === id) active = list[0].id;
+    if (editId === id) {
+      editId = active;
+      slot = 0;
+    }
+    save();
+    renderCards();
+    renderEditor();
+  };
+
   const add = (colors: readonly string[], name: string) => {
     const r = addPalette(list, colors, name);
+    opened.set(r.id, colors.slice());
     list = r.list;
     active = r.id;
     editId = r.id;
@@ -632,7 +694,10 @@ function colorsPane(pane: HTMLElement, hooks: PrefsHooks): void {
     const slots = el("div", "pal-slots");
     slots.setAttribute("role", "radiogroup");
     slots.setAttribute("aria-label", "Colors in this palette");
+    /** Shows "Reset colors" only while the palette differs from how it started. */
+    let syncReset = () => {};
     const paintSlots = () => {
+      syncReset();
       slots.replaceChildren();
       editing().colors.forEach((c, i) => {
         const b = el("button", "pal-slot");
@@ -706,17 +771,19 @@ function colorsPane(pane: HTMLElement, hooks: PrefsHooks): void {
 
     // The whole palette at once: themes, and sliders that move every color together.
     const whole = el("div", "pal-whole");
-    whole.append(el("div", "pref-label", "Change the whole palette"));
-    const slider = (id: string, left: string, right: string, apply: (v: number) => string[]) => {
+    whole.append(el("div", "pref-label", "The whole palette"));
+    whole.append(el("div", "pref-hint", "Slide to change every color at once. It springs back to the middle, ready for the next nudge."));
+    const slider = (id: string, label: string, left: string, right: string, apply: (v: number) => string[]) => {
       const row = el("label", "pal-slider");
-      row.append(el("span", "", left));
+      row.append(el("span", "pal-slider-name", label));
       const r = el("input");
       r.type = "range";
       r.min = "-60";
       r.max = "60";
       r.value = "0";
       r.dataset.pref = id;
-      r.setAttribute("aria-label", `${left} or ${right}`);
+      r.setAttribute("aria-label", `${label}: left for ${left}, right for ${right}`);
+      r.title = `Left: ${left}. Right: ${right}.`;
       r.addEventListener("input", () => {
         shiftBase ??= editing().colors.slice();
         preview(apply(Number(r.value) / 100));
@@ -728,13 +795,29 @@ function colorsPane(pane: HTMLElement, hooks: PrefsHooks): void {
         save();
         paintSlots();
       });
-      row.append(r, el("span", "", right));
+      row.append(r);
       return row;
     };
     whole.append(
-      slider("soft", "Softer", "Bolder", (v) => shiftColors(shiftBase!, v, 0)),
-      slider("light", "Darker", "Lighter", (v) => shiftColors(shiftBase!, 0, v)),
+      slider("soft", "Saturation", "grayer", "more vivid", (v) => shiftColors(shiftBase!, v, 0)),
+      slider("light", "Brightness", "darker", "lighter", (v) => shiftColors(shiftBase!, 0, v)),
     );
+    // Put back the colors this palette had when Preferences opened (or when she made it).
+    const start = opened.get(p.id) ?? p.colors.slice();
+    const undoAll = el("button", "pref-link");
+    undoAll.type = "button";
+    undoAll.dataset.pref = "resetColors";
+    undoAll.textContent = "Reset colors to how they were";
+    undoAll.addEventListener("click", () => {
+      list = updatePalette(list, p.id, { colors: start });
+      slot = Math.min(slot, start.length - 1);
+      save();
+      renderCards();
+      renderEditor();
+    });
+    syncReset = () => (undoAll.hidden = start.join() === editing().colors.join());
+    syncReset();
+    whole.append(undoAll);
     const themes = el("div", "pal-themes");
     themes.append(el("span", "pref-hint", "Or start over from:"));
     for (const t of STARTER_THEMES) {
@@ -767,16 +850,10 @@ function colorsPane(pane: HTMLElement, hooks: PrefsHooks): void {
       });
       foot.append(reset);
     }
-    if (list.length > 1) {
-      const del = twoTap("Delete this palette", "Sure? Tap again to delete it", "trash", () => {
-        list = deletePalette(list, p.id);
-        if (active === p.id) active = list[0].id;
-        editId = active;
-        slot = 0;
-        save();
-        renderCards();
-        renderEditor();
-      });
+    if (p.id === WHITEY_PALETTE.id) {
+      foot.append(el("span", "pref-hint", "Whitey's own palette stays so the toolbar always has colors. You can reset it, but not delete it."));
+    } else {
+      const del = twoTap("Delete this palette", "Sure? Tap again to delete it", "trash", () => removePalette(p.id));
       del.dataset.pref = "deletePalette";
       foot.append(del);
     }
@@ -870,7 +947,7 @@ function saving(pane: HTMLElement, hooks: PrefsHooks): void {
   choices.setAttribute("aria-label", "Save my board");
   const warn = el("p", "pref-warn");
   const saveKey = keymap.label("save", " or ");
-  warn.innerHTML = `${ICONS.info}<span>Whitey still saves when it closes or goes to the background. While you work, press ${saveKey ? "<kbd></kbd> or " : ""}Menu &gt; Save now.</span>`;
+  warn.innerHTML = `${ICONS.info}<span>Whitey still saves when it closes or goes to the background. While you work, press ${saveKey ? "<kbd></kbd> or " : ""}Menu &gt; Save.</span>`;
   const k = warn.querySelector("kbd");
   if (k) k.textContent = saveKey;
   const paint = () => {

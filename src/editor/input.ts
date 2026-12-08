@@ -46,7 +46,7 @@ type Gesture =
       snapped?: { res: Straightened; item: Item };
     }
   | { kind: "erase"; last: Vec }
-  | { kind: "lasso"; points: number[]; additive: boolean; startSX: number; startSY: number }
+  | { kind: "lasso"; points: number[]; additive: boolean; startSX: number; startSY: number; rect: boolean }
   | { kind: "move"; start: Vec; base: Map<string, Item>; moved: boolean; box: BBox; targets: BBox[] }
   | {
       kind: "rotate";
@@ -69,7 +69,8 @@ type Gesture =
     }
   | { kind: "shape"; start: Vec; shape: ShapeItem }
   | { kind: "note"; start: Vec }
-  | { kind: "text"; start: Vec };
+  | { kind: "text"; start: Vec }
+  | { kind: "picture"; start: Vec };
 
 export interface InputCallbacks {
   /** Open the inline editor for a sticky note or a text layer. */
@@ -78,6 +79,8 @@ export interface InputCallbacks {
   commitNoteEdit(): void;
   /** Add a new text box at this world point and start typing in it. */
   addText(at: Vec): void;
+  /** The Picture tool was tapped on the board: pick picture files and put them here. */
+  placePicture(at: Vec): void;
   /** A pen (stylus) touched or hovered the board for the first time in this session. */
   penSeen?(): void;
   /** Alt+click with the pen, highlighter or a shape tool: pick up the color there (board and screen points). */
@@ -315,6 +318,8 @@ export class InputController {
         return { kind: "note", start: p };
       case "text":
         return { kind: "text", start: p };
+      case "picture":
+        return { kind: "picture", start: p };
       case "lasso":
         return this.selectGesture(e, p, sx, sy);
       default:
@@ -359,7 +364,7 @@ export class InputController {
       return this.startMove(p);
     }
     if (!e.shiftKey) ed.clearSelection();
-    return { kind: "lasso", points: [p.x, p.y], additive: e.shiftKey, startSX: sx, startSY: sy };
+    return { kind: "lasso", points: [p.x, p.y], additive: e.shiftKey, startSX: sx, startSY: sy, rect: ed.lassoRect };
   }
 
   private startMove(p: Vec): Gesture {
@@ -512,7 +517,12 @@ export class InputController {
       }
       case "lasso": {
         const p = this.world(e);
-        g.points.push(p.x, p.y);
+        if (g.rect) {
+          // Rectangle select: the box from where she pressed to where the pointer is now.
+          const x0 = g.points[0];
+          const y0 = g.points[1];
+          g.points = [x0, y0, p.x, y0, p.x, p.y, x0, p.y];
+        } else g.points.push(p.x, p.y);
         ed.setLive({ lasso: g.points });
         break;
       }
@@ -614,6 +624,7 @@ export class InputController {
       }
       case "note":
       case "text":
+      case "picture":
       case "pinch":
         break;
     }
@@ -686,7 +697,7 @@ export class InputController {
         if (cancelled) break;
         const sx = e ? this.local(e).sx : g.startSX;
         const sy = e ? this.local(e).sy : g.startSY;
-        const isTap = g.points.length <= 6 && Math.hypot(sx - g.startSX, sy - g.startSY) < TAP_SLOP;
+        const isTap = (g.rect || g.points.length <= 6) && Math.hypot(sx - g.startSX, sy - g.startSY) < TAP_SLOP;
         if (isTap) break;
         const hits = ed.items.filter((it) => isPickable(it) && itemInLasso(it, g.points)).map((it) => it.id);
         ed.select(hits, g.additive);
@@ -753,6 +764,9 @@ export class InputController {
         this.cb.addText(g.start);
         break;
       }
+      case "picture":
+        if (!cancelled) this.cb.placePicture(g.start);
+        break;
       case "pan":
       case "pinch":
         break;

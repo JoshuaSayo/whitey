@@ -861,31 +861,47 @@ test("pin toggle is remembered between sessions", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.dataset.ontop)).toBe("true");
 });
 
-test("Open when Windows starts is off by default and can be switched on and off", async ({ page }) => {
-  const menuItem = () => page.locator('[data-menu="autostart"]');
-  await page.getByRole("button", { name: "Menu" }).click();
-  await expect(menuItem()).toHaveText(/Open when Windows starts: Off/);
-  await expect(menuItem()).toHaveAttribute("aria-checked", "false");
-  await menuItem().click();
+test("Preferences > General > Window: Open when Windows starts and Keep on top", async ({ page }) => {
+  const openPrefs = async () => {
+    await page.getByRole("button", { name: "Menu" }).click();
+    await expect(page.locator(".popover")).not.toContainText("Windows starts");
+    await page.locator(".popover").getByText("Preferences…").click();
+  };
+  const win = page.locator('[data-pref-card="window"]');
+  const autostart = win.locator('[data-pref="autostart"]');
+  await openPrefs();
+  await expect(win).toContainText("Open Whitey when Windows starts");
+  await expect(autostart).toHaveAttribute("aria-checked", "false");
+  await autostart.click();
   await expect(page.locator(".toast-msg").last()).toContainText("open by itself when you turn on your computer");
   expect(await page.evaluate(() => localStorage.getItem("whitey.e2e.autostart"))).toBe("on");
 
-  // The system keeps the setting, so it still reads On after a restart.
-  await page.reload();
-  await page.getByRole("button", { name: "Menu" }).click();
-  await expect(menuItem()).toHaveText(/Open when Windows starts: On/);
-  await expect(menuItem()).toHaveAttribute("aria-checked", "true");
-  await menuItem().click();
-  expect(await page.evaluate(() => localStorage.getItem("whitey.e2e.autostart"))).toBeNull();
+  // The pin switch and the toolbar's pin are the same thing.
+  const pin = win.locator('[data-pref="pin"]');
+  await expect(pin).toHaveAttribute("aria-checked", "false");
+  await pin.click();
+  await expect(page.locator(".pin-btn")).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Close preferences" }).click();
+  await page.locator(".pin-btn").click();
+  await expect(page.locator(".pin-btn")).toHaveAttribute("aria-pressed", "false");
 
-  // Help explains it and can switch it too.
+  // The system keeps the autostart setting, so it still reads On after a restart.
+  await page.reload();
+  await openPrefs();
+  await expect(autostart).toHaveAttribute("aria-checked", "true");
+  await expect(pin).toHaveAttribute("aria-checked", "false");
+  await autostart.click();
+  expect(await page.evaluate(() => localStorage.getItem("whitey.e2e.autostart"))).toBeNull();
+  await page.getByRole("button", { name: "Close preferences" }).click();
+
+  // Help explains it and opens the switch.
   await page.keyboard.press("F1");
   await page.locator(".manual-search").fill("startup");
   await expect(page.locator("#manual")).toContainText("Opening Whitey when the computer starts");
   const topic = page.locator('[data-topic="startup"]');
   if (!(await topic.evaluate((d) => (d as HTMLDetailsElement).open))) await topic.locator("summary").click();
-  await topic.getByRole("button", { name: "Switch it on or off" }).click();
-  expect(await page.evaluate(() => localStorage.getItem("whitey.e2e.autostart"))).toBe("on");
+  await topic.getByRole("button", { name: "Open the switch" }).click();
+  await expect(autostart).toBeVisible();
 });
 
 test("a damaged board is moved aside and the previous save is restored", async ({ page }) => {

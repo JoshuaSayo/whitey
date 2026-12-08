@@ -24,6 +24,16 @@ export const ICONS = {
       `<path d="M7.6 13.4c-1.3 1-1.6 2.6-.4 3.5 1.1.8 2.6.2 2.6-1.2 0-1.1-1.3-1.6-2.1-.9" stroke="${O}" stroke-width="1.4"/>` +
       `<path d="M7.4 16.8c-.6 1.4-1.6 2.5-3 3.2" stroke="${O}" stroke-width="1.4"/>`,
   ),
+  rectSelect: svg(
+    `<rect x="3.5" y="4.5" width="14.5" height="11" rx="1.6" fill="rgba(116,102,232,0.1)" stroke="#7466e8" stroke-width="2" stroke-dasharray="3 2.6"/>` +
+      `<path d="M14.2 12.4l6.3 2.4-2.8 1.2 2.3 2.6-1.3 1.2-2.3-2.6-1.1 2.8z" fill="#fffdf8" stroke="${O}" stroke-width="1.3"/>`,
+  ),
+  releaseNotes: svg(
+    `<path d="M6.5 3.8h8.2l3.8 3.8v12.6H6.5z" fill="#fde2b8" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M14.7 3.8v3.8h3.8" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M9.2 11.2h6.4M9.2 14.2h6.4M9.2 17.2h4" stroke="#c2662b" stroke-width="1.4"/>` +
+      `<path d="M4.6 6.2l.6 1.3 1.3.6-1.3.6-.6 1.3-.6-1.3-1.3-.6 1.3-.6z" fill="#f5b83d" stroke="#d9a514" stroke-width=".8"/>`,
+  ),
   hand: svg(
     `<path d="M8 12V6.2a1.4 1.4 0 0 1 2.8 0V11V4.8a1.4 1.4 0 0 1 2.8 0V11V5.8a1.4 1.4 0 0 1 2.8 0V12V8.6a1.4 1.4 0 0 1 2.8 0v5.6c0 3.9-2.7 6.8-6.4 6.8-2.4 0-3.9-.9-5.2-2.6l-3-4a1.5 1.5 0 0 1 2.3-1.9L8 14z" fill="#f6d2ad" stroke="${O}" stroke-width="1.35"/>`,
   ),

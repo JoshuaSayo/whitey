@@ -34,6 +34,8 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
 #stage[data-tool="shape"] { cursor: crosshair; }
 #stage[data-tool="note"] { cursor: cell; }
 #stage[data-tool="text"] { cursor: text; }
+#stage[data-tool="picture"] { cursor: copy; }
+#stage[data-tool="lasso"][data-select="rect"] { cursor: crosshair; }
 #stage[data-panning="true"] { cursor: grabbing !important; }
 
 /* ---------- toolbar ---------- */
@@ -126,14 +128,16 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
 .width-btn span { display: block; border-radius: 50%; background: var(--text); }
 
 #palette-compact { display: none; }
-/* The colors, sizes, dashes and opacity fit in the one toolbar row from about 1265px; narrower windows get the Colors button. */
-@media (min-width: 1265px) and (max-width: 1360px) and (pointer: fine) {
-  /* Tighter colors, and Fit stays in the zoom box at the bottom, so everything keeps to one row. */
-  #palette-inline .swatch { width: 27px; }
-  #palette-inline .width-btn { width: 34px; }
+/* The colors, sizes, dashes and opacity fit in the one toolbar row from 1280px (a common laptop); narrower windows get the Colors button. */
+@media (min-width: 1280px) and (max-width: 1440px) and (pointer: fine) {
+  /* Tighter colors and groups, and Fit stays in the zoom box at the bottom, so everything keeps to one row. */
+  #palette-inline .swatch { width: 24px; }
+  #palette-inline .width-btn { width: 32px; }
+  #toolbar { column-gap: 2px; }
+  #toolbar > .sep { margin-inline: 2px; }
   .btn.tb-fit { display: none; }
 }
-@media (max-width: 1264px), (pointer: coarse) and (max-width: 1600px) {
+@media (max-width: 1279px), (pointer: coarse) and (max-width: 1600px) {
   /* Touch screens need bigger buttons, so tablets get the Colors button too. */
   #palette-inline { display: none; }
   #palette-compact { display: flex; }
@@ -142,7 +146,12 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
 @media (min-width: 601px) and (max-width: 1100px) and (min-height: 501px) {
   .btn.tb-fit { display: none; }
 }
-@media (min-width: 601px) and (max-width: 680px) and (min-height: 501px) {
+/* Narrow windows, small tablets and foldables: Spots and Layers wait in the Menu (View spots, View layers) so the rest keeps to one row. */
+@media (min-width: 601px) and (max-width: 900px) and (min-height: 501px) {
+  #toolbar [data-tb-item="spots"],
+  #toolbar [data-tb-item="layers"] { display: none; }
+}
+@media (min-width: 601px) and (max-width: 812px) and (min-height: 501px) {
   #manual, #layers { top: 124px; } /* the toolbar wraps onto two rows */
 }
 
@@ -191,6 +200,10 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
 .menu-item:hover, .menu-item:focus-visible { background: var(--surface-2); outline: none; }
 .menu-item kbd, .tip kbd { margin-left: auto; }
 .menu-sep { height: 1px; background: var(--line); margin: 4px 6px; }
+/* With a mouse, the long Menu packs a little tighter so all five groups fit a laptop screen without scrolling. */
+@media (pointer: fine) {
+  .popover.main-menu .menu-item { min-height: 34px; padding-block: 4px; }
+}
 
 kbd {
   font-family: inherit;
@@ -1118,6 +1131,9 @@ dialog { overflow-y: auto; }
 @media (min-width: 601px) and (max-width: 1100px) and (min-height: 501px) and (pointer: coarse) {
   :root { --btn: 42px; }
 }
+@media (min-width: 601px) and (max-width: 900px) and (min-height: 501px) and (pointer: coarse) {
+  :root { --btn: 40px; }
+}
 
 /* ---------- preferences (Menu > Preferences) ---------- */
 dialog:has(.prefs-dlg) { width: min(820px, calc(100vw - 24px)); height: min(640px, calc(100vh - 48px)); overflow: hidden; }
@@ -1419,9 +1435,28 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
 .cw-hex { font: 600 14px ui-monospace, Consolas, monospace; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--text); width: 120px; text-transform: lowercase; }
 .cw-hex.bad { border-color: #f2b8c1; background: #fff5f6; }
 .pal-whole { display: flex; flex-direction: column; gap: 6px; }
-.pal-slider { display: grid; grid-template-columns: 62px 1fr 62px; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
-.pal-slider span:last-child { text-align: right; }
-.pal-slider input { accent-color: var(--accent); }
+.pal-slider { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; font-size: 13px; color: var(--text); font-weight: 600; }
+.pal-slider input { accent-color: var(--accent); width: 100%; }
+.pref-link { align-self: flex-start; border: 0; background: none; padding: 2px 0; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.pal-card-wrap { position: relative; display: flex; }
+.pal-card-wrap .pal-card { flex: 1; padding-right: 34px; }
+.pal-card-del {
+  position: absolute; right: 6px; bottom: 6px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px;
+  border: 0; background: transparent; cursor: pointer; opacity: 0.55; transition: opacity 0.12s, background 0.12s;
+}
+.pal-card-del svg { width: 18px; height: 18px; }
+.pal-card-wrap:hover .pal-card-del, .pal-card-del:focus-visible { opacity: 1; }
+.pal-card-del:hover { background: #fde8eb; }
+.pal-card-del.armed { opacity: 1; background: #fbd3da; box-shadow: inset 0 0 0 1.5px var(--danger); animation: key-wiggle 0.5s ease-in-out 2; }
+@media (hover: none) { .pal-card-del { opacity: 0.9; } }
+
+/* Menu > Release notes */
+.notes-dlg h2 { display: flex; align-items: center; gap: 8px; }
+.notes-dlg h2 svg { width: 26px; height: 26px; }
+.notes-list { max-height: min(60vh, 520px); overflow: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 6px; margin: 4px 0 8px; }
+.notes-list h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 15px; }
+.notes-list ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; line-height: 1.45; }
+.notes-you { padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; }
 .pal-themes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pal-theme { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
 .pal-theme:hover { background: var(--accent-soft); }
@@ -1476,13 +1511,12 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
 }
 [data-toolbar-pos="left"] #toolbar { left: 12px; right: auto; }
 [data-toolbar-pos="right"] #toolbar { right: 12px; left: auto; }
-@media (max-height: 780px) {
+/* Down the side, the buttons shrink with the window's height (about 20 rows of them), so all of them fit without scrolling. */
+@media (max-height: 930px) {
   [data-toolbar-pos="left"] #toolbar,
-  [data-toolbar-pos="right"] #toolbar { --btn: 35px; padding: 4px; }
+  [data-toolbar-pos="right"] #toolbar { --btn: clamp(26px, calc((100vh - 170px) / 20), 38px); padding: 4px; }
 }
-@media (max-height: 740px) {
-  [data-toolbar-pos="left"] #toolbar,
-  [data-toolbar-pos="right"] #toolbar { --btn: 32px; }
+@media (max-height: 820px) {
   [data-toolbar-pos="left"] #toolbar .sep,
   [data-toolbar-pos="right"] #toolbar .sep { margin: 2px 6px; }
 }

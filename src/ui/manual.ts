@@ -10,10 +10,7 @@ export interface ManualHooks {
   showBackups(): void;
   checkForUpdates(): void;
   togglePin(): void;
-  /** Turn "Open Whitey when Windows starts" on or off. */
-  toggleAutostart(): void;
   openLayers(): void;
-  insertPicture(): void;
   openFind(): void;
   showRecent(): void;
   exportBoard(): void;
@@ -95,12 +92,13 @@ export const TOPICS: Topic[] = [
     icon: "palette",
     title: "Colors, palettes and dashed lines",
     keywords:
-      "color colour palette palettes theme pastel earthy bright gray wheel hex custom eyedropper picker pick sample dashed dash dotted line opacity transparent transparency see-through fade note paper default canva",
+      "color colour palette palettes theme pastel earthy bright gray wheel hex custom saturation brightness vivid delete remove eyedropper picker pick sample dashed dash dotted line opacity transparent transparency see-through fade note paper default canva",
     steps: [
       "Tap a color on the toolbar. The little arrow next to the colors switches between your palettes.",
       "Menu > Preferences > Colors: make palettes of up to 8 colors. “Add new color palette” starts from a copy, a theme (Pastel, Earthy, Bright, Grays) or just one color.",
       "Tap a color in a palette to change it on the color wheel: around the wheel is the shade, the middle is softer, and the slider makes it brighter or darker. You can type a hex code like #7466e8 too.",
-      "Softer/Bolder and Darker/Lighter change every color in the palette at once.",
+      "Under “The whole palette”, Saturation makes every color grayer or more vivid at once, and Brightness makes them darker or lighter. “Reset colors to how they were” puts them back.",
+      "The trash on a palette's card deletes that palette (tap it twice). Whitey's own palette always stays.",
       "The eyedropper (K) picks up any color on the board, even from a picture. Alt + click with the pen does it too. A picked color can join your palette.",
       "Dashed lines (D) makes the pen, lines, arrows and shape outlines dashed. Opacity (the checkered button) makes them see-through.",
       "Select things and tap Color to recolor them from your palette. Sticky notes get a soft, light version so the writing stays easy to read; “Note papers” has the five classic ones.",
@@ -163,9 +161,10 @@ export const TOPICS: Topic[] = [
     id: "select",
     icon: "lasso",
     title: "Selecting, moving and resizing",
-    keywords: "lasso select move drag resize bigger smaller scale handle corner shift",
+    keywords: "lasso select rectangle box marquee drag move resize bigger smaller scale handle corner shift",
     steps: [
       "Pick the lasso (L) and draw a loop around what you want. Or just tap one thing.",
+      "Rather drag a box? Click the lasso again and pick Rectangle (S), then drag a box around things. The lasso button shows which one you're using.",
       "Drag inside the dashed box to move the selection.",
       "Pull a round corner handle to resize. Corners keep the proportions.",
       "While you drag, pink guide lines show when edges or middles line up with things nearby, and it snaps into line, like in Canva. Hold Alt to move freely.",
@@ -256,11 +255,12 @@ export const TOPICS: Topic[] = [
     title: "Board background",
     keywords: "background paper pattern grid dots lines ruled plain blank color colour white cream pink blue green",
     steps: [
-      "Menu > Board background…",
+      "Tap the Background button at the start of the toolbar (the little grid), or Menu > Change board background….",
       "Pick a pattern: dots, grid, lines (like a notebook) or plain.",
       "Pick a paper color: cream, white, blush, mint or sky.",
       "It's saved with the board. When you export with the Paper background, the export uses this paper color (the pattern isn't exported).",
     ],
+    showMe: '[data-tour="background"]',
     actions: [{ label: "Choose a background", run: (_e, h) => h.showBackground(), close: true }],
   },
   {
@@ -297,17 +297,19 @@ export const TOPICS: Topic[] = [
   {
     id: "paste",
     icon: "picture",
-    title: "Pictures and text (copy and paste)",
+    title: "Pictures, and copy and paste",
     keywords:
-      "paste copy cut ctrl+v ctrl+c ctrl+x picture image photo screenshot snip text type words layer drag drop file insert add canva font bigger",
+      "picture tool image photo upload file add insert paste copy cut ctrl+v ctrl+c ctrl+x picture image photo screenshot snip text type words layer drag drop file insert add canva font bigger",
     steps: [
+      "Pick the Picture tool (U) on the toolbar, click where the picture should go, and choose a file. Pick a few at once and they land in a little stack, each one its own layer.",
       "Copy a picture or a screenshot anywhere (for example with Windows + Shift + S), click on Whitey and press Ctrl + V. It lands in the middle of your view as its own layer.",
-      "You can also drag picture files onto the board, or use the menu: Add a picture.",
+      "You can also drag picture files onto the board.",
       "Copied text becomes a text box. You can change its words, size, bold and color like any text box (see Text boxes).",
       "Drag a corner to make a picture bigger or smaller. It keeps its shape.",
       "Ctrl + C and Ctrl + V copy and paste things on your board too, and Ctrl + X cuts. Ctrl + Z undoes any paste.",
     ],
-    actions: [{ label: "Add a picture", run: (_e, h) => h.insertPicture(), close: true }],
+    showMe: '[data-tour="picture"]',
+    actions: [{ label: "Try the Picture tool", run: tool("picture"), close: true }],
   },
   {
     id: "shapes",
@@ -351,6 +353,7 @@ export const TOPICS: Topic[] = [
       "Make the window smaller and put it at the side of the screen as a notepad.",
       "Click the pin again to make it a normal window.",
       "Whitey remembers the pin, its size and its place on the screen for next time.",
+      "The same switch is in Menu > Preferences > General, under Window.",
     ],
     showMe: ".pin-btn",
     actions: [{ label: "Pin or unpin now", run: (_e, h) => h.togglePin() }],
@@ -362,10 +365,10 @@ export const TOPICS: Topic[] = [
     keywords: "startup start up boot turn on computer pc windows login sign in open automatically autostart launch",
     steps: [
       "Whitey doesn't open by itself unless you want it to.",
-      "Menu > Open when Windows starts: tap it to switch it On. Tap it again to switch it Off.",
+      "Menu > Preferences > General: under Window, switch on “Open Whitey when Windows starts”. Switch it off the same way.",
       "When it's on, Whitey opens a moment after you sign in to Windows, just as you left it: same board, same window size and place, pinned if you pinned it.",
     ],
-    actions: [{ label: "Switch it on or off", run: (_e, h) => h.toggleAutostart() }],
+    actions: [{ label: "Open the switch", run: (_e, h) => h.openPreferences("general"), close: true }],
   },
   {
     id: "saving",
@@ -397,7 +400,7 @@ export const TOPICS: Topic[] = [
       "Keyboard shortcuts: click a key, then press the new keys. Esc cancels. The + gives an action a second key, and the little × on a key removes it.",
       "If the keys already belong to something else, Whitey asks: swap them, use them here, or cancel. Nothing ends up with two jobs.",
       "The round arrow puts one shortcut back, and Reset all shortcuts puts them all back. Tooltips, menus and this guide show your keys.",
-      "Colors has your palettes and the start colors for notes and the highlighter. Toolbar moves and hides buttons. Saving picks how often your board is saved and backed up. General has the other switches.",
+      "Colors has your palettes and the start colors for notes and the highlighter. Toolbar moves and hides buttons. Saving picks how often your board is saved and backed up. General has Hold to straighten, Keep Whitey on top and Open Whitey when Windows starts.",
     ],
     actions: [
       { label: "Change shortcuts", run: (_e, h) => h.openPreferences("keys"), close: true },
@@ -414,13 +417,13 @@ export const TOPICS: Topic[] = [
       "“Where it sits” puts the toolbar at the top, at the bottom, or down the left or right side.",
       "Hidden tools still work from their keys, and things like Layers, Find and Help are always in the Menu. The Menu itself can't be hidden.",
       "Press Done (or Esc) when it looks right. Reset puts every button back where it started.",
-      "Want the whole board to yourself? Menu > Hide the tools (Ctrl + \\) hides the toolbar. Press it again, Esc, or “Show the tools” to bring it back.",
+      "Want the whole board to yourself? Menu > Hide the toolbar (Ctrl + \\) clears it away. Press it again, Esc, or “Show the toolbar” to bring it back.",
       "Preferences > Toolbar has the same choices as a list, if you'd rather tick boxes.",
     ],
     showMe: '[data-tour="menu"]',
     actions: [
       { label: "Customize toolbar", run: (_e, h) => h.customizeToolbar(), close: true },
-      { label: "Hide the tools", run: (_e, h) => h.toggleFocus(), close: true },
+      { label: "Hide the toolbar", run: (_e, h) => h.toggleFocus(), close: true },
     ],
   },
   {
@@ -475,12 +478,13 @@ export const TOPICS: Topic[] = [
     id: "updates",
     icon: "update",
     title: "Updates",
-    keywords: "update new version install upgrade notification later changelog what's new",
+    keywords: "update new version install upgrade notification later changelog what's new release notes",
     steps: [
       "When a new version is ready, Whitey shows you what's new in a little window (and a Windows notification if Whitey is in the background).",
       "Choose “Update now” (your board is saved first and Whitey reopens by itself) or “Update later”.",
       "Later? The green “Update ready” label at the bottom stays until you update, and Whitey asks again next time it starts.",
       "Nothing is installed unless you say so. Whitey works fine offline.",
+      "Menu > Release notes shows what every version brought, newest first.",
     ],
     actions: [{ label: "Check for updates", run: (_e, h) => h.checkForUpdates(), close: true }],
   },
@@ -504,7 +508,8 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "Tap the colors button in the dock for your palette, sizes, dashed lines, opacity and the eyedropper. The names at the top switch palettes.",
       "Menu > Preferences > Colors: make palettes of up to 8 colors. “Add new color palette” starts from a copy, a theme (Pastel, Earthy, Bright, Grays) or just one color.",
       "Tap a color in a palette to change it on the color wheel, with the brightness slider or a hex code like #7466e8.",
-      "Softer/Bolder and Darker/Lighter change every color in the palette at once.",
+      "Under “The whole palette”, Saturation makes every color grayer or more vivid at once, and Brightness makes them darker or lighter. “Reset colors to how they were” puts them back.",
+      "The trash on a palette's card deletes that palette (tap it twice). Whitey's own palette always stays.",
       "The eyedropper picks up any color on the board, even from a picture. A picked color can join your palette.",
       "Select things and tap Color to recolor them from your palette. Sticky notes get a soft, light version so the writing stays easy to read.",
       "Preferences > Colors also sets the color new sticky notes and the highlighter start with.",
@@ -522,7 +527,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
     title: "Your settings (Preferences)",
     steps: [
       "Menu > Preferences opens your settings.",
-      "General: Draw with finger, Hold to straighten and update checks.",
+      "General: Draw with finger and Hold to straighten.",
       "Colors: your palettes, and the start colors for sticky notes and the highlighter.",
       "Toolbar: which tools sit in your dock, and whether it fades while you draw.",
       "Saving: how often your board is saved and backed up.",
@@ -546,7 +551,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "The dock at the bottom holds up to 5 tools you pick, plus colors and More.",
       "Tap a tool once to use it. Tap it again for its options (sizes, colors, dashed lines, My pens).",
       "+ Add puts in a sticky note, a text box, a picture or a shape, like Canva's Add button.",
-      "More has every tool that isn't in your dock, plus Hide the tools and Change the dock.",
+      "More has every tool that isn't in your dock, plus Board background, Hide the toolbar and Change the dock.",
       "Menu > Change the dock… (or Preferences > Toolbar) picks which tools sit in the dock.",
       "While you draw, the dock fades so it isn't in the way. You can turn that off in Preferences > Toolbar.",
       "When something is selected, the dock turns into its options (Color, Rotate, Delete…). Tap Done to go back.",
@@ -554,13 +559,13 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
     showMe: '[data-tour="more"]',
     actions: [
       { label: "Change the dock", run: (_e, h) => h.customizeToolbar(), close: true },
-      { label: "Hide the tools", run: (_e, h) => h.toggleFocus(), close: true },
+      { label: "Hide the toolbar", run: (_e, h) => h.toggleFocus(), close: true },
     ],
   },
   saving: {
     steps: [
       "Everything is saved by itself as you work, and again whenever you leave the app. The bottom-left corner shows “Saved”.",
-      "Menu > Preferences > Saving picks how often: right away (the usual), every 30 seconds, every minute, every 5 minutes, or only when you tap Save now.",
+      "Menu > Preferences > Saving picks how often: right away (the usual), every 30 seconds, every minute, every 5 minutes, or only when you tap Menu > Save.",
       "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw (Preferences > Saving can make that 5 or 30).",
       "Menu > Restore from a backup lists them. Tap one to see what's in it before you restore it (and you can undo that).",
       "Menu > Save a copy as… saves a file anywhere on your phone or tablet; Open a board file… opens one.",
@@ -593,6 +598,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "The first time, Android asks you to let Whitey install apps. Turn on “Allow from this source”, come back, and tap Update now again.",
       "Whitey closes for a moment while it updates. Open it again and your board is right where you left it.",
       "Later? The green “Update ready” label at the bottom stays until you update. Nothing is installed unless you say so.",
+      "Menu > Release notes shows what every version brought, newest first.",
     ],
   },
   draw: {
@@ -624,6 +630,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   select: {
     steps: [
       "Pick the lasso and draw a loop around what you want. Or just tap one thing.",
+      "Rather drag a box? Tap the lasso again and pick Rectangle, then drag a box around things.",
       "Drag inside the dashed box to move the selection.",
       "Pull a round corner handle to resize. Corners keep the proportions.",
       "While you drag, pink guide lines show when edges or middles line up with things nearby, and it snaps into line, like in Canva.",
@@ -651,7 +658,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
     steps: [
       "One finger draws with the tool you picked. Two fingers always zoom and move the board.",
       "Using a stylus like the S Pen? Press harder for thicker lines. Your palm can rest on the screen while the pen is near.",
-      "After a pen is used, one finger moves the board instead of drawing. Change this with Menu > Draw with finger.",
+      "After a pen is used, one finger moves the board instead of drawing. Change this with Menu > Preferences > General > Draw with finger.",
     ],
   },
 };

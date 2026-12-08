@@ -50,12 +50,8 @@ export interface AppActions {
   isMobile(): boolean;
   /** Whether "Check for updates" works here (always offered on the desktop, where it explains itself). */
   canCheckForUpdates(): boolean;
+  showReleaseNotes(): void;
   fingerDraws(): boolean;
-  toggleFingerDraws(): void;
-  /** "Open Whitey when Windows starts" (desktop only). */
-  canAutostart(): boolean;
-  autostartOn(): boolean;
-  toggleAutostart(): void;
   /** Find words in notes, text boxes and handwriting (Ctrl+F). */
   openFind(): void;
   /** F3 / Shift+F3: next or previous match. */
@@ -92,7 +88,7 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as
 
 /** Same as the phone layouts in styles.css: phones upright, and phones (or tiny windows) on their side. */
 const PHONE_QUERY = "(max-width: 600px), (min-width: 601px) and (max-height: 500px)";
-const SECTION_CLASS = { tools: "tools-group", colors: "colors-group", history: "hist-group", app: "win-group" } as const;
+const SECTION_CLASS = { board: "board-group", tools: "tools-group", colors: "colors-group", history: "hist-group", app: "win-group" } as const;
 
 const SHAPE_LABEL: Record<ShapeKind, string> = { rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" };
 /** A new text box starts at this on-screen size, like pasted text. */
@@ -211,6 +207,8 @@ export class WhiteyUI {
   private phoneQuery = matchMedia(PHONE_QUERY);
   private shapeBtn!: HTMLButtonElement;
   private eraserBtn!: HTMLButtonElement;
+  private lassoBtn!: HTMLButtonElement;
+  private bgBtn!: HTMLButtonElement;
   private undoBtn!: HTMLButtonElement;
   private layersBtn!: HTMLButtonElement;
   private redoBtn!: HTMLButtonElement;
@@ -299,6 +297,11 @@ export class WhiteyUI {
       this.toolButtons.set(tool, b);
       return put(tool, b);
     };
+    // Board background: the paper and its pattern, right where she can reach it.
+    this.bgBtn = put("background", button("background", "Board background: paper and pattern", null, () => this.showBackgroundMenu(this.bgBtn)));
+    this.bgBtn.dataset.popoverOwner = "background";
+    this.bgBtn.dataset.tour = "background";
+
     // Pen and highlighter: a second tap opens "My pens" (favorites and Hold to straighten);
     // on a phone, the colors and sizes strip with My pens in it.
     for (const [tool, tip, key] of [
@@ -335,7 +338,19 @@ export class WhiteyUI {
     });
     this.toolButtons.set("eraser", this.eraserBtn);
     put("eraser", this.eraserBtn);
-    toolBtn("lasso", "lasso", "Lasso select", "kb:lasso");
+    // Select: a freeform lasso or a rectangle; a second tap offers the other one.
+    this.lassoBtn = button("lasso", "Lasso select", "kb:lasso", () => {
+      if (ed.tool === "lasso") this.showSelectMenu();
+      else this.pickTool("lasso");
+    });
+    this.lassoBtn.dataset.popoverOwner = "select";
+    this.lassoBtn.dataset.tour = "lasso";
+    this.lassoBtn.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      this.showSelectMenu();
+    });
+    this.toolButtons.set("lasso", this.lassoBtn);
+    put("lasso", this.lassoBtn);
     toolBtn("hand", "hand", "Hand: drag to move around", "kb:hand", " / Space");
 
     this.shapeBtn = button(ed.shapeKind, SHAPE_LABEL[ed.shapeKind], SHAPE_KEY[ed.shapeKind], () => {
@@ -352,6 +367,7 @@ export class WhiteyUI {
     put("shape", this.shapeBtn);
     toolBtn("note", "note", "Sticky note: click to place", "kb:note");
     toolBtn("text", "text", "Text: tap where you want to type", "kb:text");
+    toolBtn("picture", "picture", "Picture: tap where it goes, then pick a file (Ctrl+V pastes one too)", "kb:picture");
 
     // Colors: inline on wide windows, behind one button on narrow ones and touch screens.
     const colorsItem = put("colors", document.createElement("div"));
@@ -804,12 +820,17 @@ export class WhiteyUI {
     this.sheet("more", "More tools", (p) => {
       const icon = (id: string): IconName => (id === "shape" ? ed.shapeKind : (id as IconName));
       const tools = moreTools(this.layout).map((id) =>
-        this.tile(icon(id), itemInfo(id)!.label, () => this.pickTool(id as Tool), ed.tool === id),
+        id === "background"
+          ? this.tile("background", itemInfo(id)!.label, () => {
+              this.closePopover();
+              this.showBackgroundMenu();
+            })
+          : this.tile(icon(id), itemInfo(id)!.label, () => this.pickTool(id as Tool), ed.tool === id),
       );
       if (tools.length) p.append(this.tiles(...tools));
       const row = document.createElement("div");
       row.className = "sheet-actions";
-      const hide = labeledButton("focus", "Hide the tools", null, () => {
+      const hide = labeledButton("focus", "Hide the toolbar", null, () => {
         this.closePopover();
         this.setFocusMode(true);
       });
@@ -853,7 +874,7 @@ export class WhiteyUI {
   }
 
   private buildFocusExit(): void {
-    const b = button("focus", "Show the tools", "kb:focus", () => this.setFocusMode(false), "focus-exit");
+    const b = button("focus", "Show the toolbar", "kb:focus", () => this.setFocusMode(false), "focus-exit");
     b.id = "focus-exit";
     b.hidden = true;
     document.body.append(b);
@@ -926,6 +947,10 @@ export class WhiteyUI {
     this.shapeBtn.innerHTML = ICONS[ed.shapeKind] + `<span class="caret">${ICONS.chevron}</span>`;
     this.shapeBtn.dataset.tip = `${SHAPE_LABEL[ed.shapeKind]} (click again for other shapes)`;
     setKey(this.shapeBtn, SHAPE_KEY[ed.shapeKind]);
+    this.lassoBtn.innerHTML = ICONS[ed.lassoRect ? "rectSelect" : "lasso"] + `<span class="caret">${ICONS.chevron}</span>`;
+    this.lassoBtn.dataset.tip = ed.lassoRect ? "Rectangle select: drag a box (click again for the lasso)" : "Lasso select: draw around (click again for a rectangle)";
+    this.lassoBtn.setAttribute("aria-label", ed.lassoRect ? "Rectangle select" : "Lasso select");
+    setKey(this.lassoBtn, ed.lassoRect ? "kb:rectSelect" : "kb:lasso");
     this.eraserBtn.dataset.tip =
       ed.eraserMode === "precise" ? "Eraser: cuts through ink (click again for options)" : "Eraser: removes whole strokes (click again for options)";
     for (const s of document.querySelectorAll<HTMLElement>("[data-color]"))
@@ -960,6 +985,7 @@ export class WhiteyUI {
     this.pinBtn.setAttribute("aria-pressed", String(pinned));
     this.pinBtn.dataset.tip = pinned ? "Pinned on top: click to unpin" : "Keep Whitey on top of other windows";
     this.stage.dataset.tool = ed.tool;
+    this.stage.dataset.select = ed.lassoRect ? "rect" : "free";
     // Phones: More lights up while one of its tools is in hand.
     const inMore = this.isPhone() && !this.layout.dock.includes(ed.tool);
     this.moreBtn.setAttribute("aria-pressed", String(inMore));
@@ -1050,6 +1076,34 @@ export class WhiteyUI {
       onClick();
     });
     return b;
+  }
+
+  /** The select tool: a freeform lasso (draw around) or a rectangle (drag a box). */
+  pickSelect(rect: boolean): void {
+    const ed = this.editor;
+    ed.lassoRect = rect;
+    ed.setTool("lasso");
+    ed.emit("tool");
+    this.actions.onToolPrefsChanged();
+  }
+
+  private showSelectMenu(): void {
+    const ed = this.editor;
+    this.popover(this.lassoBtn, (p) => {
+      for (const [rect, icon, label, key] of [
+        [false, "lasso", "Freeform lasso: draw around", "kb:lasso"],
+        [true, "rectSelect", "Rectangle: drag a box", "kb:rectSelect"],
+      ] as const) {
+        const b = this.menuItem(icon, label, key, () => {
+          this.closePopover();
+          this.pickSelect(rect);
+        });
+        b.setAttribute("role", "menuitemradio");
+        b.setAttribute("aria-checked", String(ed.lassoRect === rect));
+        b.dataset.select = rect ? "rect" : "free";
+        p.append(b);
+      }
+    });
   }
 
   private showShapeMenu(): void {
@@ -1162,9 +1216,10 @@ export class WhiteyUI {
   }
 
   /** Menu > Board background: the paper's pattern and color. */
-  showBackgroundMenu(): void {
+  showBackgroundMenu(anchor?: HTMLElement): void {
     const ed = this.editor;
-    this.popover(this.menuBtn, (p) => {
+    const at = anchor && anchor.isConnected && anchor.offsetParent ? anchor : this.menuBtn;
+    this.popover(at, (p) => {
       p.classList.add("bg-menu");
       const title = (t: string) => {
         const d = document.createElement("div");
@@ -1209,9 +1264,12 @@ export class WhiteyUI {
       p.append(title("Pattern"), patterns, title("Paper"), papers, hint);
       p.style.width = "336px";
     });
+    // From the Menu (at the right end of a top toolbar), the panel lines up with the Menu button's right edge.
     const pop = this.openPopover!;
-    const r = this.menuBtn.getBoundingClientRect();
-    pop.style.left = `${Math.max(8, Math.min(r.right - pop.offsetWidth, window.innerWidth - pop.offsetWidth - 8))}px`;
+    const r = at.getBoundingClientRect();
+    if (at === this.menuBtn && pop.getBoundingClientRect().top >= r.bottom) {
+      pop.style.left = `${Math.max(8, Math.min(r.right - pop.offsetWidth, window.innerWidth - pop.offsetWidth - 8))}px`;
+    }
   }
 
   /**
@@ -1563,13 +1621,11 @@ export class WhiteyUI {
         d.className = "menu-sep";
         return d;
       };
+      // Her five groups (2026-12-08 sketch): boards, saving, this board, the look, help.
+      p.classList.add("main-menu");
       const newBoard = this.menuItem("newBoard", "New board…", "kb:newBoard", () => a.newBoard());
       newBoard.dataset.menu = "new-board";
-      p.append(
-        newBoard,
-        this.menuItem("save", "Save now", "kb:save", () => a.saveNow()),
-        this.menuItem("open", "Open a board file…", "kb:open", () => a.openBoard()),
-      );
+      p.append(newBoard, this.menuItem("open", "Open board file…", "kb:open", () => a.openBoard()));
       const recent = this.menuItem("recent", "Recent boards…", null, () => a.showRecent());
       recent.dataset.menu = "recent";
       const n = a.recentFiles().length;
@@ -1584,43 +1640,30 @@ export class WhiteyUI {
         p.append(closed);
       }
       p.append(
+        s(),
+        this.menuItem("save", "Save", "kb:save", () => a.saveNow()),
         this.menuItem("duplicate", "Save a copy as…", "kb:saveCopy", () => a.saveCopy()),
-        this.menuItem("exportImage", "Export as picture or PDF…", "kb:export", () => a.exportBoard()),
         this.menuItem("backup", "Restore from a backup…", null, () => a.showBackups()),
         s(),
         this.menuItem("search", "Find on board…", "kb:find", () => a.openFind()),
-        this.menuItem("picture", "Add a picture…", "Ctrl+V", () => a.insertPicture()),
-        this.menuItem("spot", "Spots (saved places)…", null, () => this.showSpotsMenu()),
-        this.menuItem("background", "Board background…", null, () => this.showBackgroundMenu()),
+        this.menuItem("spot", "View spots (saved places)…", null, () => this.showSpotsMenu()),
+        this.menuItem("layers", "View layers", null, () => a.toggleLayers()),
+        this.menuItem("exportImage", "Export as…", "kb:export", () => a.exportBoard()),
         this.menuItem("present", "Present", "kb:present", () => a.togglePresent()),
+        s(),
         this.menuItem("toolbar", this.isPhone() ? "Change the dock…" : "Customize toolbar…", null, () => this.startCustomize()),
-        this.menuItem("focus", "Hide the tools", "kb:focus", () => this.setFocusMode(true)),
+        this.menuItem("focus", "Hide the toolbar", "kb:focus", () => this.setFocusMode(true)),
+        this.menuItem("background", "Change board background…", null, () => this.showBackgroundMenu()),
+        this.menuItem("settings", "Preferences…", mobile ? null : "kb:preferences", () => a.openPreferences()),
+        s(),
       );
-      if (mobile) {
-        const finger = this.menuItem("pen", `Draw with finger: ${a.fingerDraws() ? "On" : "Off"}`, null, () => a.toggleFingerDraws());
-        finger.setAttribute("role", "menuitemcheckbox");
-        finger.setAttribute("aria-checked", String(a.fingerDraws()));
-        finger.dataset.menu = "finger";
-        p.append(finger);
-        if (a.canCheckForUpdates()) p.append(this.updateMenuItem());
-      } else {
-        if (a.canAutostart()) {
-          const startup = this.menuItem("power", `Open when Windows starts: ${a.autostartOn() ? "On" : "Off"}`, null, () => a.toggleAutostart());
-          startup.setAttribute("role", "menuitemcheckbox");
-          startup.setAttribute("aria-checked", String(a.autostartOn()));
-          startup.dataset.menu = "autostart";
-          p.append(startup);
-        }
-        p.append(this.updateMenuItem());
-      }
+      if (!mobile || a.canCheckForUpdates()) p.append(this.updateMenuItem());
       p.append(
-        this.menuItem("layers", "Layers", null, () => a.toggleLayers()),
         this.menuItem("help", "How to use Whitey", "kb:help", () => a.openManual()),
+        this.menuItem("releaseNotes", "Release notes", null, () => a.showReleaseNotes()),
+        this.menuItem("info", "About Whitey", null, () => a.showAbout()),
         this.menuItem("tour", "Replay the welcome tour", null, () => a.startTour()),
       );
-      p.append(this.menuItem("settings", "Preferences…", mobile ? null : "kb:preferences", () => a.openPreferences()));
-      if (!mobile) p.append(this.menuItem("keyboard", "Keyboard shortcuts", null, () => this.showShortcuts()));
-      p.append(this.menuItem("info", "About Whitey", null, () => a.showAbout()));
       p.style.minWidth = "260px";
     });
     // keep the menu inside the window on the right edge (a side toolbar already opens it sideways)

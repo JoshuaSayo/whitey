@@ -68,6 +68,8 @@ import { Tour, tourStepsFor } from "./ui/tour";
 import { Presenter } from "./ui/present";
 import { viewForSpot } from "./model/spots";
 import { WhiteyUI, type AppActions } from "./ui/ui";
+import { parseChangelog } from "./model/changelog";
+import changelog from "../CHANGELOG.md?raw";
 
 const UPDATE_FIRST_CHECK_MS = 20_000;
 /** Wait this long after start before checking for a handwriting recognizer. */
@@ -174,6 +176,9 @@ export class WhiteyApp implements AppActions {
       editNote: (id) => this.ui.editNote(id),
       commitNoteEdit: () => this.ui.commitNoteEdit(),
       addText: (at) => this.ui.addText(at),
+      placePicture: (at) => {
+        if (!this.editor.readOnly) this.clipboard.pickPictures(at);
+      },
       penSeen: () => this.onPenSeen(),
       pickColor: (at, sx, sy) => this.ui.altPick(at, sx, sy),
     });
@@ -210,11 +215,9 @@ export class WhiteyApp implements AppActions {
       showBackups: () => void this.showBackups(),
       checkForUpdates: () => void this.checkForUpdates(true),
       togglePin: () => this.togglePin(),
-      toggleAutostart: () => void this.toggleAutostart(),
       openLayers: () => {
         if (!this.layers.open) this.layers.show();
       },
-      insertPicture: () => this.insertPicture(),
       openFind: () => this.openFind(),
       showRecent: () => this.showRecent(),
       exportBoard: () => this.exportBoard(),
@@ -607,7 +610,7 @@ export class WhiteyApp implements AppActions {
       }
       void this.saveTabList();
       const key = keymap.label("reopenTab");
-      this.ui.toast(`Closed “${tab.name}”. ${key ? `${key} opens it again` : "Menu > Recently closed opens it again"}.`, 3500);
+      this.ui.toast(`Closed “${tab.name}”. ${key ? `${key} opens it again` : "Menu > Recently closed tabs… opens it again"}.`, 3500);
     } finally {
       this.switching = false;
       this.afterTabsChanged();
@@ -1206,20 +1209,12 @@ export class WhiteyApp implements AppActions {
     this.input.fingerDraws = false;
     this.settings.fingerDraws = false;
     this.scheduleSettingsSave();
-    this.ui.toast("Pen found: draw with the pen, and use your finger to move the board. Menu > Draw with finger changes this.", 5000);
+    this.ui.toast("Pen found: draw with the pen, and use your finger to move the board. Preferences > General > Draw with finger changes this.", 5000);
   }
 
   // --------------------------------------------------------------- startup
 
-  canAutostart(): boolean {
-    return this.platform.canAutostart();
-  }
-
-  autostartOn(): boolean {
-    return this.autostart;
-  }
-
-  /** Off by default; she turns it on from the menu. Windows keeps the setting (a per-user Run entry). */
+  /** Off by default; she turns it on in Preferences > General. Windows keeps the setting (a per-user Run entry). */
   async toggleAutostart(): Promise<void> {
     const on = !this.autostart;
     try {
@@ -1311,6 +1306,10 @@ export class WhiteyApp implements AppActions {
           },
           canAutostart: () => this.platform.canAutostart(),
           autostartOn: () => this.autostart,
+          pinned: () => this.isPinned(),
+          setPinned: async (on) => {
+            if (on !== this.isPinned()) await this.applyPin(on, false);
+          },
           setAutostart: async (on) => {
             if (on !== this.autostart) await this.toggleAutostart();
           },
@@ -1401,6 +1400,7 @@ export class WhiteyApp implements AppActions {
     ed.opacity = sanitizeOpacity(s.opacity) ?? 1;
     if (size(s.hlWidthIndex)) ed.hlWidthIndex = s.hlWidthIndex!;
     if (s.eraserMode === "precise" || s.eraserMode === "whole") ed.eraserMode = s.eraserMode;
+    ed.lassoRect = s.lassoRect === true;
     ed.favorites = sanitizeFavorites(s.favorites);
     ed.straighten = s.straighten !== false;
     ed.emit("tool");
@@ -1417,6 +1417,7 @@ export class WhiteyApp implements AppActions {
       eraserMode: ed.eraserMode,
       favorites: ed.favorites,
       straighten: ed.straighten,
+      lassoRect: ed.lassoRect || undefined,
       noteColor: ed.noteColor === DEFAULT_NOTE_COLOR ? undefined : ed.noteColor,
       dash: ed.dash || undefined,
       opacity: ed.opacity < 1 ? ed.opacity : undefined,
@@ -1594,6 +1595,50 @@ export class WhiteyApp implements AppActions {
     });
   }
 
+  /** Menu > Release notes: what each version brought, from the changelog that ships inside the app. */
+  showReleaseNotes(): void {
+    this.ui.closePopover();
+    const notes = parseChangelog(changelog, 15);
+    this.ui.openDialog((root, close) => {
+      root.classList.add("notes-dlg");
+      const h = document.createElement("h2");
+      h.innerHTML = `${ICONS.releaseNotes}<span>What's new in Whitey</span>`;
+      const hint = document.createElement("p");
+      hint.className = "dlg-sub";
+      hint.textContent = `You have version ${__APP_VERSION__}. Newest first.`;
+      const list = document.createElement("div");
+      list.className = "notes-list";
+      for (const r of notes) {
+        const sec = document.createElement("section");
+        sec.dataset.version = r.version;
+        const t = document.createElement("h3");
+        t.textContent = `Version ${r.version}`;
+        if (r.version === __APP_VERSION__) {
+          const you = document.createElement("span");
+          you.className = "notes-you";
+          you.textContent = "You have this one";
+          t.append(you);
+        }
+        const ul = document.createElement("ul");
+        for (const item of r.items) {
+          const li = document.createElement("li");
+          li.textContent = item;
+          ul.append(li);
+        }
+        sec.append(t, ul);
+        list.append(sec);
+      }
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const c = document.createElement("button");
+      c.className = "primary";
+      c.textContent = "Close";
+      c.onclick = close;
+      actions.append(c);
+      root.append(h, hint, list, actions);
+    });
+  }
+
   async showAbout(): Promise<void> {
     const version = await this.platform.appVersion().catch(() => "?");
     const where = await this.platform.dataLocation().catch(() => "");
@@ -1602,9 +1647,9 @@ export class WhiteyApp implements AppActions {
       const p = document.createElement("p");
       p.style.fontSize = "13px";
       p.textContent = this.platform.mobile
-        ? "Your board and its backups are stored inside the Whitey app. Installing a new version keeps them; uninstalling Whitey deletes them, so use Menu > Save a copy as… first."
+        ? "Your boards and their backups are stored inside the Whitey app. Installing a new version keeps them; uninstalling Whitey deletes them, so use Menu > Save a copy as… first."
         : where
-          ? `Your board and its backups are stored in ${where}. Updating or reinstalling Whitey never touches this folder.`
+          ? `Your boards and their backups are stored in ${where}. Updating or reinstalling Whitey never touches this folder.`
           : "";
       const actions = document.createElement("div");
       actions.className = "actions";

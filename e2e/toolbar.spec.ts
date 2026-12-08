@@ -77,14 +77,15 @@ test.describe("desktop toolbar", () => {
       await page.mouse.move(x, pen.y + pen.height / 2);
     }
     await page.mouse.up();
-    expect((await order(page)).slice(0, 2)).toEqual(["text", "pen"]);
-    await expect.poll(async () => (await settings(page)).toolbar?.order?.slice(0, 2)).toEqual(["text", "pen"]);
+    // Background stays first; the text box lands just before the pen.
+    expect((await order(page)).slice(0, 3)).toEqual(["background", "text", "pen"]);
+    await expect.poll(async () => (await settings(page)).toolbar?.order?.slice(0, 3)).toEqual(["background", "text", "pen"]);
     // the drag didn't also hide it
     await expect(page.locator('#toolbar [data-tb-item="text"]')).not.toHaveClass(/is-hidden/);
 
     await page.locator('#toolbar [data-tb-item="text"]').focus();
     await page.keyboard.press("ArrowRight");
-    expect((await order(page)).slice(0, 2)).toEqual(["pen", "text"]);
+    expect((await order(page)).slice(1, 3)).toEqual(["pen", "text"]);
     await page.keyboard.press("Escape");
     await expect(page.locator("#toolbar.customizing")).toHaveCount(0);
   });
@@ -129,7 +130,7 @@ test.describe("desktop toolbar", () => {
     await expect(page.locator('#toolbar [data-tb-item="find"]')).toHaveCount(0);
     await expect(page.locator('[data-pref="show-find"]')).toHaveAttribute("aria-checked", "false");
     await page.click('.tb-row[data-item="highlighter"] [data-nudge="-1"]');
-    expect((await order(page)).slice(0, 2)).toEqual(["highlighter", "pen"]);
+    expect((await order(page)).slice(1, 3)).toEqual(["highlighter", "pen"]);
     await page.click('[data-pref="pos-bottom"]');
     await expect(page.locator("html")).toHaveAttribute("data-toolbar-pos", "bottom");
     await expect.poll(async () => (await settings(page)).toolbar).toMatchObject({ pos: "bottom", hidden: ["find"] });
@@ -137,7 +138,7 @@ test.describe("desktop toolbar", () => {
     await page.click('[data-pref="resetToolbar"]');
     await expect(page.locator("html")).toHaveAttribute("data-toolbar-pos", "top");
     await expect(page.locator('#toolbar [data-tb-item="find"]')).toBeVisible();
-    expect((await order(page)).slice(0, 2)).toEqual(["pen", "highlighter"]);
+    expect((await order(page)).slice(0, 3)).toEqual(["background", "pen", "highlighter"]);
 
     // "Customize toolbar" closes Preferences and starts the wiggle
     await page.click('[data-pref="arrange"]');
@@ -145,7 +146,7 @@ test.describe("desktop toolbar", () => {
     await expect(page.locator("#toolbar.customizing")).toBeVisible();
   });
 
-  test("Hide the tools (Ctrl+\\) clears the screen; the corner button, the key or Esc brings them back", async ({ page }) => {
+  test("Hide the toolbar (Ctrl+\\) clears the screen; the corner button, the key or Esc brings them back", async ({ page }) => {
     await open(page);
     await page.mouse.click(640, 400);
     await page.keyboard.press("Control+\\");
@@ -156,7 +157,7 @@ test.describe("desktop toolbar", () => {
     await expect(page.locator("#focus-exit")).toBeHidden();
 
     await page.click('button[aria-label="Menu"]');
-    await page.click('.menu-item:has-text("Hide the tools")');
+    await page.click('.menu-item:has-text("Hide the toolbar")');
     await expect(page.locator("#toolbar")).toBeHidden();
     await page.click("#focus-exit");
     await expect(page.locator("#toolbar")).toBeVisible();
@@ -195,7 +196,7 @@ test.describe("phone dock", () => {
     await page.click(".more-btn");
     const sheet = page.locator('.popover.sheet[data-sheet="more"]');
     await expect(sheet).toBeVisible();
-    await expect(sheet.locator(".sheet-tile")).toHaveText(["Hand (move around)", "Shapes", "Sticky note", "Text"]);
+    await expect(sheet.locator(".sheet-tile")).toHaveText(["Board background", "Hand (move around)", "Shapes", "Sticky note", "Text", "Picture"]);
     await sheet.locator('.sheet-tile:has-text("Hand")').click();
     expect(await tool(page)).toBe("hand");
     await expect(sheet).toHaveCount(0);

@@ -2,6 +2,17 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.17
+
+- A Background button at the start of the toolbar changes the board's paper and pattern in one tap.
+- Pictures have their own tool now: tap the Picture button (or press U), tap where it should go, and pick a file. Ctrl + V still pastes pictures and screenshots.
+- Select with a rectangle: tap the lasso again and pick Rectangle, then drag a box around things. S picks the rectangle, L the freeform lasso.
+- The Menu is tidier, in five groups: your boards, saving, this board, how Whitey looks, and help.
+- New: Menu > Release notes shows what every version brought, even offline.
+- Keep Whitey on top and Open Whitey when Windows starts now live in Preferences > General, under Window. The pin button still works.
+- Preferences > Colors: the whole-palette sliders are now called Saturation and Brightness, and Reset colors puts a palette back the way it was. Every palette but Whitey's own has a trash button to delete it.
+- "Hide the tools" is now called Hide the toolbar. In narrow windows and on small tablets, Spots and Layers wait in the Menu so the toolbar stays on one row.
+
 ## 0.1.16
 
 - More than one board: each board has its own tab along the top, like a web browser. Your board is now "My board" in the first tab, just as you left it (a backup copy was made first).

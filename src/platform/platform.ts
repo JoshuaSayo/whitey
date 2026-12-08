@@ -18,6 +18,8 @@ export interface Settings {
   color?: string;
   widthIndex?: number;
   eraserMode?: "precise" | "whole";
+  /** The select tool drags a rectangle (true) or draws a freeform lasso (unset). */
+  lassoRect?: boolean;
   autoUpdate: boolean;
   /** Set once the welcome tour was finished or skipped. */
   tourDone?: boolean;

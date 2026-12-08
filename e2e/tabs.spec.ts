@@ -306,7 +306,7 @@ test.describe("boards in tabs", () => {
     expect(tb.y).toBeGreaterThanOrEqual(strip.y + strip.height);
   });
 
-  test("presenting and Hide the tools hide the tabs too", async ({ page }) => {
+  test("presenting and Hide the toolbar hide the tabs too", async ({ page }) => {
     await open(page);
     await expect(page.locator("#tabstrip")).toBeVisible();
     await page.keyboard.press("Control+\\");

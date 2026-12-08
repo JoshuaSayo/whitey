@@ -123,11 +123,11 @@ test("won't take keys Whitey needs, and Esc only stops listening", async ({ page
 test("removes a key, resets one action, and resets them all", async ({ page }) => {
   await open(page);
   await openShortcuts(page);
-  await caps(page, "lasso").nth(1).hover();
-  await page.click('.key-row[data-action="lasso"] .keycap >> nth=1 >> .keycap-x');
-  await expect(caps(page, "lasso")).toHaveText(["L×"]);
-  await page.click('.key-row[data-action="lasso"] .key-reset');
-  await expect(caps(page, "lasso")).toHaveText(["L×", "S×"]);
+  await caps(page, "delete").nth(1).hover();
+  await page.click('.key-row[data-action="delete"] .keycap >> nth=1 >> .keycap-x');
+  await expect(caps(page, "delete")).toHaveText(["Delete×"]);
+  await page.click('.key-row[data-action="delete"] .key-reset');
+  await expect(caps(page, "delete")).toHaveText(["Delete×", "Backspace×"]);
 
   await caps(page, "undo").first().click();
   await page.keyboard.press("Control+u");

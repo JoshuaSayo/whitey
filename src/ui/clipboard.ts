@@ -96,15 +96,15 @@ export class ClipboardController {
     void this.pasteData(e.dataTransfer, at);
   }
 
-  /** Let her choose picture files (the "Add a picture…" menu item). */
-  pickPictures(): void {
+  /** Let her choose picture files (the Picture tool, or + Add > Picture). They land around `at`, else in the middle of the view. */
+  pickPictures(at: Vec | null = null): void {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/png,image/jpeg,image/gif,image/webp,image/bmp";
     input.multiple = true;
     input.onchange = () => {
       const files = [...(input.files ?? [])].filter((f) => f.type.startsWith("image/"));
-      if (files.length) void this.pasteImages(files, null);
+      if (files.length) void this.pasteImages(files, at);
     };
     input.click();
   }

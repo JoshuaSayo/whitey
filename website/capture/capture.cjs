@@ -404,7 +404,11 @@ async function colorsClip(browser) {
   await ctx.close();
 }
 
-/** Clip: Customize toolbar. Buttons wiggle, two are hidden, the sticky note moves to the front, the toolbar goes to the left, then Hide the tools. */
+/**
+ * Clip: the Background button turns the paper to a grid, rectangle select drags a box
+ * around the note, then Customize toolbar: buttons wiggle, two are hidden, the sticky
+ * note moves to the front, the toolbar goes to the left, then Hide the toolbar.
+ */
 async function toolbarClip(browser) {
   const { ctx, page, pen, rec } = await boot(browser);
   await color(page, page.__purple ?? "#7b5bd5");
@@ -418,6 +422,29 @@ async function toolbarClip(browser) {
   await sleep(300);
   await rec.start();
   await sleep(700);
+  // v0.1.17: the Background button, first on the toolbar
+  await page.click('#toolbar [data-tb-item="background"]');
+  await sleep(900);
+  await page.click('.bg-menu [data-pattern="grid"]');
+  await sleep(900);
+  await page.click('.bg-menu [data-paper="white"]');
+  await sleep(900);
+  await page.keyboard.press("Escape");
+  await page.mouse.move(1010, 760);
+  await sleep(500);
+  // rectangle select: a second click on the lasso, then drag a box
+  await page.click('#toolbar [data-tb-item="lasso"]');
+  await sleep(400);
+  await page.click('#toolbar [data-tb-item="lasso"]');
+  await sleep(900);
+  await page.click('.popover [data-select="rect"]');
+  await sleep(500);
+  await dragMouse(page, [420, 330], [900, 730], 30);
+  await sleep(1200);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("p");
+  await page.mouse.move(1010, 760);
+  await sleep(600);
   await page.click('button[aria-label="Menu"]');
   await sleep(700);
   await page.click('.menu-item:has-text("Customize toolbar")');

@@ -40,7 +40,8 @@ export const KEY_ACTIONS: readonly KeyActionDef[] = [
   { id: "pen2", label: "My pen 2", group: "tools", defaults: ["2"] },
   { id: "pen3", label: "My pen 3", group: "tools", defaults: ["3"] },
   { id: "eraser", label: "Eraser", group: "tools", defaults: ["E"] },
-  { id: "lasso", label: "Lasso select", group: "tools", defaults: ["L", "S"] },
+  { id: "lasso", label: "Lasso select (draw around)", group: "tools", defaults: ["L"] },
+  { id: "rectSelect", label: "Rectangle select (drag a box)", group: "tools", defaults: ["S"] },
   { id: "hand", label: "Hand (move around)", group: "tools", defaults: ["H"] },
   { id: "rect", label: "Rectangle", group: "tools", defaults: ["R"] },
   { id: "ellipse", label: "Ellipse", group: "tools", defaults: ["O"] },
@@ -48,6 +49,7 @@ export const KEY_ACTIONS: readonly KeyActionDef[] = [
   { id: "arrow", label: "Arrow", group: "tools", defaults: ["A"] },
   { id: "note", label: "Sticky note", group: "tools", defaults: ["N"] },
   { id: "text", label: "Text box", group: "tools", defaults: ["T"] },
+  { id: "picture", label: "Picture", group: "tools", defaults: ["U"] },
   { id: "eyedropper", label: "Pick a color from the board", group: "tools", defaults: ["K"] },
 
   { id: "thinner", label: "Thinner", group: "drawing", defaults: ["["] },
@@ -72,7 +74,7 @@ export const KEY_ACTIONS: readonly KeyActionDef[] = [
   { id: "fit", label: "Fit everything in view", group: "view", defaults: ["Shift+1"] },
   { id: "present", label: "Present", group: "view", defaults: ["F5"], global: true },
   { id: "pin", label: "Keep on top (pin)", group: "view", defaults: ["Ctrl+T"] },
-  { id: "focus", label: "Hide or show the tools", group: "view", defaults: ["Ctrl+\\"] },
+  { id: "focus", label: "Hide or show the toolbar", group: "view", defaults: ["Ctrl+\\"] },
 
   { id: "newBoard", label: "New board", group: "boards", defaults: ["Ctrl+N"] },
   { id: "closeTab", label: "Close this tab", group: "boards", defaults: ["Ctrl+W"] },

@@ -90,7 +90,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: "lasso",
     target: tool("lasso"),
     title: "Select and move",
-    body: "With the lasso, draw a loop around things to select them. Then drag to move them, pull a corner to resize, or use the little bar that appears to group, copy or delete.",
+    body: "With the lasso, draw a loop around things to select them (tap it again to drag a rectangle instead). Then drag to move them, pull a corner to resize, or use the little bar that appears to group, copy or delete.",
     task: { hint: "Try it: pick the lasso and draw a loop around your drawing.", done: (c) => c.editor.selection.size > 0 },
   },
   {

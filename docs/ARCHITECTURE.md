@@ -48,6 +48,7 @@ src/                      web layer (runs in WebView2)
     toolbar.ts            her toolbar: button order, hidden buttons, side, phone dock and fade; dividers between kinds of buttons
     tabs.ts               boards in tabs: the tab list (tabs.json), board ids, add/close/reopen/rename/move, rebuilding a lost list
     templates.ts          New board templates (story planner, webtoon episode, character sheet, mood board, timeline)
+    changelog.ts          Menu > Release notes: reads the CHANGELOG.md bundled with the app into versions and bullets
   editor/
     editor.ts             editor state (items, selection, tool, view) + commands
     input.ts              pointer/wheel gestures -> editor operations
@@ -59,7 +60,7 @@ src/                      web layer (runs in WebView2)
   render/export.ts        PNG/JPG/PDF via an offscreen canvas with the same drawing code; SVG writer
   ui/                     toolbar (desktop bar on any side, phone dock, + Add / More sheets, Customize toolbar), context bar, dialogs, icons, shortcuts,
                           tour.ts (first-run tour), manual.ts (Help guide), layers.ts (Layers panel, virtualized list),
-                          clipboard.ts (Ctrl+C/X/V, drag-and-drop, "Add a picture…"),
+                          clipboard.ts (Ctrl+C/X/V, drag-and-drop, the Picture tool's file picker),
                           find.ts (Ctrl+F bar, camera glide, found ring), export.ts (Export dialog),
                           preview.ts (board pictures for backups, Recent boards, export)
                           spots.ts (Spots list), present.ts (Present mode: full screen, spots as slides)

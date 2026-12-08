@@ -108,16 +108,30 @@ test.describe("palettes", () => {
     expect((await settings(page)).palettes).toBeUndefined();
   });
 
-  test("the softer/bolder and lighter/darker sliders move every color together", async ({ page }) => {
+  test("the Saturation and Brightness sliders move every color together; Reset colors puts them back", async ({ page }) => {
     await open(page);
     await openColors(page);
+    await expect(page.locator(".pal-slider")).toHaveText(["Saturation", "Brightness"]);
+    const reset = page.locator('[data-pref="resetColors"]');
+    await expect(reset).toBeHidden();
     const slider = page.locator('[data-pref="light"]');
     await slider.fill("40");
     await slider.dispatchEvent("change");
+    await expect(reset).toBeVisible();
     await page.keyboard.press("Escape");
     const lighter = await toolbarColors(page);
     expect(lighter).toHaveLength(8);
     lighter.forEach((c, i) => expect(c).not.toBe(WHITEY[i]));
+
+    await openColors(page);
+    // Reset goes back to the colors as they were when Preferences opened, not to how Whitey came.
+    await expect(reset).toBeHidden();
+    await page.locator('[data-pref="soft"]').fill("-50");
+    await page.locator('[data-pref="soft"]').dispatchEvent("change");
+    await reset.click();
+    await expect(reset).toBeHidden();
+    await page.keyboard.press("Escape");
+    expect(await toolbarColors(page)).toEqual(lighter);
   });
 
   test("the toolbar's switcher and the color menus switch palettes; a palette can be deleted", async ({ page }) => {
@@ -135,6 +149,23 @@ test.describe("palettes", () => {
     await expect(page.locator('[data-pref="deletePalette"]')).toHaveClass(/armed/);
     await page.click('[data-pref="deletePalette"]');
     await expect(page.locator(".pal-card")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    expect(await toolbarColors(page)).toEqual(WHITEY);
+  });
+
+  test("the trash on a palette's card deletes it after a second tap; Whitey's palette has none", async ({ page }) => {
+    await open(page, {
+      settings: { palettes: [{ id: "whitey", name: "Whitey", colors: WHITEY }, { id: "p2", name: "Night", colors: ["#111111", "#334455"] }], palette: "p2" },
+    });
+    await openColors(page);
+    await expect(page.locator('[data-delete-palette="whitey"]')).toHaveCount(0);
+    const trash = page.locator('[data-delete-palette="p2"]');
+    await trash.click();
+    await expect(trash).toHaveClass(/armed/);
+    await expect(page.locator(".pal-card")).toHaveCount(2);
+    await trash.click();
+    await expect(page.locator(".pal-card")).toHaveCount(1);
+    await expect.poll(async () => ((await settings(page)).palettes ?? [WHITEY]).length).toBe(1);
     await page.keyboard.press("Escape");
     expect(await toolbarColors(page)).toEqual(WHITEY);
   });

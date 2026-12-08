@@ -18,7 +18,7 @@ import type { Guide } from "../model/snap";
 import { DEFAULT_HIGHLIGHTER_COLOR, DEFAULT_NOTE_COLOR, WHITEY_COLORS, noteTint } from "../model/palettes";
 import { DEFAULT_LOOK, type BoardLook, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type Vec, type View } from "../model/types";
 
-export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text";
+export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text" | "picture";
 
 /** Whitey's own eight colors (the built-in "Whitey" palette). */
 export const PEN_COLORS = WHITEY_COLORS;
@@ -105,6 +105,8 @@ export class Editor {
   spots: readonly Spot[] = [];
   shapeKind: ShapeKind = "rect";
   shapeFill = false;
+  /** The select tool drags a rectangle instead of drawing a freeform lasso. */
+  lassoRect = false;
   eraserMode: EraserMode = "precise";
   /** The paper color for new sticky notes (Preferences > Colors, or a color tapped while the Note tool is out). */
   noteColor: string = DEFAULT_NOTE_COLOR;

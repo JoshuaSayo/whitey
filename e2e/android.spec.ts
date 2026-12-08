@@ -152,11 +152,14 @@ for (const [name, size] of Object.entries(SIZES)) {
       }
       await page.getByRole("button", { name: "Menu" }).tap();
       await inView(".popover");
-      await expect(page.locator(".popover")).toContainText("Draw with finger");
+      // Her five groups; switches like Draw with finger live in Preferences now.
+      await expect(page.locator(".popover")).toContainText(/Change the dock|Customize toolbar/);
       await expect(page.locator(".popover")).toContainText("Check for updates");
+      await expect(page.locator(".popover")).toContainText("Release notes");
+      await expect(page.locator(".popover")).not.toContainText("Draw with finger");
       await expect(page.locator(".popover")).not.toContainText("Keyboard shortcuts");
-      await expect(page.locator(".popover")).not.toContainText("Open when Windows starts");
-      await page.locator(".popover").getByText("Layers").tap();
+      await expect(page.locator(".popover")).not.toContainText("Windows starts");
+      await page.locator(".popover").getByText("View layers").tap();
       await inView("#layers");
       await page.locator('[data-tour="help"]').tap();
       await inView("#manual");
@@ -237,9 +240,14 @@ test.describe("touch input", () => {
     it = await items(page);
     expect(it).toHaveLength(2);
 
-    // Menu > Draw with finger turns finger drawing back on.
+    // Preferences > General > Draw with finger turns finger drawing back on.
     await page.getByRole("button", { name: "Menu" }).tap();
-    await page.locator(".popover").getByText("Draw with finger: Off").tap();
+    await page.locator(".popover").getByText("Preferences").tap();
+    const finger = page.locator('[data-pref="finger"]');
+    await expect(finger).toHaveAttribute("aria-checked", "false");
+    await finger.tap();
+    await expect(finger).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("button", { name: "Close preferences" }).tap();
     await page.waitForTimeout(700);
     await fingerDrag(cdp, { x: 60, y: 600 }, { x: 200, y: 620 });
     expect(await items(page)).toHaveLength(3);

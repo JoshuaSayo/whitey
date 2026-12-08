@@ -387,7 +387,7 @@ for (const size of [
       await expect(bar).toBeHidden();
 
       await page.getByRole("button", { name: "Menu" }).tap();
-      await page.locator(".popover").getByText("Export as picture or PDF…").tap();
+      await page.locator(".popover").getByText("Export as…").tap();
       const dlg = page.locator("dialog");
       await expect(dlg.getByRole("button", { name: "Export PNG" })).toBeVisible();
       const d = (await dlg.boundingBox())!;

@@ -27,8 +27,8 @@
 - **Android: in-app updating not yet tried on a real phone.** The download, the installer hand-off and the "Install unknown apps" screen are tested with a stand-in for the native helper; the Kotlin side has only been built in CI.
 - **Android: not yet tried on a real phone, tablet or S Pen.** Pinch, palm rejection and the layouts are tested with Chromium touch emulation, and the APK is built in CI, but Android's WebView, Samsung's S Pen button/eraser mapping, the on-screen keyboard over notes and the system bar insets have only been checked by building, not by hand.
 - **Android: the Layers panel can't pick several layers at once** (that needs Ctrl + tap). Use the lasso to select several things, then group from the bar.
-- **Android: copy and paste of pictures from other apps is untested**; Menu > Add a picture uses Android's picker.
-- **Uninstalling may leave the startup entry behind.** If "Open when Windows starts" was on, uninstalling Whitey can leave its Run entry in the registry; Windows skips it because the program is gone. Switch it off before uninstalling to be tidy.
+- **Android: copy and paste of pictures from other apps is untested**; the Picture tool and "+ Add > Picture" use Android's picker.
+- **Uninstalling may leave the startup entry behind.** If "Open Whitey when Windows starts" (Preferences > General) was on, uninstalling Whitey can leave its Run entry in the registry; Windows skips it because the program is gone. Switch it off before uninstalling to be tidy.
 - **Hold to straighten guesses.** It turns a stroke into a clean shape only when the drawing is close to a line, box, circle, triangle or arrow; other shapes (stars, hearts, wobbly loops) stay as drawn. A triangle stays ink with straight sides (Whitey has no triangle shape to resize). Holding still mid-word can straighten a letter stroke; Undo puts it back, and My pens can switch it off.
 - **Guides only while moving.** Things snap into line when they are dragged, not when they are resized or turned, and loose pen strokes are never snapped to (so handwriting doesn't pull things around).
 - **Resizing a turned item along one side is approximate.** Corners keep a turned box's proportions exactly; a side handle on a turned item stretches it by how far the drag goes along that side, so it may not follow the pointer perfectly.
@@ -47,7 +47,7 @@
 - **The toolbar layout stays on one device.** Like palettes and shortcuts, the button order, hidden buttons, side and phone dock live in each device's settings.
 - **Customize toolbar is mouse, pen or keyboard on wide screens.** Dragging buttons with a finger works, but on phones the dock is changed in Preferences > Toolbar instead (no wiggle mode there). The phone dock always sits at the bottom (or the left edge when the phone is on its side); the toolbar's side choice is for wider screens.
 - **Side toolbars on short windows.** A toolbar on the left or right uses smaller buttons in windows under 780 px tall, and with every button showing it fits from about 680 px; in shorter windows it scrolls. Hiding a few buttons, or the top or bottom position, avoids that.
-- **Hide the tools isn't remembered.** Whitey always opens with its tools showing.
+- **Hide the toolbar isn't remembered.** Whitey always opens with its toolbar showing.
 
 - **Closed boards are never deleted.** A closed tab's board file stays in the `boards` folder after it leaves Recently closed (30 days), so it takes a little space. If the tab list is ever lost, those boards come back as tabs.
 - **Going back to 0.1.15 or older** shows only tab 1 ("My board"); the other boards stay in the `boards` folder untouched and reappear after updating again.
@@ -55,3 +55,5 @@
 - **Tab names, order and pictures stay on one device,** like the boards themselves. Board files copied to another computer open as new tabs with Open a board file….
 - **Template text sizes are fixed** (the same on every screen); the board zooms to fit them when it opens.
 - **The window title doesn't show the board's name** on Windows (the tab strip does).
+- **Narrow windows hide two buttons.** Between 601 and 900 px wide (a narrow window, a small tablet or a foldable), Spots and Layers are only in the Menu (View spots, View layers), so the toolbar keeps to one row. Below about 810 px a desktop window's toolbar still takes two rows.
+- **The Picture tool can't be cancelled by Esc while the file picker is open** (the picker is Windows' or Android's own). Closing the picker adds nothing.

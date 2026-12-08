@@ -29,7 +29,9 @@ describe("toolbar layout", () => {
 
   it("keeps her order, drops unknown and repeated ids, and slots in buttons she has never seen next to their neighbors", () => {
     const order = sanitizeOrder(["menu", "pen", "pen", "rocket", "undo", 7]);
-    expect(order.slice(0, 3)).toEqual(["menu", "pen", "highlighter"]);
+    // the Background button (new in 0.1.17) has no earlier neighbor, so it goes first
+    expect(order.slice(0, 4)).toEqual(["background", "menu", "pen", "highlighter"]);
+    expect(order.indexOf("picture")).toBe(order.indexOf("text") + 1);
     expect(order).toHaveLength(TOOLBAR_IDS.length);
     expect(new Set(order).size).toBe(TOOLBAR_IDS.length);
     // redo and fit follow undo, as they do by default
@@ -77,15 +79,16 @@ describe("toolbar layout", () => {
   it("lays out the toolbar with a divider wherever the kind of button changes", () => {
     const t = defaultToolbar();
     const run = toolbarRun(t);
-    expect(run.filter((x) => x === "sep")).toHaveLength(3);
-    expect(run.indexOf("sep")).toBe(run.indexOf("text") + 1);
+    expect(run.filter((x) => x === "sep")).toHaveLength(4);
+    expect(run.slice(0, 3)).toEqual(["background", "sep", "pen"]);
+    expect(run.indexOf("sep", 2)).toBe(run.indexOf("picture") + 1);
     // a hidden button leaves no gap, but shows while she customizes
     const h = setHidden(t, "colors", true);
     expect(toolbarRun(h)).not.toContain("colors");
     expect(toolbarRun(h, { customizing: true })).toContain("colors");
     // moving Undo between the tools gives it dividers on both sides
-    const m = { ...t, order: moveItem(t.order, "undo", 1) };
-    expect(toolbarRun(m).slice(0, 5)).toEqual(["pen", "sep", "undo", "sep", "highlighter"]);
+    const m = { ...t, order: moveItem(t.order, "undo", 2) };
+    expect(toolbarRun(m).slice(2, 7)).toEqual(["pen", "sep", "undo", "sep", "highlighter"]);
     // Android has no window to pin
     expect(toolbarRun(t, { skip: ["pin"] })).not.toContain("pin");
   });
@@ -104,7 +107,7 @@ describe("toolbar layout", () => {
   });
 
   it("lists the tools that aren't in the dock for More", () => {
-    expect(moreTools(defaultToolbar())).toEqual(["hand", "shape", "note", "text"]);
-    expect(moreTools({ ...defaultToolbar(), dock: ["note", "add"] })).toEqual(["pen", "highlighter", "eraser", "lasso", "hand", "shape", "text"]);
+    expect(moreTools(defaultToolbar())).toEqual(["background", "hand", "shape", "note", "text", "picture"]);
+    expect(moreTools({ ...defaultToolbar(), dock: ["note", "add"] })).toEqual(["background", "pen", "highlighter", "eraser", "lasso", "hand", "shape", "text", "picture"]);
   });
 });

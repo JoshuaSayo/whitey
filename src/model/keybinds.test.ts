@@ -80,7 +80,9 @@ describe("bindings", () => {
   it("uses the defaults until she changes something", () => {
     const b = resolveBindings();
     expect(actionForCombo(b, "P")).toBe("pen");
-    expect(actionForCombo(b, "S")).toBe("lasso");
+    expect(actionForCombo(b, "L")).toBe("lasso");
+    expect(actionForCombo(b, "S")).toBe("rectSelect");
+    expect(actionForCombo(b, "U")).toBe("picture");
     expect(actionForCombo(b, "Ctrl+Shift+Z")).toBe("redo");
     expect(actionForCombo(b, "Q")).toBeNull();
   });
@@ -131,10 +133,10 @@ describe("bindings", () => {
   });
 
   it("removes and resets keys, and forgets changes that match the defaults", () => {
-    let o = removeKey({}, "lasso", 1);
-    expect(resolveBindings(o).lasso).toEqual(["L"]);
+    let o = removeKey({}, "redo", 1);
+    expect(resolveBindings(o).redo).toEqual(["Ctrl+Y"]);
     expect(changedCount(o)).toBe(1);
-    o = resetAction(o, "lasso");
+    o = resetAction(o, "redo");
     expect(o).toEqual({});
     expect(withKeys({}, "pen", ["P"])).toEqual({});
   });

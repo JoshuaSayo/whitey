@@ -103,9 +103,9 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src=".github/assets/toolbar.gif" alt="Customize toolbar: the buttons wiggle, the pin and Spots buttons are tapped and fade out, the sticky note button is dragged to the front, the toolbar moves to the left side, then every tool hides for a clean board and comes back" width="100%">
+      <img src=".github/assets/toolbar.gif" alt="The toolbar: the Background button turns the paper into a white grid, a rectangle is dragged around a note to select it, then Customize toolbar: the buttons wiggle, the pin and Spots buttons are tapped and fade out, the sticky note button is dragged to the front, the toolbar moves to the left side, then the whole toolbar hides for a clean board and comes back" width="100%">
       <h4>🧰 A toolbar that fits your hand</h4>
-      Menu &gt; Customize toolbar: drag buttons into the order you like, tap the ones you never use to hide them, and put the toolbar at the top, at the bottom or down either side. Hide the tools (Ctrl + \) when you just want to draw.
+      Menu &gt; Customize toolbar: drag buttons into the order you like, tap the ones you never use to hide them, and put the toolbar at the top, at the bottom or down either side. The Background and Picture buttons sit right on it, the lasso can drag a rectangle (S) too, and Hide the toolbar (Ctrl + \) clears it away when you just want to draw.
     </td>
     <td width="50%" valign="top" align="center">
       <img src=".github/assets/android-add.png" alt="Whitey on an Android phone with the + Add sheet open: big buttons for a sticky note, text, a picture, a rectangle, an ellipse, a line and an arrow, above a slim dock of tools" width="200">
@@ -129,18 +129,18 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 
 - 🗒️ **Sticky notes** in five paper colors or any color from your palette, plus rectangles, ellipses, lines and arrows to frame and connect ideas (or sketch one and hold the pen still).
 - 🖍️ **Highlighter (M) and My pens:** see-through marking with its own color and size, and three favorite pens a tap (or 1, 2, 3) away.
-- 🎨 **Pick your paper:** dots, grid, notebook lines or plain, on cream, white, blush, mint or sky (Menu > Board background).
-- 🖼️ **Pictures and screenshots:** paste them (Ctrl+V), drag files in, or use Menu > Add a picture. Pasted text becomes an editable text layer.
+- 🎨 **Pick your paper:** dots, grid, notebook lines or plain, on cream, white, blush, mint or sky (the Background button at the start of the toolbar).
+- 🖼️ **Pictures and screenshots:** pick the Picture tool (U) and click where it goes, paste them (Ctrl+V) or drag files in. Pasted text becomes an editable text layer.
 - 🔤 **Text tool (T):** tap and type, then style it with a Canva-style bar for size, **bold**, *italic*, alignment and color.
-- 🪄 **Lasso** to select, then move, resize, turn, recolor, duplicate or delete, with pink guides that snap things into line. Undo and redo everything.
+- 🪄 **Lasso (L) or rectangle (S)** to select, then move, resize, turn, recolor, duplicate or delete, with pink guides that snap things into line. Undo and redo everything.
 - 👁️ **Hide and lock layers** from the Layers panel, handy for tracing over a reference picture.
 - 🔖 **Spots and Present:** save places on the board and fly back to them; Present (F5) shows them as full-screen slides.
 - 📌 **Pin on top** of other windows (pushpin button or Ctrl+T). Size, position and pin are remembered.
-- 🌅 **Opens with Windows** if you want it to (Menu > Open when Windows starts; off by default).
+- 🌅 **Opens with Windows** if you want it to (Preferences > General > Open Whitey when Windows starts; off by default).
 - 🔍 **Find** an idea you wrote (Ctrl+F): matching notes, text and even handwriting light up and Whitey glides to each one.
 - ⌨️ **Preferences (Ctrl + ,):** change any keyboard shortcut by pressing the new keys (with a friendly warning when a key is taken), and choose how often Whitey saves and backs up.
-- 🧰 **Your own toolbar:** Menu > Customize toolbar to reorder and hide buttons and put the toolbar on any side, plus Hide the tools (Ctrl + \\) for a clean board.
-- 🌈 **Your own colors:** palettes of up to 8 colors with a color wheel and hex codes, dashed lines (D), see-through ink, an eyedropper (K, or Alt+click), recolor anything from your palette, and pick the color new notes and the highlighter start with.
+- 🧰 **Your own toolbar:** Menu > Customize toolbar to reorder and hide buttons and put the toolbar on any side, plus Hide the toolbar (Ctrl + \\) for a clean board.
+- 🌈 **Your own colors:** palettes of up to 8 colors with a color wheel and hex codes, dashed lines (D), see-through ink, an eyedropper (K, or Alt+click), Saturation and Brightness sliders for a whole palette, recolor anything from your palette, and pick the color new notes and the highlighter start with.
 - 🗂️ **More than one board:** tabs like a web browser (Ctrl + N, Ctrl + Tab, Ctrl + W, Ctrl + Shift + T), templates to start from, a friendly "save first?" question, and Recently closed tabs for 30 days. On phones, the Boards button.
 - 💾 **Autosave and backups** at every start and every 10 minutes (or as often as you choose). Menu > Restore from a backup shows a preview of each one and warns before replacing your board. Save a copy or open a `.whitey` file, pictures included, and get back to it from Recent boards.
 - 📤 **Export** the whole board, a selection or what's on screen as PNG, JPG, SVG or PDF, with a white, paper or see-through background.
