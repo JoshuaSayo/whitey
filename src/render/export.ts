@@ -3,11 +3,12 @@
 // looks exactly like the board; SVG writes real vector shapes and text.
 
 import type { AssetStore } from "../editor/assets";
+import type { FontStore } from "../editor/fonts";
 import { assetMime, referencedAssets } from "../model/assets";
 import { FORMAT_INFO, supportsTransparency, type ExportBackground, type ExportFormat } from "../model/export";
 import { buildPdf, pdfPageSize } from "../model/pdf";
 import type { BBox, ImageItem, Item, NoteItem, ShapeItem, StrokeItem, TextItem } from "../model/types";
-import { HIGHLIGHT_ALPHA, NOTE_FONT, NOTE_PAD, PAPER, TEXT_FONT, TEXT_LINE, noteFill, noteLines, shapeDash, strokeOutlines, textLines, type Renderer } from "./renderer";
+import { HIGHLIGHT_ALPHA, NOTE_FONT, NOTE_PAD, PAPER, TEXT_LINE, noteFill, noteLines, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
 import { itemRotation, localBox } from "../model/geometry";
 
 /** The export's background: none, white, or the board's own paper color. */
@@ -57,12 +58,15 @@ export interface ExportJob {
   background: ExportBackground;
   /** The board's paper color, for the "Paper" background. */
   paper?: string;
+  /** Fonts the text uses: waited for before drawing, and put inside an SVG. */
+  fonts?: FontStore;
 }
 
 /** The finished file's bytes. Waits for pictures on the board to load first. */
 export async function exportBytes(job: ExportJob): Promise<Uint8Array> {
   const pictures = referencedAssets(job.items);
   await job.assets.whenLoaded(pictures);
+  await job.fonts?.whenReady(job.items);
   const bg = backgroundColor(job.background, job.format, job.paper);
   switch (job.format) {
     case "png":
@@ -76,7 +80,8 @@ export async function exportBytes(job: ExportJob): Promise<Uint8Array> {
     }
     case "svg": {
       const { assets } = await job.assets.exportAssets(pictures);
-      return new TextEncoder().encode(buildSvg(job.items, job.bbox, bg, assets));
+      const fontCss = (await job.fonts?.embedCss(job.items)) ?? "";
+      return new TextEncoder().encode(buildSvg(job.items, job.bbox, bg, assets, fontCss));
     }
   }
 }
@@ -179,7 +184,7 @@ function textSvg(t: TextItem): string {
     body += `<text x="${num(x)}" y="${num(y)}" dominant-baseline="text-before-edge" xml:space="preserve">${esc(line)}</text>`;
   });
   const style = `${t.bold ? ` font-weight="700"` : ""}${t.italic ? ` font-style="italic"` : ""}`;
-  return `<g fill="${esc(t.color)}" font-family="${esc(TEXT_FONT)}" font-size="${num(t.fontSize)}" text-anchor="${anchor}"${style}>${body}</g>`;
+  return `<g fill="${esc(t.color)}" font-family="${esc(textFamily(t))}" font-size="${num(t.fontSize)}" text-anchor="${anchor}"${style}>${body}</g>`;
 }
 
 function imageSvg(im: ImageItem, assets: Record<string, string>): string {
@@ -190,8 +195,11 @@ function imageSvg(im: ImageItem, assets: Record<string, string>): string {
   return `<image x="${num(im.x)}" y="${num(im.y)}" width="${num(im.w)}" height="${num(im.h)}" preserveAspectRatio="none" href="data:${assetMime(im.src)};base64,${b64}"/>`;
 }
 
-/** A standalone SVG of `items` covering `bbox`, one SVG unit per board unit. Pictures are embedded. */
-export function buildSvg(items: readonly Item[], bbox: BBox, background: string | null, assets: Record<string, string>): string {
+/**
+ * A standalone SVG of `items` covering `bbox`, one SVG unit per board unit. Pictures are
+ * embedded, and so are the text's fonts when `fontCss` holds their @font-face rules.
+ */
+export function buildSvg(items: readonly Item[], bbox: BBox, background: string | null, assets: Record<string, string>, fontCss = ""): string {
   const w = Math.max(1, bbox.maxX - bbox.minX);
   const h = Math.max(1, bbox.maxY - bbox.minY);
   const parts: string[] = [];
@@ -209,7 +217,7 @@ export function buildSvg(items: readonly Item[], bbox: BBox, background: string 
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<svg xmlns="http://www.w3.org/2000/svg" width="${num(w)}" height="${num(h)}" viewBox="${num(bbox.minX)} ${num(bbox.minY)} ${num(w)} ${num(h)}">\n` +
     `<title>Whitey board</title>\n` +
-    `<defs><filter id="note-shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="rgb(70,50,20)" flood-opacity="0.16"/></filter></defs>\n` +
+    `<defs>${fontCss ? `<style>\n${fontCss}\n</style>` : ""}<filter id="note-shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="rgb(70,50,20)" flood-opacity="0.16"/></filter></defs>\n` +
     `${bg}\n${parts.join("\n")}\n</svg>\n`
   );
 }

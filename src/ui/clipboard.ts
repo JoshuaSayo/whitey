@@ -1,3 +1,4 @@
+import { looksLikeFont } from "./fonts";
 import { AssetError, type AssetStore } from "../editor/assets";
 import { screenToWorld, visibleWorldRect } from "../editor/camera";
 import { PEN_COLORS, type Editor } from "../editor/editor";
@@ -22,6 +23,10 @@ export interface ClipboardHooks {
   toast(text: string, ms?: number): void;
   /** Called after a paste switched to the Select tool. */
   onToolChanged(): void;
+  /** Font fields for new text (the default font in Preferences > Fonts). */
+  newTextFont(): { font?: string; fontName?: string };
+  /** Font files dropped on the board: add them to her fonts. */
+  addFontFiles(files: File[]): void;
 }
 
 /** Pasted text starts at this on-screen size. */
@@ -130,7 +135,12 @@ export class ClipboardController {
       return;
     }
     const files = [...(dt.files ?? [])];
-    if (files.length > 0) this.hooks.toast("Only pictures (PNG, JPEG, GIF, WebP, BMP) and text can be pasted.", 4000);
+    const fonts = files.filter(looksLikeFont);
+    if (fonts.length > 0) {
+      this.hooks.addFontFiles(fonts);
+      return;
+    }
+    if (files.length > 0) this.hooks.toast("Only pictures (PNG, JPEG, GIF, WebP, BMP), text and font files can be pasted or dropped.", 4000);
   }
 
   /** Items copied inside Whitey: same place when it is in view, else the middle of the view. */
@@ -180,7 +190,8 @@ export class ClipboardController {
     const z = ed.view.zoom;
     const fontSize = TEXT_SCREEN_PX / z;
     const maxW = Math.min(560, ed.viewportW * 0.6) / z;
-    const { w, h } = this.renderer.measureText(text, fontSize, maxW);
+    const font = this.hooks.newTextFont();
+    const { w, h } = this.renderer.measureText(text, fontSize, maxW, font);
     const c = at ?? this.viewCenter();
     const item: TextItem = {
       id: newId("t"),
@@ -192,6 +203,7 @@ export class ClipboardController {
       text,
       color: PEN_COLORS[0].value,
       fontSize,
+      ...font,
     };
     this.commitPaste([this.renderer.fitText(item)], "Paste text");
   }

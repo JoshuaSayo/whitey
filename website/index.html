@@ -27,7 +27,7 @@
         "name": "Whitey",
         "operatingSystem": "Windows 10, Windows 11, Android 7.0 or newer",
         "applicationCategory": "ProductivityApplication",
-        "description": "A free, open-source infinite whiteboard for Windows and Android with pen pressure, sticky notes, pictures, Canva-style layers and pin-on-top.",
+        "description": "A free, open-source infinite whiteboard for Windows and Android with pen pressure, sticky notes, pictures, Canva-style layers and text with your own fonts, and pin-on-top.",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "downloadUrl": "https://github.com/JoshuaSayo/whitey/releases/latest",
         "codeRepository": "https://github.com/JoshuaSayo/whitey"
@@ -76,7 +76,7 @@
               <span class="heart" aria-hidden="true">♥</span> Support Whitey
             </a>
           </div>
-          <p class="fine" data-release-line>Free forever · Windows 10 &amp; 11 · tiny 2 MB installer</p>
+          <p class="fine" data-release-line>Free forever · Windows 10 &amp; 11 · tiny 3 MB installer</p>
           <p class="fine also-on" data-also-on>Also for <a href="#android">Android phones and tablets</a></p>
           <ul class="trust-chips" aria-label="At a glance">
             <li>Open source</li>
@@ -309,10 +309,32 @@
           </div>
         </article>
 
+        <article class="feature flip">
+          <div class="feature-media">
+            <div class="frame tilt-left">
+              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/fonts-poster.jpg" aria-label="Whitey's Font list: the title Chapter 8: The Lantern Festival is selected, the Font list opens with each font written in its own letters, and Lora is picked so the title turns book-like. A line of dialogue, Hana: Wait for me!, is switched to the handwritten Caveat font and made bigger. Then Preferences, Fonts shows every font with a sample line, and Lora becomes the font new text starts in">
+                <source data-src="/media/fonts.webm" type="video/webm" />
+                <source data-src="/media/fonts.mp4" type="video/mp4" />
+              </video>
+            </div>
+          </div>
+          <div class="feature-copy">
+            <span class="num hand">10</span>
+            <h3>A font for every voice</h3>
+            <p>Select a text box and tap the font name in its bar, like in Canva. Every font shows in its own letters: a book-like serif for chapter titles, a plain sans for notes, a mono for lists that line up, and a handwritten one for dialogue.</p>
+            <ul class="ticks">
+              <li>Lora, Inter, JetBrains Mono and Caveat come with Whitey and look the same on your PC and your phone</li>
+              <li>Add your own .ttf or .otf fonts, or just drop them on the board</li>
+              <li>Pick the font new text starts in, in Preferences &gt; Fonts</li>
+              <li>Board copies and SVG exports take your fonts along</li>
+            </ul>
+          </div>
+        </article>
+
         <ul class="mini-grid" aria-label="More features">
           <li class="sticky sticky-yellow"><b>Sticky notes</b><span>Five classic papers, or a soft version of any color. Type, move, recolor.</span></li>
           <li class="sticky sticky-mint"><b>Paste anything</b><span>Screenshots, pictures and text become layers with Ctrl+V.</span></li>
-          <li class="sticky sticky-pink"><b>Text boxes</b><span>A Canva-style text bar for size, bold, italic, alignment and color.</span></li>
+          <li class="sticky sticky-pink"><b>Text boxes</b><span>A Canva-style text bar for font, size, bold, italic, alignment and color.</span></li>
           <li class="sticky sticky-blue"><b>Pin on top</b><span>Float Whitey above other windows with one tap or Ctrl+T.</span></li>
           <li class="sticky sticky-lilac"><b>Shapes &amp; arrows</b><span>Boxes, circles, lines and arrows to frame and connect ideas. Or sketch one and hold.</span></li>
           <li class="sticky sticky-peach"><b>Never lose a thing</b><span>Autosave, and backups every time Whitey starts and every few minutes. You pick how often.</span></li>
@@ -440,7 +462,7 @@
             <li><b>Private by default.</b> No ads and analytics. Whitey only goes online to check for updates.</li>
             <li><b>Open source.</b> Every line of code is public on <a href="https://github.com/JoshuaSayo/whitey">GitHub</a>, so anyone can check it.</li>
             <li><b>Safe updates.</b> Each update verified, and only installs when you click 'Update now'. Menu &gt; Release notes shows what each version brought.</li>
-            <li><b>Light as a feather.</b> About a 2MB download. It can stay open all day.</li>
+            <li><b>Light as a feather.</b> About a 3 MB download. It can stay open all day.</li>
           </ul>
         </div>
         <aside class="story sticky sticky-yellow tape">
@@ -524,6 +546,10 @@
             <p>Yes. Open Menu &gt; Preferences &gt; Colors to make palettes of up to 8 colors, pick each one on a color wheel or with a hex code, and switch palettes with the little arrow next to the colors on the toolbar. Saturation and Brightness sliders change a whole palette at once, and the trash on a palette's card deletes it. The eyedropper (K) picks up any color already on your board. You can also choose the color new sticky notes and the highlighter start with.</p>
           </details>
           <details>
+            <summary>Can I use my own fonts?</summary>
+            <p>Yes. Select a text box, tap the font name at the start of its bar and pick Add a font file…, or open Menu &gt; Preferences &gt; Fonts. Any .ttf or .otf file works (dropping font files on the board works too). Whitey keeps its own copy in <code>Documents\Whitey\fonts</code>, so the font still works if you move the original. Four fonts come built in (Lora, Inter, JetBrains Mono and Caveat, all free to use), and "Save a copy as…" takes your fonts along so the board looks the same on another computer. Sticky notes keep their handwriting font.</p>
+          </details>
+          <details>
             <summary>Can I move or hide the toolbar?</summary>
             <p>Yes. Open Menu &gt; Customize toolbar: drag buttons to reorder them, tap a button to hide it (tap again to bring it back), and choose top, bottom, left or right. Hidden tools still work with their keys, and the Menu always stays so you can change it back. On a phone, Menu &gt; Change the dock picks the 5 tools along the bottom. Want a clear screen? Menu &gt; Hide the toolbar.</p>
           </details>
@@ -548,7 +574,7 @@
         <div class="cta-row center">
           <a class="btn btn-primary btn-big" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-download>Download Whitey, it's free</a>
         </div>
-        <p class="fine" data-release-line>Free forever · Windows 10 &amp; 11 · tiny 2 MB installer</p>
+        <p class="fine" data-release-line>Free forever · Windows 10 &amp; 11 · tiny 3 MB installer</p>
       </section>
     </main>
 

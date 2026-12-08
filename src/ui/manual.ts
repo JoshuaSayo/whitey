@@ -18,7 +18,7 @@ export interface ManualHooks {
   present(): void;
   showBackground(): void;
   showPens(): void;
-  /** Menu > Preferences, optionally at one section ("general", "colors", "toolbar", "saving", "keys"). */
+  /** Menu > Preferences, optionally at one section ("general", "colors", "fonts", "toolbar", "saving", "keys"). */
   openPreferences(section?: string): void;
   /** Menu > Customize toolbar (on phones: Preferences > Toolbar). */
   customizeToolbar(): void;
@@ -286,13 +286,29 @@ export const TOPICS: Topic[] = [
       "text type write words title heading label font size bigger smaller bold italic align center middle right left color colour canva textbox add",
     steps: [
       "Pick Text (T) in the toolbar, then tap where you want to type. Tap outside the text (or press Esc) when you're done.",
-      "Select text to see its bar, like in Canva: − and + make it smaller or bigger (tap the number for a list of sizes), B makes it bold, I slanted, the lines button lines it up left, in the middle or right, and A changes its color.",
+      "Select text to see its bar, like in Canva: the font name picks its font, − and + make it smaller or bigger (tap the number for a list of sizes), B makes it bold, I slanted, the lines button lines it up left, in the middle or right, and A changes its color.",
       "Double-tap text (or tap Edit text) to change the words. Ctrl + B and Ctrl + I work while you type, too.",
       "Drag a corner to make text bigger. The side handles make the box wider or narrower, so the words wrap.",
       "Delete all the words and the text box goes away.",
     ],
     showMe: '[data-tour="text"]',
     actions: [{ label: "Add a text box", run: tool("text"), close: true }],
+  },
+  {
+    id: "fonts",
+    icon: "text",
+    title: "Fonts for text",
+    keywords:
+      "font fonts typeface lettering serif sans mono monospace cursive handwriting handwritten script lora inter jetbrains caveat ttf otf woff add import install file family style",
+    steps: [
+      "Select a text box, then tap the font name at the start of its bar. Each font shows in its own letters: Whitey's five first, then yours.",
+      "Whitey's fonts work the same on your computer and your phone: Classic (the usual one), Lora (book-like), Inter (plain), JetBrains Mono (even letters, for lists) and Caveat (handwritten).",
+      "Add your own: pick Add a font file… at the bottom of that list, or in Menu > Preferences > Fonts, and choose a .ttf or .otf file. You can also drop font files onto the board.",
+      "Preferences > Fonts shows every font with a sample line, picks the font new text boxes start in, and removes fonts of yours you don't want in the list (text that already uses one keeps it).",
+      "Save a copy as… takes your fonts along, so the board looks the same on another computer. If a board uses a font this device doesn't have, its text shows in Classic until you add that font.",
+      "Sticky notes keep their own handwriting font.",
+    ],
+    actions: [{ label: "Open Preferences > Fonts", run: (_e, h) => h.openPreferences("fonts"), close: true }],
   },
   {
     id: "paste",
@@ -400,7 +416,7 @@ export const TOPICS: Topic[] = [
       "Keyboard shortcuts: click a key, then press the new keys. Esc cancels. The + gives an action a second key, and the little × on a key removes it.",
       "If the keys already belong to something else, Whitey asks: swap them, use them here, or cancel. Nothing ends up with two jobs.",
       "The round arrow puts one shortcut back, and Reset all shortcuts puts them all back. Tooltips, menus and this guide show your keys.",
-      "Colors has your palettes and the start colors for notes and the highlighter. Toolbar moves and hides buttons. Saving picks how often your board is saved and backed up. General has Hold to straighten, Keep Whitey on top and Open Whitey when Windows starts.",
+      "Colors has your palettes and the start colors for notes and the highlighter. Fonts has your fonts and the one new text starts in. Toolbar moves and hides buttons. Saving picks how often your board is saved and backed up. General has Hold to straighten, Keep Whitey on top and Open Whitey when Windows starts.",
     ],
     actions: [
       { label: "Change shortcuts", run: (_e, h) => h.openPreferences("keys"), close: true },
@@ -529,6 +545,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "Menu > Preferences opens your settings.",
       "General: Draw with finger and Hold to straighten.",
       "Colors: your palettes, and the start colors for sticky notes and the highlighter.",
+      "Fonts: your fonts, and the one new text starts in.",
       "Toolbar: which tools sit in your dock, and whether it fades while you draw.",
       "Saving: how often your board is saved and backed up.",
     ],

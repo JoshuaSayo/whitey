@@ -1,5 +1,6 @@
 // Pure helpers for styling text layers (size, bold, italic, alignment, color). No DOM.
 
+import { CLASSIC, isFontFile, isFontRef } from "./fonts";
 import type { Item, TextAlign, TextItem } from "./types";
 
 /** Font sizes offered in the size list and stepped through by the − and + buttons (like Canva). */
@@ -18,6 +19,10 @@ export interface TextStylePatch {
   italic?: boolean;
   align?: TextAlign;
   color?: string;
+  /** A font reference (see src/model/fonts.ts); "classic" takes the font off. */
+  font?: string;
+  /** Her font's name, kept on the text box with the font. */
+  fontName?: string;
 }
 
 /** The same text layer with a style patch applied (the same object when nothing changes). */
@@ -42,6 +47,15 @@ export function styleTextItem(t: TextItem, patch: TextStylePatch): TextItem {
     else next.align = patch.align;
   }
   if (patch.color !== undefined) next.color = patch.color;
+  if (patch.font !== undefined && (patch.font === CLASSIC || isFontRef(patch.font))) {
+    delete next.font;
+    delete next.fontName;
+    if (patch.font !== CLASSIC) {
+      next.font = patch.font;
+      const name = patch.fontName ?? (t.font === patch.font ? t.fontName : undefined);
+      if (isFontFile(patch.font) && name) next.fontName = name;
+    }
+  }
   return sameText(t, next) ? t : next;
 }
 
@@ -53,7 +67,9 @@ function sameText(a: TextItem, b: TextItem): boolean {
     a.color === b.color &&
     !!a.bold === !!b.bold &&
     !!a.italic === !!b.italic &&
-    (a.align ?? "left") === (b.align ?? "left")
+    (a.align ?? "left") === (b.align ?? "left") &&
+    a.font === b.font &&
+    a.fontName === b.fontName
   );
 }
 
@@ -83,6 +99,8 @@ export interface TextStyleSummary {
   italic: boolean;
   align: TextAlign;
   color: string | null;
+  /** The font all of them use ("classic" for none), or null when they differ. */
+  font: string | null;
 }
 
 /** What the text controls should show for these text layers: a style is "on" only when all have it. */
@@ -91,12 +109,14 @@ export function textStyleOf(texts: readonly TextItem[]): TextStyleSummary {
   const sizes = new Set(texts.map((t) => Math.round(t.fontSize)));
   const aligns = new Set(texts.map((t) => t.align ?? "left"));
   const colors = new Set(texts.map((t) => t.color));
+  const fonts = new Set(texts.map((t) => t.font ?? CLASSIC));
   return {
     fontSize: first && sizes.size === 1 ? Math.round(first.fontSize) : null,
     bold: texts.length > 0 && texts.every((t) => t.bold),
     italic: texts.length > 0 && texts.every((t) => t.italic),
     align: aligns.size === 1 && first ? (first.align ?? "left") : "left",
     color: colors.size === 1 && first ? first.color : null,
+    font: fonts.size === 1 && first ? (first.font ?? CLASSIC) : null,
   };
 }
 

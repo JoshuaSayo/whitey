@@ -3,6 +3,7 @@ import type { AssetStore } from "../editor/assets";
 import type { Editor } from "../editor/editor";
 import { dashPattern, dashRuns } from "../model/dash";
 import { noteColorValue } from "../model/document";
+import { CLASSIC_STACK, fontStack } from "../model/fonts";
 import { visibleWorldRect, worldToScreen } from "../editor/camera";
 import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox, localBox } from "../model/geometry";
 import type { BBox, BoardLook, ImageItem, Item, NoteItem, PaperColor, Pattern, ShapeItem, StrokeItem, TextItem, View } from "../model/types";
@@ -30,19 +31,34 @@ const GUIDE = "#e5448b";
 export const ACCENT = "#7466e8";
 export const NOTE_FONT = `"Ink Free", "Segoe Print", "Bradley Hand", "Comic Neue", "Comic Sans MS", cursive, sans-serif`;
 export const NOTE_PAD = 14;
-/** Text layers use a clean sans-serif, like a design tool's default text. */
-export const TEXT_FONT = `"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif`;
+/** Text layers without a font (Classic) use a clean sans-serif, like a design tool's default text. */
+export const TEXT_FONT = CLASSIC_STACK;
 export const TEXT_LINE = 1.3;
 
-/** Bold and italic parts of a text layer's look. */
+/** Bold, italic and font of a text layer's look. */
 export interface TextLook {
   bold?: boolean;
   italic?: boolean;
+  font?: string;
+  fontName?: string;
 }
 
-/** Canvas/CSS font for a text layer, with its bold and italic. */
+/** Which CSS font-family list a text layer draws with. The app points this at its FontStore. */
+let familyOf: (look: TextLook) => string = (look) => fontStack(look.font);
+
+export function setTextFamilies(fn: (look: TextLook) => string): void {
+  familyOf = fn;
+  resetTextLayout();
+}
+
+/** The CSS font-family list a text layer draws with (its font, or Classic while that loads or is missing). */
+export function textFamily(look: TextLook): string {
+  return familyOf(look);
+}
+
+/** Canvas/CSS font for a text layer, with its bold, italic and font. */
 export function textFont(fontSize: number, look: TextLook = {}): string {
-  return `${look.italic ? "italic " : ""}${look.bold ? "700 " : ""}${fontSize}px ${TEXT_FONT}`;
+  return `${look.italic ? "italic " : ""}${look.bold ? "700 " : ""}${fontSize}px ${familyOf(look)}`;
 }
 
 // ----- stroke geometry ------------------------------------------------------
@@ -118,7 +134,12 @@ export function strokePath(s: StrokeItem, last = true): Path2D {
 
 // ----- notes and text ----------------------------------------------------
 
-const layoutCache = new WeakMap<NoteItem | TextItem, string[]>();
+let layoutCache = new WeakMap<NoteItem | TextItem, string[]>();
+
+/** Forget wrapped lines, e.g. once a font has loaded and the same text measures differently. */
+export function resetTextLayout(): void {
+  layoutCache = new WeakMap();
+}
 
 export function noteLines(ctx: CanvasRenderingContext2D, n: NoteItem): string[] {
   const cached = layoutCache.get(n);
@@ -206,6 +227,13 @@ export class Renderer {
         this.overlayDirty = true;
       this.schedule();
     });
+  }
+
+  /** A font finished loading (or went missing): lay text out again and redraw. */
+  fontsChanged(): void {
+    resetTextLayout();
+    this.mainDirty = this.overlayDirty = true;
+    this.schedule();
   }
 
   resize(w: number, h: number): void {

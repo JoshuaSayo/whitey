@@ -125,13 +125,26 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
       <div align="left">On phones, the Boards button at the top shows every board as a little picture. Tap one to jump to it, press and hold to rename or close it, and + New board starts another.</div>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src=".github/assets/fonts.gif" alt="The Font list: the title Chapter 8: The Lantern Festival is selected, the Font list opens with each font written in its own letters, and Lora turns the title book-like. A line of dialogue switches to the handwritten Caveat and gets bigger, then Preferences, Fonts shows every font with a sample line and Lora becomes the font new text starts in" width="100%">
+      <h4>🔤 A font for every voice</h4>
+      Select a text box and tap the font name in its bar, like in Canva: Lora for chapter titles, Inter for notes, JetBrains Mono for lists that line up, Caveat for dialogue, or Classic. Add your own .ttf or .otf fonts (or drop them on the board), and pick the font new text starts in, in Preferences &gt; Fonts.
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src=".github/assets/android-fonts.png" alt="Whitey on an Android phone: a text box is selected and the Font list is open above the selection dock, with Classic, Lora, Inter, JetBrains Mono and Caveat each written in its own letters, Caveat ticked, and Add a font file and Manage fonts at the bottom" width="200">
+      <h4>✒️ The same fonts on your phone</h4>
+      <div align="left">Whitey's fonts come inside the app, so a board looks the same on your PC and your phone, even offline. Your own fonts travel along in Save a copy as….</div>
+    </td>
+  </tr>
 </table>
 
 - 🗒️ **Sticky notes** in five paper colors or any color from your palette, plus rectangles, ellipses, lines and arrows to frame and connect ideas (or sketch one and hold the pen still).
 - 🖍️ **Highlighter (M) and My pens:** see-through marking with its own color and size, and three favorite pens a tap (or 1, 2, 3) away.
 - 🎨 **Pick your paper:** dots, grid, notebook lines or plain, on cream, white, blush, mint or sky (the Background button at the start of the toolbar).
 - 🖼️ **Pictures and screenshots:** pick the Picture tool (U) and click where it goes, paste them (Ctrl+V) or drag files in. Pasted text becomes an editable text layer.
-- 🔤 **Text tool (T):** tap and type, then style it with a Canva-style bar for size, **bold**, *italic*, alignment and color.
+- 🔤 **Text tool (T):** tap and type, then style it with a Canva-style bar for font, size, **bold**, *italic*, alignment and color.
+- ✒️ **Fonts:** Classic, Lora, Inter, JetBrains Mono and Caveat built in, plus your own .ttf/.otf files (Preferences > Fonts, or drop them on the board). Board copies and SVG exports carry them.
 - 🪄 **Lasso (L) or rectangle (S)** to select, then move, resize, turn, recolor, duplicate or delete, with pink guides that snap things into line. Undo and redo everything.
 - 👁️ **Hide and lock layers** from the Layers panel, handy for tracing over a reference picture.
 - 🔖 **Spots and Present:** save places on the board and fly back to them; Present (F5) shows them as full-screen slides.
@@ -142,7 +155,7 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 - 🧰 **Your own toolbar:** Menu > Customize toolbar to reorder and hide buttons and put the toolbar on any side, plus Hide the toolbar (Ctrl + \\) for a clean board.
 - 🌈 **Your own colors:** palettes of up to 8 colors with a color wheel and hex codes, dashed lines (D), see-through ink, an eyedropper (K, or Alt+click), Saturation and Brightness sliders for a whole palette, recolor anything from your palette, and pick the color new notes and the highlighter start with.
 - 🗂️ **More than one board:** tabs like a web browser (Ctrl + N, Ctrl + Tab, Ctrl + W, Ctrl + Shift + T), templates to start from, a friendly "save first?" question, and Recently closed tabs for 30 days. On phones, the Boards button.
-- 💾 **Autosave and backups** at every start and every 10 minutes (or as often as you choose). Menu > Restore from a backup shows a preview of each one and warns before replacing your board. Save a copy or open a `.whitey` file, pictures included, and get back to it from Recent boards.
+- 💾 **Autosave and backups** at every start and every 10 minutes (or as often as you choose). Menu > Restore from a backup shows a preview of each one and warns before replacing your board. Save a copy or open a `.whitey` file, pictures and fonts included, and get back to it from Recent boards.
 - 📤 **Export** the whole board, a selection or what's on screen as PNG, JPG, SVG or PDF, with a white, paper or see-through background.
 - 📱 **Android phones and tablets:** pinch to zoom, two fingers to move, palm rejection while you write with a stylus, and a slim dock of the tools you pick, with + Add and More.
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
@@ -223,7 +236,7 @@ The public website, https://whitey-app.vercel.app, lives in [`website/`](website
 
 ## 📄 License
 
-[MIT](LICENSE). Bundled third-party code: Tauri (MIT/Apache-2.0) and perfect-freehand (MIT). Icons are original (see [docs/ICONS.md](docs/ICONS.md)); fonts on the website are under the SIL Open Font License.
+[MIT](LICENSE). Bundled third-party code: Tauri (MIT/Apache-2.0) and perfect-freehand (MIT). Bundled fonts: Lora, Inter, JetBrains Mono and Caveat, under the SIL Open Font License 1.1 ([src/assets/fonts/OFL.txt](src/assets/fonts/OFL.txt), also shown in About Whitey). Icons are original (see [docs/ICONS.md](docs/ICONS.md)); fonts on the website are under the SIL Open Font License.
 
 <br>
 

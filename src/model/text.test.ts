@@ -74,6 +74,7 @@ describe("text styles", () => {
       italic: false,
       align: "right",
       color: "#26262e",
+      font: "classic",
     });
     const mixed = textStyleOf([text("a", { bold: true, fontSize: 20 }), text("b", { color: "#fff" })]);
     expect(mixed.fontSize).toBeNull();

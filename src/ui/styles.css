@@ -240,6 +240,19 @@ kbd {
 .text-color-a { font: 700 17px/1 "Segoe UI", system-ui, sans-serif; color: var(--text); }
 .text-color-bar { width: 20px; height: 4px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
 .popover.size-menu { max-height: 280px; overflow-y: auto; min-width: 96px; }
+/* Font list in the text bar: each name in its own font, like Canva. */
+.btn.font-pick { width: auto; max-width: 150px; padding: 0 22px 0 10px; gap: 4px; justify-content: flex-start; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); position: relative; }
+.btn.font-pick .font-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.btn.font-pick .caret { right: 6px; top: 50%; bottom: auto; transform: translateY(-50%); }
+.popover.font-menu { min-width: 230px; max-height: min(460px, calc(100vh - 16px)); overflow-y: auto; }
+.font-menu .font-item span:first-child { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; text-align: left; }
+.font-menu .font-tick { margin-left: auto; display: inline-grid; color: var(--accent); }
+.font-menu .font-tick svg { width: 18px; height: 18px; }
+.font-menu .font-missing { font-size: 11.5px; color: var(--danger); margin-left: 6px; white-space: nowrap; }
+.font-menu .font-item[aria-current="true"] { background: var(--accent-soft); }
+/* Caveat is drawn small for its size, so its previews are a little bigger to read the same. */
+.font-menu .font-item[data-font="caveat"] span:first-child { font-size: 21px; }
+.btn.font-pick[data-font="caveat"] .font-name { font-size: 18px; }
 .size-menu .menu-item { justify-content: center; font-variant-numeric: tabular-nums; }
 .menu-item[aria-current="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
@@ -1203,6 +1216,32 @@ dialog:has(.prefs-dlg) { width: min(820px, calc(100vw - 24px)); height: min(640p
 .pref-ghost:disabled { opacity: 0.45; cursor: default; }
 .pref-ghost.armed { background: #fde3e7; border-color: #f2b8c1; color: var(--danger); animation: key-shake 0.35s; }
 .pref-reset-all { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+/* Preferences > Fonts */
+.pref-lead { margin: -4px 0 0; }
+.font-row .font-label { font-size: 17px; font-weight: 600; }
+.font-sample { font-size: 18px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.font-row[data-font="caveat"] .font-sample { font-size: 22px; }
+.pref-chip { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; white-space: nowrap; flex: none; }
+.pref-chip:hover { background: var(--surface-2); }
+.pref-chip.on { border-color: var(--accent); background: var(--accent-soft); color: #4b3fc4; cursor: default; }
+.pref-chip:focus-visible, .font-remove:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+.font-own-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 4px; }
+.font-own-head .pref-label { margin: 0; }
+.font-own-head .pref-primary svg { width: 18px; height: 18px; }
+.font-empty { padding: 8px 0 4px; }
+.font-where { padding: 8px 0 10px; border-top: 1px dashed var(--line); margin-top: 4px; }
+.font-remove { flex: none; }
+.font-remove svg { width: 18px; height: 18px; }
+.font-remove.armed { width: auto; padding: 0 10px; font: inherit; font-size: 12.5px; font-weight: 600; background: #fde3e7; color: var(--danger); animation: key-shake 0.35s; white-space: nowrap; }
+@media (max-width: 600px) {
+  .font-row { flex-wrap: wrap; }
+  .font-row .pref-words { flex-basis: 100%; }
+  .font-own-head { flex-wrap: wrap; }
+}
+/* About Whitey: the bundled fonts' license */
+.about-fonts { font-size: 13px; margin: 0 0 8px; }
+.about-fonts summary { cursor: pointer; color: var(--muted); }
+.about-fonts pre { max-height: 200px; overflow: auto; white-space: pre-wrap; font-size: 11px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 8px 0 0; }
 
 /* keyboard shortcuts editor */
 .prefs-pane[data-section="keys"] { padding-top: 0; gap: 10px; }

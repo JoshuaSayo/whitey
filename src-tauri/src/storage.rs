@@ -11,6 +11,7 @@
 //!   *.corrupt-*.whitey         an unreadable board moved aside, never deleted
 //!   assets\<hash>.<ext>        pasted pictures, named by a hash of their bytes and never
 //!                              deleted (undo, backups and copies of the board refer to them)
+//!   fonts\<hash>.<ext>         font files she added (v0.1.18), named and kept the same way
 
 use serde::Serialize;
 use std::collections::HashMap;
@@ -31,6 +32,9 @@ pub const MAX_BACKUPS: usize = 60;
 pub const ASSET_DIR: &str = "assets";
 /// Same limit as MAX_ASSET_BYTES in src/model/assets.ts.
 pub const MAX_ASSET_BYTES: usize = 40 * 1024 * 1024;
+pub const FONT_DIR: &str = "fonts";
+/// Same limit as MAX_FONT_BYTES in src/model/fonts.ts.
+pub const MAX_FONT_BYTES: usize = 40 * 1024 * 1024;
 const PREVIOUS_REFRESH: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -155,6 +159,17 @@ pub fn valid_board_id(id: &str) -> bool {
 /// they can never point outside the assets folder. Same rule as ASSET_NAME_RE in
 /// src/model/assets.ts.
 pub fn valid_asset_name(name: &str) -> bool {
+    hash_name_with(name, &["png", "jpg", "gif", "webp"])
+}
+
+/// Font file names follow the same rule with a font extension. Same rule as
+/// FONT_FILE_RE in src/model/fonts.ts.
+pub fn valid_font_name(name: &str) -> bool {
+    hash_name_with(name, &["ttf", "otf", "woff", "woff2"])
+}
+
+/// A lowercase hex hash (16 to 64 characters), a dot, and one of `exts`.
+fn hash_name_with(name: &str, exts: &[&str]) -> bool {
     let Some((stem, ext)) = name.split_once('.') else {
         return false;
     };
@@ -162,7 +177,7 @@ pub fn valid_asset_name(name: &str) -> bool {
         && stem
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-        && matches!(ext, "png" | "jpg" | "gif" | "webp")
+        && exts.contains(&ext)
 }
 
 fn modified_ms(meta: &fs::Metadata) -> u64 {
@@ -250,6 +265,35 @@ impl Storage {
     pub fn read_asset(&self, name: &str) -> Result<Vec<u8>> {
         let path = self.asset_path(name)?;
         fs::read(path).map_err(err("read picture"))
+    }
+
+    fn font_path(&self, name: &str) -> Result<PathBuf> {
+        if !valid_font_name(name) {
+            return Err("invalid font name".into());
+        }
+        Ok(self.root.join(FONT_DIR).join(name))
+    }
+
+    /// Store a font file she added. Like pictures, the name is a hash of the bytes,
+    /// so an existing file already holds them and is left alone.
+    pub fn save_font(&self, name: &str, data: &[u8]) -> Result<()> {
+        let path = self.font_path(name)?;
+        if data.is_empty() || data.len() > MAX_FONT_BYTES {
+            return Err("font file is empty or too large".into());
+        }
+        let _guard = self
+            .asset_lock
+            .lock()
+            .map_err(|_| "storage lock poisoned")?;
+        if path.is_file() {
+            return Ok(());
+        }
+        atomic_write(&path, data)
+    }
+
+    pub fn read_font(&self, name: &str) -> Result<Vec<u8>> {
+        let path = self.font_path(name)?;
+        fs::read(path).map_err(err("read font"))
     }
 
     pub fn load(&self, board: &str) -> Result<WorkspaceFiles> {
@@ -557,6 +601,42 @@ mod tests {
         assert!(s.save_asset(name, b"").is_err());
         assert!(s.save_asset(name, &vec![0u8; MAX_ASSET_BYTES + 1]).is_err());
         assert!(!s.root().join(ASSET_DIR).join(name).exists());
+    }
+
+    #[test]
+    fn fonts_are_stored_once_in_their_own_folder() {
+        let (_d, s) = store();
+        let name = "0123456789abcdef0123456789abcdef.ttf";
+        s.save_font(name, b"first").unwrap();
+        s.save_font(name, b"other").unwrap();
+        assert_eq!(s.read_font(name).unwrap(), b"first");
+        assert!(s.root().join(FONT_DIR).join(name).is_file());
+        assert!(s.read_font("fedcba9876543210.otf").is_err());
+        for bad in [
+            "../0123456789abcdef.ttf",
+            "..\\0123456789abcdef.ttf",
+            "0123456789abcdef.png",
+            "0123456789abcdef.ttf.exe",
+            "0123456789ABCDEF.ttf",
+            "font.ttf",
+        ] {
+            assert!(!valid_font_name(bad), "{bad}");
+            assert!(s.save_font(bad, b"x").is_err(), "{bad}");
+            assert!(s.read_font(bad).is_err(), "{bad}");
+        }
+        for ok in [
+            "0123456789abcdef.otf",
+            "0123456789abcdef.woff",
+            "0123456789abcdef.woff2",
+        ] {
+            assert!(valid_font_name(ok), "{ok}");
+        }
+        // a font name is not a picture name, and the other way round
+        assert!(!valid_asset_name(name));
+        assert!(!valid_font_name("0123456789abcdef.png"));
+        let big = "0123456789abcdef.otf";
+        assert!(s.save_font(big, b"").is_err());
+        assert!(s.save_font(big, &vec![0u8; MAX_FONT_BYTES + 1]).is_err());
     }
 
     #[test]

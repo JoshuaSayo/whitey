@@ -172,7 +172,7 @@ test.describe("palettes", () => {
 });
 
 test.describe("dashes, opacity and the eyedropper", () => {
-  test("D makes dashed lines and the opacity menu makes see-through ink; the board saves as format 5", async ({ page }) => {
+  test("D makes dashed lines and the opacity menu makes see-through ink; the board keeps them", async ({ page }) => {
     await open(page);
     await page.keyboard.press("d");
     await expect(page.locator("#palette-inline .dash-btn")).toHaveAttribute("aria-pressed", "true");
@@ -192,7 +192,7 @@ test.describe("dashes, opacity and the eyedropper", () => {
     expect(b).toMatchObject({ type: "shape", dash: true, opacity: 0.5 });
     await expect(page.locator(".save-state")).toHaveText("Saved");
     const saved = await savedDoc(page);
-    expect(saved.version).toBe(5);
+    expect(saved.version).toBe(6);
     expect(saved.items[1]).toMatchObject({ dash: true, opacity: 0.5 });
     await page.waitForTimeout(1000);
     expect(await settings(page)).toMatchObject({ dash: true, opacity: 0.5 });
@@ -301,7 +301,7 @@ test.describe("Android", () => {
     await open(page, { mobile: true });
     await page.click('button[aria-label="Menu"]');
     await page.click('.menu-item:has-text("Preferences")');
-    await expect(page.locator(".prefs-nav button")).toHaveText(["General", "Colors", "Toolbar", "Saving"]);
+    await expect(page.locator(".prefs-nav button")).toHaveText(["General", "Colors", "Fonts", "Toolbar", "Saving"]);
     await page.click('.prefs-nav [data-section="colors"]');
     await expect(page.locator(".cw-wheel")).toBeVisible();
     await page.click(".prefs-close");

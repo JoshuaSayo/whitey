@@ -3,6 +3,7 @@
 // live preview, like the download panel in Canva.
 
 import type { AssetStore } from "../editor/assets";
+import type { FontStore } from "../editor/fonts";
 import type { Editor } from "../editor/editor";
 import { visibleWorldRect } from "../editor/camera";
 import {
@@ -31,6 +32,8 @@ export interface ExportDeps {
   editor: Editor;
   renderer: Renderer;
   assets: AssetStore;
+  /** Fonts the text uses (waited for, and put inside an SVG). */
+  fonts?: FontStore;
   platform: Platform;
   ui: WhiteyUI;
   /** The choices she made last time. */
@@ -197,6 +200,7 @@ export function openExportDialog(d: ExportDeps): void {
         const bytes = await exportBytes({
           renderer: d.renderer,
           assets: d.assets,
+          fonts: d.fonts,
           items: r.items,
           bbox: r.bbox,
           format: opts.format,

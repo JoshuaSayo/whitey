@@ -9,9 +9,11 @@ import { worldToScreen } from "../editor/camera";
 import type { InputController } from "../editor/input";
 import { newId } from "../model/ids";
 import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextStylePatch } from "../model/text";
+import { BUILTIN_FONTS, CLASSIC, isFontFile, type FontEntry } from "../model/fonts";
+import type { FontStore } from "../editor/fonts";
 import type { ImageItem, Item, NoteItem, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
 import type { Renderer } from "../render/renderer";
-import { NOTE_PAD, TEXT_FONT, TEXT_LINE } from "../render/renderer";
+import { NOTE_PAD, TEXT_LINE } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
 import { actionForCombo, comboFromEvent, isFunctionKey } from "../model/keybinds";
 import { keymap } from "./keymap";
@@ -82,6 +84,10 @@ export interface AppActions {
   reopenTab(): void;
   recentlyClosedCount(): number;
   showRecentlyClosed(): void;
+  /** Whitey's fonts and hers (src/editor/fonts.ts). */
+  readonly fonts: FontStore;
+  /** Choose font files and add them to her fonts; resolves with the fonts picked. */
+  addFonts(): Promise<FontEntry[]>;
 }
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -1784,9 +1790,26 @@ export class WhiteyUI {
     return { top, bottom, left, right };
   }
 
-  /** Canva-style text controls: size − / + with a size list, bold, italic, alignment and color. */
+  /** Canva-style text controls: font, size − / + with a size list, bold, italic, alignment and color. */
   private textControls(bar: HTMLElement, texts: TextItem[]): void {
     const st = textStyleOf(texts);
+    const fontBtn = document.createElement("button");
+    fontBtn.type = "button";
+    fontBtn.className = "btn font-pick";
+    fontBtn.dataset.popoverOwner = "font";
+    if (st.font) fontBtn.dataset.font = st.font;
+    const name = document.createElement("span");
+    name.className = "font-name";
+    if (st.font === null) name.textContent = "Mixed fonts";
+    else {
+      name.textContent = this.actions.fonts.nameOf(st.font, texts[0].fontName);
+      name.style.fontFamily = this.actions.fonts.stackFor(texts[0]);
+    }
+    fontBtn.append(name);
+    fontBtn.insertAdjacentHTML("beforeend", `<span class="caret">${ICONS.chevron}</span>`);
+    fontBtn.dataset.tip = "Font";
+    fontBtn.setAttribute("aria-label", `Font: ${name.textContent}`);
+    fontBtn.addEventListener("click", () => this.showFontMenu(fontBtn, st.font));
     const stepper = document.createElement("div");
     stepper.className = "size-stepper";
     const sizeBtn = document.createElement("button");
@@ -1821,7 +1844,73 @@ export class WhiteyUI {
     color.innerHTML = `<span class="text-color-a">A</span><span class="text-color-bar"></span>`;
     (color.lastElementChild as HTMLElement).style.background = st.color ?? "linear-gradient(90deg,#d9435a,#ee8427,#3b9a5e,#2e7bd6,#7b5bd5)";
     color.addEventListener("click", () => this.showTextColorMenu(color, st.color));
-    bar.append(stepper, bold, italic, align, color);
+    bar.append(fontBtn, stepper, bold, italic, align, color);
+  }
+
+  /** One font in the Font list: its name in the font itself, ticked when it is in use. */
+  private fontRow(ref: string, label: string, current: string | null, missing = false): HTMLButtonElement {
+    const fonts = this.actions.fonts;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "menu-item font-item";
+    b.dataset.font = ref;
+    const span = document.createElement("span");
+    span.textContent = label;
+    span.style.fontFamily = fonts.stackFor({ font: ref === CLASSIC ? undefined : ref });
+    b.append(span);
+    if (missing) b.insertAdjacentHTML("beforeend", `<span class="font-missing">not on this device</span>`);
+    if (ref === current) {
+      b.setAttribute("aria-current", "true");
+      b.insertAdjacentHTML("beforeend", `<span class="font-tick">${ICONS.check}</span>`);
+    }
+    b.addEventListener("click", () => {
+      this.closePopover();
+      void this.pickFont(ref);
+    });
+    return b;
+  }
+
+  /** The text bar's Font list: Whitey's fonts, then hers, then "Add a font file…" (like Canva). */
+  showFontMenu(anchor: HTMLElement, current: string | null): void {
+    const fonts = this.actions.fonts;
+    fonts.preloadAll();
+    this.popover(anchor, (p) => {
+      p.classList.add("font-menu");
+      const title = (text: string) => {
+        const t = document.createElement("div");
+        t.className = "menu-title";
+        t.textContent = text;
+        return t;
+      };
+      p.append(title("Whitey's fonts"));
+      for (const f of BUILTIN_FONTS) p.append(this.fontRow(f.id, f.name, current));
+      const sel = this.editor.selectedItems().filter((i): i is TextItem => i.type === "text");
+      const gone = sel.find((t) => t.font === current && isFontFile(t.font) && !fonts.library.some((f) => f.file === t.font));
+      if (fonts.library.length || gone) {
+        p.append(title("Your fonts"));
+        for (const f of fonts.library) p.append(this.fontRow(f.file, f.name, current));
+        // A font this text uses that isn't in her list (removed, or from another computer).
+        if (gone?.font) p.append(this.fontRow(gone.font, fonts.nameOf(gone.font, gone.fontName), current, fonts.resolve(gone) === null));
+      }
+      p.append(sep());
+      p.append(
+        this.menuItem("plus", "Add a font file…", null, () => {
+          void this.actions.addFonts().then((added) => {
+            if (added.length) void this.pickFont(added[0].file);
+          });
+        }),
+      );
+      p.append(this.menuItem("settings", "Manage fonts…", null, () => this.actions.openPreferences("fonts")));
+    });
+    this.openPopover?.querySelector<HTMLElement>('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+  }
+
+  /** Put the selected text in a font, once that font has loaded (so the box fits its new lines). */
+  async pickFont(ref: string): Promise<void> {
+    const fonts = this.actions.fonts;
+    await fonts.load(ref);
+    const fontName = isFontFile(ref) ? fonts.library.find((f) => f.file === ref)?.name : undefined;
+    this.restyleText("Font", { font: ref, ...(fontName ? { fontName } : {}) });
   }
 
   /** Restyle the selected text layers as one undo step, refitting their height to the new look. */
@@ -2041,7 +2130,7 @@ export class WhiteyUI {
       ta.style.width = `${this.textWidth(note, ta.value || ta.placeholder) * v.zoom + 1}px`;
       ta.style.padding = "0";
       ta.style.color = note.color;
-      ta.style.fontFamily = TEXT_FONT;
+      ta.style.fontFamily = this.actions.fonts.stackFor(note);
       ta.style.lineHeight = String(TEXT_LINE);
       ta.style.fontWeight = note.bold ? "700" : "400";
       ta.style.fontStyle = note.italic ? "italic" : "normal";
@@ -2076,6 +2165,7 @@ export class WhiteyUI {
       text: "",
       color: ed.color,
       fontSize,
+      ...this.actions.fonts.newTextFont(),
     };
     ed.setTool("lasso");
     ed.commit([...ed.items, item], "Add text", [item.id]);

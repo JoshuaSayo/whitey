@@ -8,9 +8,10 @@
 //                                             ONLY=colors just the palettes, dashes and eyedropper clip,
 //                                             ONLY=toolbar just the customize-toolbar clip,
 //                                             ONLY=tabs just the boards-in-tabs clip,
+//                                             ONLY=fonts just the fonts clip,
 //                                             ONLY=phone just the Android phone still;
-//                                             PHONE_ADD=<png> and PHONE_BOARDS=<png> also save
-//                                             the + Add sheet and the Boards sheet for the README)
+//                                             PHONE_ADD=<png>, PHONE_FONTS=<png> and PHONE_BOARDS=<png> also save
+//                                             the + Add sheet, the Font list and the Boards sheet for the README)
 //
 // Ink is drawn with pen pointer events (with pressure) through the Chrome DevTools protocol,
 // handwriting comes from the public-domain Hershey "cursive" stroke font, and clips are
@@ -535,6 +536,96 @@ async function tabsClip(browser) {
   await ctx.close();
 }
 
+/** Fonts: a chapter title goes from Classic to Lora, a line of dialogue to Caveat, then Preferences > Fonts. */
+async function fontsClip(browser) {
+  const { ctx, page, pen, rec } = await boot(browser);
+  const addText = async (x, y, words) => {
+    await page.keyboard.press("t");
+    await page.mouse.click(x, y);
+    await typeSlow(page, words, 0);
+    await page.keyboard.press("Escape");
+  };
+  await color(page, page.__ink ?? "#26262e");
+  await addText(430, 300, "Chapter 8: The Lantern Festival");
+  await page.evaluate(() => {
+    const ed = window.whitey.editor;
+    const t = ed.items.find((i) => i.type === "text");
+    ed.commit(ed.items.map((i) => (i === t ? { ...i, fontSize: 44, w: i.w * (44 / i.fontSize), h: i.h * (44 / i.fontSize) } : i)), "Bigger");
+  });
+  await color(page, page.__purple ?? "#7b5bd5");
+  await addText(470, 440, "Hana: \"Wait for me!\"");
+  await page.keyboard.press("n");
+  await page.mouse.click(1090, 560);
+  await typeSlow(page, "lanterns = wishes\nshe never says hers", 0);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("p");
+  await color(page, page.__orange ?? "#ee8427");
+  await pen.write(cursive("glow", 470, 600, 2.2, 0), { base: 0.55 });
+  await page.keyboard.press("l");
+  await page.evaluate(() => window.whitey.editor.select([]));
+  await page.mouse.move(1300, 840);
+  await page.evaluate(() => window.whitey.fonts.preloadAll());
+  await sleep(500);
+  const textBox = async (n) => {
+    const box = await page.evaluate((k) => {
+      const ed = window.whitey.editor;
+      const t = ed.items.filter((i) => i.type === "text")[k];
+      const v = ed.view;
+      return { x: (t.x + t.w / 2 - v.x) * v.zoom, y: (t.y + t.h / 2 - v.y) * v.zoom };
+    }, n);
+    return box;
+  };
+  await rec.start();
+  await sleep(700);
+  let at = await textBox(0);
+  await page.mouse.click(at.x, at.y);
+  await sleep(700);
+  await page.hover("#contextbar .font-pick");
+  await sleep(400);
+  await page.click("#contextbar .font-pick");
+  await sleep(700);
+  for (const id of ["lora", "inter", "jetbrains-mono", "caveat", "lora"]) {
+    await page.hover(`.font-menu .font-item[data-font="${id}"]`);
+    await sleep(380);
+  }
+  await page.click('.font-menu .font-item[data-font="lora"]');
+  await page.mouse.move(1300, 840);
+  await sleep(1200);
+  at = await textBox(1);
+  await page.mouse.click(at.x, at.y);
+  await sleep(600);
+  await page.click("#contextbar .font-pick");
+  await sleep(600);
+  await page.hover('.font-menu .font-item[data-font="caveat"]');
+  await sleep(400);
+  await page.click('.font-menu .font-item[data-font="caveat"]');
+  await page.mouse.move(1300, 840);
+  await sleep(700);
+  await page.click("#contextbar .size-stepper [aria-label='Bigger text']").catch(() => {});
+  await sleep(250);
+  await page.click("#contextbar .size-stepper [aria-label='Bigger text']").catch(() => {});
+  await sleep(900);
+  await page.mouse.click(1300, 820);
+  await sleep(800);
+  await page.keyboard.press("Control+,");
+  await sleep(600);
+  await page.click('.prefs-nav [data-section="fonts"]');
+  await sleep(1200);
+  await page.locator(".prefs-pane").evaluate((el) => el.scrollTo({ top: 260, behavior: "smooth" }));
+  await sleep(1100);
+  await page.hover('.font-row[data-font="lora"] [data-pref="defaultFont"]').catch(() => {});
+  await sleep(500);
+  await page.click('.font-row[data-font="lora"] [data-pref="defaultFont"]').catch(() => {});
+  await sleep(900);
+  await page.locator(".prefs-pane").evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }));
+  await sleep(1300);
+  await page.click(".prefs-close");
+  await page.mouse.move(1300, 840);
+  await sleep(1400);
+  await rec.stop("fonts", { holdEnd: 1.5 });
+  await ctx.close();
+}
+
 /** Still: the Spots list open on the finished board, cropped around the top right. */
 async function spotsShot(page) {
   await page.evaluate(() => {
@@ -672,6 +763,37 @@ async function phoneShot(browser) {
     await page.screenshot({ path: process.env.PHONE_ADD });
     await page.keyboard.press("Escape");
   }
+  if (process.env.PHONE_FONTS) {
+    // For the README: a text box added from + Add, in Caveat, with the Font list open over the dock.
+    await page.locator(".add-btn").click();
+    await page.locator('.sheet-tile:has-text("Text")').click();
+    await page.keyboard.type("Rain on the lanterns");
+    await page.keyboard.press("Escape");
+    // The tile puts text in the middle of the screen: move it under the lantern.
+    await page.evaluate(() => {
+      const ed = window.whitey.editor;
+      const v = ed.view;
+      const t = ed.items.find((i) => i.type === "text");
+      ed.commit(ed.items.map((i) => (i === t ? { ...i, x: v.x + 30 / v.zoom, y: v.y + 668 / v.zoom } : i)), "Move");
+      ed.setTool("lasso");
+      ed.select([t.id]);
+    });
+    await page.waitForTimeout(300);
+    await page.locator("#contextbar .font-pick").click();
+    await page.locator('.font-menu .font-item[data-font="caveat"]').click();
+    await page.waitForTimeout(400);
+    await page.locator("#contextbar .size-stepper [aria-label='Bigger text']").click();
+    await page.locator("#contextbar .size-stepper [aria-label='Bigger text']").click();
+    await page.locator("#contextbar .font-pick").click();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: process.env.PHONE_FONTS });
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => {
+      const ed = window.whitey.editor;
+      ed.commit(ed.items.filter((i) => i.type !== "text"), "Tidy up");
+      ed.select([]);
+    });
+  }
   if (process.env.PHONE_BOARDS) {
     // For the README: a few more boards from templates, then the Boards sheet with their pictures.
     const btn = page.locator(".boards-btn");
@@ -698,9 +820,15 @@ async function phoneShot(browser) {
   const swatches = await page.$$eval("[data-color]", (els) => els.map((e) => e.getAttribute("data-color")));
   console.log("swatches", swatches);
   [page.__ink, page.__red, page.__orange, , , page.__blue, page.__purple] = swatches;
+  if (process.env.ONLY === "fonts") {
+    await ctx.close();
+    await fontsClip(browser);
+    return browser.close();
+  }
   if (process.env.ONLY === "tabs") {
     await ctx.close();
     await tabsClip(browser);
+  await fontsClip(browser);
     return browser.close();
   }
   if (process.env.ONLY === "toolbar") {

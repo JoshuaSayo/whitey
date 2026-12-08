@@ -1,4 +1,8 @@
 import { AssetStore } from "./editor/assets";
+import { FontStore } from "./editor/fonts";
+import { CLASSIC, type FontEntry } from "./model/fonts";
+import { addFontFiles, pickFontFiles } from "./ui/fonts";
+import fontLicenses from "./assets/fonts/OFL.txt?raw";
 import { Autosaver, type SaveStatus } from "./editor/autosave";
 import { Editor, PEN_COLORS, PEN_WIDTHS, type Tool } from "./editor/editor";
 import { InputController } from "./editor/input";
@@ -49,7 +53,7 @@ import { backupReason, compareSummaries, describeSummary, summarizeItems } from 
 import { DEFAULT_LOOK, type BBox, type Item, type View, type WhiteyDocument } from "./model/types";
 import { sanitizeFavorites } from "./model/pens";
 import type { BoardFileRef, Platform, Settings, UpdateInfo } from "./platform/platform";
-import { Renderer } from "./render/renderer";
+import { Renderer, setTextFamilies } from "./render/renderer";
 import { ClipboardController } from "./ui/clipboard";
 import { openExportDialog } from "./ui/export";
 import { FindBar } from "./ui/find";
@@ -160,6 +164,7 @@ export class WhiteyApp implements AppActions {
   readonly manual: Manual;
   readonly layers: LayersPanel;
   readonly assets: AssetStore;
+  readonly fonts: FontStore;
   readonly clipboard: ClipboardController;
   readonly find: FindBar;
   /** Reads handwriting in the background so Find can search it. */
@@ -170,6 +175,9 @@ export class WhiteyApp implements AppActions {
     const board = document.getElementById("board") as HTMLCanvasElement;
     const overlay = document.getElementById("overlay") as HTMLCanvasElement;
     this.assets = new AssetStore(platform);
+    this.fonts = new FontStore(platform);
+    // Text boxes draw in their font once it has loaded (Classic until then, or when it is missing).
+    setTextFamilies((t) => this.fonts.stackFor(t));
     this.renderer = new Renderer(this.editor, board, overlay, this.assets);
     this.ui = new WhiteyUI(this.editor, this.renderer, this);
     this.input = new InputController(this.editor, this.renderer, document.getElementById("stage")!, {
@@ -242,6 +250,16 @@ export class WhiteyApp implements AppActions {
       toast: (text) => this.ui.toast(text),
     });
     this.assets.onLoaded((name) => this.layers.refreshThumbnails(name));
+    this.fonts.onChange(() => {
+      this.renderer.fontsChanged();
+      this.layers.refreshTextThumbnails();
+      if (!this.ui.isEditingNote) this.ui.refreshContextbar();
+    });
+    this.fonts.persist = () => {
+      this.settings.fonts = this.fonts.library.length ? this.fonts.library.map((f) => ({ ...f })) : undefined;
+      this.settings.textFont = this.fonts.defaultFont === CLASSIC ? undefined : this.fonts.defaultFont;
+      this.scheduleSettingsSave();
+    };
     this.ink = new InkIndex(this.platform, this.editor);
     this.find = new FindBar(
       this.editor,
@@ -285,6 +303,8 @@ export class WhiteyApp implements AppActions {
       blocked: () => this.ui.isEditingNote || this.ui.dialog.open,
       toast: (text, ms) => this.ui.toast(text, ms),
       onToolChanged: () => this.onToolPrefsChanged(),
+      newTextFont: () => this.fonts.newTextFont(),
+      addFontFiles: (files) => void addFontFiles(this.fonts, files, (t, ms) => this.ui.toast(t, ms)),
     });
   }
 
@@ -295,6 +315,7 @@ export class WhiteyApp implements AppActions {
 
     this.settings = await this.platform.loadSettings();
     this.settings.recent = sanitizeRecent(this.settings.recent);
+    this.fonts.restore(this.settings.fonts, this.settings.textFont);
     this.applyToolSettings();
     this.applySavedPrefs();
     this.input.fingerDraws = this.settings.fingerDraws ?? true;
@@ -783,6 +804,32 @@ export class WhiteyApp implements AppActions {
   private adopt(doc: WhiteyDocument, history?: HistoryState): void {
     this.doc = doc;
     this.editor.load(doc.items, doc.view, doc.look, doc.spots, history);
+    void this.noticeMissingFonts();
+  }
+
+  /** Boards whose missing fonts were already mentioned this session. */
+  private fontsNoticed = new Set<string>();
+
+  /** Say once per board when its text uses fonts this device doesn't have (the text shows in Classic meanwhile). */
+  private async noticeMissingFonts(): Promise<void> {
+    const board = this.tabs.active;
+    if (this.fontsNoticed.has(board)) return;
+    const missing = await this.fonts.missingIn(this.editor.items);
+    if (!missing.length || board !== this.tabs.active || this.fontsNoticed.has(board)) return;
+    this.fontsNoticed.add(board);
+    const names = missing.length > 3 ? `${missing.slice(0, 3).join(", ")} and ${missing.length - 3} more` : missing.join(", ");
+    this.ui.toast(
+      `Some text on this board uses ${missing.length === 1 ? "a font" : "fonts"} this device doesn't have: ${names}. It shows in Classic until you add ${missing.length === 1 ? "it" : "them"}.`,
+      9000,
+      { label: "Add fonts", run: () => void this.addFonts() },
+    );
+  }
+
+  /** Choose font files and add them to her fonts (text bar, Preferences > Fonts). */
+  async addFonts(): Promise<FontEntry[]> {
+    const files = await pickFontFiles(this.platform.mobile);
+    if (!files.length) return [];
+    return addFontFiles(this.fonts, files, (t, ms) => this.ui.toast(t, ms));
   }
 
   private onSaveStatus(s: SaveStatus, err?: unknown): void {
@@ -828,11 +875,13 @@ export class WhiteyApp implements AppActions {
     try {
       const res = parseDocument(json);
       if (this.tabsFull()) return false;
-      // Pictures travel inside board files made with "Save a copy as…".
+      // Pictures and her fonts travel inside board files made with "Save a copy as…".
       const failed = await this.assets.importAssets(res.assets);
+      const failedFonts = await this.fonts.importFiles(res.fonts, res.doc.items);
       const { assets: _embedded, ...doc } = res.doc;
       if (!(await this.addBoard(file.name.replace(/\.whitey$/i, ""), doc, null, true))) return false;
-      this.ui.toast(failed ? `Opened ${file.name} in a new tab. ${failed} picture(s) in it could not be loaded.` : `Opened ${file.name} in a new tab`, failed ? 5000 : 2500);
+      const broken = [failed ? `${failed} picture(s)` : "", failedFonts ? `${failedFonts} font(s)` : ""].filter(Boolean).join(" and ");
+      this.ui.toast(broken ? `Opened ${file.name} in a new tab. ${broken} in it could not be loaded.` : `Opened ${file.name} in a new tab`, broken ? 5000 : 2500);
       this.rememberRecent(file, "opened", res.doc.items);
       return true;
     } catch (err) {
@@ -963,6 +1012,7 @@ export class WhiteyApp implements AppActions {
       editor: this.editor,
       renderer: this.renderer,
       assets: this.assets,
+      fonts: this.fonts,
       platform: this.platform,
       ui: this.ui,
       saved: this.settings.export,
@@ -988,12 +1038,14 @@ export class WhiteyApp implements AppActions {
   async saveCopy(): Promise<void> {
     try {
       this.serialize();
-      // The copy carries its pictures, so it opens complete on another computer.
+      // The copy carries its pictures and her fonts, so it opens complete on another computer.
       const { assets, missing } = await this.assets.exportAssets(referencedAssets(this.editor.items));
-      const file = await this.platform.saveBoardFileAs(serializeDocument(this.doc, new Date(), assets));
+      const { fonts, missing: missingFonts } = await this.fonts.exportFiles(this.editor.items);
+      const file = await this.platform.saveBoardFileAs(serializeDocument(this.doc, new Date(), assets, fonts));
       if (!file) return;
       const name = file.name;
-      this.ui.toast(missing ? `Saved a copy as ${name}, but ${missing} picture(s) were missing and are not in it.` : `Saved a copy as ${name}`);
+      const left = [missing ? `${missing} picture(s)` : "", missingFonts ? `${missingFonts} font(s)` : ""].filter(Boolean).join(" and ");
+      this.ui.toast(left ? `Saved a copy as ${name}, but ${left} were missing and are not in it.` : `Saved a copy as ${name}`);
       this.rememberRecent(file, "saved", this.editor.items);
     } catch (err) {
       this.ui.toast(`Could not save the copy: ${String(err)}`, 5000);
@@ -1351,6 +1403,13 @@ export class WhiteyApp implements AppActions {
           },
           isPhone: () => this.ui.isPhone(),
           customizeToolbar: () => this.ui.startCustomize(),
+          fonts: this.fonts,
+          addFonts: () => this.addFonts(),
+          fontsFolder: async () => {
+            if (this.platform.mobile || this.platform.kind !== "tauri") return "";
+            const dir = await this.platform.dataLocation().catch(() => "");
+            return dir ? `${dir}\\fonts` : "";
+          },
           keyOverrides: () => keymap.changes,
           setKeyOverrides: (o: KeyOverrides) => {
             keymap.set(o);
@@ -1368,6 +1427,7 @@ export class WhiteyApp implements AppActions {
             this.setPalettes(defaultPalettes(), WHITEY_PALETTE.id);
             this.editor.setNoteColor(DEFAULT_NOTE_COLOR);
             this.editor.hlColor = DEFAULT_HIGHLIGHTER_COLOR;
+            this.fonts.setDefault(CLASSIC);
             this.ui.setToolbarLayout(defaultToolbar());
             this.settings.toolbar = undefined;
             if (this.platform.mobile && !this.input.fingerDraws) this.toggleFingerDraws();
@@ -1651,6 +1711,14 @@ export class WhiteyApp implements AppActions {
         : where
           ? `Your boards and their backups are stored in ${where}. Updating or reinstalling Whitey never touches this folder.`
           : "";
+      // The bundled fonts' license asks for its notice to travel with the fonts.
+      const credits = document.createElement("details");
+      credits.className = "about-fonts";
+      const summary = document.createElement("summary");
+      summary.textContent = "Fonts: Lora, Inter, JetBrains Mono and Caveat (SIL Open Font License 1.1)";
+      const license = document.createElement("pre");
+      license.textContent = fontLicenses;
+      credits.append(summary, license);
       const actions = document.createElement("div");
       actions.className = "actions";
       const c = document.createElement("button");
@@ -1658,7 +1726,7 @@ export class WhiteyApp implements AppActions {
       c.textContent = "Close";
       c.onclick = close;
       actions.append(c);
-      root.append(p, actions);
+      root.append(p, credits, actions);
     });
   }
 }

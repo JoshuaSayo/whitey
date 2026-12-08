@@ -2,6 +2,14 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.18
+
+- Fonts for text: select a text box and tap the font name at the start of its bar. Each font shows in its own letters, like in Canva.
+- Five fonts come with Whitey and look the same on your computer and your phone: Classic, Lora (book-like), Inter (plain), JetBrains Mono (even letters) and Caveat (handwritten).
+- Add your own fonts: Add a font file… in that list, or in Menu > Preferences > Fonts, then pick a .ttf or .otf file. Dropping font files on the board works too.
+- Preferences > Fonts shows every font with a sample line, and picks the font new text starts in.
+- Save a copy as… takes your fonts along, and SVG exports include them, so your text looks the same everywhere. Text already on your boards keeps its font.
+
 ## 0.1.17
 
 - A Background button at the start of the toolbar changes the board's paper and pattern in one tap.

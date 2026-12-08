@@ -171,14 +171,14 @@ async function encode(bitmap: ImageBitmap, w: number, h: number, mime: AssetMime
   return blob;
 }
 
-const canHash = () => typeof crypto !== "undefined" && !!crypto.subtle;
+export const canHash = () => typeof crypto !== "undefined" && !!crypto.subtle;
 
-async function digestHex(bytes: Uint8Array): Promise<string> {
+export async function digestHex(bytes: Uint8Array): Promise<string> {
   return hexOf(await crypto.subtle.digest("SHA-256", bytes as BufferSource));
 }
 
 /** SHA-256 of the bytes (so the same picture is stored once), or a random name without WebCrypto. */
-async function digestName(bytes: Uint8Array): Promise<string> {
+export async function digestName(bytes: Uint8Array): Promise<string> {
   if (canHash()) return digestHex(bytes);
   const rand = new Uint8Array(16);
   crypto.getRandomValues(rand);

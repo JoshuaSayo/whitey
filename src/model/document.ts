@@ -1,4 +1,5 @@
-import { isAssetName, sanitizeAssets } from "./assets";
+import { isAssetName, sanitizeAssets, sanitizeEmbeds } from "./assets";
+import { cleanFontName, isFontFile, isFontRef } from "./fonts";
 import { DEFAULT_NOTE_COLOR, NOTE_PAPERS, normalizeHex } from "./palettes";
 import {
   DOC_FORMAT,
@@ -52,6 +53,8 @@ export const MIGRATIONS: Record<number, Migration> = {
     version: 5,
     items: Array.isArray(doc.items) ? doc.items.map((it: any) => (it && it.type === "note" ? { ...it, color: noteColorValue(it.color) } : it)) : doc.items,
   }),
+  // 5 → 6 only added fonts for text boxes (font, fontName) and embedded font files; existing text keeps Classic.
+  5: (doc) => ({ ...doc, version: 6 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -115,6 +118,13 @@ const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFin
 function ink(raw: any): { dash?: true; opacity?: number } {
   const opacity = sanitizeOpacity(raw.opacity);
   return { ...(raw.dash === true ? { dash: true as const } : {}), ...(opacity !== undefined ? { opacity } : {}) };
+}
+
+/** A text box's font, left out for Classic or anything unknown; her fonts keep their name. */
+function textFont(raw: any): { font?: string; fontName?: string } {
+  if (!isFontRef(raw.font)) return {};
+  const name = isFontFile(raw.font) ? cleanFontName(raw.fontName) : "";
+  return { font: raw.font, ...(name ? { fontName: name } : {}) };
 }
 
 /** Validate one item; invalid items are dropped rather than failing the whole board. */
@@ -196,6 +206,7 @@ export function sanitizeItem(raw: any): Item | null {
         ...(raw.bold === true ? { bold: true as const } : {}),
         ...(raw.italic === true ? { italic: true as const } : {}),
         ...(raw.align === "center" || raw.align === "right" ? { align: raw.align as "center" | "right" } : {}),
+        ...textFont(raw),
         ...rot,
       };
     }
@@ -210,6 +221,8 @@ export interface ParseResult {
   migratedFrom: number | null;
   /** Pictures embedded in the file (only boards saved with "Save a copy as…" have them). */
   assets: Record<string, string>;
+  /** Her font files embedded in the file, the same way. */
+  fonts: Record<string, string>;
 }
 
 export function parseDocument(json: string): ParseResult {
@@ -262,6 +275,7 @@ export function parseDocument(json: string): ParseResult {
     droppedItems: dropped,
     migratedFrom: from !== DOC_VERSION ? from : null,
     assets: sanitizeAssets(migrated.assets),
+    fonts: sanitizeEmbeds(migrated.fonts, isFontFile),
   };
 }
 
@@ -272,9 +286,9 @@ const round = (n: number, places: number) => {
 
 /**
  * Serialize compactly: coordinates rounded to 0.01 world units, pressure to 0.001.
- * `assets` (name → base64) embeds pictures, for board files meant to travel.
+ * `assets` (name → base64) embeds pictures and `fonts` her font files, for board files meant to travel.
  */
-export function serializeDocument(doc: WhiteyDocument, now = new Date(), assets?: Record<string, string>): string {
+export function serializeDocument(doc: WhiteyDocument, now = new Date(), assets?: Record<string, string>, fonts?: Record<string, string>): string {
   const items = doc.items.map((it) => {
     if (it.type === "stroke") {
       const pts = it.points.map((v, i) => (i % 3 === 2 ? round(v, 3) : round(v, 2)));
@@ -283,7 +297,7 @@ export function serializeDocument(doc: WhiteyDocument, now = new Date(), assets?
     if ("rot" in it && it.rot !== undefined) return { ...it, rot: round(it.rot, 5) };
     return it;
   });
-  const { assets: _ignored, look: rawLook, spots: rawSpots, ...rest } = doc;
+  const { assets: _ignored, fonts: _ignoredFonts, look: rawLook, spots: rawSpots, ...rest } = doc;
   const look = sanitizeLook(rawLook);
   const spots = (rawSpots ?? []).map((s) => ({ ...s, x: round(s.x, 2), y: round(s.y, 2), zoom: round(s.zoom, 4) }));
   const out: WhiteyDocument = {
@@ -295,5 +309,6 @@ export function serializeDocument(doc: WhiteyDocument, now = new Date(), assets?
     meta: { ...doc.meta, modified: now.toISOString(), app: APP_VERSION },
   };
   if (assets && Object.keys(assets).length > 0) out.assets = assets;
+  if (fonts && Object.keys(fonts).length > 0) out.fonts = fonts;
   return JSON.stringify(out);
 }

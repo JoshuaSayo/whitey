@@ -49,12 +49,15 @@ src/                      web layer (runs in WebView2)
     tabs.ts               boards in tabs: the tab list (tabs.json), board ids, add/close/reopen/rename/move, rebuilding a lost list
     templates.ts          New board templates (story planner, webtoon episode, character sheet, mood board, timeline)
     changelog.ts          Menu > Release notes: reads the CHANGELOG.md bundled with the app into versions and bullets
+    fonts.ts              fonts for text boxes: Whitey's five, her font files (names, checks, the font's own name), CSS font stacks
   editor/
     editor.ts             editor state (items, selection, tool, view) + commands
     input.ts              pointer/wheel gestures -> editor operations
     camera.ts             screen <-> world transforms, zoom, fit, two-finger pinch
     autosave.ts           debounced saving + periodic backups, to the board on screen
     assets.ts             AssetStore: stores pasted pictures, decodes and caches bitmaps for drawing
+    fonts.ts              FontStore: loads Whitey's bundled fonts and hers (FontFace), her font list, missing fonts, fonts in copies and SVGs
+  assets/fonts/           Lora, Inter, JetBrains Mono, Caveat (variable WOFF2, Latin + Latin Extended) and OFL.txt, their license
     ink-index.ts          InkIndex: reads handwritten lines in the background (only changed ones) for Find
   render/renderer.ts      two canvases: board (items) and overlay (live ink, lasso, selection, find marks)
   render/export.ts        PNG/JPG/PDF via an offscreen canvas with the same drawing code; SVG writer
@@ -66,7 +69,8 @@ src/                      web layer (runs in WebView2)
                           spots.ts (Spots list), present.ts (Present mode: full screen, spots as slides)
                           preferences.ts (Preferences dialog: shortcuts editor, Colors, Toolbar), keymap.ts (the keys in effect),
                           colors.ts (the palettes in effect), color-wheel.ts (hue/strength wheel, brightness, hex),
-                          tabs.ts (tab strip, phone Boards sheet, New board picker, Recently closed)
+                          tabs.ts (tab strip, phone Boards sheet, New board picker, Recently closed),
+                          fonts.ts (font file picker, adding fonts with friendly messages); the text bar's Font list is in ui.ts
   platform/               the only code that touches the OS
     platform.ts           interface
     tauri.ts              desktop and Android implementation (IPC to Rust, plugins; Android uses the fs plugin for picked files)
@@ -74,7 +78,7 @@ src/                      web layer (runs in WebView2)
     browser.ts            localStorage stand-in for development and UI tests
   app.ts                  wires everything; tabs (switching, new board, closing), load/recovery per board, pin, updates
 src-tauri/                desktop shell (Rust)
-  src/storage.rs          atomic saves per board, previous copy, backups per board, quarantine, tab list, picture files: unit-tested
+  src/storage.rs          atomic saves per board, previous copy, backups per board, quarantine, tab list, picture and font files: unit-tested
   src/lib.rs              commands, plugins (single-instance, window-state, dialog, process, updater, autostart; fs on Android)
   src/ink.rs, src/ink/win.rs  handwriting recognition for Find: Windows Ink recognizer; on Android the Kotlin InkPlugin (ML Kit)
   gen/android/app/src/main/java/io/github/joshuasayo/whitey/InkPlugin.kt  ML Kit Digital Ink (English + Filipino), downloaded on request
@@ -98,10 +102,11 @@ Drawing, document state, persistence, OS integration and updating are separate m
 
 - Location: `Documents\Whitey\` (separate from the per-user install in `%LOCALAPPDATA%\Whitey`, so updates and reinstalls never touch it). Settings (pin, tool, color) are in `%APPDATA%\io.github.joshuasayo.whitey\settings.json`; window size/position are stored by the window-state plugin in the same folder.
 - **Boards (v0.1.16, D31):** tab 1 ("My board", id `main`) is `workspace.whitey`; every other board is `boards\<id>.whitey` with its own `.previous.whitey`. `tabs.json` lists the open tabs (id, name, a small JPEG), the one on screen and Recently closed (30 days). Board files are never deleted when a tab closes.
-- `workspace.whitey` (and each board file): JSON, `{ "format": "whitey", "version": 5, "items": [...], "view": {...}, "meta": {...}, "look"?: {...}, "spots"?: [...] }`. Coordinates are rounded to 0.01 world units. Version 2 (v0.1.3) added `image` and `text` items; version 3 (v0.1.5) added optional `bold`, `italic` and `align` on text items; version 4 (v0.1.12) added optional `hidden`, `locked`, `highlight` (strokes) and `rot` (turned boxes) on items, and the board's `look` (background pattern and paper color, left out when default) and `spots` (saved places). The migrations change nothing else (D26).
+- `workspace.whitey` (and each board file): JSON, `{ "format": "whitey", "version": 6, "items": [...], "view": {...}, "meta": {...}, "look"?: {...}, "spots"?: [...] }`. Coordinates are rounded to 0.01 world units. Version 2 (v0.1.3) added `image` and `text` items; version 3 (v0.1.5) added optional `bold`, `italic` and `align` on text items; version 4 (v0.1.12) added optional `hidden`, `locked`, `highlight` (strokes) and `rot` (turned boxes) on items, and the board's `look` (background pattern and paper color, left out when default) and `spots` (saved places). Version 5 (v0.1.14) added `dash` and `opacity` and made note colors real colors (D29); version 6 (v0.1.18) added `font` and `fontName` on text items (D34). The migrations change nothing else.
 - `assets\<sha256>.<png|jpg|gif|webp>`: pasted and dropped pictures. An image item stores only this name (`src`), so the board file, autosaves and the 60 backups stay small. Names are the SHA-256 of the bytes, so the same picture is stored once, and both TypeScript (`ASSET_NAME_RE`) and Rust (`valid_asset_name`) accept nothing but `hex.ext`, so a name can never leave the folder. Bytes cross the IPC bridge raw (Tauri `InvokeBody::Raw` / `ipc::Response`), not as base64. Pictures over 4096 px on a side are scaled down on paste; other types (BMP and the like) are converted to PNG. Picture files are never deleted, because undo, backups and copies of the board may still point at them.
+- `fonts\<sha256>.<ttf|otf|woff|woff2>` (v0.1.18, D33): font files she added, named and kept like pictures (`FONT_FILE_RE` / `valid_font_name`). A text item stores `font` (a built-in id or this name) and, for her fonts, `fontName`. Her font list and the font new text starts in are in `settings.json` (`fonts`, `textFont`). Whitey's own four fonts ship inside the app.
 - **Recent boards** (last 8 files opened or saved, with a tiny JPEG preview) and the last export choices live in `settings.json`, not in the board.
-- "Save a copy as…" embeds the board's pictures as base64 in an `assets` map, so the copy opens complete on another computer; "Open a board file…" stores each embedded picture only if its bytes match its hash name.
+- "Save a copy as…" embeds the board's pictures as base64 in an `assets` map, and her fonts the text uses in a `fonts` map, so the copy opens complete on another computer; "Open a board file…" stores each embedded picture or font only if its bytes match its hash name, and adds the fonts to her list.
 - Saves are atomic (temp file, flush, rename). `workspace.previous.whitey` keeps a recent good copy (refreshed at most once a minute). `backups\` keeps the newest 60 timestamped snapshots per board (other boards' backups end in `~<id>.whitey`): at every start, every 10 minutes of editing, on Ctrl+S, and before opening a file, restoring a backup, upgrading the format or installing an update.
 - Loading: invalid items are dropped individually; an unreadable file is renamed to `workspace.corrupt-<time>.whitey` (never overwritten) and Whitey falls back to the previous copy, then the newest backup. A file from a newer format opens read-only and is never overwritten.
 - Migrations: `MIGRATIONS[n]` upgrades version n to n+1; they run in sequence on load, and the original is backed up first. "Save a copy as…" and "Open a board file…" use the same `.whitey` format.

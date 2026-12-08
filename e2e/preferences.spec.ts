@@ -34,7 +34,7 @@ test("Menu opens Preferences, and Esc closes it", async ({ page }) => {
   await page.click('button[aria-label="Menu"]');
   await page.click('.menu-item:has-text("Preferences")');
   await expect(page.locator(".prefs-dlg")).toBeVisible();
-  await expect(page.locator(".prefs-nav button")).toHaveText(["General", "Colors", "Toolbar", "Saving", "Keyboard shortcuts"]);
+  await expect(page.locator(".prefs-nav button")).toHaveText(["General", "Colors", "Fonts", "Toolbar", "Saving", "Keyboard shortcuts"]);
   await page.keyboard.press("Escape");
   await expect(page.locator(".prefs-dlg")).toBeHidden();
 });
@@ -191,6 +191,6 @@ test("on Android, Preferences has no keyboard section", async ({ page }) => {
   await open(page, { mobile: true });
   await page.click('button[aria-label="Menu"]');
   await page.click('.menu-item:has-text("Preferences")');
-  await expect(page.locator(".prefs-nav button")).toHaveText(["General", "Colors", "Toolbar", "Saving"]);
+  await expect(page.locator(".prefs-nav button")).toHaveText(["General", "Colors", "Fonts", "Toolbar", "Saving"]);
   await expect(page.locator('[data-pref="finger"]')).toBeVisible();
 });

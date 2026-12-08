@@ -82,6 +82,33 @@ fn read_backup(store: State<Storage>, name: String) -> Result<String, String> {
     store.read_backup(&name)
 }
 
+/// The raw bytes of a binary upload. If WebView2 blocks the custom IPC protocol,
+/// Tauri falls back to postMessage, which sends them as a JSON array of numbers.
+fn body_bytes<'a>(
+    request: &'a tauri::ipc::Request<'_>,
+    what: &str,
+) -> Result<std::borrow::Cow<'a, [u8]>, String> {
+    match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => Ok(std::borrow::Cow::Borrowed(bytes)),
+        tauri::ipc::InvokeBody::Json(serde_json::Value::Array(values)) => values
+            .iter()
+            .map(|v| v.as_u64().and_then(|n| u8::try_from(n).ok()))
+            .collect::<Option<Vec<u8>>>()
+            .map(std::borrow::Cow::Owned)
+            .ok_or_else(|| format!("expected {what} bytes")),
+        _ => Err(format!("expected {what} bytes")),
+    }
+}
+
+/// The value of a request header, or an error naming it.
+fn header<'a>(request: &'a tauri::ipc::Request<'_>, name: &str) -> Result<&'a str, String> {
+    request
+        .headers()
+        .get(name)
+        .and_then(|v| v.to_str().ok())
+        .ok_or_else(|| format!("missing {name}"))
+}
+
 /// Store a pasted picture. The body is the raw file bytes (no JSON or base64
 /// overhead); the `x-asset-name` header carries its content-hash name.
 #[tauri::command]
@@ -89,25 +116,8 @@ async fn save_asset(
     store: State<'_, Storage>,
     request: tauri::ipc::Request<'_>,
 ) -> Result<(), String> {
-    let name = request
-        .headers()
-        .get("x-asset-name")
-        .and_then(|v| v.to_str().ok())
-        .ok_or("missing picture name")?;
-    match request.body() {
-        tauri::ipc::InvokeBody::Raw(bytes) => store.save_asset(name, bytes),
-        // If WebView2 blocks the custom IPC protocol, Tauri falls back to postMessage,
-        // which sends the bytes as a JSON array of numbers.
-        tauri::ipc::InvokeBody::Json(serde_json::Value::Array(values)) => {
-            let bytes = values
-                .iter()
-                .map(|v| v.as_u64().and_then(|n| u8::try_from(n).ok()))
-                .collect::<Option<Vec<u8>>>()
-                .ok_or("expected picture bytes")?;
-            store.save_asset(name, &bytes)
-        }
-        _ => Err("expected picture bytes".into()),
-    }
+    let name = header(&request, "x-asset-name")?;
+    store.save_asset(name, &body_bytes(&request, "picture")?)
 }
 
 /// Read a stored picture as raw bytes.
@@ -117,6 +127,25 @@ async fn read_asset(
     name: String,
 ) -> Result<tauri::ipc::Response, String> {
     store.read_asset(&name).map(tauri::ipc::Response::new)
+}
+
+/// Store a font file she added, the same way as a picture (`x-font-name` header).
+#[tauri::command]
+async fn save_font(
+    store: State<'_, Storage>,
+    request: tauri::ipc::Request<'_>,
+) -> Result<(), String> {
+    let name = header(&request, "x-font-name")?;
+    store.save_font(name, &body_bytes(&request, "font")?)
+}
+
+/// Read a stored font file as raw bytes.
+#[tauri::command]
+async fn read_font(
+    store: State<'_, Storage>,
+    name: String,
+) -> Result<tauri::ipc::Response, String> {
+    store.read_font(&name).map(tauri::ipc::Response::new)
 }
 
 /// Read a board file the user picked in the Open dialog.
@@ -264,6 +293,8 @@ pub fn run() {
             read_backup,
             save_asset,
             read_asset,
+            save_font,
+            read_font,
             read_board_file,
             write_board_file,
             write_export_file,

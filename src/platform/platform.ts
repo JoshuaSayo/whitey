@@ -59,6 +59,10 @@ export interface Settings {
   toolbar?: unknown;
   /** Ask "Save your progress first?" before every new board (unset = only when something is unsaved). */
   askNewBoard?: boolean;
+  /** Fonts she added: [{ file, name }] (see src/model/fonts.ts); checked with sanitizeFontLibrary when read. */
+  fonts?: unknown;
+  /** The font new text boxes start with (one of Whitey's or a file in `fonts`); unset = Classic. */
+  textFont?: string;
 }
 
 export const defaultSettings = (): Settings => ({ alwaysOnTop: false, autoUpdate: true });
@@ -153,6 +157,10 @@ export interface Platform {
   saveAsset(name: string, bytes: Uint8Array): Promise<void>;
   /** Read a stored picture's bytes. Rejects when it is missing. */
   readAsset(name: string): Promise<Uint8Array>;
+  /** Store a font file she added under its content-hash name (see src/model/fonts.ts). Idempotent. */
+  saveFont(name: string, bytes: Uint8Array): Promise<void>;
+  /** Read a stored font file's bytes. Rejects when it is missing. */
+  readFont(name: string): Promise<Uint8Array>;
 
   /** Ask for a file and return its contents, or null when cancelled. */
   openBoardFile(): Promise<(BoardFileRef & { json: string }) | null>;

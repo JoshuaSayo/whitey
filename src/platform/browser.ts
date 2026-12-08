@@ -1,4 +1,5 @@
 import { isAssetName } from "../model/assets";
+import { isFontFile } from "../model/fonts";
 import { APP_VERSION } from "../model/document";
 import { FORMAT_INFO, type ExportFormat } from "../model/export";
 import { androidBridge, checkAndroidUpdate } from "./android-update";
@@ -150,6 +151,18 @@ export class BrowserPlatform implements Platform {
     if (!isAssetName(name)) throw new Error("invalid picture name");
     const v = await assetTx<Uint8Array | undefined>("readonly", (s) => s.get(name));
     if (!v) throw new Error("picture not found");
+    return v;
+  }
+  // Font files share the pictures' IndexedDB store: their names never overlap.
+  async saveFont(name: string, bytes: Uint8Array) {
+    if (!isFontFile(name)) throw new Error("invalid font name");
+    const existing = await assetTx("readonly", (s) => s.count(name));
+    if (existing === 0) await assetTx("readwrite", (s) => s.put(bytes.slice(), name));
+  }
+  async readFont(name: string) {
+    if (!isFontFile(name)) throw new Error("invalid font name");
+    const v = await assetTx<Uint8Array | undefined>("readonly", (s) => s.get(name));
+    if (!v) throw new Error("font not found");
     return v;
   }
   private files(): Record<string, string> {

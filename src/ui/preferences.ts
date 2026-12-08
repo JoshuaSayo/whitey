@@ -46,11 +46,14 @@ import {
   setInDock,
   type ToolbarLayout,
 } from "../model/toolbar";
+import { BUILTIN_FONTS, CLASSIC, FONT_SAMPLE, fontStack } from "../model/fonts";
+import type { FontEntry } from "../model/fonts";
+import type { FontStore } from "../editor/fonts";
 import { colorWheel } from "./color-wheel";
 import { ICONS, type IconName } from "./icons";
 import { keymap } from "./keymap";
 
-export type PrefsSection = "general" | "colors" | "toolbar" | "saving" | "keys";
+export type PrefsSection = "general" | "colors" | "fonts" | "toolbar" | "saving" | "keys";
 
 /** What the Preferences page reads and changes; the app keeps and saves the values. */
 export interface PrefsHooks {
@@ -95,11 +98,18 @@ export interface PrefsHooks {
   customizeToolbar(): void;
   /** Every preference on this page back to how Whitey came. */
   resetEverything(): Promise<void>;
+  /** Whitey's fonts, hers, and the one new text boxes start with. */
+  fonts: FontStore;
+  /** Choose font files and add them to her fonts. */
+  addFonts(): Promise<FontEntry[]>;
+  /** Where her font files are kept, to tell her (empty on Android). */
+  fontsFolder(): Promise<string>;
 }
 
 const SECTIONS: { id: PrefsSection; label: string; icon: IconName; desktopOnly?: true }[] = [
   { id: "general", label: "General", icon: "settings" },
   { id: "colors", label: "Colors", icon: "palette" },
+  { id: "fonts", label: "Fonts", icon: "text" },
   { id: "toolbar", label: "Toolbar", icon: "toolbar" },
   { id: "saving", label: "Saving", icon: "saveClock" },
   { id: "keys", label: "Keyboard shortcuts", icon: "keyboard", desktopOnly: true },
@@ -184,6 +194,7 @@ export function buildPreferences(root: HTMLElement, close: () => void, hooks: Pr
     pane.dataset.section = id;
     if (id === "general") general(pane, hooks, show);
     else if (id === "colors") colorsPane(pane, hooks);
+    else if (id === "fonts") fontsPane(pane, hooks);
     else if (id === "toolbar") toolbarPane(pane, hooks, close);
     else if (id === "saving") saving(pane, hooks);
     else stopKeys = shortcuts(pane, hooks, root);
@@ -292,6 +303,114 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
   });
   reset.append(btn, el("span", "pref-hint", "Shortcuts, colors, the toolbar, saving and these switches go back to how Whitey came. Your boards stay as they are."));
   pane.append(reset);
+}
+
+// ------------------------------------------------------------------ fonts
+
+/**
+ * Every font with a sample line: Whitey's five, then hers (add OTF/TTF files,
+ * remove her own), and which one new text boxes start with.
+ */
+function fontsPane(pane: HTMLElement, hooks: PrefsHooks): void {
+  const fonts = hooks.fonts;
+  fonts.preloadAll();
+  const redraw = () => {
+    const top = pane.scrollTop;
+    pane.replaceChildren();
+    fontsPane(pane, hooks);
+    pane.scrollTop = top;
+  };
+  pane.append(el("h3", "", "Fonts"));
+  pane.append(
+    el("p", "pref-hint pref-lead", "Select a text box on the board, then pick its font from the Font list above it. New text boxes start in the font marked “New text”."),
+  );
+
+  const row = (ref: string, name: string, kind: string, mine: boolean): HTMLElement => {
+    const r = el("div", "pref-row font-row");
+    r.dataset.font = ref;
+    const words = el("div", "pref-words");
+    // The name stays in Whitey's own letters (a decorative font can be hard to read); the sample shows the font.
+    const label = el("div", "pref-label font-label", name);
+    const family = fontStack(ref === CLASSIC ? undefined : fonts.resolve({ font: ref }) ?? undefined);
+    const sample = el("div", "font-sample", FONT_SAMPLE);
+    sample.style.fontFamily = family;
+    words.append(label, el("div", "pref-hint", kind), sample);
+    r.append(words);
+    const isDefault = fonts.defaultFont === ref;
+    const use = el("button", isDefault ? "pref-chip on" : "pref-chip", isDefault ? "New text" : "Use for new text");
+    use.type = "button";
+    use.dataset.pref = "defaultFont";
+    use.setAttribute("aria-pressed", String(isDefault));
+    use.setAttribute("aria-label", isDefault ? `New text boxes start in ${name}` : `Start new text boxes in ${name}`);
+    use.addEventListener("click", () => {
+      if (isDefault) return;
+      fonts.setDefault(ref);
+      redraw();
+    });
+    r.append(use);
+    if (mine) {
+      // Two taps, so a stray click can't take a font away.
+      const del = el("button", "pref-icon-btn font-remove");
+      del.type = "button";
+      del.innerHTML = ICONS.trash;
+      del.dataset.tip = "Remove from your fonts (text that already uses it keeps it)";
+      del.setAttribute("aria-label", `Remove ${name} from your fonts`);
+      let armed = false;
+      del.addEventListener("click", () => {
+        if (!armed) {
+          armed = true;
+          del.classList.add("armed");
+          del.textContent = "Sure? Tap again";
+          setTimeout(() => {
+            if (!del.isConnected) return;
+            armed = false;
+            del.classList.remove("armed");
+            del.innerHTML = ICONS.trash;
+          }, 4000);
+          return;
+        }
+        fonts.remove(ref);
+        redraw();
+      });
+      r.append(del);
+    }
+    return r;
+  };
+
+  const builtins = el("div", "pref-card");
+  builtins.dataset.prefCard = "builtin-fonts";
+  builtins.append(el("div", "pref-label", "Whitey's fonts"));
+  for (const f of BUILTIN_FONTS) builtins.append(row(f.id, f.name, f.id === CLASSIC ? "The font Whitey always used (Segoe UI on Windows)" : f.kind, false));
+  pane.append(builtins);
+
+  const own = el("div", "pref-card");
+  own.dataset.prefCard = "my-fonts";
+  const head = el("div", "font-own-head");
+  head.append(el("div", "pref-label", "Your fonts"));
+  const add = el("button", "pref-primary");
+  add.type = "button";
+  add.dataset.pref = "addFont";
+  add.innerHTML = `${ICONS.plus}<span>Add a font file…</span>`;
+  add.addEventListener("click", async () => {
+    const added = await hooks.addFonts();
+    if (added.length && pane.isConnected) redraw();
+  });
+  head.append(add);
+  own.append(head);
+  if (!fonts.library.length) {
+    const empty = el("div", "pref-hint font-empty", "No fonts of your own yet. Add OTF or TTF files (you can also drop them on the board).");
+    own.append(empty);
+  }
+  for (const f of fonts.library) own.append(row(f.file, f.name, "Your font", true));
+  const where = el("div", "pref-hint font-where");
+  where.textContent = hooks.mobile
+    ? "Whitey keeps a copy of each font inside the app, so it still works if the original file moves. Fonts you add are yours to use; check a font's license before sharing work made with it."
+    : "Whitey keeps a copy of each font, so it still works if the original file moves. Fonts you add are yours to use; check a font's license before sharing work made with it.";
+  void hooks.fontsFolder().then((dir) => {
+    if (dir && where.isConnected) where.textContent = where.textContent!.replace("keeps a copy of each font,", `keeps a copy of each font in ${dir},`);
+  });
+  own.append(where);
+  pane.append(own);
 }
 
 // ------------------------------------------------------------------ toolbar

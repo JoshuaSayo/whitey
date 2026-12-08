@@ -191,7 +191,7 @@ describe("format 5", () => {
     const res = parseDocument(JSON.stringify(v4));
     expect(res.migratedFrom).toBe(4);
     expect(res.doc.version).toBe(DOC_VERSION);
-    expect(DOC_VERSION).toBe(5);
+    expect(DOC_VERSION).toBeGreaterThanOrEqual(5);
     expect((res.doc.items[0] as NoteItem).color).toBe("#cdeedb");
     expect((res.doc.items[1] as NoteItem).color).toBe("#fff1a6");
     expect(res.doc.items[2]).toEqual(v4.items[2]);
@@ -226,7 +226,7 @@ describe("format 5", () => {
     const doc = createDocument();
     doc.items = [stroke("a", [0, 0, 10, 10], { dash: true, opacity: 0.5 })];
     const back = parseDocument(serializeDocument(doc)).doc;
-    expect(back.version).toBe(5);
+    expect(back.version).toBe(DOC_VERSION);
     expect(back.items).toEqual(doc.items);
   });
 });

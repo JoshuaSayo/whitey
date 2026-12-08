@@ -77,6 +77,13 @@ export class TauriPlatform implements Platform {
     const buf = await invoke<ArrayBuffer | number[]>("read_asset", { name });
     return buf instanceof ArrayBuffer ? new Uint8Array(buf) : Uint8Array.from(buf);
   }
+  saveFont(name: string, bytes: Uint8Array) {
+    return invoke<void>("save_font", bytes, { headers: { "x-font-name": name } });
+  }
+  async readFont(name: string) {
+    const buf = await invoke<ArrayBuffer | number[]>("read_font", { name });
+    return buf instanceof ArrayBuffer ? new Uint8Array(buf) : Uint8Array.from(buf);
+  }
   async openBoardFile() {
     // Android's picker filters by file type, and it has none for ".whitey": show all files.
     const path = await open({ multiple: false, directory: false, filters: this.mobile ? undefined : FILTERS });

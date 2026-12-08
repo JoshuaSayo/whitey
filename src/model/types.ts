@@ -107,6 +107,13 @@ export interface TextItem extends BaseItem {
   bold?: true;
   italic?: true;
   align?: "center" | "right";
+  /**
+   * One of Whitey's fonts ("lora", "inter", "jetbrains-mono", "caveat") or one of her
+   * font files (a content-hash name, see src/model/fonts.ts). Left out: Classic.
+   */
+  font?: string;
+  /** Her font's name, so a board opened where the font is missing can say which one (and find it again by name). */
+  fontName?: string;
   /** Turn in radians around the center. */
   rot?: number;
 }
@@ -146,8 +153,9 @@ export const DOC_FORMAT = "whitey";
  * 2 added image and text layers (v0.1.3). 3 added bold, italic and alignment for text (v0.1.5).
  * 4 added highlighter ink, hidden/locked layers, turned items, the board background and Spots (v0.1.12).
  * 5 added dashed lines and opacity for ink and shapes, and any color for sticky notes (v0.1.14).
+ * 6 added fonts for text boxes, and font files inside board copies (v0.1.18).
  */
-export const DOC_VERSION = 5;
+export const DOC_VERSION = 6;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;
@@ -163,6 +171,8 @@ export interface WhiteyDocument {
    * writes this, so a copied board file carries its pictures; the workspace does not.
    */
   assets?: Record<string, string>;
+  /** Her font files the board's text uses, embedded as base64 by "Save a copy as…" (like `assets`). */
+  fonts?: Record<string, string>;
   meta: {
     created: string;
     modified: string;

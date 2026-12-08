@@ -344,6 +344,18 @@ export class LayersPanel {
     if (changed && this.open) this.queueRender();
   }
 
+  /** A font finished loading: text previews ("Aa" in the text's font) are drawn again. */
+  refreshTextThumbnails(): void {
+    let changed = false;
+    for (const [k, t] of this.thumbs) {
+      if (t.refs.some((r) => r.type === "text")) {
+        this.thumbs.delete(k);
+        changed = true;
+      }
+    }
+    if (changed && this.open) this.queueRender();
+  }
+
   private thumb(key: string, ids: string[]): HTMLCanvasElement {
     const refs = ids.map((id) => this.byId.get(id)!).filter(Boolean);
     const cached = this.thumbs.get(key);
