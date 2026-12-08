@@ -591,7 +591,8 @@ test.describe("pictures and text", () => {
     const chooser = other.waitForEvent("filechooser");
     await other.keyboard.press("Control+o");
     await (await chooser).setFiles(file);
-    await other.getByRole("button", { name: "Open board" }).click();
+    // It opens in a new tab beside the empty board.
+    await expect(other.locator(".tab")).toHaveCount(2);
     await expect.poll(async () => (await items(other)).length).toBe(1);
     await expect.poll(() => pictureReady(other, pic.src)).toBe(true);
     await other.close();
@@ -1071,7 +1072,7 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(28); // 26 topics (v0.1.12 added highlighter, straighten, rotate, spots, present, background; v0.1.13 Preferences; v0.1.14 Colors; v0.1.15 Toolbar) + "Opening Whitey when the computer starts" + shortcuts
+    await expect(manual.locator(".manual-topic")).toHaveCount(29); // 27 topics (v0.1.12 added highlighter, straighten, rotate, spots, present, background; v0.1.13 Preferences; v0.1.14 Colors; v0.1.15 Toolbar; v0.1.16 Boards) + "Opening Whitey when the computer starts" + shortcuts
 
     await manual.locator(".manual-search").fill("rub");
     await expect(manual.locator(".manual-topic:visible")).toHaveCount(1);

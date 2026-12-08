@@ -48,3 +48,10 @@
 - **Customize toolbar is mouse, pen or keyboard on wide screens.** Dragging buttons with a finger works, but on phones the dock is changed in Preferences > Toolbar instead (no wiggle mode there). The phone dock always sits at the bottom (or the left edge when the phone is on its side); the toolbar's side choice is for wider screens.
 - **Side toolbars on short windows.** A toolbar on the left or right uses smaller buttons in windows under 780 px tall, and with every button showing it fits from about 680 px; in shorter windows it scrolls. Hiding a few buttons, or the top or bottom position, avoids that.
 - **Hide the tools isn't remembered.** Whitey always opens with its tools showing.
+
+- **Closed boards are never deleted.** A closed tab's board file stays in the `boards` folder after it leaves Recently closed (30 days), so it takes a little space. If the tab list is ever lost, those boards come back as tabs.
+- **Going back to 0.1.15 or older** shows only tab 1 ("My board"); the other boards stay in the `boards` folder untouched and reappear after updating again.
+- **Undo is kept per tab only while Whitey is open.** Closing a tab drops its Undo steps, and so does quitting (as before).
+- **Tab names, order and pictures stay on one device,** like the boards themselves. Board files copied to another computer open as new tabs with Open a board file….
+- **Template text sizes are fixed** (the same on every screen); the board zooms to fit them when it opens.
+- **The window title doesn't show the board's name** on Windows (the tab strip does).

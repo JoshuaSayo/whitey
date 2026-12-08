@@ -74,6 +74,18 @@ export interface AppActions {
   setPalettes(list: Palette[], active: string): void;
   /** Keep her toolbar layout (settings.toolbar). */
   setToolbar(t: ToolbarLayout): void;
+  /** Menu > New board…: the template picker; the board opens in a new tab. */
+  newBoard(): void;
+  /** Ctrl+N: a blank board in a new tab. */
+  newBlankBoard(): void;
+  /** Close the tab on screen (Ctrl+W). */
+  closeTab(): void;
+  /** The next or previous tab (Ctrl+Tab, Ctrl+Shift+Tab). */
+  stepTab(step: 1 | -1): void;
+  /** Open the last closed tab again (Ctrl+Shift+T). */
+  reopenTab(): void;
+  recentlyClosedCount(): number;
+  showRecentlyClosed(): void;
 }
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -220,6 +232,10 @@ export class WhiteyUI {
   private pickInto: ((hex: string) => boolean | void) | null = null;
   private pickHint: HTMLElement | null = null;
   private openPopover: HTMLElement | null = null;
+  /** A phone sheet is open and added a step to the WebView's history (Android's back button closes it). */
+  private sheetBack = false;
+  /** The phone's Boards button (the board's name), put in the bar at the top by the app. */
+  boardsBtn: HTMLElement | null = null;
   private tipTimer: ReturnType<typeof setTimeout> | null = null;
   private editingId: string | null = null;
   input!: InputController;
@@ -250,6 +266,12 @@ export class WhiteyUI {
     document.addEventListener("pointerdown", (e) => {
       if (this.openPopover && !this.openPopover.contains(e.target as Node) && !(e.target as HTMLElement).closest?.("[data-popover-owner]"))
         this.closePopover();
+    });
+    // Android's back button steps back in the WebView's history: that closes an open sheet.
+    window.addEventListener("popstate", () => {
+      if (!this.sheetBack) return;
+      this.sheetBack = false;
+      this.closePopover();
     });
     colors.onChange(() => {
       this.paintSwatches();
@@ -462,7 +484,9 @@ export class WhiteyUI {
         if (s === "history") left.append(this.tbItems.get(id)!);
         else if (s === "app") right.append(this.tbItems.get(id)!);
       }
-      appbar.append(left, right);
+      appbar.append(left);
+      if (this.boardsBtn) appbar.append(this.boardsBtn);
+      appbar.append(right);
       this.toolbar.replaceChildren(dock, appbar);
     } else {
       const out: HTMLElement[] = [];
@@ -679,12 +703,15 @@ export class WhiteyUI {
   // ------------------------------------------------------------ phone sheets
 
   /** A sheet that slides up from the bottom (phones): a title and big labeled tiles. Tapping its button again closes it. */
-  private sheet(owner: string, title: string, build: (p: HTMLElement) => void): void {
+  sheet(owner: string, title: string, build: (p: HTMLElement) => void): void {
     if (this.openPopover?.dataset.sheet === owner) {
       this.closePopover();
       return;
     }
-    this.closePopover();
+    // Keep the history step when one sheet replaces another.
+    this.openPopover?.remove();
+    this.openPopover = null;
+    if (!this.isPhone()) this.releaseBack();
     const p = document.createElement("div");
     p.className = "popover sheet";
     p.dataset.sheet = owner;
@@ -702,6 +729,10 @@ export class WhiteyUI {
     this.popLayer.append(p);
     this.openPopover = p;
     this.hideTip();
+    if (this.isPhone() && !this.sheetBack) {
+      history.pushState({ whiteySheet: true }, "");
+      this.sheetBack = true;
+    }
   }
 
   private tile(icon: IconName, label: string, run: () => void, pressed?: boolean): HTMLButtonElement {
@@ -987,6 +1018,21 @@ export class WhiteyUI {
   closePopover(): void {
     this.openPopover?.remove();
     this.openPopover = null;
+    this.releaseBack();
+  }
+
+  /** The step a phone sheet added to the WebView's history goes away with the sheet. */
+  private releaseBack(): void {
+    if (!this.sheetBack) return;
+    this.sheetBack = false;
+    history.back();
+  }
+
+  /** A small menu of labeled items under (or beside) a button. */
+  showMenu(anchor: HTMLElement, items: { icon: IconName | null; label: string; run: () => void; key?: string }[]): void {
+    this.popover(anchor, (p) => {
+      for (const it of items) p.append(this.menuItem(it.icon, it.label, it.key ?? null, it.run));
+    });
   }
 
   private updateMenuItem(): HTMLButtonElement {
@@ -1517,7 +1563,10 @@ export class WhiteyUI {
         d.className = "menu-sep";
         return d;
       };
+      const newBoard = this.menuItem("newBoard", "New board…", "kb:newBoard", () => a.newBoard());
+      newBoard.dataset.menu = "new-board";
       p.append(
+        newBoard,
         this.menuItem("save", "Save now", "kb:save", () => a.saveNow()),
         this.menuItem("open", "Open a board file…", "kb:open", () => a.openBoard()),
       );
@@ -1525,8 +1574,16 @@ export class WhiteyUI {
       recent.dataset.menu = "recent";
       const n = a.recentFiles().length;
       if (n) recent.insertAdjacentHTML("beforeend", `<span class="menu-count">${n}</span>`);
+      p.append(recent);
+      const closedCount = a.recentlyClosedCount();
+      if (closedCount) {
+        const closed = this.menuItem("boards", "Recently closed tabs…", "kb:reopenTab", () => a.showRecentlyClosed());
+        closed.dataset.menu = "closed";
+        closed.querySelector("kbd")?.remove();
+        closed.insertAdjacentHTML("beforeend", `<span class="menu-count">${closedCount}</span>`);
+        p.append(closed);
+      }
       p.append(
-        recent,
         this.menuItem("duplicate", "Save a copy as…", "kb:saveCopy", () => a.saveCopy()),
         this.menuItem("exportImage", "Export as picture or PDF…", "kb:export", () => a.exportBoard()),
         this.menuItem("backup", "Restore from a backup…", null, () => a.showBackups()),
@@ -1668,7 +1725,8 @@ export class WhiteyUI {
   chromeInsets(): { top: number; bottom: number; left: number; right: number } {
     // Phones lay out their own dock, whatever side the desktop toolbar was set to.
     const pos = this.isPhone() ? "top" : this.layout.pos;
-    let top = pos === "top" ? 70 : 12;
+    const tabs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tabs-h")) || 0;
+    let top = (pos === "top" ? 70 : 12) + tabs;
     let bottom = pos === "bottom" ? 120 : 56;
     const left = pos === "left" ? 76 : 8;
     const right = pos === "right" ? 76 : 8;
@@ -1676,7 +1734,7 @@ export class WhiteyUI {
     if (dock && getComputedStyle(dock).position === "fixed") {
       const r = dock.getBoundingClientRect();
       const appbar = this.toolbar.querySelector<HTMLElement>(".appbar");
-      top = (appbar?.getBoundingClientRect().bottom ?? 56) + 8;
+      top = Math.max(appbar?.getBoundingClientRect().bottom ?? 56, this.boardsBtn?.isConnected ? this.boardsBtn.getBoundingClientRect().bottom : 0) + 8;
       // A dock along the bottom also pushes the status bar up.
       if (r.width > r.height) bottom = window.innerHeight - r.top + 52;
     }
@@ -2105,30 +2163,36 @@ export class WhiteyUI {
   }
 
   confirm(title: string, body: string, okLabel: string): Promise<boolean> {
+    return this.choose(title, body, [
+      { label: "Cancel", value: false, kind: "secondary" },
+      { label: okLabel, value: true, kind: "primary" },
+    ]).then((v) => v === true);
+  }
+
+  /**
+   * A question with its own buttons (left to right as given). Resolves with the
+   * value of the button she pressed, or null when she closed it with Esc.
+   */
+  choose<T>(title: string, body: string, options: { label: string; value: T; kind: "primary" | "secondary" | "danger" }[]): Promise<T | null> {
     return new Promise((resolve) => {
       let answered = false;
       this.openDialog((root, close) => {
-        root.innerHTML = `<h2>${title}</h2><p></p>`;
+        root.innerHTML = `<h2></h2><p></p>`;
+        root.querySelector("h2")!.textContent = title;
         root.querySelector("p")!.textContent = body;
         const actions = document.createElement("div");
         actions.className = "actions";
-        const cancel = document.createElement("button");
-        cancel.className = "secondary";
-        cancel.textContent = "Cancel";
-        const ok = document.createElement("button");
-        ok.className = "primary";
-        ok.textContent = okLabel;
-        cancel.onclick = () => {
-          answered = true;
-          close();
-          resolve(false);
-        };
-        ok.onclick = () => {
-          answered = true;
-          close();
-          resolve(true);
-        };
-        actions.append(cancel, ok);
+        for (const o of options) {
+          const b = document.createElement("button");
+          b.className = o.kind === "danger" ? "primary danger" : o.kind;
+          b.textContent = o.label;
+          b.onclick = () => {
+            answered = true;
+            close();
+            resolve(o.value);
+          };
+          actions.append(b);
+        }
         root.append(actions);
       });
       // Closing with Esc counts as Cancel. A dialog that was open before this one
@@ -2137,7 +2201,55 @@ export class WhiteyUI {
       const onClose = () => {
         if (this.dialog.open) return;
         this.dialog.removeEventListener("close", onClose);
-        if (!answered) resolve(false);
+        if (!answered) resolve(null);
+      };
+      this.dialog.addEventListener("close", onClose);
+    });
+  }
+
+  /** Ask for a short text (a name). Resolves with it trimmed, or null when cancelled or left empty. */
+  askText(title: string, label: string, initial: string, okLabel: string, maxLength = 60): Promise<string | null> {
+    return new Promise((resolve) => {
+      let answered = false;
+      this.openDialog((root, close) => {
+        root.innerHTML = `<h2></h2><label class="ask-label"><span></span><input type="text" class="ask-input" /></label>`;
+        root.querySelector("h2")!.textContent = title;
+        root.querySelector("label span")!.textContent = label;
+        const input = root.querySelector<HTMLInputElement>("input")!;
+        input.value = initial;
+        input.maxLength = maxLength;
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        const cancel = document.createElement("button");
+        cancel.className = "secondary";
+        cancel.textContent = "Cancel";
+        const ok = document.createElement("button");
+        ok.className = "primary";
+        ok.textContent = okLabel;
+        const done = (v: string | null) => {
+          answered = true;
+          close();
+          resolve(v && v.trim() ? v.trim() : null);
+        };
+        cancel.onclick = () => done(null);
+        ok.onclick = () => done(input.value);
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            done(input.value);
+          }
+        });
+        actions.append(cancel, ok);
+        root.append(actions);
+        setTimeout(() => {
+          input.focus();
+          input.select();
+        }, 0);
+      });
+      const onClose = () => {
+        if (this.dialog.open) return;
+        this.dialog.removeEventListener("close", onClose);
+        if (!answered) resolve(null);
       };
       this.dialog.addEventListener("close", onClose);
     });

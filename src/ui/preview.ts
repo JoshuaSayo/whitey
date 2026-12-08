@@ -42,20 +42,22 @@ export function previewCanvas(
   return canvas;
 }
 
-/** A tiny JPEG of the board for the Recent boards list (a few KB), or undefined if it fails. */
-export function thumbnailDataUrl(renderer: Renderer, items: readonly Item[]): string | undefined {
+/**
+ * A tiny JPEG of the board (a few KB) for the Recent boards list and the board
+ * tabs, or undefined if it fails or the board is empty.
+ */
+export function thumbnailDataUrl(renderer: Renderer, items: readonly Item[], W = 120, H = 80, paper = PAPER): string | undefined {
   try {
-    const b = inflate(itemsBBox(items), 24);
-    if (items.length === 0 || isEmptyBBox(b)) return undefined;
-    const W = 120;
-    const H = 80;
+    const shown = items.filter((i) => !i.hidden);
+    const b = inflate(itemsBBox(shown), 24);
+    if (shown.length === 0 || isEmptyBBox(b)) return undefined;
     const k = Math.min(W / (b.maxX - b.minX), H / (b.maxY - b.minY));
-    const src = rasterize(renderer, items, b, Math.max(1, Math.round((b.maxX - b.minX) * k)), Math.max(1, Math.round((b.maxY - b.minY) * k)), PAPER);
+    const src = rasterize(renderer, shown, b, Math.max(1, Math.round((b.maxX - b.minX) * k)), Math.max(1, Math.round((b.maxY - b.minY) * k)), paper);
     const out = document.createElement("canvas");
     out.width = W;
     out.height = H;
     const ctx = out.getContext("2d")!;
-    ctx.fillStyle = PAPER;
+    ctx.fillStyle = paper;
     ctx.fillRect(0, 0, W, H);
     ctx.drawImage(src, (W - src.width) / 2, (H - src.height) / 2);
     return out.toDataURL("image/jpeg", 0.72);

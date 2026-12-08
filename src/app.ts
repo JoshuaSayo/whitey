@@ -4,6 +4,33 @@ import { Editor, PEN_COLORS, PEN_WIDTHS, type Tool } from "./editor/editor";
 import { InputController } from "./editor/input";
 import { referencedAssets } from "./model/assets";
 import { createDocument, DocumentError, parseDocument, sanitizeOpacity, serializeDocument } from "./model/document";
+import type { HistoryState } from "./model/history";
+import {
+  MAIN_BOARD,
+  MAX_TABS,
+  addTab,
+  backupBoard,
+  cleanName,
+  closeTab,
+  defaultTabs,
+  moveTab,
+  neighborTab,
+  newBoardId,
+  parseTabs,
+  recoverTabs,
+  renameTab,
+  reopenTab,
+  serializeTabs,
+  setActive,
+  setThumb,
+  tabById,
+  uniqueName,
+  type TabList,
+} from "./model/tabs";
+import { TEMPLATES, buildTemplate, templateById, type TemplateId } from "./model/templates";
+import { fitView } from "./editor/camera";
+import { paperColor } from "./render/renderer";
+import { TabStrip, openTemplatePicker } from "./ui/tabs";
 import {
   DEFAULT_HIGHLIGHTER_COLOR,
   DEFAULT_NOTE_COLOR,
@@ -19,7 +46,7 @@ import {
 import { colors } from "./ui/colors";
 import { addRecent, folderOf, removeRecent, sanitizeRecent, timeAgo, RECENT_LIMIT, type RecentFile } from "./model/recent";
 import { backupReason, compareSummaries, describeSummary, summarizeItems } from "./model/summary";
-import { DEFAULT_LOOK, type Item, type WhiteyDocument } from "./model/types";
+import { DEFAULT_LOOK, type BBox, type Item, type View, type WhiteyDocument } from "./model/types";
 import { sanitizeFavorites } from "./model/pens";
 import type { BoardFileRef, Platform, Settings, UpdateInfo } from "./platform/platform";
 import { Renderer } from "./render/renderer";
@@ -87,6 +114,15 @@ function friendlyTime(ms: number, now = new Date()): string {
   return `${d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" })}, ${time}`;
 }
 
+/** A tab that is not on screen, as she left it this run. */
+interface BoardSession {
+  history: HistoryState;
+  /** The board as JSON when it had changes not saved yet (she saves only when asked). */
+  unsaved: string | null;
+  /** Changed since its last backup copy. */
+  changed: boolean;
+}
+
 /** Wires the editor, renderer, UI, persistence and OS integration together. */
 export class WhiteyApp implements AppActions {
   readonly editor = new Editor();
@@ -96,6 +132,19 @@ export class WhiteyApp implements AppActions {
   private settings!: Settings;
   private doc: WhiteyDocument = createDocument();
   private autosaver: Autosaver;
+  /** Open boards (tabs), which one is on screen, and Recently closed (tabs.json). */
+  private tabs: TabList = defaultTabs();
+  /** What she did in the other tabs this run: their Undo steps, and changes not saved yet. */
+  private sessions = new Map<string, BoardSession>();
+  /** Boards already put on screen this run (each gets one "session-start" backup). */
+  private visited = new Set<string>();
+  /** A tab switch, new board or close is under way; others wait their turn. */
+  private switching = false;
+  private tabsSaving: Promise<void> = Promise.resolve();
+  /** The save folder can't be used: nothing is saved anywhere. */
+  private storageBroken = false;
+  private lastUnsaved = false;
+  readonly tabStrip: TabStrip;
   private pendingUpdate: UpdateInfo | null = null;
   private checkingUpdate = false;
   /** Versions already announced with the pop-up in this session ("Update later" lasts until the next start). */
@@ -129,6 +178,19 @@ export class WhiteyApp implements AppActions {
       pickColor: (at, sx, sy) => this.ui.altPick(at, sx, sy),
     });
     this.ui.input = this.input;
+    this.tabStrip = new TabStrip(this.ui, {
+      tabs: () => this.tabs,
+      switchTo: (id) => void this.switchTab(id),
+      newBoard: () => void this.newBoard(),
+      close: (id) => void this.closeTab(id),
+      rename: (id, name) => this.renameTab(id, name),
+      move: (id, to) => this.moveTab(id, to),
+      reopen: (id) => void this.reopenTab(id),
+      unsaved: (id) => this.isUnsaved(id),
+      thumb: (id) => (id === this.tabs.active ? this.boardThumb() : tabById(this.tabs, id)?.thumb),
+    });
+    this.ui.boardsBtn = this.tabStrip.boardsBtn;
+    this.ui.renderToolbar();
     this.autosaver = new Autosaver(platform, () => this.serialize(), (s, err) => this.onSaveStatus(s, err));
     const layer = document.getElementById("guide-layer")!;
     this.tour = new Tour(
@@ -163,6 +225,7 @@ export class WhiteyApp implements AppActions {
       openPreferences: (section) => this.openPreferences(section),
       customizeToolbar: () => this.ui.startCustomize(),
       toggleFocus: () => this.ui.toggleFocusMode(),
+      newBoard: () => void this.newBoard(),
       },
       topicsFor(platform.mobile),
     );
@@ -239,21 +302,24 @@ export class WhiteyApp implements AppActions {
         return false;
       });
 
-    await this.loadWorkspace();
+    await this.loadTabList();
+    await this.loadBoard(this.tabs.active);
+    this.tabStrip.render();
 
     this.editor.onChange((kinds) => {
+      // A board coming on screen (start, another tab) is not a change she made.
+      if (kinds.has("load")) return;
       if (kinds.has("items") || kinds.has("board")) this.autosaver.markDirty(true);
       else if (kinds.has("view")) this.autosaver.markDirty(false);
     });
     installShortcuts(this.editor, this.input, this.ui, this);
     this.platform.onCloseRequested(async () => {
-      this.ui.commitNoteEdit();
-      await this.autosaver.flush();
+      await this.flushAll();
       await this.saveSettingsNow();
     });
     // Saving when the window is hidden protects against power loss while minimized.
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") void this.autosaver.flush();
+      if (document.visibilityState === "hidden") void this.flushAll();
     });
 
     // First time: a short, skippable tour. Not shown over a read-only or broken board.
@@ -280,19 +346,367 @@ export class WhiteyApp implements AppActions {
     return serializeDocument(this.doc);
   }
 
+  // -------------------------------------------------------------- tabs
+
   /**
-   * Load order: main workspace file, then the previous save, then the newest backup.
-   * An unreadable main file is moved aside (never overwritten) before anything is saved.
+   * The tab list (tabs.json). The first time (an update from before tabs) her
+   * board is backed up and becomes tab 1, "My board". A lost or damaged list is
+   * rebuilt from the board files on disk, so no board goes missing.
    */
-  private async loadWorkspace(): Promise<void> {
+  private async loadTabList(): Promise<void> {
+    let json: string | null;
+    try {
+      json = await this.platform.loadTabs();
+    } catch (err) {
+      console.error("could not read the tab list", err);
+      this.tabs = defaultTabs();
+      return;
+    }
+    const parsed = parseTabs(json);
+    if (parsed) {
+      this.tabs = parsed;
+      return;
+    }
+    const files = await this.platform.listBoards().catch(() => []);
+    if (json === null && files.every((f) => f.id === MAIN_BOARD)) {
+      // First start with tabs: keep a copy of her board as it was, then it is tab 1.
+      const main = files.length ? await this.platform.loadWorkspace(MAIN_BOARD).catch(() => null) : null;
+      const before = main?.main ?? main?.previous;
+      if (before) await this.autosaver.snapshot("before-tabs", before, MAIN_BOARD);
+      this.tabs = defaultTabs();
+    } else {
+      this.tabs = recoverTabs(files);
+      if (json !== null) this.ui.toast("The list of tabs could not be read, so Whitey opened every board it found.", 6000);
+    }
+    await this.saveTabList();
+  }
+
+  /** Write tabs.json (one write at a time, newest list last). */
+  private saveTabList(): Promise<void> {
+    if (this.storageBroken) return Promise.resolve();
+    const json = serializeTabs(this.tabs);
+    this.tabsSaving = this.tabsSaving.then(() => this.platform.saveTabs(json)).catch((err) => console.error("could not save the tab list", err));
+    return this.tabsSaving;
+  }
+
+  /** A small picture of the board on screen (tab thumbnails, the phone's Boards sheet). */
+  private boardThumb(): string | undefined {
+    return thumbnailDataUrl(this.renderer, this.editor.items, 240, 160, paperColor(this.editor.look));
+  }
+
+  /** Changes not on disk yet (she saves only when asked, or a save failed). */
+  private isUnsaved(id: string): boolean {
+    if (id === this.tabs.active) return this.autosaver.isDirty && this.autosaver.manual;
+    return this.sessions.get(id)?.unsaved != null;
+  }
+
+  /** The tab strip, the Boards button and the window title follow the tab list. */
+  private afterTabsChanged(): void {
+    this.tabStrip.render();
+    this.lastUnsaved = this.isUnsaved(this.tabs.active);
+    const name = tabById(this.tabs, this.tabs.active)?.name;
+    document.title = name && this.tabs.tabs.length > 1 ? `${name} · Whitey` : "Whitey";
+  }
+
+  /**
+   * Before another board comes on screen: save this one (or keep its unsaved
+   * changes, if she saves only when asked), its Undo steps and a picture of it.
+   * Nothing can be drawn until the next board is loaded.
+   */
+  private async leaveBoard(): Promise<void> {
+    const id = this.tabs.active;
+    this.ui.commitNoteEdit();
+    this.input.cancel();
+    this.ui.closePopover();
+    if (this.find.open) this.find.close();
+    if (!this.autosaver.manual) await this.autosaver.flush();
+    const json = this.autosaver.isDirty && !this.editor.readOnly ? this.serialize() : null;
+    const left = this.autosaver.detach();
+    this.sessions.set(id, { history: this.editor.history.save(), unsaved: left.dirty ? json : null, changed: left.changed });
+    this.tabs = setThumb(this.tabs, id, this.boardThumb());
+    this.autosaver.enabled = false;
+    this.editor.readOnly = true;
+  }
+
+  /** Show another open board (a tab, Ctrl+Tab, the Boards sheet). */
+  async switchTab(id: string): Promise<void> {
+    if (this.switching || id === this.tabs.active || !tabById(this.tabs, id) || this.presenter.active) return;
+    this.switching = true;
+    try {
+      await this.leaveBoard();
+      this.tabs = setActive(this.tabs, id);
+      const session = this.sessions.get(id);
+      this.sessions.delete(id);
+      await this.loadBoard(id, session);
+      void this.saveTabList();
+    } finally {
+      this.switching = false;
+      this.afterTabsChanged();
+    }
+  }
+
+  /** Ctrl+Tab / Ctrl+Shift+Tab: the next or previous tab, going round. */
+  stepTab(step: 1 | -1): void {
+    if (this.tabs.tabs.length > 1) void this.switchTab(neighborTab(this.tabs, step));
+  }
+
+  /**
+   * "Save your progress first?" before a new board: when something is not saved
+   * yet, or every time if Preferences > Saving says so. False when she cancels.
+   */
+  private async askBeforeNewBoard(): Promise<boolean> {
+    this.ui.commitNoteEdit();
+    const dirty = this.isUnsaved(this.tabs.active);
+    if (this.editor.readOnly || (!dirty && this.settings.askNewBoard !== true)) return true;
+    const name = tabById(this.tabs, this.tabs.active)?.name ?? "This board";
+    const choice = await this.ui.choose(
+      "Save your progress first?",
+      dirty
+        ? `“${name}” has changes that are not saved yet. It stays open in its own tab either way.`
+        : `“${name}” stays open in its own tab. Saving now also keeps a backup copy of it.`,
+      [
+        { label: "Cancel", value: "cancel", kind: "secondary" },
+        { label: "Continue without saving", value: "skip", kind: "secondary" },
+        { label: "Save and continue", value: "save", kind: "primary" },
+      ],
+    );
+    if (choice === null || choice === "cancel") return false;
+    if (choice === "save") await this.saveNow();
+    return true;
+  }
+
+  /** The + of the tab strip, Menu > New board… and the phone's Boards sheet: pick a template. */
+  async newBoard(): Promise<void> {
+    if (this.switching || this.presenter.active) return;
+    if (!(await this.askBeforeNewBoard())) return;
+    openTemplatePicker(this.ui, (id) => this.templatePreview(id), (id) => void this.createBoard(id));
+  }
+
+  /** Ctrl+N: a blank board in a new tab, no questions (except the save prompt). */
+  async newBlankBoard(): Promise<void> {
+    if (this.switching || this.presenter.active) return;
+    if (await this.askBeforeNewBoard()) await this.createBoard("blank");
+  }
+
+  private templatePreview(id: TemplateId): HTMLElement {
+    const b = buildTemplate(id);
+    const canvas = previewCanvas(this.renderer, this.fitTexts(b.items), 200, 120, paperColor(b.look), b.focus ?? undefined);
+    return canvas;
+  }
+
+  /** Text boxes from a template get their real height (the template only guesses). */
+  private fitTexts(items: Item[]): Item[] {
+    return items.map((it) => (it.type === "text" ? { ...it, h: this.renderer.measureText(it.text, it.fontSize, it.w, it).h } : it));
+  }
+
+  private tabsFull(): boolean {
+    if (this.tabs.tabs.length < MAX_TABS) return false;
+    this.ui.toast(`You have ${MAX_TABS} boards open, the most Whitey keeps in tabs. Close one first.`, 5000);
+    return true;
+  }
+
+  /**
+   * Open a board in a new tab, right after the one on screen: a template, or a
+   * board file's contents. Its file is written first, so it is never only in memory.
+   */
+  private async addBoard(name: string, doc: WhiteyDocument, focus: BBox | null, keepView = false): Promise<boolean> {
+    if (this.switching || this.tabsFull()) return false;
+    this.switching = true;
+    try {
+      const id = newBoardId();
+      const view = keepView ? doc.view : focus ? this.viewFor(focus) : { x: -this.editor.viewportW / 2, y: -this.editor.viewportH / 2, zoom: 1 };
+      const json = serializeDocument({ ...doc, view });
+      try {
+        await this.platform.saveWorkspace(json, id);
+      } catch (err) {
+        this.ui.toast(`Could not make the new board: ${String(err)}`, 5000);
+        return false;
+      }
+      await this.leaveBoard();
+      this.tabs = addTab(this.tabs, { id, name: uniqueName(this.tabs, cleanName(name) || "Board") });
+      void this.saveTabList();
+      this.visited.add(id);
+      await this.loadBoard(id);
+      return true;
+    } finally {
+      this.switching = false;
+      this.afterTabsChanged();
+    }
+  }
+
+  /** The view that shows `b` between the toolbar and the status bar, its top just under the toolbar. */
+  private viewFor(b: BBox): View {
+    const ins = this.ui.chromeInsets();
+    const w = this.editor.viewportW - ins.left - ins.right;
+    const h = this.editor.viewportH - ins.top - ins.bottom;
+    const v = fitView(b, Math.max(200, w), Math.max(200, h), 24, 1);
+    return { ...v, x: v.x - ins.left / v.zoom, y: b.minY - (ins.top + 16) / v.zoom };
+  }
+
+  private async createBoard(template: TemplateId): Promise<void> {
+    const t = templateById(template) ?? TEMPLATES[0];
+    const built = buildTemplate(t.id);
+    const doc: WhiteyDocument = { ...createDocument(), items: this.fitTexts(built.items) };
+    if (built.look.pattern !== DEFAULT_LOOK.pattern || built.look.paper !== DEFAULT_LOOK.paper) doc.look = built.look;
+    if (built.spots.length) doc.spots = built.spots;
+    if (!(await this.addBoard(t.tabName, doc, built.focus))) return;
+    this.ui.toast(t.id === "blank" ? "New board. Your other boards are in their tabs." : `New board: ${t.name}. Everything on it can be moved, changed or deleted.`, 3500);
+  }
+
+  /**
+   * Close a tab (×, Ctrl+W, long-press on a phone). Its board goes to Recently
+   * closed for 30 days; the file itself is never deleted. If it has changes that
+   * are not saved yet, she is asked first.
+   */
+  async closeTab(id = this.tabs.active): Promise<void> {
+    const tab = tabById(this.tabs, id);
+    if (this.switching || !tab || this.presenter.active) return;
+    if (this.tabs.tabs.length <= 1) {
+      this.ui.toast("This is your only board, so its tab stays open. Use + for another board.", 4000);
+      return;
+    }
+    const active = id === this.tabs.active;
+    if (active) this.ui.commitNoteEdit();
+    let save = true;
+    if (this.isUnsaved(id)) {
+      const choice = await this.ui.choose(
+        `Save “${tab.name}” before closing it?`,
+        "It has changes that are not saved yet. You can open a closed board again from Recently closed for 30 days.",
+        [
+          { label: "Cancel", value: "cancel", kind: "secondary" },
+          { label: "Close without saving", value: "discard", kind: "secondary" },
+          { label: "Save and close", value: "save", kind: "primary" },
+        ],
+      );
+      if (choice === null || choice === "cancel") return;
+      save = choice === "save";
+    }
+    this.switching = true;
+    try {
+      const session = this.sessions.get(id);
+      const unsaved = active ? (this.isUnsaved(id) ? this.serialize() : null) : (session?.unsaved ?? null);
+      if (unsaved !== null) {
+        // What was not saved is kept as a backup either way, so closing never loses it.
+        if (save) await this.platform.saveWorkspace(unsaved, id).catch((err) => this.ui.toast(`Could not save it: ${String(err)}`, 5000));
+        else await this.autosaver.snapshot("before-close", unsaved, id);
+      }
+      if (active) {
+        if (!this.autosaver.manual) await this.autosaver.flush();
+        this.tabs = setThumb(this.tabs, id, this.boardThumb());
+        this.autosaver.detach();
+        this.autosaver.enabled = false;
+        this.editor.readOnly = true;
+      }
+      this.sessions.delete(id);
+      this.tabs = closeTab(this.tabs, id);
+      if (active) {
+        const next = this.tabs.active;
+        const s = this.sessions.get(next);
+        this.sessions.delete(next);
+        await this.loadBoard(next, s);
+      }
+      void this.saveTabList();
+      const key = keymap.label("reopenTab");
+      this.ui.toast(`Closed “${tab.name}”. ${key ? `${key} opens it again` : "Menu > Recently closed opens it again"}.`, 3500);
+    } finally {
+      this.switching = false;
+      this.afterTabsChanged();
+    }
+  }
+
+  /** Ctrl+Shift+T or Recently closed: open a closed board again (the newest when no id is given). */
+  async reopenTab(id?: string): Promise<void> {
+    if (this.switching || this.presenter.active) return;
+    const c = id === undefined ? this.tabs.closed[0] : this.tabs.closed.find((x) => x.id === id);
+    if (!c) {
+      this.ui.toast("There are no closed tabs to open again.");
+      return;
+    }
+    if (this.tabsFull()) return;
+    this.switching = true;
+    try {
+      await this.leaveBoard();
+      this.tabs = reopenTab(this.tabs, c.id);
+      void this.saveTabList();
+      await this.loadBoard(c.id);
+      this.ui.toast(`Opened “${c.name}” again`);
+    } finally {
+      this.switching = false;
+      this.afterTabsChanged();
+    }
+  }
+
+  recentlyClosedCount(): number {
+    return this.tabs.closed.length;
+  }
+
+  showRecentlyClosed(): void {
+    this.tabStrip.showClosed();
+  }
+
+  private renameTab(id: string, name: string): void {
+    this.tabs = renameTab(this.tabs, id, name);
+    void this.saveTabList();
+    this.afterTabsChanged();
+  }
+
+  private moveTab(id: string, to: number): void {
+    this.tabs = moveTab(this.tabs, id, to);
+    void this.saveTabList();
+    this.afterTabsChanged();
+  }
+
+  /** Closing or hiding the window: save the board on screen and any other tab with unsaved changes. */
+  private async flushAll(): Promise<void> {
+    this.ui.commitNoteEdit();
+    await this.autosaver.flush();
+    for (const [id, s] of this.sessions) {
+      if (s.unsaved === null) continue;
+      try {
+        await this.platform.saveWorkspace(s.unsaved, id);
+        s.unsaved = null;
+      } catch (err) {
+        console.error("could not save a tab", id, err);
+      }
+    }
+    if (!this.switching && this.visited.has(this.tabs.active)) {
+      this.tabs = setThumb(this.tabs, this.tabs.active, this.boardThumb());
+      await this.saveTabList();
+    }
+    this.afterTabsChanged();
+  }
+
+  // ------------------------------------------------------------- one board
+
+  /**
+   * Put a board on screen. Load order: its file, then its previous save, then its
+   * newest backup. An unreadable file is moved aside (never overwritten) before
+   * anything is saved. `session` brings back what she did there earlier this run.
+   */
+  private async loadBoard(id: string, session?: BoardSession): Promise<void> {
+    const first = !this.visited.has(id);
+    this.visited.add(id);
+    this.ui.showBanner(null);
+    this.editor.readOnly = false;
+    this.autosaver.enabled = !this.storageBroken;
+    this.autosaver.attach(id, { dirty: !!session?.unsaved, changed: session?.changed ?? false });
+    if (session?.unsaved) {
+      try {
+        this.adopt(parseDocument(session.unsaved).doc, session.history);
+        return;
+      } catch (err) {
+        console.error("unsaved changes of a tab could not be read", err);
+      }
+    }
     let files;
     try {
-      files = await this.platform.loadWorkspace();
+      files = await this.platform.loadWorkspace(id);
     } catch (err) {
       console.error(err);
+      this.storageBroken = true;
       this.ui.showBanner("Whitey could not open its save folder. Your drawing will not be saved until this is fixed.");
-      this.editor.readOnly = false;
       this.autosaver.enabled = false;
+      this.doc = createDocument();
       this.editor.load([], this.doc.view);
       this.onSaveStatus("error", err);
       return;
@@ -303,7 +717,7 @@ export class WhiteyApp implements AppActions {
       files = { main: files.previous, previous: null };
     }
     if (files.main === null) {
-      // first run
+      // first run, or a board whose file is gone
       this.doc = createDocument();
       this.editor.load([], this.doc.view);
       this.editor.resetView();
@@ -312,14 +726,14 @@ export class WhiteyApp implements AppActions {
     }
     try {
       const res = parseDocument(files.main);
-      this.adopt(res.doc);
+      this.adopt(res.doc, session?.history);
       if (res.migratedFrom !== null) {
         await this.autosaver.snapshot(`before-upgrade-from-v${res.migratedFrom}`, files.main);
         this.ui.toast("Your board was upgraded to the new format. A backup of the old one was kept.");
       }
       if (res.droppedItems > 0) this.ui.toast(`${res.droppedItems} damaged item(s) could not be loaded and were skipped.`, 5000);
-      await this.autosaver.snapshot("session-start", files.main);
-      this.ui.setSaveState("Saved", "saved");
+      if (first) await this.autosaver.snapshot("session-start", files.main);
+      this.ui.setSaveState(this.isUnsaved(id) ? "Not saved yet" : "Saved", this.isUnsaved(id) ? "pending" : "saved");
       return;
     } catch (err) {
       if (err instanceof DocumentError && err.code === "too-new") {
@@ -331,15 +745,15 @@ export class WhiteyApp implements AppActions {
         this.ui.setSaveState("Read-only", "readonly");
         return;
       }
-      console.error("main workspace unreadable", err);
+      console.error("board file unreadable", id, err);
     }
-    const quarantined = await this.platform.quarantineWorkspace().catch(() => null);
+    const quarantined = await this.platform.quarantineWorkspace(id).catch(() => null);
     const candidates: { label: string; json: () => Promise<string | null> }[] = [
       { label: "your previous save", json: async () => files.previous },
       {
         label: "the newest backup",
         json: async () => {
-          const list = await this.platform.listBackups();
+          const list = (await this.platform.listBackups()).filter((b) => backupBoard(b.name) === id);
           return list.length ? this.platform.readBackup(list[0].name) : null;
         },
       },
@@ -363,9 +777,9 @@ export class WhiteyApp implements AppActions {
     this.ui.toast(`Whitey could not read the saved board${quarantined ? ` (kept as ${quarantined})` : ""} and started a fresh one.`, 8000);
   }
 
-  private adopt(doc: WhiteyDocument): void {
+  private adopt(doc: WhiteyDocument, history?: HistoryState): void {
     this.doc = doc;
-    this.editor.load(doc.items, doc.view, doc.look, doc.spots);
+    this.editor.load(doc.items, doc.view, doc.look, doc.spots, history);
   }
 
   private onSaveStatus(s: SaveStatus, err?: unknown): void {
@@ -378,6 +792,8 @@ export class WhiteyApp implements AppActions {
     };
     this.ui.setSaveState(text[s], s);
     if (s === "error") console.error("save failed", err);
+    // The tab's "not saved yet" dot (only when she saves when asked).
+    if (this.tabStrip && this.isUnsaved(this.tabs.active) !== this.lastUnsaved) this.afterTabsChanged();
   }
 
   async saveNow(): Promise<void> {
@@ -398,32 +814,22 @@ export class WhiteyApp implements AppActions {
       this.ui.toast(`Could not open the file: ${String(err)}`);
       return;
     }
-    if (file) await this.openBoardJson(file, file.json, "before-open");
+    if (file) await this.openBoardJson(file, file.json);
   }
 
   /**
-   * Replace the board with a board file's contents, after she confirms. The
-   * current board is backed up first and the change can be undone.
+   * A board file (Open a board file…, Recent boards) opens in a new tab, so
+   * nothing on her other boards changes. Pictures inside the file are kept.
    */
-  private async openBoardJson(file: BoardFileRef, json: string, backupReason: string): Promise<boolean> {
+  private async openBoardJson(file: BoardFileRef, json: string): Promise<boolean> {
     try {
       const res = parseDocument(json);
-      const ok = await this.ui.confirm(
-        "Open this board?",
-        `“${file.name}” will replace what is on your whiteboard now. Your current board is backed up first, and you can undo this.`,
-        "Open board",
-      );
-      if (!ok) return false;
+      if (this.tabsFull()) return false;
       // Pictures travel inside board files made with "Save a copy as…".
       const failed = await this.assets.importAssets(res.assets);
-      await this.autosaver.snapshot(backupReason);
-      this.editor.commit(res.doc.items, "Open board", []);
-      if (failed) this.ui.toast(`${failed} picture(s) in that file could not be loaded.`, 5000);
-      this.editor.setView(res.doc.view);
-      // The board's background and Spots come with it (they are not part of Undo).
-      this.editor.setLook(res.doc.look ?? DEFAULT_LOOK);
-      this.editor.setSpots(res.doc.spots ?? []);
-      this.ui.toast(`Opened ${file.name}`);
+      const { assets: _embedded, ...doc } = res.doc;
+      if (!(await this.addBoard(file.name.replace(/\.whitey$/i, ""), doc, null, true))) return false;
+      this.ui.toast(failed ? `Opened ${file.name} in a new tab. ${failed} picture(s) in it could not be loaded.` : `Opened ${file.name} in a new tab`, failed ? 5000 : 2500);
       this.rememberRecent(file, "opened", res.doc.items);
       return true;
     } catch (err) {
@@ -466,7 +872,7 @@ export class WhiteyApp implements AppActions {
       if (remove) this.forgetRecent(entry.path);
       return;
     }
-    await this.openBoardJson(entry, json, "before-recent");
+    await this.openBoardJson(entry, json);
   }
 
   /** Recent boards: like Photoshop's Open Recent, with a small picture of each board. */
@@ -593,8 +999,10 @@ export class WhiteyApp implements AppActions {
 
   async showBackups(): Promise<void> {
     let list;
+    const board = this.tabs.active;
+    const boardName = tabById(this.tabs, board)?.name ?? "this board";
     try {
-      list = await this.platform.listBackups();
+      list = (await this.platform.listBackups()).filter((b) => backupBoard(b.name) === board);
     } catch (err) {
       this.ui.toast(`Could not list backups: ${String(err)}`);
       return;
@@ -606,8 +1014,12 @@ export class WhiteyApp implements AppActions {
         root.replaceChildren();
         root.insertAdjacentHTML(
           "beforeend",
-          `<h2>${ICONS.backup} Restore from a backup</h2><p>Whitey keeps automatic copies of your board. Tap one to see what's in it before you restore it.</p>`,
+          `<h2>${ICONS.backup} Restore from a backup</h2><p></p>`,
         );
+        root.querySelector("p")!.textContent =
+          this.tabs.tabs.length > 1 || this.tabs.closed.length
+            ? `Automatic copies of “${boardName}”, the board on screen (each board keeps its own). Tap one to see what's in it before you restore it.`
+            : "Whitey keeps automatic copies of your board. Tap one to see what's in it before you restore it.";
         const box = document.createElement("div");
         box.className = "backup-list";
         if (list.length === 0) box.innerHTML = "<p>No backups yet. One is made each time Whitey starts and every 10 minutes while you draw.</p>";
@@ -908,6 +1320,11 @@ export class WhiteyApp implements AppActions {
             this.applySaving();
             this.scheduleSettingsSave();
           },
+          askNewBoard: () => this.settings.askNewBoard === true,
+          setAskNewBoard: (on: boolean) => {
+            this.settings.askNewBoard = on || undefined;
+            this.scheduleSettingsSave();
+          },
           backupMinutes: () => sanitizeBackupMinutes(this.settings.backupMinutes),
           setBackupMinutes: (n: BackupMinutes) => {
             this.settings.backupMinutes = n === 10 ? undefined : n;
@@ -946,6 +1363,7 @@ export class WhiteyApp implements AppActions {
             this.settings.keybinds = undefined;
             this.settings.autosave = undefined;
             this.settings.backupMinutes = undefined;
+            this.settings.askNewBoard = undefined;
             this.settings.autoUpdate = true;
             this.editor.straighten = true;
             this.setPalettes(defaultPalettes(), WHITEY_PALETTE.id);

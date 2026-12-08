@@ -287,6 +287,27 @@
           </div>
         </article>
 
+        <article class="feature">
+          <div class="feature-media">
+            <div class="frame tilt-right">
+              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/tabs-poster.jpg" aria-label="Whitey's board tabs: the + button opens the board templates, the Webtoon episode template opens in a new tab and Hi! is written in its first panel, the tab is renamed Episode 12, a Character sheet opens in a third tab, and then the first tab goes back to the Chapter 7 board just as it was">
+                <source data-src="/media/tabs.webm" type="video/webm" />
+                <source data-src="/media/tabs.mp4" type="video/mp4" />
+              </video>
+            </div>
+          </div>
+          <div class="feature-copy">
+            <span class="num hand">09</span>
+            <h3>A new board for every chapter</h3>
+            <p>Keep each story, episode or idea on its own board, with tabs along the top like a web browser. Press + and start from a blank board or a template: a story planner, a webtoon episode strip, a character sheet, a mood board or a timeline. Ctrl + N makes a blank one straight away.</p>
+            <ul class="ticks">
+              <li>Double-click a tab to rename it, drag tabs to reorder them</li>
+              <li>Closed a tab by mistake? Ctrl + Shift + T brings it back</li>
+              <li>On phones, the Boards button shows all your boards as little pictures</li>
+            </ul>
+          </div>
+        </article>
+
         <ul class="mini-grid" aria-label="More features">
           <li class="sticky sticky-yellow"><b>Sticky notes</b><span>Five classic papers, or a soft version of any color. Type, move, recolor.</span></li>
           <li class="sticky sticky-mint"><b>Paste anything</b><span>Screenshots, pictures and text become layers with Ctrl+V.</span></li>
@@ -297,7 +318,7 @@
           <li class="sticky sticky-yellow"><b>Find that idea</b><span>Ctrl+F lights up every note, text box and handwritten word that matches, and glides right to it.</span></li>
           <li class="sticky sticky-mint"><b>Export your way</b><span>PNG, JPG, SVG or PDF. The whole board or just a selection, even see-through.</span></li>
           <li class="sticky sticky-pink"><b>Peek before you restore</b><span>See a picture of each backup and what's in it, with a warning before anything is replaced.</span></li>
-          <li class="sticky sticky-blue"><b>Recent boards</b><span>Jump back to the last 8 boards you opened, each with a little preview.</span></li>
+          <li class="sticky sticky-blue"><b>Recent boards</b><span>Jump back to the last 8 boards you opened, each with a little preview. They open in a new tab.</span></li>
           <li class="sticky sticky-lilac"><b>Friendly help</b><span>A short welcome tour and a searchable guide with "Show me where".</span></li>
           <li class="sticky sticky-peach"><b>Updates, your call</b><span>See what's new, then pick "Update now" or "Later".</span></li>
           <li class="sticky sticky-yellow"><b>Pick your paper</b><span>Dots, grid, notebook lines or plain, on cream, white, blush, mint or sky.</span></li>
@@ -359,7 +380,8 @@
             <li>A slim dock along the bottom with the 5 tools you pick, + Add for notes, text, pictures and shapes, and More for the rest</li>
             <li>The dock fades while you draw, and turns into Color, Rotate and Delete when something is selected</li>
             <li>Made to fit phones, tablets and foldables</li>
-            <li>Updates itself: when a new version is out, tap Update now and your board stays</li>
+            <li>The Boards button at the top shows all your boards as little pictures, with + New board</li>
+            <li>Updates itself: when a new version is out, tap Update now and your boards stay</li>
           </ul>
           <div class="cta-row">
             <a class="btn btn-primary btn-big" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-download-android>
@@ -376,8 +398,8 @@
               <li>Tap <b>Install</b>, then open Whitey.</li>
             </ol>
             <p>If Android says the app can't be installed or isn't compatible, your phone may be an older one. Get <a href="https://github.com/JoshuaSayo/whitey/releases/latest" data-download-android-32>Whitey for older phones</a> (32-bit) instead. It works the same, and updates for it come the same way.</p>
-            <p>After that, Whitey tells you when a new version is out. Tap <b>Update now</b>, then <b>Update</b> when Android asks, and your board stays right where you left it. The first time, Android asks you to allow Whitey to install apps; turn it on, come back and tap Update now again.</p>
-            <p>Have version 0.1.8 or older? Install the newest one from this page once, and updates come to you after that. Uninstalling the app deletes your board, so save a copy first with Menu &gt; Save a copy as…</p>
+            <p>After that, Whitey tells you when a new version is out. Tap <b>Update now</b>, then <b>Update</b> when Android asks, and your boards stay right where you left them. The first time, Android asks you to allow Whitey to install apps; turn it on, come back and tap Update now again.</p>
+            <p>Have version 0.1.8 or older? Install the newest one from this page once, and updates come to you after that. Uninstalling the app deletes your boards, so save a copy of each first with Menu &gt; Save a copy as…</p>
           </details>
           <p class="fine">Android is brand new. If something feels off on your phone, <a href="https://github.com/JoshuaSayo/whitey/issues">tell us</a> and we'll fix it.</p>
         </div>
@@ -398,7 +420,7 @@
           <article class="card">
             <span class="card-tag tag-green">Obsidian &amp; note-takers</span>
             <h3>Your files, on your disk</h3>
-            <p>Your board is a plain file in <code>Documents\Whitey</code>, with automatic backups beside it. No cloud, no account, no lock-in. Use Whitey for the messy sketching, and keep your vault for the polished notes.</p>
+            <p>Each board is a plain file in <code>Documents\Whitey</code>, with automatic backups beside it. No cloud, no account, no lock-in. Use Whitey for the messy sketching, and keep your vault for the polished notes.</p>
           </article>
           <article class="card">
             <span class="card-tag tag-orange">Pen tablet people</span>
@@ -474,7 +496,7 @@
           </details>
           <details>
             <summary>Where are my boards saved?</summary>
-            <p>On your own PC, in <code>Documents\Whitey</code>. Whitey saves as you go (or as often as you choose in Menu &gt; Preferences &gt; Saving), keeps a backup when it starts and every 10 minutes, and has Menu &gt; Restore from a backup, which shows you what's in each backup before you restore it. You can also save a copy as a <code>.whitey</code> file to share. On Android, your board lives inside the app; Menu &gt; Save a copy as… puts a copy anywhere you like.</p>
+            <p>On your own PC, in <code>Documents\Whitey</code> (your first board is <code>workspace.whitey</code>, and each new board is a file in the <code>boards</code> folder). Whitey saves as you go (or as often as you choose in Menu &gt; Preferences &gt; Saving), keeps a backup when it starts and every 10 minutes, and has Menu &gt; Restore from a backup, which shows you what's in each backup before you restore it. You can also save a copy as a <code>.whitey</code> file to share. On Android, your boards live inside the app; Menu &gt; Save a copy as… puts a copy anywhere you like.</p>
           </details>
           <details>
             <summary>Does it work with my drawing tablet?</summary>
@@ -507,6 +529,10 @@
           <details>
             <summary>Can I change the keyboard shortcuts?</summary>
             <p>Yes, every one of them. Open Menu &gt; Preferences &gt; Keyboard shortcuts (or press Ctrl + comma), click a key and press the new one. Whitey tells you if that key is already taken and offers to swap them, and Reset puts everything back. On Android the shortcuts stay as they are.</p>
+          </details>
+          <details>
+            <summary>Can I have more than one board?</summary>
+            <p>Yes, up to 30 open at once. Press the + at the end of the tabs or Menu &gt; New board…, and pick a blank board or a template (Ctrl + N makes a blank one straight away). Each board opens in its own tab and is saved on its own, and Ctrl + Tab hops between them. If the board you're on has changes that aren't saved yet, Whitey asks first (you can turn that question off in Preferences &gt; Saving). Closing a tab doesn't delete the board: Ctrl + Shift + T or Menu &gt; Recently closed tabs brings it back. Opening a <code>.whitey</code> file or a recent board opens it in a new tab too. On a phone, tap the Boards button at the top to see them all.</p>
           </details>
           <details>
             <summary>Can I bring things in from Canva or my notes app?</summary>

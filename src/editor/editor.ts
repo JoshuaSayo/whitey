@@ -2,7 +2,7 @@ import { easeInOut, fitView, glideView, visibleWorldRect, zoomAt } from "./camer
 import { moveLayer } from "../model/layers";
 import { isPickable, itemsBBox, isEmptyBBox, rotateItem, visibleItems } from "../model/geometry";
 import { DEFAULT_FAVORITES, type PenPreset } from "../model/pens";
-import { History } from "../model/history";
+import { History, type HistoryState } from "../model/history";
 import {
   bringToFront,
   deleteItems,
@@ -65,7 +65,8 @@ export interface FoundMarks {
 }
 
 /** "board" is the board's own settings that are saved with it: the background and Spots. */
-export type ChangeKind = "items" | "view" | "selection" | "tool" | "overlay" | "history" | "editing" | "board";
+/** "load": a whole board was put on screen (start, another tab); nothing she changed. */
+export type ChangeKind = "items" | "view" | "selection" | "tool" | "overlay" | "history" | "editing" | "board" | "load";
 
 /** Things drawn on the overlay layer while an interaction is in progress. */
 export interface LiveState {
@@ -152,15 +153,19 @@ export class Editor {
 
   // ----- document state -------------------------------------------------
 
-  load(items: readonly Item[], view: View, look: BoardLook = DEFAULT_LOOK, spots: readonly Spot[] = []): void {
+  /** Put a board on screen. `history` brings back its Undo steps (another tab she returns to). */
+  load(items: readonly Item[], view: View, look: BoardLook = DEFAULT_LOOK, spots: readonly Spot[] = [], history?: HistoryState): void {
+    this.stopGlide();
     this.items = items;
     this.view = view;
     this.look = { ...look };
     this.spots = spots;
     this.selection = new Set();
-    this.history.clear();
+    if (history) this.history.restore(history);
+    else this.history.clear();
     this.editingNoteId = null;
-    this.emit("items", "view", "selection", "history", "board");
+    this.found = null;
+    this.emit("items", "view", "selection", "history", "board", "load", "overlay");
   }
 
   /** Change the board's paper pattern or color (saved with the board). */

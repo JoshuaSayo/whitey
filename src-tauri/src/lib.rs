@@ -5,7 +5,7 @@ mod ink;
 mod storage;
 
 use std::path::PathBuf;
-use storage::{atomic_write, BackupInfo, Storage, WorkspaceFiles};
+use storage::{atomic_write, BackupInfo, BoardFileInfo, Storage, WorkspaceFiles, MAIN_BOARD};
 use tauri::{Manager, State};
 
 struct Config {
@@ -17,24 +17,59 @@ fn data_location(store: State<Storage>) -> String {
     store.root().display().to_string()
 }
 
-#[tauri::command]
-fn load_workspace(store: State<Storage>) -> Result<WorkspaceFiles, String> {
-    store.load()
+/// Which board a command is for: the one named, or "main" (tab 1, `workspace.whitey`)
+/// when an older caller leaves it out.
+fn board_or_main(board: &Option<String>) -> &str {
+    board.as_deref().unwrap_or(MAIN_BOARD)
 }
 
 #[tauri::command]
-fn save_workspace(store: State<Storage>, json: String) -> Result<(), String> {
-    store.save(&json)
+fn load_workspace(store: State<Storage>, board: Option<String>) -> Result<WorkspaceFiles, String> {
+    store.load(board_or_main(&board))
 }
 
 #[tauri::command]
-fn quarantine_workspace(store: State<Storage>) -> Result<Option<String>, String> {
-    store.quarantine()
+fn save_workspace(
+    store: State<Storage>,
+    json: String,
+    board: Option<String>,
+) -> Result<(), String> {
+    store.save(board_or_main(&board), &json)
 }
 
 #[tauri::command]
-fn snapshot_backup(store: State<Storage>, json: String, reason: String) -> Result<(), String> {
-    store.snapshot(&json, &reason).map(|_| ())
+fn quarantine_workspace(
+    store: State<Storage>,
+    board: Option<String>,
+) -> Result<Option<String>, String> {
+    store.quarantine(board_or_main(&board))
+}
+
+#[tauri::command]
+fn snapshot_backup(
+    store: State<Storage>,
+    json: String,
+    reason: String,
+    board: Option<String>,
+) -> Result<(), String> {
+    store
+        .snapshot(&json, &reason, board_or_main(&board))
+        .map(|_| ())
+}
+
+#[tauri::command]
+fn list_boards(store: State<Storage>) -> Result<Vec<BoardFileInfo>, String> {
+    store.list_boards()
+}
+
+#[tauri::command]
+fn load_tabs(store: State<Storage>) -> Result<Option<String>, String> {
+    store.load_tabs()
+}
+
+#[tauri::command]
+fn save_tabs(store: State<Storage>, json: String) -> Result<(), String> {
+    store.save_tabs(&json)
 }
 
 #[tauri::command]
@@ -222,6 +257,9 @@ pub fn run() {
             save_workspace,
             quarantine_workspace,
             snapshot_backup,
+            list_boards,
+            load_tabs,
+            save_tabs,
             list_backups,
             read_backup,
             save_asset,

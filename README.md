@@ -19,7 +19,7 @@
 
 <p align="center">
   Write with your pen, stick notes everywhere, drop in pictures, and pin it on top of everything else.<br>
-  No account, no subscription, no ads, and your board never leaves your device.
+  No account, no subscription, no ads, and your boards never leave your device.
 </p>
 
 <p align="center">
@@ -113,6 +113,18 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
       <div align="left">On phones the tools sit in a slim dock with the 5 you pick. + Add puts in notes, text, pictures and shapes like Canva, More holds the rest, and the dock fades while you draw.</div>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src=".github/assets/tabs.gif" alt="Board tabs: the + button opens the board templates, a Webtoon episode opens in a new tab and Hi! is written in its first panel, the tab is renamed Episode 12, a Character sheet opens in a third tab, then the first tab goes back to the Chapter 7 board" width="100%">
+      <h4>🗂️ A new board for every chapter</h4>
+      Keep each story, episode or idea on its own board, in tabs like a web browser. Press + for a blank board or a template (story planner, webtoon episode strip, character sheet, mood board or timeline), or Ctrl + N for a blank one straight away. Double-click to rename, drag to reorder, and Ctrl + Shift + T brings back a closed tab.
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src=".github/assets/android-boards.png" alt="Whitey on an Android phone with the Boards sheet open: My board, a story planner, a webtoon episode and a mood board as little pictures, two per row, with a New board card" width="200">
+      <h4>📚 All your boards in your pocket</h4>
+      <div align="left">On phones, the Boards button at the top shows every board as a little picture. Tap one to jump to it, press and hold to rename or close it, and + New board starts another.</div>
+    </td>
+  </tr>
 </table>
 
 - 🗒️ **Sticky notes** in five paper colors or any color from your palette, plus rectangles, ellipses, lines and arrows to frame and connect ideas (or sketch one and hold the pen still).
@@ -129,6 +141,7 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 - ⌨️ **Preferences (Ctrl + ,):** change any keyboard shortcut by pressing the new keys (with a friendly warning when a key is taken), and choose how often Whitey saves and backs up.
 - 🧰 **Your own toolbar:** Menu > Customize toolbar to reorder and hide buttons and put the toolbar on any side, plus Hide the tools (Ctrl + \\) for a clean board.
 - 🌈 **Your own colors:** palettes of up to 8 colors with a color wheel and hex codes, dashed lines (D), see-through ink, an eyedropper (K, or Alt+click), recolor anything from your palette, and pick the color new notes and the highlighter start with.
+- 🗂️ **More than one board:** tabs like a web browser (Ctrl + N, Ctrl + Tab, Ctrl + W, Ctrl + Shift + T), templates to start from, a friendly "save first?" question, and Recently closed tabs for 30 days. On phones, the Boards button.
 - 💾 **Autosave and backups** at every start and every 10 minutes (or as often as you choose). Menu > Restore from a backup shows a preview of each one and warns before replacing your board. Save a copy or open a `.whitey` file, pictures included, and get back to it from Recent boards.
 - 📤 **Export** the whole board, a selection or what's on screen as PNG, JPG, SVG or PDF, with a white, paper or see-through background.
 - 📱 **Android phones and tablets:** pinch to zoom, two fingers to move, palm rejection while you write with a stylus, and a slim dock of the tools you pick, with + Add and More.
@@ -139,10 +152,14 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 
 | Where | How |
 |---|---|
-| 🪟 **Windows 10 & 11** | Download `Whitey_<version>_x64-setup.exe` from the [latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and run it. No admin needed. Your board lives in `Documents\Whitey`. |
-| 🤖 **Android 7+** | On your phone or tablet, download `Whitey_<version>_android.apk` from the [latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and open it (allow installs from your browser when asked). If Android says it isn't compatible, your phone is an older 32-bit one: get `Whitey_<version>_android-32bit.apk` instead. From 0.1.9 on, Whitey tells you when a new version is out and updates itself (tap Update when Android asks), keeping your board; uninstalling deletes it. More in [docs/ANDROID.md](docs/ANDROID.md). |
+| 🪟 **Windows 10 & 11** | Download `Whitey_<version>_x64-setup.exe` from the [latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and run it. No admin needed. Your boards live in `Documents\Whitey`. |
+| 🤖 **Android 7+** | On your phone or tablet, download `Whitey_<version>_android.apk` from the [latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and open it (allow installs from your browser when asked). If Android says it isn't compatible, your phone is an older 32-bit one: get `Whitey_<version>_android-32bit.apk` instead. From 0.1.9 on, Whitey tells you when a new version is out and updates itself (tap Update when Android asks), keeping your boards; uninstalling deletes them. More in [docs/ANDROID.md](docs/ANDROID.md). |
 
 Test builds from pull requests are attached to each CI run as the `whitey-windows-installer` and `whitey-android-apk` artifacts.
+
+### 🗂️ Can I have more than one board?
+
+Yes, up to 30 open at once. Press the **+** at the end of the tabs or Menu > New board…, and start from a blank board or a template (Ctrl + N makes a blank one straight away). Each board opens in its own tab and is saved as its own file (your first board stays `workspace.whitey`; new ones go in `Documents\Whitey\boards`). If the board you're on has unsaved changes, Whitey asks first (switch that off in Preferences > Saving). Closing a tab never deletes the board: Ctrl + Shift + T or Menu > Recently closed tabs brings it back. On phones, tap the Boards button at the top.
 
 ### 🛡️ Is it safe? Check it yourself
 

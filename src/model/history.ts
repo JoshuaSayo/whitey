@@ -13,6 +13,12 @@ export interface HistoryEntry {
   selectionAfter: readonly string[];
 }
 
+/** Undo and Redo steps of one board, kept while she works in another tab. */
+export interface HistoryState {
+  undo: readonly HistoryEntry[];
+  redo: readonly HistoryEntry[];
+}
+
 export class History {
   private undoStack: HistoryEntry[] = [];
   private redoStack: HistoryEntry[] = [];
@@ -56,5 +62,14 @@ export class History {
   clear(): void {
     this.undoStack = [];
     this.redoStack = [];
+  }
+  /** The steps as they are now (entries are immutable, so this is cheap). */
+  save(): HistoryState {
+    return { undo: [...this.undoStack], redo: [...this.redoStack] };
+  }
+  /** Bring back steps from `save()`, e.g. when she returns to a tab. */
+  restore(state: HistoryState): void {
+    this.undoStack = state.undo.slice(-this.limit);
+    this.redoStack = [...state.redo];
   }
 }

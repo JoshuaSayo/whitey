@@ -1,0 +1,227 @@
+// Ready-made boards for "New board…" (v0.1.16): a blank board, or a start for
+// planning a story, a webtoon episode, a character, a mood board or a timeline.
+// Everything on them is ordinary notes, text and shapes she can change or delete.
+// Pure: no DOM. Text sizes are a close guess here; the app fits them on arrival.
+
+import { newId } from "./ids";
+import { DEFAULT_LOOK, type BBox, type BoardLook, type Item, type NoteItem, type ShapeItem, type Spot, type TextItem } from "./types";
+
+export type TemplateId = "blank" | "story" | "webtoon" | "character" | "mood" | "timeline";
+
+export interface BoardTemplate {
+  id: TemplateId;
+  /** On the picker. */
+  name: string;
+  /** One line under the name. */
+  blurb: string;
+  /** What the new tab is called. */
+  tabName: string;
+}
+
+export interface TemplateBoard {
+  items: Item[];
+  look: BoardLook;
+  spots: Spot[];
+  /** The part to show first (null = the middle of an empty board). */
+  focus: BBox | null;
+}
+
+export const TEMPLATES: readonly BoardTemplate[] = [
+  { id: "blank", name: "Blank board", blurb: "Plain dotted paper, nothing on it.", tabName: "Board" },
+  { id: "story", name: "Story planner", blurb: "Characters, world, plot and chapters in four columns.", tabName: "Story plan" },
+  { id: "webtoon", name: "Webtoon episode", blurb: "A long 800-wide strip with panels to draw in.", tabName: "Episode" },
+  { id: "character", name: "Character sheet", blurb: "Full body, six expressions and notes about them.", tabName: "Character" },
+  { id: "mood", name: "Mood board", blurb: "Spaces for pictures, colors and feelings.", tabName: "Mood board" },
+  { id: "timeline", name: "Story timeline", blurb: "Three acts along an arrow, one note per chapter.", tabName: "Timeline" },
+];
+
+export function templateById(id: string): BoardTemplate | undefined {
+  return TEMPLATES.find((t) => t.id === id);
+}
+
+// Whitey's own colors (src/model/palettes.ts), by name, so the boards match the toolbar.
+const INK = "#26262e";
+const BERRY = "#d9435a";
+const TANGERINE = "#ee8427";
+const LEAF = "#3b9a5e";
+const OCEAN = "#2e7bd6";
+const GRAPE = "#7b5bd5";
+const PEBBLE = "#8a8f99";
+const LEMON = "#fff1a6";
+const PEACH = "#ffd8c4";
+const MINT = "#cdeedb";
+const SKY = "#cfe5fb";
+const LILAC = "#e4dafb";
+
+const LINE = 1.3;
+
+function text(x: number, y: number, w: number, body: string, fontSize: number, color = INK, style: { bold?: boolean; italic?: boolean; align?: "center" } = {}): TextItem {
+  const t: TextItem = { id: newId("t"), type: "text", x, y, w, h: body.split("\n").length * fontSize * LINE, text: body, color, fontSize };
+  if (style.bold) t.bold = true;
+  if (style.italic) t.italic = true;
+  if (style.align) t.align = style.align;
+  return t;
+}
+
+function note(x: number, y: number, w: number, h: number, body: string, color: string, fontSize = 18): NoteItem {
+  return { id: newId("n"), type: "note", x, y, w, h, text: body, color, fontSize };
+}
+
+function rect(x1: number, y1: number, x2: number, y2: number, color: string, opts: { width?: number; fill?: boolean; dash?: boolean } = {}): ShapeItem {
+  const s: ShapeItem = { id: newId("h"), type: "shape", kind: "rect", x1, y1, x2, y2, color, width: opts.width ?? 2, fill: opts.fill ?? false };
+  if (opts.dash) s.dash = true;
+  return s;
+}
+
+function shape(kind: "ellipse" | "line" | "arrow", x1: number, y1: number, x2: number, y2: number, color: string, opts: { width?: number; fill?: boolean; dash?: boolean } = {}): ShapeItem {
+  return { ...rect(x1, y1, x2, y2, color, opts), kind };
+}
+
+function spot(name: string, x: number, y: number, zoom = 1): Spot {
+  return { id: newId("p"), name, x, y, zoom };
+}
+
+function bboxOf(items: readonly Item[]): BBox {
+  const b = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  for (const it of items) {
+    const [x1, y1, x2, y2] = it.type === "shape" ? [Math.min(it.x1, it.x2), Math.min(it.y1, it.y2), Math.max(it.x1, it.x2), Math.max(it.y1, it.y2)] : it.type === "stroke" ? [0, 0, 0, 0] : [it.x, it.y, it.x + it.w, it.y + it.h];
+    b.minX = Math.min(b.minX, x1);
+    b.minY = Math.min(b.minY, y1);
+    b.maxX = Math.max(b.maxX, x2);
+    b.maxY = Math.max(b.maxY, y2);
+  }
+  return b;
+}
+
+function story(): TemplateBoard {
+  const items: Item[] = [
+    text(-640, -400, 700, "My story", 44, INK, { bold: true }),
+    text(-640, -338, 900, "Title, genre, and the story in one line:", 20, PEBBLE, { italic: true }),
+  ];
+  const cols: { title: string; color: string; paper: string; notes: string[] }[] = [
+    { title: "Characters", color: BERRY, paper: PEACH, notes: ["Main character\nName, age, what they want", "Rival or love interest", "Side characters"] },
+    { title: "World", color: LEAF, paper: MINT, notes: ["Where it happens", "Rules of this world", "Places to remember"] },
+    { title: "Plot", color: OCEAN, paper: SKY, notes: ["Beginning: the hook", "Middle: the big problem", "Ending: how it turns out"] },
+    { title: "Chapters", color: GRAPE, paper: LILAC, notes: ["Chapter 1", "Chapter 2", "Chapter 3"] },
+  ];
+  const spots: Spot[] = [];
+  cols.forEach((c, i) => {
+    const x = -640 + i * 330;
+    items.push(rect(x, -280, x + 300, 360, c.color, { fill: true }));
+    items.push(text(x + 20, -262, 260, c.title, 26, c.color, { bold: true }));
+    c.notes.forEach((n, j) => items.push(note(x + 20, -200 + j * 140, 260, 120, n, c.paper)));
+    spots.push(spot(c.title, x + 150, 40, 1));
+  });
+  return { items, look: { ...DEFAULT_LOOK }, spots, focus: bboxOf(items) };
+}
+
+function webtoon(): TemplateBoard {
+  const L = -400;
+  const R = 400;
+  const GUTTER = 80;
+  const rows: { h: number; split?: boolean }[] = [{ h: 420 }, { h: 300, split: true }, { h: 560 }, { h: 360 }, { h: 300, split: true }, { h: 480 }];
+  const panels: Item[] = [];
+  let y = -480;
+  for (const r of rows) {
+    if (r.split) {
+      panels.push(rect(L, y, -20, y + r.h, INK, { width: 3 }), rect(20, y, R, y + r.h, INK, { width: 3 }));
+    } else panels.push(rect(L, y, R, y + r.h, INK, { width: 3 }));
+    y += r.h + GUTTER;
+  }
+  const bottom = y - GUTTER;
+  const items: Item[] = [
+    text(L - 40, -640, 600, "Episode 1", 40, INK, { bold: true }),
+    text(L - 40, -584, 900, "An 800-wide strip, read from top to bottom. Draw in the panels, or move and resize them.", 18, PEBBLE, { italic: true }),
+    rect(L - 40, -520, R + 40, bottom + 40, PEBBLE, { width: 2, dash: true }),
+    ...panels,
+    // A speech bubble to start the first panel.
+    shape("ellipse", 60, -440, 360, -300, INK, { width: 2 }),
+    shape("line", 150, -312, 110, -250, INK, { width: 2 }),
+    text(90, -392, 240, "…!", 28, INK, { bold: true, align: "center" }),
+  ];
+  const spots = [spot("Top of the episode", 0, -260, 1), spot("End of the episode", 0, bottom - 240, 1)];
+  return { items, look: { pattern: "plain", paper: "white" }, spots, focus: { minX: L - 60, minY: -660, maxX: R + 60, maxY: -480 + 420 + GUTTER + 300 + 20 } };
+}
+
+function character(): TemplateBoard {
+  const items: Item[] = [
+    text(-620, -420, 700, "Character name", 40, INK, { bold: true }),
+    rect(-620, -340, -260, 420, PEBBLE, { dash: true }),
+    text(-604, -330, 300, "Full body", 18, PEBBLE),
+    text(-220, -372, 400, "Expressions", 22, INK, { bold: true }),
+  ];
+  const faces = ["Happy", "Sad", "Angry", "Surprised", "Shy", "Smug"];
+  faces.forEach((f, i) => {
+    const x = -220 + (i % 3) * 165;
+    const y = -340 + Math.floor(i / 3) * 175;
+    items.push(rect(x, y, x + 150, y + 150, PEBBLE), text(x + 10, y + 8, 130, f, 15, PEBBLE));
+  });
+  items.push(rect(-220, 40, 260, 420, PEBBLE, { dash: true }), text(-204, 50, 400, "Outfit and details", 18, PEBBLE));
+  const facts: [string, string][] = [
+    ["Name, age, birthday", LEMON],
+    ["Personality", PEACH],
+    ["Likes and dislikes", MINT],
+    ["Backstory", SKY],
+    ["Hair, eyes and colors", LILAC],
+  ];
+  facts.forEach(([t, c], i) => items.push(note(310, -340 + i * 155, 320, 135, t, c)));
+  return { items, look: { pattern: "grid", paper: "white" }, spots: [], focus: bboxOf(items) };
+}
+
+function mood(): TemplateBoard {
+  const boxes: [number, number, number, number][] = [
+    [-560, -300, -180, -20],
+    [-150, -300, 190, -120],
+    [220, -300, 560, 40],
+    [-150, -90, 190, 180],
+    [-560, 10, -180, 300],
+    [220, 70, 560, 300],
+  ];
+  const items: Item[] = [
+    text(-560, -420, 600, "Mood board", 44, INK, { bold: true }),
+    text(-560, -360, 900, "Paste pictures here (Ctrl+V), or drag them in from a folder.", 18, PEBBLE, { italic: true }),
+  ];
+  for (const [x1, y1, x2, y2] of boxes) items.push(rect(x1, y1, x2, y2, PEBBLE, { dash: true }), text(x1 + 12, y1 + 10, 200, "Picture", 16, PEBBLE));
+  items.push(note(-150, 210, 340, 90, "Feeling: ", LEMON, 20), note(-560, 330, 380, 90, "Colors: ", LILAC, 20), note(220, 330, 340, 90, "Music: ", MINT, 20));
+  return { items, look: { pattern: "plain", paper: "blush" }, spots: [], focus: bboxOf(items) };
+}
+
+function timeline(): TemplateBoard {
+  const items: Item[] = [
+    text(-700, -330, 700, "Story timeline", 44, INK, { bold: true }),
+    shape("arrow", -700, 0, 720, 0, INK, { width: 4 }),
+    shape("line", -230, -200, -230, 200, PEBBLE, { dash: true }),
+    shape("line", 250, -200, 250, 200, PEBBLE, { dash: true }),
+    text(-690, -220, 420, "Act 1 · Setup", 24, BERRY, { bold: true }),
+    text(-210, -220, 420, "Act 2 · Trouble", 24, TANGERINE, { bold: true }),
+    text(270, -220, 420, "Act 3 · Ending", 24, LEAF, { bold: true }),
+  ];
+  const chapters: [number, boolean, string, string][] = [
+    [-680, true, "Chapter 1\nThe hook", LEMON],
+    [-450, false, "Chapter 2", PEACH],
+    [-210, true, "Chapter 3\nThings get worse", MINT],
+    [30, false, "Chapter 4", SKY],
+    [270, true, "Chapter 5\nThe big fight", LILAC],
+    [500, false, "Chapter 6\nAfter", LEMON],
+  ];
+  for (const [x, above, t, c] of chapters) items.push(note(x, above ? -150 : 40, 200, 110, t, c));
+  return { items, look: { ...DEFAULT_LOOK }, spots: [], focus: bboxOf(items) };
+}
+
+/** A fresh board from a template (new ids every time). */
+export function buildTemplate(id: TemplateId): TemplateBoard {
+  switch (id) {
+    case "story":
+      return story();
+    case "webtoon":
+      return webtoon();
+    case "character":
+      return character();
+    case "mood":
+      return mood();
+    case "timeline":
+      return timeline();
+    default:
+      return { items: [], look: { ...DEFAULT_LOOK }, spots: [], focus: null };
+  }
+}

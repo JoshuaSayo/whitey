@@ -6,6 +6,10 @@ import { defaultSettings, type InkGroup, type InkStatus, type BackupInfo, type P
 
 const KEY = "whitey.workspace";
 const PREV = "whitey.workspace.prev";
+/** Boards other than "main" live under `whitey.board.<id>` (and `.prev`). */
+const BOARD = "whitey.board.";
+/** The tab list, like tabs.json in the app's data folder. */
+const TABS = "whitey.tabs";
 const SETTINGS = "whitey.settings";
 const BACKUPS = "whitey.backups";
 const FAKE_UPDATE = "whitey.e2e.update";
@@ -63,21 +67,49 @@ export class BrowserPlatform implements Platform {
   async dataLocation() {
     return "Browser storage (development mode)";
   }
-  async loadWorkspace(): Promise<WorkspaceFiles> {
-    return { main: localStorage.getItem(KEY), previous: localStorage.getItem(PREV) };
+  /** Storage keys for a board: "main" keeps the old keys, so boards from before tabs still load. */
+  private keys(board = "main") {
+    if (board === "main") return { key: KEY, prev: PREV };
+    if (!/^[a-z0-9]{4,32}$/.test(board)) throw new Error("invalid board id");
+    return { key: BOARD + board, prev: `${BOARD}${board}.prev` };
   }
-  async saveWorkspace(json: string) {
-    const cur = localStorage.getItem(KEY);
-    if (cur !== null) localStorage.setItem(PREV, cur);
-    localStorage.setItem(KEY, json);
+  async loadWorkspace(board?: string): Promise<WorkspaceFiles> {
+    const { key, prev } = this.keys(board);
+    return { main: localStorage.getItem(key), previous: localStorage.getItem(prev) };
   }
-  async quarantineWorkspace() {
-    const cur = localStorage.getItem(KEY);
+  async saveWorkspace(json: string, board?: string) {
+    const { key, prev } = this.keys(board);
+    const cur = localStorage.getItem(key);
+    if (cur !== null) localStorage.setItem(prev, cur);
+    localStorage.setItem(key, json);
+  }
+  async quarantineWorkspace(board?: string) {
+    const { key } = this.keys(board);
+    const cur = localStorage.getItem(key);
     if (cur === null) return null;
-    const name = `whitey.corrupt.${Date.now()}`;
+    const name = `whitey.corrupt.${board && board !== "main" ? `${board}.` : ""}${Date.now()}`;
     localStorage.setItem(name, cur);
-    localStorage.removeItem(KEY);
+    localStorage.removeItem(key);
     return name;
+  }
+  async listBoards() {
+    const out: { id: string; modified: number; size: number }[] = [];
+    const main = localStorage.getItem(KEY);
+    if (main !== null) out.push({ id: "main", modified: 0, size: main.length });
+    const others: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) ?? "";
+      const id = k.startsWith(BOARD) ? k.slice(BOARD.length) : "";
+      if (/^[a-z0-9]{4,32}$/.test(id)) others.push(id);
+    }
+    for (const id of others.sort()) out.push({ id, modified: 0, size: localStorage.getItem(BOARD + id)?.length ?? 0 });
+    return out;
+  }
+  async loadTabs() {
+    return localStorage.getItem(TABS);
+  }
+  async saveTabs(json: string) {
+    localStorage.setItem(TABS, json);
   }
   private backups(): StoredBackup[] {
     try {
@@ -86,10 +118,12 @@ export class BrowserPlatform implements Platform {
       return [];
     }
   }
-  async snapshotBackup(json: string, reason: string) {
+  async snapshotBackup(json: string, reason: string, board?: string) {
+    this.keys(board);
     const list = this.backups();
     const now = Date.now();
-    list.push({ name: `${new Date(now).toISOString().replace(/[:.]/g, "-")}-${reason}.whitey`, modified: now, size: json.length, json });
+    const tag = board && board !== "main" ? `~${board}` : "";
+    list.push({ name: `${new Date(now).toISOString().replace(/[:.]/g, "-")}-${reason}${tag}.whitey`, modified: now, size: json.length, json });
     while (list.length > 20) list.shift();
     try {
       localStorage.setItem(BACKUPS, JSON.stringify(list));

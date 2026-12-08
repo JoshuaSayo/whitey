@@ -290,6 +290,24 @@ export const ICONS = {
     `<path d="M4.5 9V6a1.5 1.5 0 0 1 1.5-1.5h3M15 4.5h3A1.5 1.5 0 0 1 19.5 6v3M19.5 15v3a1.5 1.5 0 0 1-1.5 1.5h-3M9 19.5H6A1.5 1.5 0 0 1 4.5 18v-3" stroke="${O}" stroke-width="1.6"/>` +
       `<circle cx="12" cy="12" r="2.6" fill="#e6defc" stroke="#7466e8" stroke-width="1.4"/>`,
   ),
+  /** Boards in tabs: two boards, one behind the other. */
+  boards: svg(
+    `<rect x="7" y="3.5" width="13.5" height="11" rx="2.2" fill="#e6defc" stroke="${O}" stroke-width="1.3"/>` +
+      `<rect x="3.5" y="8" width="13.5" height="12" rx="2.2" fill="#fffdf8" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M6.5 15.5c1.2-2 2.2-2.8 3-2.6.9.3-.3 2.4.5 2.6.8.2 1.6-1.8 2.5-1.6" stroke="#7466e8" stroke-width="1.3"/>`,
+  ),
+  /** New board: a sheet with a plus. */
+  newBoard: svg(
+    `<rect x="4" y="4.5" width="16" height="15" rx="3" fill="#fffdf8" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M12 8.5v7M8.5 12h7" stroke="#5b4bd0" stroke-width="1.9"/>`,
+  ),
+  /** Templates: a board with ready-made boxes on it. */
+  template: svg(
+    `<rect x="3.5" y="4" width="17" height="16" rx="3" fill="#fffdf8" stroke="${O}" stroke-width="1.4"/>` +
+      `<rect x="6" y="7" width="5" height="10" rx="1" fill="#ffd8c4" stroke="${O}" stroke-width="1"/>` +
+      `<rect x="13" y="7" width="5" height="4" rx="1" fill="#cfe5fb" stroke="${O}" stroke-width="1"/>` +
+      `<rect x="13" y="13" width="5" height="4" rx="1" fill="#cdeedb" stroke="${O}" stroke-width="1"/>`,
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

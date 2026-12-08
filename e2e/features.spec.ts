@@ -199,7 +199,7 @@ test.describe("find in handwriting", () => {
 });
 
 test.describe("recent boards", () => {
-  test("a saved copy shows up with a picture and opens again after a confirmation", async ({ page }) => {
+  test("a saved copy shows up with a picture and opens again in a new tab", async ({ page }) => {
     await open(page);
     await page.evaluate(() => (window as any).whitey.saveCopy());
     await expect(page.locator(".toast-msg").last()).toContainText("Saved a copy as whiteboard.whitey");
@@ -217,8 +217,14 @@ test.describe("recent boards", () => {
     await expect(row).toContainText(/Saved just now/);
     await expect(row.locator("img")).toHaveAttribute("src", /^data:image\/jpeg/);
     await row.locator(".recent-open").click();
-    await expect(page.locator("dialog")).toContainText("will replace what is on your whiteboard now");
-    await page.getByRole("button", { name: "Open board" }).click();
+    // Nothing is replaced: the copy opens in its own tab, named after the file.
+    await expect(page.locator(".tab")).toHaveCount(2);
+    await expect(page.locator('.tab[aria-selected="true"]')).toContainText("whiteboard");
+    await expect.poll(() => itemIds(page)).toEqual(BOARD.map((i) => i.id));
+    await expect(page.locator(".toast-msg").last()).toContainText("Opened whiteboard.whitey in a new tab");
+    await page.locator(".tab").first().click();
+    await expect.poll(() => itemIds(page)).toEqual([]);
+    await page.locator(".tab").last().click();
     await expect.poll(() => itemIds(page)).toEqual(BOARD.map((i) => i.id));
 
     // Removing an entry (or a file that has gone) never touches the board.
@@ -253,7 +259,10 @@ test.describe("backups", () => {
     });
     await page.evaluate(() => (window as any).whitey.showBackups());
     const rows = page.locator(".backup-list button");
-    await expect(rows.first()).toContainText("When Whitey opened");
+    // Updating to tabs kept a copy of her board first.
+    await expect(rows).toHaveCount(3);
+    await expect(page.locator(".backup-list")).toContainText("Before boards moved into tabs");
+    await expect(page.locator(".backup-list")).toContainText("When Whitey opened");
     await expect(rows.last()).toContainText("Automatic, while you worked");
     await expect(rows.last()).toContainText("Yesterday");
     await rows.last().click();
@@ -268,7 +277,7 @@ test.describe("backups", () => {
     // Nothing changes until she presses Restore; "Back" returns to the list.
     await expect(dlg.getByRole("button", { name: "Back to the list" })).toBeFocused();
     await dlg.getByRole("button", { name: "Back to the list" }).click();
-    await expect(rows).toHaveCount(2);
+    await expect(rows).toHaveCount(3);
     expect(await itemIds(page)).toHaveLength(5);
 
     await rows.last().click();

@@ -10,7 +10,7 @@
  * versions still reach her. Pure: no DOM.
  */
 
-export type KeyGroup = "tools" | "drawing" | "edit" | "view" | "file";
+export type KeyGroup = "tools" | "drawing" | "edit" | "view" | "boards" | "file";
 
 export interface KeyActionDef {
   id: string;
@@ -29,6 +29,7 @@ export const KEY_GROUPS: { id: KeyGroup; label: string }[] = [
   { id: "drawing", label: "Drawing and text" },
   { id: "edit", label: "Edit" },
   { id: "view", label: "View" },
+  { id: "boards", label: "Boards and tabs" },
   { id: "file", label: "Board and app" },
 ];
 
@@ -72,6 +73,12 @@ export const KEY_ACTIONS: readonly KeyActionDef[] = [
   { id: "present", label: "Present", group: "view", defaults: ["F5"], global: true },
   { id: "pin", label: "Keep on top (pin)", group: "view", defaults: ["Ctrl+T"] },
   { id: "focus", label: "Hide or show the tools", group: "view", defaults: ["Ctrl+\\"] },
+
+  { id: "newBoard", label: "New board", group: "boards", defaults: ["Ctrl+N"] },
+  { id: "closeTab", label: "Close this tab", group: "boards", defaults: ["Ctrl+W"] },
+  { id: "nextTab", label: "Next tab", group: "boards", defaults: ["Ctrl+Tab", "Ctrl+PageDown"] },
+  { id: "prevTab", label: "Previous tab", group: "boards", defaults: ["Ctrl+Shift+Tab", "Ctrl+PageUp"] },
+  { id: "reopenTab", label: "Reopen the last closed tab", group: "boards", defaults: ["Ctrl+Shift+T"] },
 
   { id: "save", label: "Save now", group: "file", defaults: ["Ctrl+S"] },
   { id: "open", label: "Open a board file", group: "file", defaults: ["Ctrl+O"] },

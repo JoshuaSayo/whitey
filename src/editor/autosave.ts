@@ -18,6 +18,8 @@ export class Autosaver {
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   status: SaveStatus = "saved";
   enabled = true;
+  /** The board on screen (a tab's board id); saves and backups go to its file. */
+  board = "main";
 
   constructor(
     private readonly platform: Platform,
@@ -80,9 +82,10 @@ export class Autosaver {
     this.dirty = false;
     this.setStatus("saving");
     const json = this.serialize();
+    const board = this.board;
     this.saving = (async () => {
       try {
-        await this.platform.saveWorkspace(json);
+        await this.platform.saveWorkspace(json, board);
         this.setStatus(this.dirty ? "pending" : "saved");
         if (this.changedSinceSnapshot && Date.now() - this.lastSnapshotAt >= this.snapshotEveryMs) {
           await this.snapshot("periodic", json);
@@ -102,14 +105,55 @@ export class Autosaver {
   }
 
   /** Write a timestamped backup of the current (or given) board. */
-  async snapshot(reason: string, json = this.serialize()): Promise<void> {
+  async snapshot(reason: string, json = this.serialize(), board = this.board): Promise<void> {
     try {
-      await this.platform.snapshotBackup(json, reason);
+      await this.platform.snapshotBackup(json, reason, board);
       this.lastSnapshotAt = Date.now();
       this.changedSinceSnapshot = false;
     } catch (err) {
       console.warn("backup snapshot failed", err);
     }
+  }
+
+  /** Anything not on disk yet. */
+  get isDirty(): boolean {
+    return this.dirty;
+  }
+
+  /**
+   * She leaves this board for another tab (call `flush()` first unless she saves
+   * only when asked): stop waiting to save it, and hand back whether it still has
+   * changes that are not on disk and changes since its last backup copy.
+   */
+  detach(): { dirty: boolean; changed: boolean } {
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    if (this.retryTimer) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+    const left = { dirty: this.dirty, changed: this.changedSinceSnapshot };
+    this.dirty = false;
+    this.changedSinceSnapshot = false;
+    return left;
+  }
+
+  /** Another board is on screen now; `state` says what of it was not saved yet. */
+  attach(board: string, state: { dirty: boolean; changed: boolean } = { dirty: false, changed: false }): void {
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    this.board = board;
+    this.dirty = state.dirty;
+    this.changedSinceSnapshot = state.changed;
+    if (state.dirty) {
+      this.firstDirtyAt = Date.now();
+      if (!this.manualOnly) this.schedule();
+    }
+    this.setStatus(state.dirty ? "pending" : "saved");
   }
 
   private setStatus(s: SaveStatus, err?: unknown) {

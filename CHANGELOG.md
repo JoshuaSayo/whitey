@@ -2,6 +2,17 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.16
+
+- More than one board: each board has its own tab along the top, like a web browser. Your board is now "My board" in the first tab, just as you left it (a backup copy was made first).
+- The + next to the tabs (or Menu > New board…) starts a new board. Pick a blank one or a template: Story planner, Webtoon episode, Character sheet, Mood board or Story timeline. Ctrl + N starts a blank one right away.
+- Double-click a tab to rename it, and drag it to move it. Ctrl + Tab goes to the next board.
+- Closing a tab never deletes the board: Menu > Recently closed tabs… brings it back for 30 days, and Ctrl + Shift + T reopens the last one.
+- Each board keeps its own Undo and its own backups while you switch between them.
+- Open a board file… and Recent boards now open in a new tab, so nothing on your other boards changes.
+- "Save your progress first?" asks before a new board when something isn't saved yet. Preferences > Saving can make it ask every time.
+- On phones: the button under the top bar shows your board's name. Tap it to see all your boards as pictures and add a new one. Press and hold a board to rename or close it.
+
 ## 0.1.15
 
 - Make the toolbar yours: Menu > Customize toolbar. The buttons wiggle: drag one to move it, tap one to hide it, tap it again to bring it back. Hidden tools still work with their keys.

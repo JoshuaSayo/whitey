@@ -7,7 +7,10 @@
 //                                             ONLY=keys just the keyboard shortcuts clip,
 //                                             ONLY=colors just the palettes, dashes and eyedropper clip,
 //                                             ONLY=toolbar just the customize-toolbar clip,
-//                                             ONLY=phone just the Android phone still)
+//                                             ONLY=tabs just the boards-in-tabs clip,
+//                                             ONLY=phone just the Android phone still;
+//                                             PHONE_ADD=<png> and PHONE_BOARDS=<png> also save
+//                                             the + Add sheet and the Boards sheet for the README)
 //
 // Ink is drawn with pen pointer events (with pressure) through the Chrome DevTools protocol,
 // handwriting comes from the public-domain Hershey "cursive" stroke font, and clips are
@@ -457,6 +460,54 @@ async function toolbarClip(browser) {
   await ctx.close();
 }
 
+/** Boards in tabs: a template in a new tab, renaming it, another template, and back to her board. */
+async function tabsClip(browser) {
+  const { ctx, page, pen, rec } = await boot(browser);
+  await color(page, page.__purple ?? "#7b5bd5");
+  await pen.write(cursive("Chapter 7", 470, 360, 2.6, 0), { base: 0.55 });
+  await page.keyboard.press("n");
+  await page.mouse.click(560, 520);
+  await typeSlow(page, "Rooftop scene\n- first snow\n- she finally says it", 0);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("p");
+  await page.mouse.move(1300, 820);
+  await sleep(300);
+  await rec.start();
+  await sleep(800);
+  await page.hover(".tab-new");
+  await sleep(700);
+  await page.click(".tab-new");
+  await sleep(900);
+  for (const id of ["story", "webtoon"]) {
+    await page.hover(`[data-template="${id}"]`);
+    await sleep(500);
+  }
+  await page.click('[data-template="webtoon"]');
+  await page.mouse.move(1300, 820);
+  await sleep(1300);
+  await color(page, page.__ink ?? "#26262e");
+  await pen.write(cursive("Hi!", 600, 330, 2.2, 0), { base: 0.55 });
+  await sleep(500);
+  await page.locator('.tab[aria-selected="true"] .tab-name').dblclick();
+  await sleep(300);
+  await page.keyboard.press("Control+a");
+  await typeSlow(page, "Episode 12", 70);
+  await sleep(300);
+  await page.keyboard.press("Enter");
+  await page.mouse.move(1300, 820);
+  await sleep(900);
+  await page.click(".tab-new");
+  await sleep(700);
+  await page.click('[data-template="character"]');
+  await page.mouse.move(1300, 820);
+  await sleep(1500);
+  await page.locator(".tab").first().click();
+  await page.mouse.move(1300, 820);
+  await sleep(1600);
+  await rec.stop("tabs", { holdEnd: 1.5 });
+  await ctx.close();
+}
+
 /** Still: the Spots list open on the finished board, cropped around the top right. */
 async function spotsShot(page) {
   await page.evaluate(() => {
@@ -592,6 +643,24 @@ async function phoneShot(browser) {
     await page.locator(".add-btn").click();
     await page.waitForTimeout(400);
     await page.screenshot({ path: process.env.PHONE_ADD });
+    await page.keyboard.press("Escape");
+  }
+  if (process.env.PHONE_BOARDS) {
+    // For the README: a few more boards from templates, then the Boards sheet with their pictures.
+    const btn = page.locator(".boards-btn");
+    for (const t of ["story", "webtoon", "mood"]) {
+      await btn.click();
+      await page.locator(".boards-sheet .board-new").click();
+      await page.locator(`[data-template="${t}"]`).click();
+      await page.waitForTimeout(400);
+    }
+    await page.locator(".boards-btn").click();
+    await page.locator('.boards-sheet .board-card[data-tab="main"]').click();
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { document.querySelector("#toast").innerHTML = ""; }); // the "New board" notes
+    await btn.click();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: process.env.PHONE_BOARDS });
   }
   await ctx.close();
 }
@@ -602,6 +671,11 @@ async function phoneShot(browser) {
   const swatches = await page.$$eval("[data-color]", (els) => els.map((e) => e.getAttribute("data-color")));
   console.log("swatches", swatches);
   [page.__ink, page.__red, page.__orange, , , page.__blue, page.__purple] = swatches;
+  if (process.env.ONLY === "tabs") {
+    await ctx.close();
+    await tabsClip(browser);
+    return browser.close();
+  }
   if (process.env.ONLY === "toolbar") {
     await ctx.close();
     await toolbarClip(browser);
@@ -711,6 +785,7 @@ async function phoneShot(browser) {
   await keysClip(browser);
   await colorsClip(browser);
   await toolbarClip(browser);
+  await tabsClip(browser);
 
   // Still: the Android phone layout (the browser stand-in reports itself as the Android app)
   await phoneShot(browser);

@@ -75,6 +75,7 @@ export function compareSummaries(backup: BoardSummary, now: BoardSummary): strin
 export function backupReason(fileName: string): string {
   const reason = fileName
     .replace(/\.whitey$/, "")
+    .replace(/~[a-z0-9]{4,32}$/, "")
     .replace(/^[\dTZ-]+-(?=[a-z])/, "");
   const words: Record<string, string> = {
     "session-start": "When Whitey opened",
@@ -84,6 +85,9 @@ export function backupReason(fileName: string): string {
     "before-restore": "Before restoring a backup",
     "before-update": "Before updating Whitey",
     "before-recent": "Before opening a recent board",
+    "before-tabs": "Before boards moved into tabs",
+    "before-close": "When you closed its tab",
+    "template": "When it was made from a template",
   };
   if (words[reason]) return words[reason];
   const up = reason.match(/^before-upgrade-from-v(\d+)$/);

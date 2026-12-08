@@ -9,7 +9,7 @@ import { readTextFile, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
 import { FORMAT_INFO, type ExportFormat } from "../model/export";
 import { androidBridge, checkAndroidUpdate } from "./android-update";
-import { defaultSettings, type InkGroup, type InkStatus, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
+import { defaultSettings, type InkGroup, type InkStatus, type BackupInfo, type BoardFileInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
 const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
 
@@ -42,17 +42,26 @@ export class TauriPlatform implements Platform {
   dataLocation() {
     return invoke<string>("data_location");
   }
-  loadWorkspace() {
-    return invoke<WorkspaceFiles>("load_workspace");
+  loadWorkspace(board?: string) {
+    return invoke<WorkspaceFiles>("load_workspace", { board });
   }
-  saveWorkspace(json: string) {
-    return invoke<void>("save_workspace", { json });
+  saveWorkspace(json: string, board?: string) {
+    return invoke<void>("save_workspace", { json, board });
   }
-  quarantineWorkspace() {
-    return invoke<string | null>("quarantine_workspace");
+  quarantineWorkspace(board?: string) {
+    return invoke<string | null>("quarantine_workspace", { board });
   }
-  snapshotBackup(json: string, reason: string) {
-    return invoke<void>("snapshot_backup", { json, reason });
+  snapshotBackup(json: string, reason: string, board?: string) {
+    return invoke<void>("snapshot_backup", { json, reason, board });
+  }
+  listBoards() {
+    return invoke<BoardFileInfo[]>("list_boards");
+  }
+  loadTabs() {
+    return invoke<string | null>("load_tabs");
+  }
+  saveTabs(json: string) {
+    return invoke<void>("save_tabs", { json });
   }
   listBackups() {
     return invoke<BackupInfo[]>("list_backups");

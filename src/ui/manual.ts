@@ -27,6 +27,8 @@ export interface ManualHooks {
   customizeToolbar(): void;
   /** Hide or show the tools (focus mode). */
   toggleFocus(): void;
+  /** New board…: the template picker (the board opens in a new tab). */
+  newBoard(): void;
 }
 
 interface TopicAction {
@@ -422,6 +424,23 @@ export const TOPICS: Topic[] = [
     ],
   },
   {
+    id: "boards",
+    icon: "boards",
+    title: "More than one board: tabs",
+    keywords: "tabs tab boards board new blank template templates story planner webtoon episode character sheet mood timeline another second switch close reopen rename move ctrl+n ctrl+w ctrl+tab recently closed",
+    steps: [
+      "Each board has its own tab along the top, like a web browser. Click a tab to switch boards. Your first board is called “My board”.",
+      "The + at the end of the tabs (or Menu > New board…) starts a new board. Pick a blank one or a template: Story planner, Webtoon episode, Character sheet, Mood board or Story timeline. Ctrl + N starts a blank one straight away.",
+      "Double-click a tab to rename it. Drag a tab sideways to move it.",
+      "The × on a tab (or Ctrl + W) closes it. Closing never deletes the board: Menu > Recently closed tabs… brings it back for 30 days, and Ctrl + Shift + T reopens the last one.",
+      "Ctrl + Tab and Ctrl + Shift + Tab go to the next and previous tab. Each board keeps its own Undo while Whitey is open.",
+      "Open a board file… and Recent boards open the file in a new tab, so nothing on your other boards changes.",
+      "If you save only when you press Save, Whitey asks “Save your progress first?” before a new board. Preferences > Saving can make it ask every time.",
+    ],
+    showMe: '[data-tour="new-board"]',
+    actions: [{ label: "New board", run: (_e, h) => h.newBoard(), close: true }],
+  },
+  {
     id: "find",
     icon: "search",
     title: "Finding an idea you wrote",
@@ -509,6 +528,16 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "Saving: how often your board is saved and backed up.",
     ],
     actions: [{ label: "Open Preferences", run: (_e, h) => h.openPreferences(), close: true }],
+  },
+  boards: {
+    steps: [
+      "The button under the top bar shows the name of the board you're on. Tap it to see all your boards as pictures, two to a row.",
+      "Tap a board to switch to it. Tap New board for a blank board or a template: Story planner, Webtoon episode, Character sheet, Mood board or Story timeline.",
+      "Press and hold a board to rename it or close it. Closing never deletes it: Recently closed at the bottom brings it back for 30 days.",
+      "Android's back button closes the list of boards.",
+      "Each board keeps its own Undo while Whitey is open. Open a board file… opens the file as a new board.",
+    ],
+    showMe: '[data-tour="boards"]',
   },
   toolbar: {
     title: "Your dock: the tools at the bottom",

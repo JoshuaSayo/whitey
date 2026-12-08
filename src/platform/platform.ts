@@ -55,12 +55,22 @@ export interface Settings {
   opacity?: number;
   /** Her toolbar: order, hidden buttons, where it sits, the phone dock (see src/model/toolbar.ts); unset = Whitey's own. */
   toolbar?: unknown;
+  /** Ask "Save your progress first?" before every new board (unset = only when something is unsaved). */
+  askNewBoard?: boolean;
 }
 
 export const defaultSettings = (): Settings => ({ alwaysOnTop: false, autoUpdate: true });
 
 export interface BackupInfo {
   name: string;
+  /** Milliseconds since epoch. */
+  modified: number;
+  size: number;
+}
+
+/** A board file in the data folder (see src/model/tabs.ts). */
+export interface BoardFileInfo {
+  id: string;
   /** Milliseconds since epoch. */
   modified: number;
   size: number;
@@ -118,12 +128,22 @@ export interface Platform {
   /** Human-readable folder where boards and backups live. */
   dataLocation(): Promise<string>;
 
-  loadWorkspace(): Promise<WorkspaceFiles>;
-  /** Atomically replace the workspace file, keeping the previous version as a fallback. */
-  saveWorkspace(json: string): Promise<void>;
-  /** Move an unreadable workspace aside so it is never overwritten. Returns its new name. */
-  quarantineWorkspace(): Promise<string | null>;
-  snapshotBackup(json: string, reason: string): Promise<void>;
+  /**
+   * A board's file and its previous good copy. `board` is a tab's board id (see
+   * src/model/tabs.ts); left out, it is "main", the first board (`workspace.whitey`).
+   */
+  loadWorkspace(board?: string): Promise<WorkspaceFiles>;
+  /** Atomically replace a board's file, keeping the previous version as a fallback. */
+  saveWorkspace(json: string, board?: string): Promise<void>;
+  /** Move an unreadable board file aside so it is never overwritten. Returns its new name. */
+  quarantineWorkspace(board?: string): Promise<string | null>;
+  /** Keep a backup copy of a board. Backups of boards other than "main" carry `~<id>` in their name. */
+  snapshotBackup(json: string, reason: string, board?: string): Promise<void>;
+  /** Board files on disk (main first), so a lost tab list can be rebuilt. */
+  listBoards(): Promise<BoardFileInfo[]>;
+  /** The tab list (tabs.json), or null when there is none yet. */
+  loadTabs(): Promise<string | null>;
+  saveTabs(json: string): Promise<void>;
   listBackups(): Promise<BackupInfo[]>;
   readBackup(name: string): Promise<string>;
 

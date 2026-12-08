@@ -69,6 +69,9 @@ export interface PrefsHooks {
   setAutosave(m: AutosaveMode): void;
   backupMinutes(): BackupMinutes;
   setBackupMinutes(n: BackupMinutes): void;
+  /** Show "Save your progress first?" before every new board, not only when something is unsaved. */
+  askNewBoard(): boolean;
+  setAskNewBoard(on: boolean): void;
   keyOverrides(): KeyOverrides;
   setKeyOverrides(o: KeyOverrides): void;
   palettes(): Palette[];
@@ -105,6 +108,7 @@ const GROUP_TINT: Record<KeyGroup, string> = {
   drawing: "#ffe0cc",
   edit: "#d6f2e0",
   view: "#d7ebfb",
+  boards: "#fbe0e6",
   file: "#fff1b8",
 };
 
@@ -914,17 +918,27 @@ function saving(pane: HTMLElement, hooks: PrefsHooks): void {
   }
   backups.append(seg);
 
+  const ask = switchRow(
+    "Always ask before a new board",
+    "Shows “Save your progress first?” every time. When this is off, it only asks if something is not saved yet.",
+    hooks.askNewBoard(),
+    (on) => hooks.setAskNewBoard(on),
+    "ask-new-board",
+  );
+
   const reset = el("button", "pref-ghost", "Reset to default");
   reset.type = "button";
   reset.innerHTML = `${ICONS.reset}<span>Reset to default</span>`;
   reset.addEventListener("click", () => {
     hooks.setAutosave(DEFAULT_AUTOSAVE);
     hooks.setBackupMinutes(DEFAULT_BACKUP_MINUTES);
+    hooks.setAskNewBoard(false);
+    ask.querySelector("[role=switch]")?.setAttribute("aria-checked", "false");
     paint();
     paintSeg();
   });
 
-  pane.append(card, backups, reset);
+  pane.append(card, backups, ask, reset);
   paint();
   paintSeg();
 }
