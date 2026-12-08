@@ -2,6 +2,14 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.13
+
+- New: Menu > Preferences (Ctrl + comma), one place for your settings.
+- Make the keyboard shortcuts your own: click a key, then press the new keys. If they already belong to something else, Whitey asks whether to swap them, use them here or cancel. A + adds a second key, and Reset puts them back.
+- Tooltips, menus and Help show your own keys.
+- Choose how often your board saves: right away (as before), every 30 seconds, every minute, every 5 minutes, or only when you press Save. Backup copies can be every 5, 10 or 30 minutes.
+- Hold to straighten, update checks and Open when Windows starts are in Preferences too.
+
 ## 0.1.12
 
 - Neat shapes: draw a line, box, circle, triangle or arrow and keep the pen still for a moment at the end. Your rough drawing turns into a clean one. Undo takes it back, and My pens can switch it off.

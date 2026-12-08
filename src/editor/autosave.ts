@@ -3,9 +3,10 @@ import type { Platform } from "../platform/platform";
 export type SaveStatus = "saved" | "pending" | "saving" | "error" | "readonly";
 
 /**
- * Debounced autosave. Saves ~1s after the last change, and at least every 5s
- * during continuous work. Also takes periodic backup snapshots (every 10 minutes
- * while the board keeps changing).
+ * Debounced autosave. By default it saves ~1s after the last change, and at least
+ * every 5s during continuous work; Preferences > Saving can make it wait longer, or
+ * save only when asked (`setTiming(null)`). Also takes periodic backup snapshots
+ * (every 10 minutes by default while the board keeps changing).
  */
 export class Autosaver {
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -22,10 +23,34 @@ export class Autosaver {
     private readonly platform: Platform,
     private readonly serialize: () => string,
     private readonly onStatus: (s: SaveStatus, err?: unknown) => void,
-    private readonly debounceMs = 1000,
-    private readonly maxWaitMs = 5000,
-    private readonly snapshotEveryMs = 10 * 60 * 1000,
+    private debounceMs = 1000,
+    private maxWaitMs = 5000,
+    private snapshotEveryMs = 10 * 60 * 1000,
   ) {}
+
+  /** True when it only saves when asked (Save now, closing, the window being hidden). */
+  get manual(): boolean {
+    return this.manualOnly;
+  }
+  private manualOnly = false;
+
+  /** Change how long it waits after a change; null = only when asked. */
+  setTiming(t: { debounceMs: number; maxWaitMs: number } | null): void {
+    this.manualOnly = t === null;
+    if (t) {
+      this.debounceMs = t.debounceMs;
+      this.maxWaitMs = t.maxWaitMs;
+    }
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    if (this.dirty && !this.manualOnly) this.schedule();
+  }
+
+  setSnapshotEvery(ms: number): void {
+    this.snapshotEveryMs = ms;
+  }
 
   markDirty(contentChanged = true): void {
     if (!this.enabled) return;
@@ -34,8 +59,13 @@ export class Autosaver {
     if (!this.dirty) this.firstDirtyAt = now;
     this.dirty = true;
     this.setStatus("pending");
+    if (this.manualOnly) return;
+    this.schedule();
+  }
+
+  private schedule(): void {
     if (this.timer) clearTimeout(this.timer);
-    const wait = Math.max(0, Math.min(this.debounceMs, this.firstDirtyAt + this.maxWaitMs - now));
+    const wait = Math.max(0, Math.min(this.debounceMs, this.firstDirtyAt + this.maxWaitMs - Date.now()));
     this.timer = setTimeout(() => void this.flush(), wait);
   }
 

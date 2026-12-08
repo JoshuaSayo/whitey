@@ -105,6 +105,21 @@ export const ICONS = {
     `<circle cx="12" cy="12" r="8.5" fill="#cfeedc" stroke="${O}" stroke-width="1.3"/>` +
       `<path d="M12 7v8M8.6 11.8L12 15.2l3.4-3.4" stroke="#2f8a52" stroke-width="1.9"/>`,
   ),
+  settings: svg(
+    `<path d="M5 7h14M5 12h14M5 17h14" stroke="${O}" stroke-width="1.4"/>` +
+      `<circle cx="9" cy="7" r="2.2" fill="#c9c1ff" stroke="${O}" stroke-width="1.3"/>` +
+      `<circle cx="15.5" cy="12" r="2.2" fill="#ffc8d2" stroke="${O}" stroke-width="1.3"/>` +
+      `<circle cx="8" cy="17" r="2.2" fill="#bfe8cf" stroke="${O}" stroke-width="1.3"/>`,
+  ),
+  reset: svg(
+    `<path d="M5.5 12a6.5 6.5 0 1 0 2-4.7" stroke="${O}" stroke-width="1.5"/>` +
+      `<path d="M5 4.5v3.6h3.6" stroke="#7466e8" stroke-width="1.7"/>`,
+  ),
+  plus: svg(`<path d="M12 6v12M6 12h12" stroke="${O}" stroke-width="1.7"/>`),
+  saveClock: svg(
+    `<circle cx="12" cy="12.5" r="7.5" fill="#d9f0e2" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M12 8.5v4.2l2.8 1.8" stroke="#3b9a5e" stroke-width="1.7"/>`,
+  ),
   keyboard: svg(
     `<rect x="3" y="6.5" width="18" height="11" rx="2" fill="#f1ede6" stroke="${O}" stroke-width="1.3"/>` +
       `<path d="M6.5 10h1M10 10h1M13.5 10h1M17 10h.5M6.5 13.5h1M9.5 13.5h5M17 13.5h.5" stroke="${O}" stroke-width="1.5"/>`,

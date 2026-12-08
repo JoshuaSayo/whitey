@@ -11,7 +11,9 @@ import type { ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
 import type { Renderer } from "../render/renderer";
 import { NOTE_PAD, TEXT_FONT, TEXT_LINE } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
-import { SHORTCUTS } from "./shortcuts-list";
+import { actionForCombo, comboFromEvent, isFunctionKey } from "../model/keybinds";
+import { keymap } from "./keymap";
+import { shortcutRows } from "./shortcuts-list";
 
 export interface AppActions {
   saveNow(): void;
@@ -52,6 +54,8 @@ export interface AppActions {
   /** Hide everything but the board (and step through Spots, if there are any). */
   togglePresent(): void;
   isPresenting(): boolean;
+  /** Menu > Preferences (Ctrl+,), optionally at one section. */
+  openPreferences(section?: string): void;
 }
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -61,7 +65,7 @@ const SHAPE_LABEL: Record<ShapeKind, string> = { rect: "Rectangle", ellipse: "El
 const NEW_TEXT_PX = 24;
 const ALIGN_ICON: Record<TextAlign, IconName> = { left: "alignLeft", center: "alignCenter", right: "alignRight" };
 const ALIGN_WORD: Record<TextAlign, string> = { left: "left", center: "centered", right: "right" };
-const SHAPE_KEY: Record<ShapeKind, string> = { rect: "R", ellipse: "O", line: "I", arrow: "A" };
+const SHAPE_KEY: Record<ShapeKind, string> = { rect: "kb:rect", ellipse: "kb:ellipse", line: "kb:line", arrow: "kb:arrow" };
 const SIZE_NAMES = ["Fine", "Medium", "Bold"];
 
 /** "Ink, fine" / "Honey highlighter, medium": a saved pen in words. */
@@ -78,7 +82,32 @@ function presetSample(p: PenPreset): string {
   return `<svg class="pen-sample" viewBox="0 0 44 20" width="44" height="20" aria-hidden="true"><path d="M4 13c6-7 10-7 14-3s9 5 13 0 7-5 9-3" fill="none" stroke="${p.color}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round"/></svg>`;
 }
 
-export { SHORTCUTS };
+/**
+ * A button's shortcut for its tooltip. "kb:<action>" means "her key for that
+ * action" (Preferences > Keyboard shortcuts), read when the tooltip shows.
+ */
+function setKey(el: HTMLElement, key: string | null): void {
+  delete el.dataset.key;
+  delete el.dataset.kb;
+  if (key?.startsWith("kb:")) el.dataset.kb = key.slice(3);
+  else if (key) el.dataset.key = key;
+}
+
+/** The words for a key: her key for "kb:<action>", or the text as given. */
+function keyText(key: string | null): string {
+  if (!key) return "";
+  return key.startsWith("kb:") ? keymap.label(key.slice(3)) : key;
+}
+
+/** A <kbd> for a menu row, or nothing when the action has no key. */
+function kbd(key: string | null): string {
+  const t = keyText(key);
+  return t ? `<kbd>${escapeHtml(t)}</kbd>` : "";
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+}
 
 function button(icon: IconName, tip: string, key: string | null, onClick: () => void, extraClass = ""): HTMLButtonElement {
   const b = document.createElement("button");
@@ -86,7 +115,7 @@ function button(icon: IconName, tip: string, key: string | null, onClick: () => 
   b.className = `btn ${extraClass}`.trim();
   b.innerHTML = ICONS[icon];
   b.dataset.tip = tip;
-  if (key) b.dataset.key = key;
+  setKey(b, key);
   b.setAttribute("aria-label", tip);
   b.addEventListener("click", onClick);
   return b;
@@ -176,19 +205,20 @@ export class WhiteyUI {
     const tools = document.createElement("div");
     tools.className = "group";
 
-    const toolBtn = (tool: Tool, icon: IconName, tip: string, key: string) => {
+    const toolBtn = (tool: Tool, icon: IconName, tip: string, key: string, keyExtra?: string) => {
       const b = button(icon, tip, key, () => {
         ed.setTool(tool);
         this.actions.onToolPrefsChanged();
       });
+      if (keyExtra) b.dataset.kbExtra = keyExtra;
       b.dataset.tour = tool;
       this.toolButtons.set(tool, b);
       return b;
     };
     // Pen and highlighter: a second tap opens "My pens" (favorites and Hold to straighten).
     for (const [tool, tip, key] of [
-      ["pen", "Pen (tap again for My pens)", "P"],
-      ["highlighter", "Highlighter (tap again for My pens)", "M"],
+      ["pen", "Pen (tap again for My pens)", "kb:pen"],
+      ["highlighter", "Highlighter (tap again for My pens)", "kb:highlighter"],
     ] as const) {
       const b = button(tool, tip, key, () => {
         if (ed.tool === tool) this.showPenMenu(b);
@@ -208,7 +238,7 @@ export class WhiteyUI {
       tools.append(b);
     }
 
-    this.eraserBtn = button("eraser", "Eraser", "E", () => {
+    this.eraserBtn = button("eraser", "Eraser", "kb:eraser", () => {
       if (ed.tool === "eraser") this.showEraserMenu();
       else {
         ed.setTool("eraser");
@@ -225,8 +255,8 @@ export class WhiteyUI {
     });
     this.toolButtons.set("eraser", this.eraserBtn);
     tools.append(this.eraserBtn);
-    tools.append(toolBtn("lasso", "lasso", "Lasso select", "L"));
-    tools.append(toolBtn("hand", "hand", "Hand: drag to move around", "H / Space"));
+    tools.append(toolBtn("lasso", "lasso", "Lasso select", "kb:lasso"));
+    tools.append(toolBtn("hand", "hand", "Hand: drag to move around", "kb:hand", " / Space"));
 
     this.shapeBtn = button(ed.shapeKind, SHAPE_LABEL[ed.shapeKind], SHAPE_KEY[ed.shapeKind], () => {
       if (ed.tool === "shape") this.showShapeMenu();
@@ -240,8 +270,8 @@ export class WhiteyUI {
     });
     this.toolButtons.set("shape", this.shapeBtn);
     tools.append(this.shapeBtn);
-    tools.append(toolBtn("note", "note", "Sticky note: click to place", "N"));
-    tools.append(toolBtn("text", "text", "Text: tap where you want to type", "T"));
+    tools.append(toolBtn("note", "note", "Sticky note: click to place", "kb:note"));
+    tools.append(toolBtn("text", "text", "Text: tap where you want to type", "kb:text"));
     tools.classList.add("tools-group");
     // The dock holds the tools and colors. On wide screens it is part of the one
     // toolbar row; on phones it becomes a bar along the bottom (portrait) or a rail
@@ -266,25 +296,25 @@ export class WhiteyUI {
 
     const hist = document.createElement("div");
     hist.className = "group hist-group";
-    this.undoBtn = button("undo", "Undo", "Ctrl+Z", () => ed.undo());
-    this.redoBtn = button("redo", "Redo", "Ctrl+Y", () => ed.redo());
+    this.undoBtn = button("undo", "Undo", "kb:undo", () => ed.undo());
+    this.redoBtn = button("redo", "Redo", "kb:redo", () => ed.redo());
     this.undoBtn.dataset.tour = "undo";
-    hist.append(this.undoBtn, this.redoBtn, button("fit", "Fit everything in view", "Shift+1", () => ed.fitToContent(), "tb-fit"));
+    hist.append(this.undoBtn, this.redoBtn, button("fit", "Fit everything in view", "kb:fit", () => ed.fitToContent(), "tb-fit"));
     const appbar = document.createElement("div");
     appbar.className = "appbar";
     appbar.append(hist, sep());
 
     const win = document.createElement("div");
     win.className = "group win-group";
-    this.pinBtn = button("pinOff", "Keep Whitey on top of other windows", "Ctrl+T", () => this.actions.togglePin(), "pin-btn");
+    this.pinBtn = button("pinOff", "Keep Whitey on top of other windows", "kb:pin", () => this.actions.togglePin(), "pin-btn");
     this.menuBtn = button("menu", "Menu", null, () => this.showMainMenu());
     this.menuBtn.dataset.popoverOwner = "menu";
     this.layersBtn = button("layers", "Layers: see everything as a list", null, () => this.actions.toggleLayers());
     this.layersBtn.dataset.tour = "layers";
     this.layersBtn.setAttribute("aria-pressed", "false");
-    const help = button("help", "Help: how to use Whitey", "F1", () => this.actions.openManual());
+    const help = button("help", "Help: how to use Whitey", "kb:help", () => this.actions.openManual());
     help.dataset.tour = "help";
-    const find = button("search", "Find words on the board", "Ctrl+F", () => this.actions.openFind(), "find-btn");
+    const find = button("search", "Find words on the board", "kb:find", () => this.actions.openFind(), "find-btn");
     this.spotsBtn = button("spot", "Spots: save places on the board and fly back to them", null, () => this.showSpotsMenu());
     this.spotsBtn.dataset.popoverOwner = "spots";
     this.spotsBtn.dataset.tour = "spots";
@@ -342,7 +372,7 @@ export class WhiteyUI {
     }
     this.shapeBtn.innerHTML = ICONS[ed.shapeKind] + `<span class="caret">${ICONS.chevron}</span>`;
     this.shapeBtn.dataset.tip = `${SHAPE_LABEL[ed.shapeKind]} (click again for other shapes)`;
-    this.shapeBtn.dataset.key = SHAPE_KEY[ed.shapeKind];
+    setKey(this.shapeBtn, SHAPE_KEY[ed.shapeKind]);
     this.eraserBtn.dataset.tip =
       ed.eraserMode === "precise" ? "Eraser: cuts through ink (click again for options)" : "Eraser: removes whole strokes (click again for options)";
     for (const s of document.querySelectorAll<HTMLElement>("[data-color]"))
@@ -415,7 +445,7 @@ export class WhiteyUI {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "menu-item";
-    b.innerHTML = `${icon ? ICONS[icon] : ""}<span>${label}</span>${key ? `<kbd>${key}</kbd>` : ""}`;
+    b.innerHTML = `${icon ? ICONS[icon] : ""}<span>${label}</span>${kbd(key)}`;
     b.addEventListener("click", () => {
       this.closePopover();
       onClick();
@@ -485,7 +515,7 @@ export class WhiteyUI {
         const current =
           ed.tool === preset.tool && ed.activeColor === preset.color && ed.activeWidthIndex === preset.widthIndex;
         use.setAttribute("aria-pressed", String(current));
-        use.innerHTML = `${presetSample(preset)}<span>${presetName(preset)}</span><kbd>${i + 1}</kbd>`;
+        use.innerHTML = `${presetSample(preset)}<span>${presetName(preset)}</span>${kbd(`kb:pen${i + 1}`)}`;
         use.addEventListener("click", () => {
           this.closePopover();
           ed.useFavorite(i);
@@ -635,8 +665,8 @@ export class WhiteyUI {
         return d;
       };
       p.append(
-        this.menuItem("save", "Save now", "Ctrl+S", () => a.saveNow()),
-        this.menuItem("open", "Open a board file…", "Ctrl+O", () => a.openBoard()),
+        this.menuItem("save", "Save now", "kb:save", () => a.saveNow()),
+        this.menuItem("open", "Open a board file…", "kb:open", () => a.openBoard()),
       );
       const recent = this.menuItem("recent", "Recent boards…", null, () => a.showRecent());
       recent.dataset.menu = "recent";
@@ -644,15 +674,15 @@ export class WhiteyUI {
       if (n) recent.insertAdjacentHTML("beforeend", `<span class="menu-count">${n}</span>`);
       p.append(
         recent,
-        this.menuItem("duplicate", "Save a copy as…", "Ctrl+Shift+S", () => a.saveCopy()),
-        this.menuItem("exportImage", "Export as picture or PDF…", "Ctrl+Shift+E", () => a.exportBoard()),
+        this.menuItem("duplicate", "Save a copy as…", "kb:saveCopy", () => a.saveCopy()),
+        this.menuItem("exportImage", "Export as picture or PDF…", "kb:export", () => a.exportBoard()),
         this.menuItem("backup", "Restore from a backup…", null, () => a.showBackups()),
         s(),
-        this.menuItem("search", "Find on board…", "Ctrl+F", () => a.openFind()),
+        this.menuItem("search", "Find on board…", "kb:find", () => a.openFind()),
         this.menuItem("picture", "Add a picture…", "Ctrl+V", () => a.insertPicture()),
         this.menuItem("spot", "Spots (saved places)…", null, () => this.showSpotsMenu()),
         this.menuItem("background", "Board background…", null, () => this.showBackgroundMenu()),
-        this.menuItem("present", "Present", "F5", () => a.togglePresent()),
+        this.menuItem("present", "Present", "kb:present", () => a.togglePresent()),
       );
       if (mobile) {
         const finger = this.menuItem("pen", `Draw with finger: ${a.fingerDraws() ? "On" : "Off"}`, null, () => a.toggleFingerDraws());
@@ -673,9 +703,10 @@ export class WhiteyUI {
       }
       p.append(
         this.menuItem("layers", "Layers", null, () => a.toggleLayers()),
-        this.menuItem("help", "How to use Whitey", "F1", () => a.openManual()),
+        this.menuItem("help", "How to use Whitey", "kb:help", () => a.openManual()),
         this.menuItem("tour", "Replay the welcome tour", null, () => a.startTour()),
       );
+      p.append(this.menuItem("settings", "Preferences…", mobile ? null : "kb:preferences", () => a.openPreferences()));
       if (!mobile) p.append(this.menuItem("keyboard", "Keyboard shortcuts", null, () => this.showShortcuts()));
       p.append(this.menuItem("info", "About Whitey", null, () => a.showAbout()));
       p.style.minWidth = "260px";
@@ -700,8 +731,8 @@ export class WhiteyUI {
     bar.replaceChildren();
     // Group and Ungroup come first, with words, so they are easy to find.
     // Bring to front / Send to back stay as keyboard shortcuts only (Ctrl+] / Ctrl+[).
-    if (sel.length > 1 && !ed.selectionIsOneGroup) bar.append(labeledButton("group", "Group", "Ctrl+G", () => ed.groupSelection()));
-    if (ed.selectionIsGrouped) bar.append(labeledButton("ungroup", "Ungroup", "Ctrl+Shift+G", () => ed.ungroupSelection()));
+    if (sel.length > 1 && !ed.selectionIsOneGroup) bar.append(labeledButton("group", "Group", "kb:group", () => ed.groupSelection()));
+    if (ed.selectionIsGrouped) bar.append(labeledButton("ungroup", "Ungroup", "kb:ungroup", () => ed.ungroupSelection()));
     if (sel.length === 1 && (sel[0].type === "text" || sel[0].type === "note")) {
       const id = sel[0].id;
       bar.append(labeledButton("text", "Edit text", "Double-tap", () => this.editNote(id)));
@@ -725,7 +756,7 @@ export class WhiteyUI {
       color.querySelector("svg")!.outerHTML = `<span class="color-dot" style="background:${one ?? "conic-gradient(#d9435a,#ee8427,#d9a514,#3b9a5e,#2e7bd6,#7b5bd5,#d9435a)"}"></span>`;
       bar.append(color);
     }
-    bar.append(button("duplicate", "Duplicate", "Ctrl+D", () => ed.duplicateSelection()));
+    bar.append(button("duplicate", "Duplicate", "kb:duplicate", () => ed.duplicateSelection()));
     if (sel.some((i) => i.type === "note")) {
       bar.append(sep());
       for (const c of NOTE_COLORS) {
@@ -786,9 +817,9 @@ export class WhiteyUI {
       sizeBtn,
       button("zoomIn", "Bigger text", null, () => this.restyleText("Bigger text", (t) => ({ fontSize: nextFontSize(t.fontSize, 1) }))),
     );
-    const bold = button("bold", "Bold", "Ctrl+B", () => this.restyleText("Bold", { bold: !st.bold }));
+    const bold = button("bold", "Bold", "kb:bold", () => this.restyleText("Bold", { bold: !st.bold }));
     bold.setAttribute("aria-pressed", String(st.bold));
-    const italic = button("italic", "Italic", "Ctrl+I", () => this.restyleText("Italic", { italic: !st.italic }));
+    const italic = button("italic", "Italic", "kb:italic", () => this.restyleText("Italic", { italic: !st.italic }));
     italic.setAttribute("aria-pressed", String(st.italic));
     const next = nextAlign(st.align);
     const align = button(ALIGN_ICON[st.align], `Lined up ${ALIGN_WORD[st.align]} (tap for ${ALIGN_WORD[next]})`, null, () =>
@@ -884,13 +915,13 @@ export class WhiteyUI {
     this.zoomLabel = document.createElement("button");
     this.zoomLabel.className = "zoom-label";
     this.zoomLabel.dataset.tip = "Zoom to 100%";
-    this.zoomLabel.dataset.key = "Ctrl+0";
+    this.zoomLabel.dataset.kb = "zoom100";
     this.zoomLabel.addEventListener("click", () => this.editor.resetZoom());
     zoom.append(
-      button("zoomOut", "Zoom out", "Ctrl+-", () => this.editor.zoomBy(1 / 1.25)),
+      button("zoomOut", "Zoom out", "kb:zoomOut", () => this.editor.zoomBy(1 / 1.25)),
       this.zoomLabel,
-      button("zoomIn", "Zoom in", "Ctrl+=", () => this.editor.zoomBy(1.25)),
-      button("fit", "Fit everything in view", "Shift+1", () => this.editor.fitToContent()),
+      button("zoomIn", "Zoom in", "kb:zoomIn", () => this.editor.zoomBy(1.25)),
+      button("fit", "Fit everything in view", "kb:fit", () => this.editor.fitToContent()),
     );
     this.statusbar.append(left, zoom);
   }
@@ -933,10 +964,13 @@ export class WhiteyUI {
         this.commitNoteEdit();
         return;
       }
-      const key = e.key.toLowerCase();
-      if (ta.dataset.mode === "text" && (e.ctrlKey || e.metaKey) && !e.altKey && (key === "b" || key === "i")) {
+      // Bold / italic keys from Preferences, as long as they don't type a letter.
+      const combo = comboFromEvent(e);
+      if (ta.dataset.mode !== "text" || !combo || !(e.ctrlKey || e.metaKey || e.altKey || isFunctionKey(combo))) return;
+      const action = actionForCombo(keymap.current, combo);
+      if (action === "bold" || action === "italic") {
         e.preventDefault();
-        this.toggleTextStyle(key === "b" ? "bold" : "italic");
+        this.toggleTextStyle(action);
       }
     });
     ta.addEventListener("blur", () => this.commitNoteEdit());
@@ -1100,8 +1134,9 @@ export class WhiteyUI {
 
   private showTip(t: HTMLElement): void {
     if (!t.isConnected) return;
-    const key = t.dataset.key;
-    this.tooltip.innerHTML = `<span>${t.dataset.tip}</span>${key ? `<kbd>${key}</kbd>` : ""}`;
+    const kb = t.dataset.kb ? keymap.label(t.dataset.kb, " / ") : "";
+    const key = t.dataset.kb ? (kb ? kb + (t.dataset.kbExtra ?? "") : (t.dataset.kbExtra ?? "").replace(/^ \/ /, "")) : t.dataset.key;
+    this.tooltip.innerHTML = `<span>${t.dataset.tip}</span>${key ? `<kbd>${escapeHtml(key)}</kbd>` : ""}`;
     this.tooltip.hidden = false;
     const r = t.getBoundingClientRect();
     const tw = this.tooltip.offsetWidth;
@@ -1148,14 +1183,27 @@ export class WhiteyUI {
       root.innerHTML = `<h2>${ICONS.keyboard} Keyboard shortcuts</h2>`;
       const grid = document.createElement("div");
       grid.className = "shortcut-grid";
-      for (const [label, key] of SHORTCUTS) grid.insertAdjacentHTML("beforeend", `<span>${label}</span><kbd>${key}</kbd>`);
+      for (const [label, key] of shortcutRows()) {
+        const a = document.createElement("span");
+        a.textContent = label;
+        const k = document.createElement("kbd");
+        k.textContent = key;
+        grid.append(a, k);
+      }
       const actions = document.createElement("div");
       actions.className = "actions";
+      const change = document.createElement("button");
+      change.className = "secondary";
+      change.textContent = "Change shortcuts…";
+      change.onclick = () => {
+        close();
+        this.actions.openPreferences("keys");
+      };
       const ok = document.createElement("button");
       ok.className = "primary";
       ok.textContent = "Close";
       ok.onclick = close;
-      actions.append(ok);
+      actions.append(change, ok);
       root.append(grid, actions);
     });
   }

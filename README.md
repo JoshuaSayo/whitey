@@ -89,6 +89,13 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
       Save spots on your board, like a chapter, a character page or a scene, and fly back to them in one tap. Press Present (F5) and your spots become full-screen slides.
     </td>
   </tr>
+  <tr>
+    <td colspan="2" valign="top" align="center">
+      <img src=".github/assets/keys.gif" alt="Preferences, Keyboard shortcuts: the Pen's key cap wiggles while it waits, E is pressed, a bubble says E is already Eraser's key, Swap them trades the keys with a sparkle, and K is added as a second key for sticky notes" width="560">
+      <h4>⌨️ Your keys, your way</h4>
+      <div align="left">Menu &gt; Preferences (Ctrl + ,) makes every shortcut yours: click a key, press the new one, and it pops into place. If the key is taken, Whitey asks whether to swap, use it here, or cancel. Choose how often your board saves, too.</div>
+    </td>
+  </tr>
 </table>
 
 - 🗒️ **Sticky notes** in five paper colors, plus rectangles, ellipses, lines and arrows to frame and connect ideas (or sketch one and hold the pen still).
@@ -102,7 +109,8 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 - 📌 **Pin on top** of other windows (pushpin button or Ctrl+T). Size, position and pin are remembered.
 - 🌅 **Opens with Windows** if you want it to (Menu > Open when Windows starts; off by default).
 - 🔍 **Find** an idea you wrote (Ctrl+F): matching notes, text and even handwriting light up and Whitey glides to each one.
-- 💾 **Autosave and backups** at every start and every 10 minutes. Menu > Restore from a backup shows a preview of each one and warns before replacing your board. Save a copy or open a `.whitey` file, pictures included, and get back to it from Recent boards.
+- ⌨️ **Preferences (Ctrl + ,):** change any keyboard shortcut by pressing the new keys (with a friendly warning when a key is taken), and choose how often Whitey saves and backs up.
+- 💾 **Autosave and backups** at every start and every 10 minutes (or as often as you choose). Menu > Restore from a backup shows a preview of each one and warns before replacing your board. Save a copy or open a `.whitey` file, pictures included, and get back to it from Recent boards.
 - 📤 **Export** the whole board, a selection or what's on screen as PNG, JPG, SVG or PDF, with a white, paper or see-through background.
 - 📱 **Android phones and tablets:** pinch to zoom, two fingers to move, palm rejection while you write with a stylus, and tools that sit where your thumb is.
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".

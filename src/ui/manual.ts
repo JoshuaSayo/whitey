@@ -2,7 +2,8 @@ import type { Editor, Tool } from "../editor/editor";
 import type { ShapeKind } from "../model/types";
 import { ICONS, type IconName } from "./icons";
 import { Spotlight } from "./spotlight";
-import { SHORTCUTS } from "./shortcuts-list";
+import { keymap } from "./keymap";
+import { shortcutRows } from "./shortcuts-list";
 
 export interface ManualHooks {
   replayTour(): void;
@@ -20,6 +21,8 @@ export interface ManualHooks {
   present(): void;
   showBackground(): void;
   showPens(): void;
+  /** Menu > Preferences, optionally at one section ("general", "saving", "keys"). */
+  openPreferences(section?: string): void;
 }
 
 interface TopicAction {
@@ -336,7 +339,8 @@ export const TOPICS: Topic[] = [
     keywords: "save saved autosave backup restore lost file open copy folder documents",
     steps: [
       "Everything is saved by itself as you work. The bottom-left corner shows “Saved”.",
-      "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw.",
+      "Menu > Preferences > Saving picks how often: right away (the usual), every 30 seconds, every minute, every 5 minutes, or only when you press Save. Whitey always saves when it closes.",
+      "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw (Preferences > Saving can make that 5 or 30).",
       "Menu > Restore from a backup lists them. Tap one to see a picture of it, what's in it and how it compares with your board now, before you restore it (and you can undo that).",
       "Menu > Save a copy as… keeps a separate file; Open a board file… opens one.",
       "Menu > Recent boards… shows the last 8 board files you opened or saved, with a little picture of each.",
@@ -345,6 +349,24 @@ export const TOPICS: Topic[] = [
     actions: [
       { label: "See backups", run: (_e, h) => h.showBackups(), close: true },
       { label: "Recent boards", run: (_e, h) => h.showRecent(), close: true },
+      { label: "Saving choices", run: (_e, h) => h.openPreferences("saving"), close: true },
+    ],
+  },
+  {
+    id: "preferences",
+    icon: "settings",
+    title: "Your own keys and settings (Preferences)",
+    keywords: "preferences settings options customize custom keyboard shortcuts keybinds hotkeys keys rebind change reset autosave interval",
+    steps: [
+      "Menu > Preferences (or Ctrl + comma) opens your settings.",
+      "Keyboard shortcuts: click a key, then press the new keys. Esc cancels. The + gives an action a second key, and the little × on a key removes it.",
+      "If the keys already belong to something else, Whitey asks: swap them, use them here, or cancel. Nothing ends up with two jobs.",
+      "The round arrow puts one shortcut back, and Reset all shortcuts puts them all back. Tooltips, menus and this guide show your keys.",
+      "Saving picks how often your board is saved and backed up. General has the other switches.",
+    ],
+    actions: [
+      { label: "Change shortcuts", run: (_e, h) => h.openPreferences("keys"), close: true },
+      { label: "Open Preferences", run: (_e, h) => h.openPreferences(), close: true },
     ],
   },
   {
@@ -414,10 +436,20 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "Lost? The corners button fits everything back into view. Tap the % to go back to 100%.",
     ],
   },
+  preferences: {
+    title: "Your settings (Preferences)",
+    steps: [
+      "Menu > Preferences opens your settings.",
+      "General: Draw with finger, Hold to straighten and update checks.",
+      "Saving: how often your board is saved and backed up.",
+    ],
+    actions: [{ label: "Open Preferences", run: (_e, h) => h.openPreferences(), close: true }],
+  },
   saving: {
     steps: [
       "Everything is saved by itself as you work, and again whenever you leave the app. The bottom-left corner shows “Saved”.",
-      "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw.",
+      "Menu > Preferences > Saving picks how often: right away (the usual), every 30 seconds, every minute, every 5 minutes, or only when you tap Save now.",
+      "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw (Preferences > Saving can make that 5 or 30).",
       "Menu > Restore from a backup lists them. Tap one to see what's in it before you restore it (and you can undo that).",
       "Menu > Save a copy as… saves a file anywhere on your phone or tablet; Open a board file… opens one.",
       "Menu > Recent boards… shows the last 8 board files you opened or saved.",
@@ -635,18 +667,28 @@ export class Manual {
     const d = document.createElement("details");
     d.className = "manual-topic";
     d.dataset.topic = "shortcuts";
-    d.dataset.search = `keyboard shortcuts keys ${SHORTCUTS.map((s) => s.join(" ")).join(" ")}`.toLowerCase();
     d.innerHTML = `<summary>${ICONS.keyboard}<span>Keyboard shortcuts</span></summary>`;
     const grid = document.createElement("div");
     grid.className = "shortcut-grid";
-    for (const [label, key] of SHORTCUTS) {
-      const a = document.createElement("span");
-      a.textContent = label;
-      const k = document.createElement("kbd");
-      k.textContent = key;
-      grid.append(a, k);
-    }
-    d.append(grid);
+    const fill = () => {
+      const rows = shortcutRows();
+      d.dataset.search = `keyboard shortcuts keys keybinds preferences ${rows.map((s) => s.join(" ")).join(" ")}`.toLowerCase();
+      grid.replaceChildren();
+      for (const [label, key] of rows) {
+        const a = document.createElement("span");
+        a.textContent = label;
+        const k = document.createElement("kbd");
+        k.textContent = key;
+        grid.append(a, k);
+      }
+    };
+    fill();
+    // Her own keys, after any change in Preferences.
+    keymap.onChange(fill);
+    const tip = document.createElement("p");
+    tip.className = "manual-note";
+    tip.textContent = "Change any of these in Menu > Preferences > Keyboard shortcuts.";
+    d.append(grid, tip);
     return d;
   }
 

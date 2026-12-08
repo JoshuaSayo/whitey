@@ -37,6 +37,12 @@ export interface Settings {
   favorites?: unknown;
   /** Hold the pen still at the end of a stroke to make a clean shape (on unless she turned it off). */
   straighten?: boolean;
+  /** Her changed keyboard shortcuts only (see src/model/keybinds.ts); checked with sanitizeKeyOverrides when read. */
+  keybinds?: unknown;
+  /** How often the board is saved (see src/model/prefs.ts). Unset = right away. */
+  autosave?: string;
+  /** Minutes between backup copies while the board changes. Unset = 10. */
+  backupMinutes?: number;
 }
 
 export const defaultSettings = (): Settings => ({ alwaysOnTop: false, autoUpdate: true });

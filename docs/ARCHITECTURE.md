@@ -41,6 +41,8 @@ src/                      web layer (runs in WebView2)
     snap.ts               Canva-style alignment guides: edge/middle snapping while moving
     spots.ts              Spots (saved places): names, view for a spot, reorder, which spot is on screen
     pens.ts               My pens: the three saved pen/highlighter presets
+    keybinds.ts           keyboard shortcuts: actions and default keys, reading key presses, her changes, clashes, reserved keys
+    prefs.ts              Preferences values with defaults: save timing, backup interval
   editor/
     editor.ts             editor state (items, selection, tool, view) + commands
     input.ts              pointer/wheel gestures -> editor operations
@@ -56,6 +58,7 @@ src/                      web layer (runs in WebView2)
                           find.ts (Ctrl+F bar, camera glide, found ring), export.ts (Export dialog),
                           preview.ts (board pictures for backups, Recent boards, export)
                           spots.ts (Spots list), present.ts (Present mode: full screen, spots as slides)
+                          preferences.ts (Preferences dialog and the keyboard shortcuts editor), keymap.ts (the keys in effect)
   platform/               the only code that touches the OS
     platform.ts           interface
     tauri.ts              desktop and Android implementation (IPC to Rust, plugins; Android uses the fs plugin for picked files)

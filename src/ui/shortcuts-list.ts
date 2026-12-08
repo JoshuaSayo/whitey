@@ -1,33 +1,23 @@
-/** Shortcut list shown in the Help guide and the shortcuts dialog. */
-export const SHORTCUTS: [string, string][] = [
-  ["Pen / Highlighter", "P / M"],
-  ["My pens 1, 2, 3", "1 / 2 / 3"],
-  ["Eraser", "E"],
-  ["Lasso select", "L"],
-  ["Hand (pan)", "H, or hold Space"],
-  ["Rectangle / Ellipse / Line / Arrow", "R / O / I / A"],
-  ["Sticky note", "N"],
-  ["Text box", "T"],
-  ["Bold / italic text", "Ctrl+B / Ctrl+I"],
-  ["Thinner / thicker", "[ / ]"],
-  ["Undo / Redo", "Ctrl+Z / Ctrl+Y"],
-  ["Copy / Cut / Paste (pictures, text, layers)", "Ctrl+C / Ctrl+X / Ctrl+V"],
-  ["Select all", "Ctrl+A"],
-  ["Delete selection", "Delete"],
-  ["Group / Ungroup", "Ctrl+G / Ctrl+Shift+G"],
-  ["Duplicate", "Ctrl+D"],
-  ["Bring to front / Send to back", "Ctrl+] / Ctrl+["],
-  ["Zoom in / out", "Ctrl+= / Ctrl+-  or Ctrl+wheel"],
-  ["Fit to content", "Shift+1"],
-  ["Zoom to 100%", "Ctrl+0"],
-  ["Keep on top (pin)", "Ctrl+T"],
-  ["Save now / Open / Save a copy", "Ctrl+S / Ctrl+O / Ctrl+Shift+S"],
-  ["Find words in notes, text and handwriting", "Ctrl+F, then Enter / Shift+Enter (or F3)"],
-  ["Export as picture or PDF", "Ctrl+Shift+E"],
-  ["Present (spots are the slides)", "F5, then arrow keys; Esc to stop"],
-  ["Move without lining up", "Hold Alt while dragging"],
-  ["Turn in 15° steps", "Hold Shift on the round handle"],
+import { FIXED_KEYS, KEY_ACTIONS } from "../model/keybinds";
+import { keymap } from "./keymap";
+
+/** Mouse and pen gestures, listed with the keys in Help. */
+const GESTURES: [string, string][] = [
+  ["Zoom", "Ctrl+wheel, or pinch"],
   ["Pan", "Wheel, middle or right drag, pen barrel button"],
   ["Pen eraser end", "Erases while held (if your driver reports it)"],
-  ["Help guide", "F1 or ?"],
 ];
+
+/**
+ * Shortcut list shown in the Help guide and the shortcuts dialog, with her own
+ * keys (Preferences > Keyboard shortcuts). Actions without a key are left out.
+ */
+export function shortcutRows(): [string, string][] {
+  const rows: [string, string][] = [];
+  for (const a of KEY_ACTIONS) {
+    const keys = keymap.label(a.id, " / ");
+    if (keys) rows.push([a.label, keys]);
+  }
+  for (const f of FIXED_KEYS) rows.push([f.label, f.keys]);
+  return [...rows, ...GESTURES];
+}

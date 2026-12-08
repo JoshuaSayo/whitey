@@ -19,6 +19,10 @@ import { ICONS, LOGO } from "./ui/icons";
 import { LayersPanel } from "./ui/layers";
 import { Manual, topicsFor } from "./ui/manual";
 import { installShortcuts } from "./ui/shortcuts";
+import { keymap } from "./ui/keymap";
+import { buildPreferences, type PrefsSection } from "./ui/preferences";
+import { sanitizeKeyOverrides, type KeyOverrides } from "./model/keybinds";
+import { autosaveTiming, sanitizeAutosave, sanitizeBackupMinutes, type AutosaveMode, type BackupMinutes } from "./model/prefs";
 import { Tour, tourStepsFor } from "./ui/tour";
 import { Presenter } from "./ui/present";
 import { viewForSpot } from "./model/spots";
@@ -141,6 +145,7 @@ export class WhiteyApp implements AppActions {
       present: () => this.presenter.start(),
       showBackground: () => this.ui.showBackgroundMenu(),
       showPens: () => this.ui.showPenMenu(),
+      openPreferences: (section) => this.openPreferences(section),
       },
       topicsFor(platform.mobile),
     );
@@ -208,6 +213,7 @@ export class WhiteyApp implements AppActions {
     this.settings = await this.platform.loadSettings();
     this.settings.recent = sanitizeRecent(this.settings.recent);
     this.applyToolSettings();
+    this.applySavedPrefs();
     this.input.fingerDraws = this.settings.fingerDraws ?? true;
     if (this.settings.alwaysOnTop && !this.platform.mobile) await this.applyPin(true, false);
     if (this.platform.canAutostart())
@@ -239,9 +245,13 @@ export class WhiteyApp implements AppActions {
     // Handwriting for Find: ask the device once things have settled, then read in the background.
     setTimeout(() => void this.ink.start(), INK_START_MS);
 
-    if (this.settings.autoUpdate && this.platform.canAutoUpdate()) {
-      setTimeout(() => void this.checkForUpdates(false), UPDATE_FIRST_CHECK_MS);
-      setInterval(() => void this.checkForUpdates(false), UPDATE_INTERVAL_MS);
+    // Automatic checks follow Preferences > Look for updates by itself (read each time).
+    if (this.platform.canAutoUpdate()) {
+      const auto = () => {
+        if (this.settings.autoUpdate !== false) void this.checkForUpdates(false);
+      };
+      setTimeout(auto, UPDATE_FIRST_CHECK_MS);
+      setInterval(auto, UPDATE_INTERVAL_MS);
     }
   }
 
@@ -344,7 +354,7 @@ export class WhiteyApp implements AppActions {
   private onSaveStatus(s: SaveStatus, err?: unknown): void {
     const text: Record<SaveStatus, string> = {
       saved: "Saved",
-      pending: "Editing…",
+      pending: this.autosaver?.manual ? `Not saved yet${keymap.label("save") ? ` (${keymap.label("save", " or ")})` : ""}` : "Editing…",
       saving: "Saving…",
       error: "Not saved: retrying",
       readonly: "Read-only",
@@ -818,6 +828,92 @@ export class WhiteyApp implements AppActions {
       this.ui.toast(`Could not change the pin: ${String(err)}`);
     }
     this.ui.refreshToolbar();
+  }
+
+  // ------------------------------------------------------------ preferences
+
+  /** Shortcuts and saving choices from settings.json, checked and put in effect. */
+  private applySavedPrefs(): void {
+    const s = this.settings;
+    const keys = sanitizeKeyOverrides(s.keybinds);
+    s.keybinds = Object.keys(keys).length ? keys : undefined;
+    keymap.set(keys);
+    s.autosave = sanitizeAutosave(s.autosave) === "instant" ? undefined : sanitizeAutosave(s.autosave);
+    s.backupMinutes = sanitizeBackupMinutes(s.backupMinutes) === 10 ? undefined : sanitizeBackupMinutes(s.backupMinutes);
+    this.applySaving();
+  }
+
+  private applySaving(): void {
+    this.autosaver.setTiming(autosaveTiming(sanitizeAutosave(this.settings.autosave)));
+    this.autosaver.setSnapshotEvery(sanitizeBackupMinutes(this.settings.backupMinutes) * 60 * 1000);
+    if (this.autosaver.status === "pending") this.onSaveStatus("pending");
+  }
+
+  openPreferences(section?: string): void {
+    this.dismissOverlays();
+    this.ui.closePopover();
+    this.ui.openDialog((root, close) =>
+      buildPreferences(
+        root,
+        close,
+        {
+          mobile: this.platform.mobile,
+          fingerDraws: () => this.input.fingerDraws,
+          setFingerDraws: (on) => {
+            if (on !== this.input.fingerDraws) this.toggleFingerDraws();
+          },
+          straighten: () => this.editor.straighten,
+          setStraighten: (on) => {
+            this.editor.straighten = on;
+            this.onToolPrefsChanged();
+          },
+          canAutoUpdate: () => this.platform.canAutoUpdate(),
+          autoUpdate: () => this.settings.autoUpdate !== false,
+          setAutoUpdate: (on) => {
+            this.settings.autoUpdate = on;
+            this.scheduleSettingsSave();
+          },
+          canAutostart: () => this.platform.canAutostart(),
+          autostartOn: () => this.autostart,
+          setAutostart: async (on) => {
+            if (on !== this.autostart) await this.toggleAutostart();
+          },
+          autosave: () => sanitizeAutosave(this.settings.autosave),
+          setAutosave: (m: AutosaveMode) => {
+            this.settings.autosave = m === "instant" ? undefined : m;
+            this.applySaving();
+            this.scheduleSettingsSave();
+          },
+          backupMinutes: () => sanitizeBackupMinutes(this.settings.backupMinutes),
+          setBackupMinutes: (n: BackupMinutes) => {
+            this.settings.backupMinutes = n === 10 ? undefined : n;
+            this.applySaving();
+            this.scheduleSettingsSave();
+          },
+          keyOverrides: () => keymap.changes,
+          setKeyOverrides: (o: KeyOverrides) => {
+            keymap.set(o);
+            this.settings.keybinds = Object.keys(o).length ? o : undefined;
+            this.scheduleSettingsSave();
+          },
+          resetEverything: async () => {
+            keymap.set({});
+            this.settings.keybinds = undefined;
+            this.settings.autosave = undefined;
+            this.settings.backupMinutes = undefined;
+            this.settings.autoUpdate = true;
+            this.editor.straighten = true;
+            if (this.platform.mobile && !this.input.fingerDraws) this.toggleFingerDraws();
+            if (this.autostart) await this.toggleAutostart();
+            this.applySaving();
+            this.onToolPrefsChanged();
+            this.scheduleSettingsSave();
+            this.ui.toast("Preferences are back to how Whitey came");
+          },
+        },
+        (section as PrefsSection | undefined) ?? "general",
+      ),
+    );
   }
 
   // ---------------------------------------------------------------- settings

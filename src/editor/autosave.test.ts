@@ -97,4 +97,35 @@ describe("Autosaver", () => {
     await a.flush();
     expect(f.saves).toHaveLength(0);
   });
+
+  it("waits longer when Preferences says so", async () => {
+    const f = fakePlatform();
+    const a = new Autosaver(f.platform, () => "d", () => {});
+    a.setTiming({ debounceMs: 30_000, maxWaitMs: 30_000 });
+    a.markDirty();
+    await vi.advanceTimersByTimeAsync(5_000);
+    a.markDirty();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(f.saves).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(f.saves).toEqual(["d"]);
+  });
+
+  it("saves only when asked in manual mode, and catches up when switched back", async () => {
+    const f = fakePlatform();
+    const a = new Autosaver(f.platform, () => "d", () => {});
+    a.setTiming(null);
+    expect(a.manual).toBe(true);
+    a.markDirty();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(f.saves).toHaveLength(0);
+    expect(a.status).toBe("pending");
+    a.setTiming({ debounceMs: 1000, maxWaitMs: 5000 });
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(f.saves).toEqual(["d"]);
+    a.setTiming(null);
+    a.markDirty();
+    await a.flush();
+    expect(f.saves).toEqual(["d", "d"]);
+  });
 });

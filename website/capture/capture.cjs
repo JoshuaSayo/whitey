@@ -3,7 +3,8 @@
 // Usage (from the repo root):
 //   npx vite build && npx vite preview --port 4173 --strictPort &
 //   npm i --no-save hersheytext
-//   node website/capture/capture.cjs          (ONLY=tidy re-records just the neat-shapes clip)
+//   node website/capture/capture.cjs          (ONLY=tidy re-records just the neat-shapes clip,
+//                                             ONLY=keys just the keyboard shortcuts clip)
 //
 // Ink is drawn with pen pointer events (with pressure) through the Chrome DevTools protocol,
 // handwriting comes from the public-domain Hershey "cursive" stroke font, and clips are
@@ -291,6 +292,34 @@ async function tidyClip(browser, swatches) {
   await ctx.close();
 }
 
+/** Clip: Preferences > Keyboard shortcuts. Pen takes E (swap with the eraser), then sticky notes get a second key. */
+async function keysClip(browser) {
+  const { ctx, page, rec } = await boot(browser);
+  await page.keyboard.press("Control+,");
+  await sleep(400);
+  await page.click('.prefs-nav [data-section="keys"]');
+  await page.mouse.move(1300, 860);
+  await sleep(400);
+  await rec.start();
+  await sleep(900);
+  await page.locator('.key-row[data-action="pen"] .keycap').first().click();
+  await page.mouse.move(1300, 860);
+  await sleep(1600);
+  await page.keyboard.press("e");
+  await sleep(1900);
+  await page.click('[data-pref="swap"]');
+  await page.mouse.move(1300, 860);
+  await sleep(1500);
+  await page.locator('.key-row[data-action="note"] .key-add').click();
+  await page.mouse.move(1300, 860);
+  await sleep(1300);
+  await page.keyboard.press("k");
+  await sleep(1600);
+  // 16:10 like the other clips (the site frames them at 16:10); the dialog sits in the middle
+  await rec.stop("keys", { holdEnd: 1.5, crop: [208, 130, 1024, 640] });
+  await ctx.close();
+}
+
 /** Still: the Spots list open on the finished board, cropped around the top right. */
 async function spotsShot(page) {
   await page.evaluate(() => {
@@ -426,6 +455,11 @@ async function phoneShot(browser) {
   const swatches = await page.$$eval("[data-color]", (els) => els.map((e) => e.getAttribute("data-color")));
   console.log("swatches", swatches);
   [page.__ink, page.__red, page.__orange, , , page.__blue, page.__purple] = swatches;
+  if (process.env.ONLY === "keys") {
+    await ctx.close();
+    await keysClip(browser);
+    return browser.close();
+  }
   if (process.env.ONLY === "tidy") {
     // re-record just the neat-shapes clip: ONLY=tidy node website/capture/capture.cjs
     await ctx.close();
@@ -512,6 +546,7 @@ async function phoneShot(browser) {
 
   // Clip 5: neat shapes, highlighter and guides
   await tidyClip(browser, swatches);
+  await keysClip(browser);
 
   // Still: the Android phone layout (the browser stand-in reports itself as the Android app)
   await phoneShot(browser);

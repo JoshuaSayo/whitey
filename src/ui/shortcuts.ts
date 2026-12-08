@@ -1,36 +1,92 @@
 import type { Editor } from "../editor/editor";
 import type { InputController } from "../editor/input";
+import { actionForCombo, comboFromEvent, isFunctionKey, keyAction } from "../model/keybinds";
 import type { ShapeKind } from "../model/types";
+import { keymap } from "./keymap";
 import type { AppActions, WhiteyUI } from "./ui";
 
-/** Keyboard shortcuts. Ignored while typing in a sticky note or a dialog is open. */
+/**
+ * Keyboard shortcuts. The keys come from `keymap` (defaults plus her changes in
+ * Preferences); Space (hold to pan) and Esc stay fixed. Ignored while typing in a
+ * sticky note or while a dialog is open.
+ */
 export function installShortcuts(editor: Editor, input: InputController, ui: WhiteyUI, actions: AppActions): void {
   const stage = document.getElementById("stage")!;
 
+  const shape = (kind: ShapeKind) => {
+    editor.shapeKind = kind;
+    editor.setTool("shape");
+    editor.emit("tool");
+  };
+
+  /** What each action does. Returning false lets the key do its usual thing. */
+  const run: Record<string, () => boolean | void> = {
+    pen: () => editor.setTool("pen"),
+    highlighter: () => editor.setTool("highlighter"),
+    pen1: () => editor.useFavorite(0),
+    pen2: () => editor.useFavorite(1),
+    pen3: () => editor.useFavorite(2),
+    eraser: () => editor.setTool("eraser"),
+    lasso: () => editor.setTool("lasso"),
+    hand: () => editor.setTool("hand"),
+    rect: () => shape("rect"),
+    ellipse: () => shape("ellipse"),
+    line: () => shape("line"),
+    arrow: () => shape("arrow"),
+    note: () => editor.setTool("note"),
+    text: () => editor.setTool("text"),
+    thinner: () => editor.setWidthIndex(editor.widthIndex - 1),
+    thicker: () => editor.setWidthIndex(editor.widthIndex + 1),
+    bold: () => ui.toggleTextStyle("bold"),
+    italic: () => ui.toggleTextStyle("italic"),
+    undo: () => editor.undo(),
+    redo: () => editor.redo(),
+    selectAll: () => {
+      editor.setTool("lasso");
+      editor.selectAll();
+    },
+    delete: () => editor.deleteSelection(),
+    duplicate: () => editor.duplicateSelection(),
+    group: () => editor.groupSelection(),
+    ungroup: () => editor.ungroupSelection(),
+    front: () => editor.bringSelectionToFront(),
+    back: () => editor.sendSelectionToBack(),
+    zoomIn: () => editor.zoomBy(1.25),
+    zoomOut: () => editor.zoomBy(1 / 1.25),
+    zoom100: () => editor.resetZoom(),
+    fit: () => editor.fitToContent(),
+    present: () => actions.togglePresent(),
+    pin: () => actions.togglePin(),
+    save: () => actions.saveNow(),
+    open: () => actions.openBoard(),
+    saveCopy: () => actions.saveCopy(),
+    export: () => actions.exportBoard(),
+    find: () => actions.openFind(),
+    findNext: () => actions.findStep(1),
+    findPrev: () => actions.findStep(-1),
+    preferences: () => actions.openPreferences(),
+    help: () => actions.openManual(),
+  };
+
   window.addEventListener("keydown", (e) => {
     if (ui.isEditingNote || ui.dialog.open) return;
-    if (e.key === "F1") {
-      e.preventDefault();
-      actions.openManual();
-      return;
-    }
-    if (e.key === "F3") {
-      e.preventDefault();
-      actions.findStep(e.shiftKey ? -1 : 1);
-      return;
-    }
-    if (e.key === "F5") {
-      e.preventDefault();
-      actions.togglePresent();
-      return;
-    }
+    const combo = comboFromEvent(e);
+    if (!combo) return;
     const target = e.target as HTMLElement;
-    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
-    const ctrl = e.ctrlKey || e.metaKey;
-    const k = e.key;
-    const lower = k.length === 1 ? k.toLowerCase() : k;
+    const typing = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
+    const id = actionForCombo(keymap.current, combo);
+    const def = id ? keyAction(id) : undefined;
 
-    if (k === " " && !ctrl) {
+    // In a text box (Find, Layers rename) only function keys of "global" actions count.
+    if (typing) {
+      if (def?.global && isFunctionKey(combo)) {
+        e.preventDefault();
+        run[def.id]();
+      }
+      return;
+    }
+
+    if (combo === "Space") {
       if (!input.spaceHeld) {
         input.spaceHeld = true;
         stage.dataset.space = "true";
@@ -38,66 +94,19 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
       e.preventDefault();
       return;
     }
-
-    const shape = (kind: ShapeKind) => {
-      editor.shapeKind = kind;
-      editor.setTool("shape");
-      editor.emit("tool");
-    };
-
-    let handled = true;
-    if (ctrl) {
-      if (lower === "z" && !e.shiftKey) editor.undo();
-      else if (lower === "y" || (lower === "z" && e.shiftKey)) editor.redo();
-      else if (lower === "a") {
-        editor.setTool("lasso");
-        editor.selectAll();
-      } else if (lower === "g" && e.shiftKey) editor.ungroupSelection();
-      else if (lower === "g") editor.groupSelection();
-      else if (lower === "d") editor.duplicateSelection();
-      else if (k === "]") editor.bringSelectionToFront();
-      else if (k === "[") editor.sendSelectionToBack();
-      else if (k === "=" || k === "+") editor.zoomBy(1.25);
-      else if (k === "-") editor.zoomBy(1 / 1.25);
-      else if (k === "0") editor.resetZoom();
-      else if (lower === "t") actions.togglePin();
-      else if (lower === "b" && !e.shiftKey) handled = ui.toggleTextStyle("bold");
-      else if (lower === "i" && !e.shiftKey) handled = ui.toggleTextStyle("italic");
-      else if (lower === "s" && e.shiftKey) actions.saveCopy();
-      else if (lower === "s") actions.saveNow();
-      else if (lower === "o") actions.openBoard();
-      else if (lower === "f") actions.openFind();
-      else if (lower === "e" && e.shiftKey) actions.exportBoard();
-      else handled = false;
-    } else if (e.altKey) {
-      handled = false;
-    } else {
-      if (lower === "p") editor.setTool("pen");
-      else if (lower === "m") editor.setTool("highlighter");
-      else if ((k === "1" || k === "2" || k === "3") && !e.shiftKey) editor.useFavorite(Number(k) - 1);
-      else if (lower === "e") editor.setTool("eraser");
-      else if (lower === "l" || lower === "s") editor.setTool("lasso");
-      else if (lower === "h") editor.setTool("hand");
-      else if (lower === "n") editor.setTool("note");
-      else if (lower === "t") editor.setTool("text");
-      else if (lower === "r") shape("rect");
-      else if (lower === "o") shape("ellipse");
-      else if (lower === "i") shape("line");
-      else if (lower === "a") shape("arrow");
-      else if (k === "[") editor.setWidthIndex(editor.widthIndex - 1);
-      else if (k === "]") editor.setWidthIndex(editor.widthIndex + 1);
-      else if (k === "!" || (k === "1" && e.shiftKey)) editor.fitToContent();
-      else if (k === "?") actions.openManual();
-      else if (k === "Delete" || k === "Backspace") editor.deleteSelection();
-      else if (k === "Escape") {
-        if (actions.dismissOverlays()) return;
-        ui.closePopover();
-        input.cancel();
-        editor.clearSelection();
-      } else handled = false;
-      if (handled) actions.onToolPrefsChanged();
+    if (combo === "Escape") {
+      e.preventDefault();
+      if (actions.dismissOverlays()) return;
+      ui.closePopover();
+      input.cancel();
+      editor.clearSelection();
+      return;
     }
-    if (handled) e.preventDefault();
+    if (!def) return;
+    const handled = run[def.id]() !== false;
+    if (!handled) return;
+    e.preventDefault();
+    if (def.group === "tools" || def.group === "drawing") actions.onToolPrefsChanged();
   });
 
   window.addEventListener("keyup", (e) => {

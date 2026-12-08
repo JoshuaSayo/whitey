@@ -12,7 +12,7 @@
 - **Copying out of Whitey gives text only.** Ctrl+C on Whitey items puts their notes' and text layers' words on the clipboard for other apps; pictures and drawings can only be pasted back into Whitey. Animated GIFs show their first frame. SVG files are not accepted.
 - **Text styling is basic.** Text boxes have size, bold, italic, alignment and the eight ink colors, all in Segoe UI. No other fonts, underline, lists or per-word styling (the whole box shares one style).
 - **A stroke inside a Drawing row cannot be dragged out on its own** in Layers (open the row and select it, then use Ctrl+] / Ctrl+[ to move it to the front or back).
-- **No multiple open boards, tray icon or global hotkey.** One board at a time; Recent boards switches between board files by replacing the board (backed up first).
+- **No multiple open boards (yet), tray icon or global hotkey.** One board at a time; Recent boards switches between board files by replacing the board (backed up first).
 - **Handwriting search is a best guess.** Find reads handwriting with Windows' own recognizer (English only; Windows has no Filipino recognizer) or, on Android, Google ML Kit (English and Filipino). Neat print reads well; joined-up or messy writing, Taglish, and words written very close to drawings can be misread or missed. Find forgives a letter or two, and searching the start of a word helps.
 - **Windows needs its Handwriting feature.** If Windows has no handwriting recognizer installed (Settings > Time & language > Language & region > Language options > Handwriting), Find searches typed words only and says how to add it.
 - **Very large boards aren't read for handwriting.** Boards with more than 6,000 pen strokes, and single scribbles of more than 300 strokes, are skipped so reading never slows Whitey down.
@@ -38,3 +38,6 @@
 - **Present: full screen not yet tried on Windows.** Presenting asks the window to go full screen (Tauri `setFullscreen`); it is tested in the browser build only. If Windows keeps the taskbar visible or the window doesn't come back to its old size, Esc still ends presenting.
 - **Older Whitey versions open a 0.1.12 board read-only** (format 4). They say it was saved by a newer Whitey and never overwrite it; update first.
 - **Undo history is not saved** between sessions (the board and backups are).
+- **Shortcuts follow the key's letter, digits follow the key.** A shortcut set to a letter follows what the key types on her keyboard layout; number keys are matched by position (so Shift+1 works on any layout). Some combinations are taken by Windows or WebView2 before Whitey sees them (for example Alt+Tab, Win+anything, Ctrl+Alt+Delete), so they can't be used.
+- **Keyboard shortcuts can't be changed on Android**, where the shortcuts list is hidden too. A tablet with a keyboard uses the default keys. Each device keeps its own settings, so keys changed on the PC don't carry over.
+

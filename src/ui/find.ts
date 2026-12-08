@@ -5,6 +5,8 @@
 // Shift+Enter / Previous walk through the matches in reading order.
 
 import { fitView, worldToScreen } from "../editor/camera";
+import { actionForCombo, comboFromEvent } from "../model/keybinds";
+import { keymap } from "./keymap";
 import type { Editor } from "../editor/editor";
 import type { InkIndex } from "../editor/ink-index";
 import { findMatches, stepMatch, type FindMatch } from "../model/find";
@@ -125,12 +127,17 @@ export class FindBar {
       } else if (e.key === "Escape") {
         e.preventDefault();
         this.close();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
-        e.preventDefault();
-        this.field.select();
-      } else if (e.key === "F3") {
-        e.preventDefault();
-        this.step(e.shiftKey ? -1 : 1);
+      } else {
+        // Her keys for Find / Next match / Previous match (Preferences > Keyboard shortcuts).
+        const action = actionForCombo(keymap.current, comboFromEvent(e) ?? "");
+        const typesText = !(e.ctrlKey || e.metaKey || e.altKey) && e.key.length === 1;
+        if (action === "find" && !typesText) {
+          e.preventDefault();
+          this.field.select();
+        } else if ((action === "findNext" || action === "findPrev") && !typesText) {
+          e.preventDefault();
+          this.step(action === "findPrev" ? -1 : 1);
+        }
       }
       e.stopPropagation();
     });

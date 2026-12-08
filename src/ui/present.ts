@@ -5,6 +5,8 @@
 // board, so a tap on a phone never leaves a mark.
 
 import type { Editor } from "../editor/editor";
+import { comboFromEvent } from "../model/keybinds";
+import { keymap } from "./keymap";
 import { currentSpotIndex, viewForSpot } from "../model/spots";
 import type { View } from "../model/types";
 import { ICONS } from "./icons";
@@ -67,7 +69,7 @@ export class Presenter {
         else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp") this.step(-1);
         else if (k === "Home") this.go(0);
         else if (k === "End") this.go(this.editor.spots.length - 1);
-        else if (k === "F5") this.stop();
+        else if (keymap.current.present?.includes(comboFromEvent(e) ?? "")) this.stop();
         else handled = false;
         if (handled) {
           e.preventDefault();
