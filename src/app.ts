@@ -52,6 +52,7 @@ import { addRecent, folderOf, removeRecent, sanitizeRecent, timeAgo, RECENT_LIMI
 import { backupReason, compareSummaries, describeSummary, summarizeItems } from "./model/summary";
 import { DEFAULT_LOOK, type BBox, type Item, type View, type WhiteyDocument } from "./model/types";
 import { sanitizeFavorites } from "./model/pens";
+import { sanitizeSteady } from "./model/steady";
 import type { BoardFileRef, Platform, Settings, UpdateInfo } from "./platform/platform";
 import { Renderer, setTextFamilies } from "./render/renderer";
 import { ClipboardController } from "./ui/clipboard";
@@ -1350,6 +1351,11 @@ export class WhiteyApp implements AppActions {
             this.editor.straighten = on;
             this.onToolPrefsChanged();
           },
+          steady: (tool) => (tool === "highlighter" ? this.editor.hlSteady : this.editor.steady),
+          setSteady: (tool, level) => {
+            this.editor.setSteady(tool, level);
+            this.onToolPrefsChanged();
+          },
           canAutoUpdate: () => this.platform.canAutoUpdate(),
           autoUpdate: () => this.settings.autoUpdate !== false,
           setAutoUpdate: (on) => {
@@ -1424,6 +1430,8 @@ export class WhiteyApp implements AppActions {
             this.settings.askNewBoard = undefined;
             this.settings.autoUpdate = true;
             this.editor.straighten = true;
+            this.editor.steady = 0;
+            this.editor.hlSteady = 0;
             this.setPalettes(defaultPalettes(), WHITEY_PALETTE.id);
             this.editor.setNoteColor(DEFAULT_NOTE_COLOR);
             this.editor.hlColor = DEFAULT_HIGHLIGHTER_COLOR;
@@ -1463,6 +1471,8 @@ export class WhiteyApp implements AppActions {
     ed.lassoRect = s.lassoRect === true;
     ed.favorites = sanitizeFavorites(s.favorites);
     ed.straighten = s.straighten !== false;
+    ed.steady = sanitizeSteady(s.steady?.pen);
+    ed.hlSteady = sanitizeSteady(s.steady?.highlighter);
     ed.emit("tool");
   }
 
@@ -1477,6 +1487,10 @@ export class WhiteyApp implements AppActions {
       eraserMode: ed.eraserMode,
       favorites: ed.favorites,
       straighten: ed.straighten,
+      steady:
+        ed.steady || ed.hlSteady
+          ? { ...(ed.steady ? { pen: ed.steady } : {}), ...(ed.hlSteady ? { highlighter: ed.hlSteady } : {}) }
+          : undefined,
       lassoRect: ed.lassoRect || undefined,
       noteColor: ed.noteColor === DEFAULT_NOTE_COLOR ? undefined : ed.noteColor,
       dash: ed.dash || undefined,

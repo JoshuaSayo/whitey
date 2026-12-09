@@ -10,8 +10,10 @@
 //                                             ONLY=tabs just the boards-in-tabs clip,
 //                                             ONLY=fonts just the fonts clip,
 //                                             ONLY=phone just the Android phone still;
-//                                             PHONE_ADD=<png>, PHONE_FONTS=<png> and PHONE_BOARDS=<png> also save
-//                                             the + Add sheet, the Font list and the Boards sheet for the README)
+//                                             PHONE_ADD=<png>, PHONE_FONTS=<png>, PHONE_BOARDS=<png> and PHONE_STEADY=<png>
+//                                             also save the + Add sheet, the Font list, the Boards sheet and the
+//                                             pen's strip with Steady lines for the README;
+//                                             ONLY=steady just the Steady lines clip)
 //
 // Ink is drawn with pen pointer events (with pressure) through the Chrome DevTools protocol,
 // handwriting comes from the public-domain Hershey "cursive" stroke font, and clips are
@@ -626,6 +628,75 @@ async function fontsClip(browser) {
   await ctx.close();
 }
 
+/** Lines with a shaky hand: every sample nudged by a tremor of about `amp` pixels. */
+function shaky(lines, amp, seed = 3) {
+  let s = seed;
+  const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32 - 0.5) * 2;
+  let i = 0;
+  return lines.map((l) =>
+    densify(l, 4).map(([x, y]) => {
+      i++;
+      return [x + amp * (0.35 * Math.sin(i * 0.9) + 0.65 * rnd()), y + amp * (0.35 * Math.cos(i * 0.7) + 0.65 * rnd())];
+    }),
+  );
+}
+
+/** Feature 11: Steady lines. The same shaky word at Off and at 8, the slider in My pens, then the try pad in Preferences. */
+async function steadyClip(browser) {
+  const { ctx, page, cdp, rec } = await boot(browser);
+  const pen = new Pen(cdp, 5);
+  const label = async (x, y, words) => {
+    await page.keyboard.press("t");
+    await page.mouse.click(x, y);
+    await typeSlow(page, words, 0);
+    await page.keyboard.press("Escape");
+  };
+  await label(170, 300, "Off");
+  await label(170, 520, "Steady 8");
+  await page.keyboard.press("p");
+  await color(page, page.__purple ?? "#7b5bd5");
+  await page.evaluate(() => window.whitey.editor.select([]));
+  await page.mouse.move(1300, 840);
+  await sleep(400);
+  const word = (y) => shaky(cursive("Chapter 9", 380, y, 2.6, 0), 4);
+
+  await rec.start();
+  await sleep(600);
+  await pen.write(word(250), { base: 0.55, step: 3 });
+  await sleep(700);
+  // Second tap on the pen: My pens, with Steady lines at the top.
+  await page.locator('[data-tour="pen"]').click();
+  await sleep(700);
+  const slider = page.locator('.pens-menu input[data-steady="pen"]');
+  const box = await slider.boundingBox();
+  const at = (v) => box.x + 10 + ((box.width - 20) * v) / 10;
+  await page.mouse.move(at(0), box.y + box.height / 2);
+  await page.mouse.down();
+  for (let v = 0; v <= 8; v += 0.25) {
+    await page.mouse.move(at(v), box.y + box.height / 2);
+    await sleep(40);
+  }
+  await page.mouse.up();
+  await sleep(800);
+  await page.keyboard.press("Escape");
+  await page.mouse.move(1300, 840);
+  await sleep(400);
+  await pen.write(word(470), { base: 0.55, step: 3 });
+  await sleep(1200);
+  // Preferences > General: both sliders and the try pad.
+  await page.keyboard.press("Control+,");
+  await sleep(900);
+  const pad = await page.locator("canvas[data-steady-pad]").boundingBox();
+  const swirl = [...Array(30)].map((_, k) => [pad.x + 60 + k * 18, pad.y + 70 + 22 * Math.sin(k / 3)]);
+  await pen.write(shaky([swirl], 4), { base: 0.5, step: 3 });
+  await sleep(1400);
+  await page.click(".prefs-close");
+  await page.mouse.move(1300, 840);
+  await sleep(1200);
+  await rec.stop("steady", { holdEnd: 1.5, speed: 2 });
+  await ctx.close();
+}
+
 /** Still: the Spots list open on the finished board, cropped around the top right. */
 async function spotsShot(page) {
   await page.evaluate(() => {
@@ -794,6 +865,20 @@ async function phoneShot(browser) {
       ed.select([]);
     });
   }
+  if (process.env.PHONE_STEADY) {
+    // For the README: the pen's options strip with the Steady lines slider at 6.
+    await page.evaluate(() => {
+      const ed = window.whitey.editor;
+      ed.select([]);
+      ed.setTool("pen");
+      ed.setSteady("pen", 6);
+    });
+    await page.waitForTimeout(200);
+    await page.locator('#toolbar [data-tb-item="pen"]').click();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: process.env.PHONE_STEADY });
+    await page.keyboard.press("Escape");
+  }
   if (process.env.PHONE_BOARDS) {
     // For the README: a few more boards from templates, then the Boards sheet with their pictures.
     const btn = page.locator(".boards-btn");
@@ -825,10 +910,14 @@ async function phoneShot(browser) {
     await fontsClip(browser);
     return browser.close();
   }
+  if (process.env.ONLY === "steady") {
+    await ctx.close();
+    await steadyClip(browser);
+    return browser.close();
+  }
   if (process.env.ONLY === "tabs") {
     await ctx.close();
     await tabsClip(browser);
-  await fontsClip(browser);
     return browser.close();
   }
   if (process.env.ONLY === "toolbar") {
@@ -941,6 +1030,8 @@ async function phoneShot(browser) {
   await colorsClip(browser);
   await toolbarClip(browser);
   await tabsClip(browser);
+  await fontsClip(browser);
+  await steadyClip(browser);
 
   // Still: the Android phone layout (the browser stand-in reports itself as the Android app)
   await phoneShot(browser);

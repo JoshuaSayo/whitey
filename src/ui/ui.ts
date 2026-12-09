@@ -18,6 +18,7 @@ import { ICONS, LOGO, type IconName } from "./icons";
 import { actionForCombo, comboFromEvent, isFunctionKey } from "../model/keybinds";
 import { keymap } from "./keymap";
 import { shortcutRows } from "./shortcuts-list";
+import { STEADY_HINT, steadySlider } from "./steady";
 import {
   TOOLBAR_POSITIONS,
   defaultToolbar,
@@ -1155,7 +1156,19 @@ export class WhiteyUI {
     });
   }
 
-  /** My pens: three saved pens to switch to in one tap (keys 1, 2, 3), and Hold to straighten. */
+  /** Steady lines for the pen or highlighter in hand: a 0-10 slider. */
+  private steadyControl(): HTMLElement {
+    const ed = this.editor;
+    const tool = ed.tool === "highlighter" ? "highlighter" : "pen";
+    const row = steadySlider(tool, tool === "highlighter" ? ed.hlSteady : ed.steady, (level) => {
+      ed.setSteady(tool, level);
+      this.actions.onToolPrefsChanged();
+    }, tool === "highlighter" ? "Steady highlighter" : "Steady lines");
+    row.dataset.tip = STEADY_HINT;
+    return row;
+  }
+
+  /** My pens: Steady lines, three saved pens to switch to in one tap (keys 1, 2, 3), and Hold to straighten. */
   showPenMenu(anchor: HTMLElement = this.toolButtons.get("pen")!): void {
     const ed = this.editor;
     this.popover(anchor, (p) => {
@@ -1163,7 +1176,7 @@ export class WhiteyUI {
       const title = document.createElement("div");
       title.className = "menu-title";
       title.textContent = "My pens";
-      p.append(title);
+      p.append(title, this.steadyControl(), Object.assign(document.createElement("div"), { className: "menu-sep" }));
       ed.favorites.forEach((preset, i) => {
         const row = document.createElement("div");
         row.className = "pen-row";
@@ -1595,6 +1608,7 @@ export class WhiteyUI {
       row2.append(...this.widthButtons(), dash, opacity, pick);
       p.append(row1, row2);
       if (strip) {
+        if (this.editor.tool === "pen" || this.editor.tool === "highlighter") p.append(this.steadyControl());
         const pens = labeledButton("pen", "My pens", null, () => this.showPenMenu(anchor));
         pens.classList.add("strip-pens");
         pens.dataset.popoverOwner = "pens";

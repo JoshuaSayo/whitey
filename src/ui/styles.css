@@ -2034,3 +2034,31 @@ dialog:has(.template-dlg) { width: min(720px, calc(100vw - 24px)); }
   -webkit-user-select: text;
 }
 .ask-input:focus { outline: 2px solid var(--accent-ring); border-color: var(--accent); }
+
+/* Steady lines: the 0-10 slider (My pens, phone strip, Preferences) and the try pad */
+.steady-row {
+  display: grid; grid-template-columns: auto 1fr 34px; grid-template-rows: auto auto; align-items: center; column-gap: 10px;
+  padding: 6px 8px; font-size: 13px; font-weight: 600; color: var(--text);
+}
+.steady-row input[type="range"] { width: 100%; min-width: 120px; accent-color: var(--accent); cursor: pointer; }
+.steady-value { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.steady-ends {
+  grid-column: 2; display: flex; justify-content: space-between; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: -2px;
+}
+.pens-menu .steady-row { padding: 4px 8px 2px; }
+.options-strip .steady-row { grid-template-columns: auto 1fr 30px; width: 100%; box-sizing: border-box; }
+.steady-prefs { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 10px; }
+.steady-prefs > .pref-hint { margin: 0 0 4px; }
+.steady-prefs .steady-row { grid-template-columns: 170px 1fr 34px; padding: 4px 0; }
+.steady-pad { position: relative; margin-top: 6px; }
+.steady-pad canvas {
+  display: block; width: 100%; height: 130px; border-radius: 12px; border: 1px dashed var(--line); touch-action: none; cursor: crosshair;
+  background: radial-gradient(circle, rgba(60, 50, 40, 0.12) 1px, transparent 1.2px) 0 0 / 18px 18px, var(--paper);
+}
+.steady-pad-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--muted); font-size: 13px; pointer-events: none; }
+.steady-clear { position: absolute; right: 8px; bottom: 8px; height: 28px; padding: 0 10px; font-size: 12px; }
+@media (max-width: 600px) {
+  .steady-prefs .steady-row { grid-template-columns: 1fr 34px; }
+  .steady-prefs .steady-row .steady-name { grid-column: 1 / -1; }
+  .steady-prefs .steady-row .steady-ends { grid-column: 1; }
+}

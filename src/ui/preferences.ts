@@ -52,6 +52,7 @@ import type { FontStore } from "../editor/fonts";
 import { colorWheel } from "./color-wheel";
 import { ICONS, type IconName } from "./icons";
 import { keymap } from "./keymap";
+import { STEADY_HINT, steadyPad, steadySlider, type SteadyTool } from "./steady";
 
 export type PrefsSection = "general" | "colors" | "fonts" | "toolbar" | "saving" | "keys";
 
@@ -62,6 +63,9 @@ export interface PrefsHooks {
   setFingerDraws(on: boolean): void;
   straighten(): boolean;
   setStraighten(on: boolean): void;
+  /** Steady lines (0 to 10) for the pen and the highlighter. */
+  steady(tool: SteadyTool): number;
+  setSteady(tool: SteadyTool, level: number): void;
   canAutoUpdate(): boolean;
   autoUpdate(): boolean;
   setAutoUpdate(on: boolean): void;
@@ -219,9 +223,12 @@ export function buildPreferences(root: HTMLElement, close: () => void, hooks: Pr
 
 function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection) => void): void {
   pane.append(el("h3", "", "General"));
-  const card = el("div", "pref-card");
+  // Drawing: how the pen feels.
+  const draw = el("div", "pref-card");
+  draw.dataset.prefCard = "drawing";
+  draw.append(el("div", "pref-label", "Drawing"));
   if (hooks.mobile) {
-    card.append(
+    draw.append(
       switchRow(
         "Draw with finger",
         "Off: one finger moves the board and you draw with a pen.",
@@ -231,7 +238,7 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
       ),
     );
   }
-  card.append(
+  draw.append(
     switchRow(
       "Hold to straighten",
       "Hold the pen still at the end of a line or shape to make it neat.",
@@ -240,6 +247,28 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
       "straighten",
     ),
   );
+  // Steady lines: one level for the pen, one for the highlighter, and a pad to try the last one moved.
+  let trying: SteadyTool = "pen";
+  const steadyBox = el("div", "steady-prefs");
+  steadyBox.append(el("div", "pref-hint", STEADY_HINT));
+  for (const tool of ["pen", "highlighter"] as const) {
+    const row = steadySlider(tool, hooks.steady(tool), (level) => {
+      trying = tool;
+      hooks.setSteady(tool, level);
+    });
+    row.addEventListener("pointerdown", () => (trying = tool));
+    steadyBox.append(row);
+  }
+  steadyBox.append(
+    steadyPad(
+      () => hooks.steady(trying),
+      () => trying,
+    ),
+  );
+  draw.append(steadyBox);
+  pane.append(draw);
+
+  const card = el("div", "pref-card");
   if (hooks.canAutoUpdate()) {
     card.append(
       switchRow(
@@ -251,7 +280,7 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
       ),
     );
   }
-  pane.append(card);
+  if (card.childElementCount > 0) pane.append(card);
   // The window: on top of others, and opening by itself (Windows only).
   if (!hooks.mobile) {
     const win = el("div", "pref-card");
@@ -301,7 +330,7 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
     await hooks.resetEverything();
     reopen("general");
   });
-  reset.append(btn, el("span", "pref-hint", "Shortcuts, colors, the toolbar, saving and these switches go back to how Whitey came. Your boards stay as they are."));
+  reset.append(btn, el("span", "pref-hint", "Shortcuts, colors, the toolbar, saving, Steady lines and these switches go back to how Whitey came. Your boards stay as they are."));
   pane.append(reset);
 }
 

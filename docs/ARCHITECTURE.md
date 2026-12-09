@@ -38,6 +38,7 @@ src/                      web layer (runs in WebView2)
     export.ts             export options, regions (board/selection/screen), pixel limits, file names
     pdf.ts                one-page PDF around a JPEG (hand-written, no library)
     straighten.ts         hold to straighten: a rough stroke recognized as a line, arrow, box, ellipse or triangle
+    steady.ts             Steady lines: smooths a stroke while it is drawn (pulled string + easing, ends at the lift point)
     snap.ts               Canva-style alignment guides: edge/middle snapping while moving
     spots.ts              Spots (saved places): names, view for a spot, reorder, which spot is on screen
     pens.ts               My pens: the three saved pen/highlighter presets
@@ -70,7 +71,8 @@ src/                      web layer (runs in WebView2)
                           preferences.ts (Preferences dialog: shortcuts editor, Colors, Toolbar), keymap.ts (the keys in effect),
                           colors.ts (the palettes in effect), color-wheel.ts (hue/strength wheel, brightness, hex),
                           tabs.ts (tab strip, phone Boards sheet, New board picker, Recently closed),
-                          fonts.ts (font file picker, adding fonts with friendly messages); the text bar's Font list is in ui.ts
+                          fonts.ts (font file picker, adding fonts with friendly messages); the text bar's Font list is in ui.ts,
+                          steady.ts (Steady lines slider and the try-it pad in Preferences)
   platform/               the only code that touches the OS
     platform.ts           interface
     tauri.ts              desktop and Android implementation (IPC to Rust, plugins; Android uses the fs plugin for picked files)

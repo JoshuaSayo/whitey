@@ -132,6 +132,26 @@ export const TOPICS: Topic[] = [
     actions: [{ label: "Try it with the pen", run: tool("pen"), close: true }],
   },
   {
+    id: "steady",
+    icon: "pen",
+    title: "Steady lines (stabilizer)",
+    keywords:
+      "steady stabilizer stabilization stabilise stabilize smooth smoothing shaky wobbly jitter sensitivity lag lazy mouse pen tablet lettering line art inking clean lines streamline",
+    steps: [
+      "Tap the pen again to open My pens. The Steady lines slider at the top goes from Off (lines follow every wiggle, as always) to 10 (very smooth).",
+      "Higher levels smooth out shaky hands, which helps lettering and clean line art. The ink trails a little behind, and a dotted line shows it catching up.",
+      "Lines always end where you lift the pen, and Hold to straighten still works.",
+      "The highlighter has its own level: tap the highlighter again to set it. My pens remembers the level with each saved pen.",
+      "It works the same with a mouse, which is the shakiest of all, so try 4 to 6 there. The eraser always stays right under the pen.",
+      "Preferences > General has both sliders and a pad to try them on.",
+    ],
+    showMe: '[data-tour="pen"]',
+    actions: [
+      { label: "Try the levels", run: (_e, h) => h.openPreferences("general"), close: true },
+      { label: "Draw with the pen", run: tool("pen"), close: true },
+    ],
+  },
+  {
     id: "erase",
     icon: "eraser",
     title: "Erasing",
@@ -416,7 +436,7 @@ export const TOPICS: Topic[] = [
       "Keyboard shortcuts: click a key, then press the new keys. Esc cancels. The + gives an action a second key, and the little × on a key removes it.",
       "If the keys already belong to something else, Whitey asks: swap them, use them here, or cancel. Nothing ends up with two jobs.",
       "The round arrow puts one shortcut back, and Reset all shortcuts puts them all back. Tooltips, menus and this guide show your keys.",
-      "Colors has your palettes and the start colors for notes and the highlighter. Fonts has your fonts and the one new text starts in. Toolbar moves and hides buttons. Saving picks how often your board is saved and backed up. General has Hold to straighten, Keep Whitey on top and Open Whitey when Windows starts.",
+      "Colors has your palettes and the start colors for notes and the highlighter. Fonts has your fonts and the one new text starts in. Toolbar moves and hides buttons. Saving picks how often your board is saved and backed up. General has Hold to straighten, Steady lines, Keep Whitey on top and Open Whitey when Windows starts.",
     ],
     actions: [
       { label: "Change shortcuts", run: (_e, h) => h.openPreferences("keys"), close: true },
@@ -543,7 +563,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
     title: "Your settings (Preferences)",
     steps: [
       "Menu > Preferences opens your settings.",
-      "General: Draw with finger and Hold to straighten.",
+      "General: Draw with finger, Hold to straighten and Steady lines.",
       "Colors: your palettes, and the start colors for sticky notes and the highlighter.",
       "Fonts: your fonts, and the one new text starts in.",
       "Toolbar: which tools sit in your dock, and whether it fades while you draw.",
@@ -634,6 +654,15 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "Tap the pen or highlighter again for My pens: three saved pens. Tap one to switch to it.",
       "To change a saved pen, set up the pen or highlighter the way you like, open My pens and tap “Save here” next to it.",
       "Hold the highlighter still at the end of a stroke to make it a straight line, handy for underlining.",
+    ],
+  },
+  steady: {
+    steps: [
+      "Tap the pen again: the strip has a Steady lines slider, from Off (lines follow every wiggle, as always) to 10 (very smooth).",
+      "Higher levels smooth out shaky lines, which helps lettering and clean line art. The ink trails a little behind your finger or pen, and a dotted line shows it catching up.",
+      "Lines always end where you lift, and Hold to straighten still works.",
+      "The highlighter has its own level, and My pens remembers the level with each saved pen. The eraser always stays right under your finger.",
+      "Preferences > General has both sliders and a pad to try them on.",
     ],
   },
   straighten: {

@@ -2,6 +2,7 @@ import { easeInOut, fitView, glideView, visibleWorldRect, zoomAt } from "./camer
 import { moveLayer } from "../model/layers";
 import { isPickable, itemsBBox, isEmptyBBox, rotateItem, visibleItems } from "../model/geometry";
 import { DEFAULT_FAVORITES, type PenPreset } from "../model/pens";
+import { sanitizeSteady } from "../model/steady";
 import { History, type HistoryState } from "../model/history";
 import {
   bringToFront,
@@ -81,6 +82,8 @@ export interface LiveState {
   guides?: readonly Guide[];
   /** The angle shown while she turns the selection, next to the pointer (screen pixels). */
   angle?: { sx: number; sy: number; deg: number };
+  /** Steady lines: the pull line from the ink's end to the pointer while she draws (board units). */
+  pull?: { from: Vec; to: Vec };
 }
 
 export class Editor {
@@ -99,6 +102,9 @@ export class Editor {
   favorites: PenPreset[] = DEFAULT_FAVORITES.map((p) => ({ ...p }));
   /** Hold the pen still at the end of a stroke to turn it into a clean shape. */
   straighten = true;
+  /** Steady lines (0 to 10) for the pen and for the highlighter, each its own. */
+  steady = 0;
+  hlSteady = 0;
   /** The board's paper (saved with the board). */
   look: BoardLook = { ...DEFAULT_LOOK };
   /** Saved places on the board, in her order (saved with the board). */
@@ -516,6 +522,24 @@ export class Editor {
     return this.tool === "highlighter" ? this.hlWidthIndex : this.widthIndex;
   }
 
+  /** Steady lines for the tool in hand: the highlighter's own, otherwise the pen's. */
+  get activeSteady(): number {
+    return this.tool === "highlighter" ? this.hlSteady : this.steady;
+  }
+
+  /** Set Steady lines (0 to 10) for the pen or the highlighter. */
+  setSteady(tool: "pen" | "highlighter", level: number): void {
+    const v = sanitizeSteady(level);
+    if (tool === "highlighter") {
+      if (v === this.hlSteady) return;
+      this.hlSteady = v;
+    } else {
+      if (v === this.steady) return;
+      this.steady = v;
+    }
+    this.emit("tool");
+  }
+
   /** Pen width in world units for the current zoom. */
   penWorldWidth(): number {
     return PEN_WIDTHS[this.widthIndex] / this.view.zoom;
@@ -532,11 +556,13 @@ export class Editor {
     if (p.tool === "highlighter") {
       this.hlColor = p.color;
       this.hlWidthIndex = p.widthIndex;
+      this.hlSteady = p.steady ?? 0;
     } else {
       this.color = p.color;
       this.widthIndex = p.widthIndex;
       this.dash = !!p.dash;
       this.opacity = p.opacity ?? 1;
+      this.steady = p.steady ?? 0;
     }
     if (this.tool !== p.tool) this.setTool(p.tool);
     this.emit("tool");
@@ -549,13 +575,14 @@ export class Editor {
     const next = this.favorites.slice();
     next[i] =
       tool === "highlighter"
-        ? { tool, color: this.hlColor, widthIndex: this.hlWidthIndex }
+        ? { tool, color: this.hlColor, widthIndex: this.hlWidthIndex, ...(this.hlSteady > 0 ? { steady: this.hlSteady } : {}) }
         : {
             tool,
             color: this.color,
             widthIndex: this.widthIndex,
             ...(this.dash ? { dash: true } : {}),
             ...(this.opacity < 1 ? { opacity: this.opacity } : {}),
+            ...(this.steady > 0 ? { steady: this.steady } : {}),
           };
     this.favorites = next;
     this.emit("tool");

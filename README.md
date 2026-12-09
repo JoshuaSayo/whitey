@@ -137,10 +137,23 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
       <div align="left">Whitey's fonts come inside the app, so a board looks the same on your PC and your phone, even offline. Your own fonts travel along in Save a copy as….</div>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src=".github/assets/steady.gif" alt="Steady lines: Chapter 9 written with a shaky hand comes out wobbly. The Steady lines slider in My pens moves from Off to 8, and the same shaky hand writes Chapter 9 again, now smooth, with a dotted line showing the ink catching up. Then Preferences, General shows the pen and highlighter sliders and a pad to try them on" width="100%">
+      <h4>〰️ Steady lines, even on a shaky day</h4>
+      Tap the pen again and slide Steady lines from Off up to 10: wobbles melt away, so lettering and line art come out clean. The ink trails a little behind with a dotted line showing it catching up, and lines always end where you lift. The highlighter and your saved pens keep their own level, and it works with a mouse too.
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src=".github/assets/android-steady.png" alt="Whitey on an Android phone: the pen's options strip is open over the dock with the colors, sizes, dashed lines, opacity and eyedropper, and a Steady lines slider set to 6, between As drawn and Very steady, above My pens" width="200">
+      <h4>🖐️ Steady with a finger or stylus</h4>
+      <div align="left">On phones and tablets, a second tap on the pen opens its strip with the Steady lines slider right there. Preferences &gt; General has a pad to try the levels on.</div>
+    </td>
+  </tr>
 </table>
 
 - 🗒️ **Sticky notes** in five paper colors or any color from your palette, plus rectangles, ellipses, lines and arrows to frame and connect ideas (or sketch one and hold the pen still).
 - 🖍️ **Highlighter (M) and My pens:** see-through marking with its own color and size, and three favorite pens a tap (or 1, 2, 3) away.
+- 〰️ **Steady lines:** a 0 to 10 stabilizer for the pen and the highlighter (tap the pen again), for smooth lettering with a shaky hand, a mouse or a finger. Lines still end where you lift, and the eraser stays exact.
 - 🎨 **Pick your paper:** dots, grid, notebook lines or plain, on cream, white, blush, mint or sky (the Background button at the start of the toolbar).
 - 🖼️ **Pictures and screenshots:** pick the Picture tool (U) and click where it goes, paste them (Ctrl+V) or drag files in. Pasted text becomes an editable text layer.
 - 🔤 **Text tool (T):** tap and type, then style it with a Canva-style bar for font, size, **bold**, *italic*, alignment and color.

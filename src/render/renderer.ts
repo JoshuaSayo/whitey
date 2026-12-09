@@ -541,6 +541,30 @@ export class Renderer {
       ctx.strokeStyle = "rgba(60, 50, 40, 0.55)";
       ctx.stroke();
     }
+    if (live.pull) {
+      // Steady lines: a dotted line from the ink's end to a small ring at the pointer.
+      const a = worldToScreen(e.view, live.pull.from.x, live.pull.from.y);
+      const b = worldToScreen(e.view, live.pull.to.x, live.pull.to.y);
+      ctx.save();
+      ctx.lineCap = "round";
+      for (const [width, color] of [
+        [3, "rgba(255,255,255,0.7)"],
+        [1.25, "rgba(60, 50, 40, 0.6)"],
+      ] as const) {
+        ctx.beginPath();
+        ctx.setLineDash([2, 4]);
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.lineWidth = width;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (live.highlight && live.highlight.length) {
       const ids = new Set(live.highlight);
       const b = itemsBBox(e.items.filter((i) => ids.has(i.id)));

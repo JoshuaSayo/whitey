@@ -2,6 +2,13 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.19
+
+- Steady lines: tap the pen again and slide Steady lines from Off up to 10 for smoother lines, great for lettering and clean line art.
+- The ink trails a little behind and a dotted line shows it catching up. Lines always end where you lift the pen.
+- The highlighter has its own level, and My pens remembers the level with each saved pen.
+- It works with a mouse too (try 4 to 6). Preferences > General has both sliders and a pad to try them on.
+
 ## 0.1.18
 
 - Fonts for text: select a text box and tap the font name at the start of its bar. Each font shows in its own letters, like in Canva.

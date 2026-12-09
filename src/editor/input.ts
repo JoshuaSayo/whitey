@@ -14,6 +14,7 @@ import {
 } from "../model/geometry";
 import { newId } from "../model/ids";
 import { snapArea, snapBox, snapTargets } from "../model/snap";
+import { Steadier, type SteadyPoint } from "../model/steady";
 import { straighten, straightenedItem, type Straightened } from "../model/straighten";
 import type { BBox, Item, NoteItem, ShapeItem, StrokeItem, Vec, View } from "../model/types";
 import { rotateHandle, selectionHandles, type HandleId, type Renderer } from "../render/renderer";
@@ -44,6 +45,9 @@ type Gesture =
       hold: Hold;
       /** Set once she held still and the stroke became a clean shape. */
       snapped?: { res: Straightened; item: Item };
+      /** Steady lines (level 1-10): smooths the ink as it is drawn; `frame` keeps it easing while the pen rests. */
+      steady?: Steadier;
+      frame?: number;
     }
   | { kind: "erase"; last: Vec }
   | { kind: "lasso"; points: number[]; additive: boolean; startSX: number; startSY: number; rect: boolean }
@@ -295,6 +299,11 @@ export class InputController {
         };
         ed.setLive({ stroke });
         const g: Gesture & { kind: "draw" } = { kind: "draw", stroke, lastSX: sx, lastSY: sy, hold: { sx, sy, timer: null } };
+        const level = hl ? ed.hlSteady : ed.steady;
+        if (level > 0) {
+          g.steady = new Steadier(level, sx, sy, stroke.points[2], e.timeStamp);
+          this.easeSteady(g);
+        }
         this.armHold(g, sx, sy);
         return g;
       }
@@ -405,12 +414,58 @@ export class InputController {
     g.hold.timer = this.editor.straighten ? setTimeout(() => this.onHold(g), HOLD_MS) : null;
   }
 
+  /** Add ink points (screen pixels) to the stroke being drawn and show it, with the pull line for Steady lines. */
+  private addInk(g: Gesture & { kind: "draw" }, add: readonly SteadyPoint[]): void {
+    const ed = this.editor;
+    if (add.length > 0) {
+      const pts = g.stroke.points.slice();
+      for (const a of add) {
+        const w = screenToWorld(ed.view, a.x, a.y);
+        pts.push(w.x, w.y, a.p);
+      }
+      g.stroke = { ...g.stroke, points: pts };
+    }
+    if (g.snapped) return;
+    const pull = this.pullLine(g);
+    if (add.length > 0 || !!pull !== !!ed.live.pull || pull) ed.setLive(pull ? { stroke: g.stroke, pull } : { stroke: g.stroke });
+  }
+
+  /** The line from the ink's end to the pointer, once the ink trails by more than a few pixels. */
+  private pullLine(g: Gesture & { kind: "draw" }): { from: Vec; to: Vec } | undefined {
+    if (!g.steady) return undefined;
+    const tip = g.steady.tip;
+    const at = g.steady.pointer;
+    if (Math.hypot(at.x - tip.x, at.y - tip.y) < 3) return undefined;
+    const v = this.editor.view;
+    return { from: screenToWorld(v, tip.x, tip.y), to: screenToWorld(v, at.x, at.y) };
+  }
+
+  /** Steady lines: keep the ink easing toward the pen while it rests, once a frame. */
+  private easeSteady(g: Gesture & { kind: "draw" }): void {
+    g.frame = requestAnimationFrame(() => {
+      if (this.active?.gesture !== g || !g.steady) return;
+      this.addInk(g, g.steady.tick(performance.now()));
+      this.easeSteady(g);
+    });
+  }
+
+  /** The stroke's points with the rest of the way to the pen drawn in (Steady lines), without changing the gesture. */
+  private finishedPoints(g: Gesture & { kind: "draw" }): number[] {
+    if (!g.steady) return g.stroke.points;
+    const pts = g.stroke.points.slice();
+    for (const a of g.steady.clone().finish()) {
+      const w = screenToWorld(this.editor.view, a.x, a.y);
+      pts.push(w.x, w.y, a.p);
+    }
+    return pts;
+  }
+
   /** She held the pen still: if the stroke looks like a shape, show the clean shape instead. */
   private onHold(g: Gesture & { kind: "draw" }): void {
     g.hold.timer = null;
     if (this.active?.gesture !== g || g.snapped) return;
     const ed = this.editor;
-    const res = straighten(g.stroke.points, STRAIGHTEN_MIN_PX / ed.view.zoom);
+    const res = straighten(this.finishedPoints(g), STRAIGHTEN_MIN_PX / ed.view.zoom);
     if (!res) return;
     const item = straightenedItem(res, g.stroke, newId("h"));
     if (!item) return;
@@ -491,20 +546,18 @@ export class InputController {
         const events = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
         const samples = events.length > 0 ? events : [e];
         const r = this.el.getBoundingClientRect();
-        const pts = g.stroke.points.slice();
+        const add: SteadyPoint[] = [];
         for (const ce of samples) {
           const csx = ce.clientX - r.left;
           const csy = ce.clientY - r.top;
           if (Math.hypot(csx - g.lastSX, csy - g.lastSY) < 0.75) continue;
-          const w = screenToWorld(ed.view, csx, csy);
-          pts.push(w.x, w.y, this.pressureOf(ce));
+          const p = this.pressureOf(ce);
+          if (g.steady) add.push(...g.steady.push(csx, csy, p, ce.timeStamp));
+          else add.push({ x: csx, y: csy, p });
           g.lastSX = csx;
           g.lastSY = csy;
         }
-        if (pts.length !== g.stroke.points.length) {
-          g.stroke = { ...g.stroke, points: pts };
-          ed.setLive({ stroke: g.stroke });
-        }
+        this.addInk(g, add);
         if (Math.hypot(sx - g.hold.sx, sy - g.hold.sy) > HOLD_SLOP) this.armHold(g, sx, sy);
         break;
       }
@@ -681,9 +734,10 @@ export class InputController {
     switch (g.kind) {
       case "draw":
         if (g.hold.timer) clearTimeout(g.hold.timer);
+        if (g.frame !== undefined) cancelAnimationFrame(g.frame);
         if (!cancelled) {
           if (g.snapped) ed.commit([...ed.items, g.snapped.item], "Straighten");
-          else ed.commit([...ed.items, g.stroke], "Draw");
+          else ed.commit([...ed.items, { ...g.stroke, points: this.finishedPoints(g) }], "Draw");
         }
         ed.setLive({});
         break;
