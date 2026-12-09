@@ -25,6 +25,6 @@ After the first version is accepted, `.github/workflows/winget.yml` sends each p
 1. github.com > Settings > Developer settings > Personal access tokens > Tokens (classic) > Generate new token, scope **public_repo**, no expiry or a long one.
 2. `gh secret set WINGET_TOKEN --repo JoshuaSayo/whitey` and paste it.
 
-Without the secret the workflow does nothing. To send a version by hand: Actions > winget > Run workflow, or `wingetcreate update JoshuaSayo.Whitey --version X.Y.Z --urls https://github.com/JoshuaSayo/whitey/releases/download/vX.Y.Z/Whitey_X.Y.Z_x64-setup.exe --submit`.
+Without the secret the workflow does nothing. Before the first version is listed (it needs a winget moderator's approval, which can take days), it skips with a notice instead of failing, because `wingetcreate update` can only update a listed package. Releases published in that gap (v0.1.19) need to be sent by hand once it is listed. To send a version by hand: Actions > winget > Run workflow, or `wingetcreate update JoshuaSayo.Whitey --version X.Y.Z --urls https://github.com/JoshuaSayo/whitey/releases/download/vX.Y.Z/Whitey_X.Y.Z_x64-setup.exe --submit`.
 
 The files in this folder stay at the first version; winget-pkgs is the source of truth after that.
