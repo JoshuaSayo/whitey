@@ -68,7 +68,7 @@ import { keymap } from "./ui/keymap";
 import { buildPreferences, type PrefsSection } from "./ui/preferences";
 import { defaultToolbar, sanitizeToolbar, toolbarSettings, type ToolbarLayout } from "./model/toolbar";
 import { sanitizeKeyOverrides, type KeyOverrides } from "./model/keybinds";
-import { autosaveTiming, sanitizeAutosave, sanitizeBackupMinutes, type AutosaveMode, type BackupMinutes } from "./model/prefs";
+import { autosaveTiming, sanitizeAutosave, sanitizeBackupMinutes, sanitizeWheel, type AutosaveMode, type BackupMinutes, type WheelMode } from "./model/prefs";
 import { Tour, tourStepsFor } from "./ui/tour";
 import { Presenter } from "./ui/present";
 import { viewForSpot } from "./model/spots";
@@ -1315,6 +1315,7 @@ export class WhiteyApp implements AppActions {
     const keys = sanitizeKeyOverrides(s.keybinds);
     s.keybinds = Object.keys(keys).length ? keys : undefined;
     keymap.set(keys);
+    this.applyWheel(sanitizeWheel(s.wheel));
     s.autosave = sanitizeAutosave(s.autosave) === "instant" ? undefined : sanitizeAutosave(s.autosave);
     s.backupMinutes = sanitizeBackupMinutes(s.backupMinutes) === 10 ? undefined : sanitizeBackupMinutes(s.backupMinutes);
     const list = sanitizePalettes(s.palettes ?? undefined);
@@ -1325,6 +1326,13 @@ export class WhiteyApp implements AppActions {
     s.toolbar = toolbarSettings(toolbar);
     this.ui.setToolbarLayout(toolbar);
     this.applySaving();
+  }
+
+  /** The mouse wheel: scroll the board or zoom (Ctrl+wheel does the other). */
+  private applyWheel(mode: WheelMode): void {
+    this.input.wheelMode = mode;
+    keymap.setWheel(mode);
+    this.settings.wheel = mode === "scroll" ? undefined : mode;
   }
 
   private applySaving(): void {
@@ -1416,6 +1424,11 @@ export class WhiteyApp implements AppActions {
             const dir = await this.platform.dataLocation().catch(() => "");
             return dir ? `${dir}\\fonts` : "";
           },
+          wheel: () => this.input.wheelMode,
+          setWheel: (m: WheelMode) => {
+            this.applyWheel(m);
+            this.scheduleSettingsSave();
+          },
           keyOverrides: () => keymap.changes,
           setKeyOverrides: (o: KeyOverrides) => {
             keymap.set(o);
@@ -1425,6 +1438,7 @@ export class WhiteyApp implements AppActions {
           resetEverything: async () => {
             keymap.set({});
             this.settings.keybinds = undefined;
+            this.applyWheel("scroll");
             this.settings.autosave = undefined;
             this.settings.backupMinutes = undefined;
             this.settings.askNewBoard = undefined;

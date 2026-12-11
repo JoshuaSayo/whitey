@@ -164,7 +164,7 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 - 📌 **Pin on top** of other windows (pushpin button or Ctrl+T). Size, position and pin are remembered.
 - 🌅 **Opens with Windows** if you want it to (Preferences > General > Open Whitey when Windows starts; off by default).
 - 🔍 **Find** an idea you wrote (Ctrl+F): matching notes, text and even handwriting light up and Whitey glides to each one.
-- ⌨️ **Preferences (Ctrl + ,):** change any keyboard shortcut by pressing the new keys (with a friendly warning when a key is taken), and choose how often Whitey saves and backs up.
+- ⌨️ **Preferences (Ctrl + ,):** change any keyboard shortcut by pressing the new keys (with a friendly warning when a key is taken), make the mouse wheel scroll or zoom (Ctrl + wheel does the other), give your mouse's side buttons a shortcut, and choose how often Whitey saves and backs up.
 - 🧰 **Your own toolbar:** Menu > Customize toolbar to reorder and hide buttons and put the toolbar on any side, plus Hide the toolbar (Ctrl + \\) for a clean board.
 - 🌈 **Your own colors:** palettes of up to 8 colors with a color wheel and hex codes, dashed lines (D), see-through ink, an eyedropper (K, or Alt+click), Saturation and Brightness sliders for a whole palette, recolor anything from your palette, and pick the color new notes and the highlighter start with.
 - 🗂️ **More than one board:** tabs like a web browser (Ctrl + N, Ctrl + Tab, Ctrl + W, Ctrl + Shift + T), templates to start from, a friendly "save first?" question, and Recently closed tabs for 30 days. On phones, the Boards button.

@@ -5,9 +5,11 @@ import {
   assignKey,
   changedCount,
   comboFromEvent,
+  comboFromMouse,
   comboLabel,
   findConflicts,
   isFunctionKey,
+  isMouseCombo,
   parseCombo,
   removeKey,
   reservedReason,
@@ -172,5 +174,29 @@ describe("bindings", () => {
         hand: [],
       }),
     ).toEqual({ pen: ["Q", "W"], hand: [] });
+  });
+});
+
+describe("mouse side buttons", () => {
+  it("turns the back and forward buttons into combos, with held keys", () => {
+    expect(comboFromMouse({ button: 3 })).toBe("Mouse4");
+    expect(comboFromMouse({ button: 4 })).toBe("Mouse5");
+    expect(comboFromMouse({ button: 3, ctrlKey: true, shiftKey: true })).toBe("Ctrl+Shift+Mouse4");
+    expect(comboFromMouse({ button: 4, metaKey: true, altKey: true })).toBe("Ctrl+Alt+Mouse5");
+  });
+
+  it("leaves the left, middle and right buttons and the pen eraser alone", () => {
+    for (const button of [0, 1, 2, 5]) expect(comboFromMouse({ button })).toBeNull();
+  });
+
+  it("shows them in words and keeps them like any key", () => {
+    expect(comboLabel("Mouse4")).toBe("Mouse back");
+    expect(comboLabel("Ctrl+Mouse5")).toBe("Ctrl+Mouse forward");
+    expect(isMouseCombo("Shift+Mouse4")).toBe(true);
+    expect(isMouseCombo("M")).toBe(false);
+    expect(sanitizeKeyOverrides({ undo: ["Mouse4", "Ctrl+Z"], redo: ["Mouse5"] })).toEqual({ undo: ["Mouse4", "Ctrl+Z"], redo: ["Mouse5"] });
+    const r = assignKey({}, "undo", 1, "Mouse4");
+    expect(r.ok && resolveBindings(r.overrides).undo).toEqual(["Ctrl+Z", "Mouse4"]);
+    expect(actionForCombo(resolveBindings({ eraser: ["E", "Mouse5"] }), "Mouse5")).toBe("eraser");
   });
 });

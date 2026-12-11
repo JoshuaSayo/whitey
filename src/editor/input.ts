@@ -13,6 +13,7 @@ import {
   translateItem,
 } from "../model/geometry";
 import { newId } from "../model/ids";
+import { DEFAULT_WHEEL, wheelAction, type WheelMode } from "../model/prefs";
 import { snapArea, snapBox, snapTargets } from "../model/snap";
 import { Steadier, type SteadyPoint } from "../model/steady";
 import { straighten, straightenedItem, type Straightened } from "../model/straighten";
@@ -117,6 +118,8 @@ export class InputController {
   spaceHeld = false;
   /** One finger draws with the current tool (true) or moves the board (false). */
   fingerDraws = true;
+  /** What the mouse wheel does: scroll the board or zoom (Preferences > Keyboard shortcuts). */
+  wheelMode: WheelMode = DEFAULT_WHEEL;
   private lastTap = { time: -Infinity, x: 0, y: 0 };
   /** Fingers on the board, in board-local screen pixels. */
   private touches = new Map<number, Vec>();
@@ -214,6 +217,8 @@ export class InputController {
     }
     if (this.active) return; // ignore extra pointers mid-gesture
     const ed = this.editor;
+    // The mouse's side buttons (back and forward) are shortcuts (src/ui/shortcuts.ts), never a pan.
+    if (e.pointerType === "mouse" && (e.button === 3 || e.button === 4)) return;
     const isPenEraser = e.pointerType === "pen" && (e.button === 5 || (e.buttons & 32) !== 0);
     const wantsPan =
       e.button === 1 ||
@@ -832,8 +837,8 @@ export class InputController {
     const ed = this.editor;
     const { sx, sy } = this.local(e);
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? ed.viewportH : 1;
-    if (e.ctrlKey || e.metaKey) {
-      // Mouse wheel with Ctrl, or a touchpad pinch, zooms around the cursor.
+    if (wheelAction(this.wheelMode, e) === "zoom") {
+      // The wheel (or Ctrl+wheel, or a touchpad pinch) zooms around the cursor.
       const factor = Math.exp(-e.deltaY * unit * 0.0025);
       ed.setView(zoomAt(ed.view, sx, sy, factor));
     } else {

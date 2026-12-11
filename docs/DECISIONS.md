@@ -268,3 +268,16 @@ Her handwritten note asked for a stabilization slider "in Preferences or all too
 - **One level for mouse, pen and finger.** While the ink trails the pointer by 3 px or more, a dotted pull line and a small ring show it being pulled along (the answer to "how would this show with a mouse").
 - **Stored strokes are the steadied points**, so drawing, export, Find in handwriting and erasing need no change, and the board format stays 6 (a v0.1.19 board opens in v0.1.18). Reset all preferences sets both levels back to Off.
 
+## D36. The mouse wheel can scroll or zoom (2026-12-11)
+Josh asked for a setting that makes the mouse wheel either scroll the board up and down or zoom in and out, and said he couldn't change it among the keybinds (the wheel wasn't in the shortcuts editor at all).
+- **One choice, two ways** (`WheelMode` in `src/model/prefs.ts`, `settings.wheel`, left out for the default "scroll", per device). In Scroll mode the wheel moves the board and Ctrl+wheel zooms, as before. In Zoom mode the wheel zooms around the cursor and Ctrl+wheel scrolls. Shift+wheel always moves sideways. The other action stays one modifier away, the way Figma, Miro and Krita handle the same setting.
+- **It sits at the top of Preferences > Keyboard shortcuts** as a "Mouse wheel" card, because that's where Josh looked for it. The section stays desktop-only (phones don't have a wheel). Reset all preferences puts it back to Scroll; Reset all shortcuts doesn't touch it.
+- **A touchpad pinch reaches the app as Ctrl+wheel**, so in Zoom mode a pinch scrolls and two-finger scrolling zooms. Browsers give no reliable way to tell a mouse from a touchpad, so the card's hint says Zoom is made for a mouse. Scroll stays the default.
+- Help's shortcut list and the guide follow the choice (`keymap.wheel`).
+
+## D37. Mouse side buttons as shortcuts (2026-12-11)
+Josh then asked to "add macro for mouse if the mouse have many buttons". Read as: let extra mouse buttons run Whitey's actions.
+- **The back and forward buttons are keys in the shortcuts editor** ("Mouse4", "Mouse5" in `settings.keybinds`, shown as "Mouse back" / "Mouse forward"; with Ctrl, Alt or Shift they make more combos). She sets one by clicking a key cap or + and pressing the side button, with the same taken/swap bubbles as keys. No defaults, so nothing changes until she sets one. `comboFromMouse` in `src/model/keybinds.ts` is pure and unit-tested.
+- **Only those two.** Browsers (WebView2 too) report five mouse buttons: left draws, middle and right move the board, and those stay as they are. Buttons beyond five on a gaming mouse never reach a web page; the mouse's own app (Logitech G Hub, Razer Synapse...) can make them press keys, which then work as ordinary shortcuts. Help says so.
+- **Not a recorded sequence.** One button runs one action, like a key. A real macro (several actions in a row) would be a separate feature.
+- **The browser's own back/forward is always stopped** (`preventDefault` on pointer and mouse events for buttons 3 and 4), and a side button never starts a pan, even with the hand tool or Space held.

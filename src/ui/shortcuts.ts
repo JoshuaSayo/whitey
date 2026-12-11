@@ -1,6 +1,6 @@
 import type { Editor } from "../editor/editor";
 import type { InputController } from "../editor/input";
-import { actionForCombo, comboFromEvent, isFunctionKey, keyAction } from "../model/keybinds";
+import { actionForCombo, comboFromEvent, comboFromMouse, isFunctionKey, keyAction } from "../model/keybinds";
 import type { ShapeKind } from "../model/types";
 import { keymap } from "./keymap";
 import type { AppActions, WhiteyUI } from "./ui";
@@ -130,6 +130,35 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
     e.preventDefault();
     if (def.group === "tools" || def.group === "drawing") actions.onToolPrefsChanged();
   });
+
+  // The mouse's side buttons (back and forward) run whatever she gave them in
+  // Preferences. A press shows up as pointerdown, or as pointermove when another
+  // button is already held. The browser's own back/forward is always stopped,
+  // so a side button never leaves the board.
+  const sideButton = (e: PointerEvent | MouseEvent) => e.button === 3 || e.button === 4;
+  const onSidePress = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || !sideButton(e)) return;
+    if (e.type === "pointermove" && !(e.buttons & (e.button === 3 ? 8 : 16))) return;
+    e.preventDefault();
+    // The shortcuts editor takes the press itself while a key cap is waiting.
+    if (ui.isEditingNote || ui.dialog.open) return;
+    const combo = comboFromMouse(e);
+    const id = combo ? actionForCombo(keymap.current, combo) : null;
+    const def = id ? keyAction(id) : undefined;
+    if (!def) return;
+    if (run[def.id]() !== false && (def.group === "tools" || def.group === "drawing")) actions.onToolPrefsChanged();
+  };
+  window.addEventListener("pointerdown", onSidePress, true);
+  window.addEventListener("pointermove", onSidePress, true);
+  for (const type of ["pointerup", "mousedown", "mouseup", "auxclick"] as const) {
+    window.addEventListener(
+      type,
+      (e) => {
+        if (sideButton(e)) e.preventDefault();
+      },
+      true,
+    );
+  }
 
   window.addEventListener("keyup", (e) => {
     if (e.key === " ") {

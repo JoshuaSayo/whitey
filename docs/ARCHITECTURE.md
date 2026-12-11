@@ -42,8 +42,8 @@ src/                      web layer (runs in WebView2)
     snap.ts               Canva-style alignment guides: edge/middle snapping while moving
     spots.ts              Spots (saved places): names, view for a spot, reorder, which spot is on screen
     pens.ts               My pens: the three saved pen/highlighter presets
-    keybinds.ts           keyboard shortcuts: actions and default keys, reading key presses, her changes, clashes, reserved keys
-    prefs.ts              Preferences values with defaults: save timing, backup interval
+    keybinds.ts           keyboard shortcuts: actions and default keys, reading key presses and mouse side buttons, her changes, clashes, reserved keys
+    prefs.ts              Preferences values with defaults: save timing, backup interval, mouse wheel (scroll or zoom)
     palettes.ts           color palettes (1-8 colors), color math for the wheel and whole-palette shifts, note tints, color names, the eyedropper's pick
     dash.ts               dashed lines: dash/gap lengths, cutting a freehand stroke into dashes that keep their pressure
     toolbar.ts            her toolbar: button order, hidden buttons, side, phone dock and fade; dividers between kinds of buttons

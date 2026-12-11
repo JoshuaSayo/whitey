@@ -5,6 +5,7 @@
  * "F5" or "?". Modifiers always come in the order Ctrl, Alt, Shift. Letters are
  * upper case; digits are the physical number keys (so Shift+1 stays "Shift+1");
  * other symbols are what the key types (Shift+/ is "?", Ctrl+Shift+= is "Ctrl++").
+ * The mouse's side buttons count as keys too: "Mouse4" (back) and "Mouse5" (forward).
  *
  * Only her changes are saved (`KeyOverrides`), so new default shortcuts in later
  * versions still reach her. Pure: no DOM.
@@ -156,6 +157,32 @@ export function comboFromEvent(e: KeyLike): string | null {
   return joinCombo(!!(e.ctrlKey || e.metaKey), !!e.altKey, shift, key);
 }
 
+export interface MouseLike {
+  button: number;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  altKey?: boolean;
+  shiftKey?: boolean;
+}
+
+/**
+ * The combo a mouse side button stands for ("Mouse4" back, "Mouse5" forward, with
+ * any held modifiers), or null for the left, middle and right buttons, which
+ * draw and move the board. Browsers only report these five buttons: extra ones
+ * on a gaming mouse reach Whitey only if the mouse's own app turns them into keys.
+ */
+export function comboFromMouse(e: MouseLike): string | null {
+  const key = e.button === 3 ? "Mouse4" : e.button === 4 ? "Mouse5" : null;
+  if (!key) return null;
+  return joinCombo(!!(e.ctrlKey || e.metaKey), !!e.altKey, !!e.shiftKey, key);
+}
+
+/** True when a combo is a mouse side button rather than a key. */
+export function isMouseCombo(combo: string): boolean {
+  const p = parseCombo(combo);
+  return !!p && (p.key === "Mouse4" || p.key === "Mouse5");
+}
+
 function joinCombo(ctrl: boolean, alt: boolean, shift: boolean, key: string): string {
   return `${ctrl ? "Ctrl+" : ""}${alt ? "Alt+" : ""}${shift ? "Shift+" : ""}${key}`;
 }
@@ -195,6 +222,8 @@ const KEY_NAMES: Record<string, string> = {
   Delete: "Delete",
   Enter: "Enter",
   Space: "Space",
+  Mouse4: "Mouse back",
+  Mouse5: "Mouse forward",
 };
 
 /** How a combo is shown on a key cap: "Ctrl+Shift+G", "Esc", "←". */

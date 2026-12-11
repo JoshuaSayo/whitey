@@ -2,6 +2,13 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.20
+
+- Choose what the mouse wheel does: scroll the board up and down, or zoom in and out. It's at the top of Menu > Preferences > Keyboard shortcuts, under Mouse wheel.
+- Ctrl + wheel does the other one, so zooming and scrolling are both always there. Shift + wheel still moves sideways.
+- Using a touchpad? Keep "Scroll up and down": on a touchpad, pinching works as Ctrl + wheel.
+- The side buttons on your mouse (back and forward) can be shortcuts too: in Keyboard shortcuts, click a key or the + and press the side button. Hold Ctrl, Alt or Shift with it for even more.
+
 ## 0.1.19
 
 - Steady lines: tap the pen again and slide Steady lines from Off up to 10 for smoother lines, great for lettering and clean line art.

@@ -194,3 +194,107 @@ test("on Android, Preferences has no keyboard section", async ({ page }) => {
   await expect(page.locator(".prefs-nav button")).toHaveText(["General", "Colors", "Fonts", "Toolbar", "Saving"]);
   await expect(page.locator('[data-pref="finger"]')).toBeVisible();
 });
+
+test("the mouse wheel can zoom instead of scroll, and Ctrl+wheel then scrolls", async ({ page }) => {
+  const view = () => page.evaluate(() => ({ ...(window as any).whitey.editor.view }) as { x: number; y: number; zoom: number });
+  await open(page);
+  await openShortcuts(page);
+  const card = page.locator('[data-pref-card="wheel"]');
+  await expect(card.locator('[data-pref="wheel-scroll"]')).toHaveAttribute("aria-checked", "true");
+  await expect(card.locator(".pref-hint")).toContainText("Hold Ctrl and turn the wheel to zoom");
+
+  await card.locator('[data-pref="wheel-zoom"]').click();
+  await expect(card.locator('[data-pref="wheel-zoom"]')).toHaveAttribute("aria-checked", "true");
+  await expect(card.locator(".pref-hint")).toContainText("Hold Ctrl and turn the wheel to scroll");
+  await expect.poll(async () => (await settings(page)).wheel).toBe("zoom");
+  await page.keyboard.press("Escape");
+
+  // The wheel on its own zooms around the cursor.
+  await page.mouse.move(450, 330);
+  let before = await view();
+  await page.mouse.wheel(0, -400);
+  await expect.poll(async () => (await view()).zoom).toBeGreaterThan(before.zoom * 1.5);
+
+  // Ctrl+wheel moves the board up and down and keeps the zoom.
+  before = await view();
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, 200);
+  await page.keyboard.up("Control");
+  await expect.poll(async () => (await view()).y).not.toBe(before.y);
+  expect((await view()).zoom).toBeCloseTo(before.zoom, 5);
+
+  // The choice is kept after a restart.
+  await page.reload();
+  await expect(page.locator(".save-state")).toHaveText(/New board|Saved/);
+  before = await view();
+  await page.mouse.move(450, 330);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(async () => (await view()).zoom).toBeLessThan(before.zoom);
+
+  // Back to scrolling: the plain wheel moves the board again.
+  await openShortcuts(page);
+  await page.locator('[data-pref="wheel-scroll"]').click();
+  await page.keyboard.press("Escape");
+  before = await view();
+  await page.mouse.wheel(0, 200);
+  await expect.poll(async () => (await view()).y).not.toBe(before.y);
+  expect((await view()).zoom).toBeCloseTo(before.zoom, 5);
+  await expect.poll(async () => (await settings(page)).wheel).toBeUndefined();
+});
+
+test("a mouse side button can be a shortcut: set it by pressing it, and it runs the action", async ({ page }) => {
+  const items = () => page.evaluate(() => (window as any).whitey.editor.items.length as number);
+  // Chromium reports the back button as button 3 and forward as button 4.
+  const side = (button: 3 | 4, opts: { at?: [number, number]; ctrl?: boolean } = {}) =>
+    page.evaluate(
+      ([b, at, ctrl]) => {
+        const [x, y] = at ?? [500, 500];
+        const target = document.elementFromPoint(x, y) ?? document.body;
+        const init = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: b, pointerType: "mouse", pointerId: 1, isPrimary: true, ctrlKey: ctrl };
+        const down = new PointerEvent("pointerdown", { ...init, buttons: b === 3 ? 8 : 16 });
+        target.dispatchEvent(down);
+        const up = new PointerEvent("pointerup", { ...init, buttons: 0 });
+        target.dispatchEvent(up);
+        return down.defaultPrevented && up.defaultPrevented;
+      },
+      [button, opts.at ?? null, opts.ctrl ?? false] as const,
+    );
+
+  await open(page);
+  await openShortcuts(page);
+  await expect(page.locator(".keys-sub")).toContainText("a side button on your mouse");
+  await page.locator('.key-row[data-action="undo"] .key-add').click();
+  await expect(page.locator(".keycap.listening")).toBeVisible();
+  await side(3);
+  await expect(caps(page, "undo")).toHaveText(["Ctrl+Z×", "Mouse back×"]);
+  // Ctrl + forward goes to Redo.
+  await page.locator('.key-row[data-action="redo"] .keycap').first().click();
+  await side(4, { ctrl: true });
+  await expect(caps(page, "redo")).toHaveText(["Ctrl+Mouse forward×", "Ctrl+Shift+Z×"]);
+  await expect.poll(async () => (await settings(page)).keybinds).toEqual({ undo: ["Ctrl+Z", "Mouse4"], redo: ["Ctrl+Mouse5", "Ctrl+Shift+Z"] });
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".prefs-dlg")).toBeHidden();
+
+  // Draw a line, then the back button undoes it and Ctrl + forward brings it back.
+  await page.mouse.move(400, 400);
+  await page.mouse.down();
+  for (let x = 420; x <= 600; x += 30) await page.mouse.move(x, 400, { steps: 3 });
+  await page.mouse.up();
+  expect(await items()).toBe(1);
+  const view = await page.evaluate(() => ({ ...(window as any).whitey.editor.view }));
+  expect(await side(3)).toBe(true); // the browser's own Back is stopped
+  await expect.poll(items).toBe(0);
+  await side(4, { ctrl: true });
+  await expect.poll(items).toBe(1);
+  // A side button never moves the board, even with the hand tool.
+  await page.keyboard.press("h");
+  await side(4);
+  expect(await page.evaluate(() => ({ ...(window as any).whitey.editor.view }))).toEqual(view);
+  expect(await page.evaluate(() => location.pathname)).toBe("/");
+
+  // Help lists the mouse buttons with the keys.
+  await page.keyboard.press("F1");
+  const list = page.locator('details[data-topic="shortcuts"] .shortcut-grid');
+  await expect(list).toContainText("Mouse back");
+  await expect(list).toContainText("Ctrl+Mouse forward");
+});

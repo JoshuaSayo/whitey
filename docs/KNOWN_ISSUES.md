@@ -62,3 +62,5 @@
 - **Narrow windows hide two buttons.** Between 601 and 900 px wide (a narrow window, a small tablet or a foldable), Spots and Layers are only in the Menu (View spots, View layers), so the toolbar keeps to one row. Below about 810 px a desktop window's toolbar still takes two rows.
 - **The Picture tool can't be cancelled by Esc while the file picker is open** (the picker is Windows' or Android's own). Closing the picker adds nothing.
 - **Steady lines are tuned without her pen or mouse.** The levels were set from test lines in the browser; how they feel with the XP-Pen and her mouse, and the delay on her PC, are unknown until she tries them. At high levels a fast corner is rounded by up to about 12 px.
+- **"Zoom in and out" for the mouse wheel is made for a mouse.** On a touchpad a pinch then scrolls and two fingers zoom, because the browser reports a pinch as Ctrl+wheel. Keep "Scroll up and down" on a touchpad.
+- **Only two extra mouse buttons can be shortcuts** (back and forward). Buttons beyond those on a gaming mouse need the mouse's own app to turn them into keys first. Untested on a real mouse in WebView2.

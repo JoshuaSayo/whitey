@@ -61,6 +61,8 @@ export interface Settings {
   toolbar?: unknown;
   /** Ask "Save your progress first?" before every new board (unset = only when something is unsaved). */
   askNewBoard?: boolean;
+  /** What the mouse wheel does on the board: "zoom", or unset = scroll (see src/model/prefs.ts). */
+  wheel?: string;
   /** Fonts she added: [{ file, name }] (see src/model/fonts.ts); checked with sanitizeFontLibrary when read. */
   fonts?: unknown;
   /** The font new text boxes start with (one of Whitey's or a file in `fonts`); unset = Classic. */

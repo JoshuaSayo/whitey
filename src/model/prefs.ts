@@ -47,3 +47,37 @@ export function autosaveTiming(mode: AutosaveMode): { debounceMs: number; maxWai
       return null;
   }
 }
+
+/**
+ * What the mouse wheel does on the board. "scroll" moves the board up and down
+ * (Ctrl+wheel zooms); "zoom" zooms around the cursor (Ctrl+wheel scrolls).
+ * Shift+wheel always scrolls sideways.
+ */
+export type WheelMode = "scroll" | "zoom";
+
+export const WHEEL_CHOICES: { id: WheelMode; label: string; hint: string }[] = [
+  { id: "scroll", label: "Scroll up and down", hint: "Hold Ctrl and turn the wheel to zoom" },
+  { id: "zoom", label: "Zoom in and out", hint: "Hold Ctrl and turn the wheel to scroll" },
+];
+
+export const DEFAULT_WHEEL: WheelMode = "scroll";
+
+export function sanitizeWheel(v: unknown): WheelMode {
+  return WHEEL_CHOICES.some((c) => c.id === v) ? (v as WheelMode) : DEFAULT_WHEEL;
+}
+
+/**
+ * Whether one wheel turn zooms or moves the board. A touchpad pinch arrives as
+ * a wheel turn with Ctrl held, so in "zoom" mode a pinch scrolls: the hint in
+ * Preferences says the zoom choice is meant for a mouse.
+ */
+export function wheelAction(mode: WheelMode, e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): "zoom" | "pan" {
+  if (e.shiftKey && !e.ctrlKey && !e.metaKey) return "pan";
+  const held = e.ctrlKey || e.metaKey;
+  return (mode === "zoom") !== held ? "zoom" : "pan";
+}
+
+/** "Ctrl+wheel" or "Wheel": how to zoom (and the other one, how to scroll) with this mode, for Help. */
+export function wheelLabels(mode: WheelMode): { zoom: string; scroll: string } {
+  return mode === "zoom" ? { zoom: "Wheel", scroll: "Ctrl+wheel" } : { zoom: "Ctrl+wheel", scroll: "Wheel" };
+}

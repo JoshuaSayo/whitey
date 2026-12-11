@@ -369,11 +369,12 @@ export const TOPICS: Topic[] = [
     id: "navigate",
     icon: "hand",
     title: "Moving around and zooming",
-    keywords: "pan scroll move around zoom in out fit view hand space wheel lost",
+    keywords: "pan scroll move around zoom in out fit view hand space wheel mouse lost",
     steps: [
       "Scroll with the mouse wheel to move up and down (Shift+wheel for sideways).",
       "Hold Space and drag, or use the hand (H), to slide the board around.",
       "Hold Ctrl and scroll to zoom in and out.",
+      "Rather zoom with the wheel? Menu > Preferences > Keyboard shortcuts > Mouse wheel: pick Zoom in and out. Then Ctrl+wheel scrolls.",
       "Lost? The corners button (Shift+1) fits everything back into view. Click the % to go back to 100%.",
     ],
     showMe: ".zoom-box",
@@ -430,11 +431,13 @@ export const TOPICS: Topic[] = [
     id: "preferences",
     icon: "settings",
     title: "Your own keys and settings (Preferences)",
-    keywords: "preferences settings options customize custom keyboard shortcuts keybinds hotkeys keys rebind change reset autosave interval",
+    keywords: "preferences settings options customize custom keyboard shortcuts keybinds hotkeys keys rebind change reset autosave interval mouse wheel scroll zoom side button buttons back forward macro gaming",
     steps: [
       "Menu > Preferences (or Ctrl + comma) opens your settings.",
       "Keyboard shortcuts: click a key, then press the new keys. Esc cancels. The + gives an action a second key, and the little × on a key removes it.",
       "If the keys already belong to something else, Whitey asks: swap them, use them here, or cancel. Nothing ends up with two jobs.",
+      "Side buttons on your mouse (back and forward) can be shortcuts too: click a key cap or the +, then press the side button. Hold Ctrl, Alt or Shift with it for more. A mouse with even more buttons needs its own app to make those buttons press keys, and then you set those keys here.",
+      "Mouse wheel (at the top of Keyboard shortcuts): make the wheel scroll the board up and down, or zoom in and out. Ctrl+wheel does the other one.",
       "The round arrow puts one shortcut back, and Reset all shortcuts puts them all back. Tooltips, menus and this guide show your keys.",
       "Colors has your palettes and the start colors for notes and the highlighter. Fonts has your fonts and the one new text starts in. Toolbar moves and hides buttons. Saving picks how often your board is saved and backed up. General has Hold to straighten, Steady lines, Keep Whitey on top and Open Whitey when Windows starts.",
     ],
@@ -852,7 +855,7 @@ export class Manual {
     keymap.onChange(fill);
     const tip = document.createElement("p");
     tip.className = "manual-note";
-    tip.textContent = "Change any of these in Menu > Preferences > Keyboard shortcuts.";
+    tip.textContent = "Change any of these in Menu > Preferences > Keyboard shortcuts, where the side buttons on your mouse can take a shortcut too.";
     d.append(grid, tip);
     return d;
   }

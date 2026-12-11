@@ -1,3 +1,4 @@
+import { DEFAULT_WHEEL, type WheelMode } from "../model/prefs";
 import { keysLabel, resolveBindings, type KeyBindings, type KeyOverrides } from "../model/keybinds";
 
 /**
@@ -9,6 +10,17 @@ class Keymap {
   private overrides: KeyOverrides = {};
   private bindings: KeyBindings = resolveBindings();
   private listeners = new Set<() => void>();
+  /** What the mouse wheel does on the board, for Help and the shortcuts list. */
+  private wheelMode: WheelMode = DEFAULT_WHEEL;
+
+  get wheel(): WheelMode {
+    return this.wheelMode;
+  }
+
+  setWheel(mode: WheelMode): void {
+    this.wheelMode = mode;
+    for (const fn of this.listeners) fn();
+  }
 
   get current(): KeyBindings {
     return this.bindings;

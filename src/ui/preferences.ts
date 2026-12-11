@@ -6,6 +6,7 @@ import {
   assignKey,
   changedCount,
   comboFromEvent,
+  comboFromMouse,
   comboLabel,
   isChanged,
   keyAction,
@@ -15,7 +16,7 @@ import {
   type KeyGroup,
   type KeyOverrides,
 } from "../model/keybinds";
-import { AUTOSAVE_CHOICES, BACKUP_CHOICES, DEFAULT_AUTOSAVE, DEFAULT_BACKUP_MINUTES, type AutosaveMode, type BackupMinutes } from "../model/prefs";
+import { AUTOSAVE_CHOICES, BACKUP_CHOICES, DEFAULT_AUTOSAVE, DEFAULT_BACKUP_MINUTES, WHEEL_CHOICES, type AutosaveMode, type BackupMinutes, type WheelMode } from "../model/prefs";
 import {
   DEFAULT_HIGHLIGHTER_COLOR,
   DEFAULT_NOTE_COLOR,
@@ -82,6 +83,9 @@ export interface PrefsHooks {
   /** Show "Save your progress first?" before every new board, not only when something is unsaved. */
   askNewBoard(): boolean;
   setAskNewBoard(on: boolean): void;
+  /** What the mouse wheel does on the board (Ctrl+wheel does the other). */
+  wheel(): WheelMode;
+  setWheel(m: WheelMode): void;
   keyOverrides(): KeyOverrides;
   setKeyOverrides(o: KeyOverrides): void;
   palettes(): Palette[];
@@ -1182,6 +1186,38 @@ interface Clash {
   canSwap: boolean;
 }
 
+/** Mouse wheel: scroll the board up and down, or zoom. Ctrl+wheel does the other one. */
+function wheelCard(hooks: PrefsHooks): HTMLElement {
+  const card = el("div", "pref-card");
+  card.dataset.prefCard = "wheel";
+  card.append(el("div", "pref-label", "Mouse wheel"));
+  const seg = el("div", "pref-seg");
+  seg.setAttribute("role", "radiogroup");
+  seg.setAttribute("aria-label", "Mouse wheel");
+  const hint = el("div", "pref-hint");
+  const paint = () => {
+    const m = hooks.wheel();
+    for (const b of seg.querySelectorAll<HTMLButtonElement>("button")) b.setAttribute("aria-checked", String(b.dataset.value === m));
+    const c = WHEEL_CHOICES.find((w) => w.id === m)!;
+    hint.textContent = `${c.hint}. Shift+wheel moves sideways.${m === "zoom" ? " Made for a mouse: on a touchpad, Scroll up and down works better." : ""}`;
+  };
+  for (const c of WHEEL_CHOICES) {
+    const b = el("button", "", c.label);
+    b.type = "button";
+    b.setAttribute("role", "radio");
+    b.dataset.value = c.id;
+    b.dataset.pref = `wheel-${c.id}`;
+    b.addEventListener("click", () => {
+      hooks.setWheel(c.id);
+      paint();
+    });
+    seg.append(b);
+  }
+  card.append(seg, hint);
+  paint();
+  return card;
+}
+
 /** The cute keyboard shortcuts editor. Returns a function that stops listening. */
 function shortcuts(pane: HTMLElement, hooks: PrefsHooks, dialogRoot: HTMLElement): () => void {
   let waiting: Waiting | null = null;
@@ -1192,7 +1228,7 @@ function shortcuts(pane: HTMLElement, hooks: PrefsHooks, dialogRoot: HTMLElement
 
   const top = el("div", "keys-top");
   const title = el("h3", "", "Keyboard shortcuts");
-  const sub = el("p", "keys-sub", "Click a key to change it, then press the new keys. Esc cancels.");
+  const sub = el("p", "keys-sub", "Click a key to change it, then press the new keys or a side button on your mouse. Esc cancels.");
   const tools = el("div", "keys-tools");
   const search = el("input", "keys-search");
   search.type = "search";
@@ -1212,7 +1248,7 @@ function shortcuts(pane: HTMLElement, hooks: PrefsHooks, dialogRoot: HTMLElement
   titleRow.append(title, sticker);
   top.append(titleRow, sub, tools);
   const list = el("div", "keys-list");
-  pane.append(top, list);
+  pane.append(top, wheelCard(hooks), list);
 
   const save = (o: KeyOverrides) => hooks.setKeyOverrides(o);
 
@@ -1312,7 +1348,7 @@ function shortcuts(pane: HTMLElement, hooks: PrefsHooks, dialogRoot: HTMLElement
     if (isWaiting) {
       b.classList.add("listening");
       b.innerHTML = `<span class="keycap-hint">Press keys…</span>`;
-      b.setAttribute("aria-label", `${label}: press the new keys, or Esc to cancel`);
+      b.setAttribute("aria-label", `${label}: press the new keys or a mouse side button, or Esc to cancel`);
     } else {
       b.textContent = comboLabel(combo!);
       b.setAttribute("aria-label", `${label}: ${comboLabel(combo!)}. Click to change`);
@@ -1426,6 +1462,11 @@ function shortcuts(pane: HTMLElement, hooks: PrefsHooks, dialogRoot: HTMLElement
       if (cap) cap.textContent = mods.length ? `${mods.join("+")}+…` : "Press keys…";
       return;
     }
+    take(combo);
+  };
+  /** A key cap that was waiting gets this combo, or a bubble says why not. */
+  const take = (combo: string) => {
+    if (!waiting) return;
     const w = waiting;
     const r = assignKey(hooks.keyOverrides(), w.id, w.slot, combo);
     if (r.ok) {
@@ -1441,6 +1482,16 @@ function shortcuts(pane: HTMLElement, hooks: PrefsHooks, dialogRoot: HTMLElement
       waiting = null;
     }
     render();
+  };
+  // A side button on the mouse (back or forward) can be a shortcut too.
+  const onMouse = (e: PointerEvent) => {
+    if (!waiting || e.pointerType !== "mouse") return;
+    if (e.type === "pointermove" && !(e.buttons & (e.button === 3 ? 8 : 16))) return;
+    const combo = comboFromMouse(e);
+    if (!combo) return;
+    e.preventDefault();
+    e.stopPropagation();
+    take(combo);
   };
   const onKeyUp = (e: KeyboardEvent) => {
     if (waiting) {
@@ -1467,6 +1518,8 @@ function shortcuts(pane: HTMLElement, hooks: PrefsHooks, dialogRoot: HTMLElement
   };
   window.addEventListener("keydown", onKey, true);
   window.addEventListener("keyup", onKeyUp, true);
+  window.addEventListener("pointerdown", onMouse, true);
+  window.addEventListener("pointermove", onMouse, true);
   dialog?.addEventListener("cancel", onCancel);
   dialogRoot.addEventListener("pointerdown", onDown, true);
 
@@ -1488,6 +1541,8 @@ function shortcuts(pane: HTMLElement, hooks: PrefsHooks, dialogRoot: HTMLElement
   return () => {
     window.removeEventListener("keydown", onKey, true);
     window.removeEventListener("keyup", onKeyUp, true);
+    window.removeEventListener("pointerdown", onMouse, true);
+    window.removeEventListener("pointermove", onMouse, true);
     dialog?.removeEventListener("cancel", onCancel);
     dialogRoot.removeEventListener("pointerdown", onDown, true);
   };
