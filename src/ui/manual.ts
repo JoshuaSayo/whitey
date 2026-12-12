@@ -469,10 +469,10 @@ export const TOPICS: Topic[] = [
     id: "boards",
     icon: "boards",
     title: "More than one board: tabs",
-    keywords: "tabs tab boards board new blank template templates story planner webtoon episode character sheet mood timeline another second switch close reopen rename move ctrl+n ctrl+w ctrl+tab recently closed",
+    keywords: "tabs tab boards board new blank template templates story planner webtoon episode character sheet mood timeline fic fanfic fanfiction planner archive ao3 ship chapters word count kudos another second switch close reopen rename move ctrl+n ctrl+w ctrl+tab recently closed",
     steps: [
       "Each board has its own tab along the top, like a web browser. Click a tab to switch boards. Your first board is called “My board”.",
-      "The + at the end of the tabs (or Menu > New board…) starts a new board. Pick a blank one or a template: Story planner, Webtoon episode, Character sheet, Mood board or Story timeline. Ctrl + N starts a blank one straight away.",
+      "The + at the end of the tabs (or Menu > New board…) starts a new board. Pick a blank one or a template: Story planner, Webtoon episode, Character sheet, Mood board, Story timeline or Fic planner (archive style), which is laid out like a fic's work page with tags, a chapter index, a ship map and word goals. Ctrl + N starts a blank one straight away.",
       "Double-click a tab to rename it. Drag a tab sideways to move it.",
       "The × on a tab (or Ctrl + W) closes it. Closing never deletes the board: Menu > Recently closed tabs… brings it back for 30 days, and Ctrl + Shift + T reopens the last one.",
       "Ctrl + Tab and Ctrl + Shift + Tab go to the next and previous tab. Each board keeps its own Undo while Whitey is open.",
@@ -577,7 +577,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   boards: {
     steps: [
       "The button under the top bar shows the name of the board you're on. Tap it to see all your boards as pictures, two to a row.",
-      "Tap a board to switch to it. Tap New board for a blank board or a template: Story planner, Webtoon episode, Character sheet, Mood board or Story timeline.",
+      "Tap a board to switch to it. Tap New board for a blank board or a template: Story planner, Webtoon episode, Character sheet, Mood board, Story timeline or Fic planner (archive style).",
       "Press and hold a board to rename it or close it. Closing never deletes it: Recently closed at the bottom brings it back for 30 days.",
       "Android's back button closes the list of boards.",
       "Each board keeps its own Undo while Whitey is open. Open a board file… opens the file as a new board.",

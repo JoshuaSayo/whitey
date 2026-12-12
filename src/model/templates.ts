@@ -1,12 +1,13 @@
 // Ready-made boards for "New board…" (v0.1.16): a blank board, or a start for
-// planning a story, a webtoon episode, a character, a mood board or a timeline.
+// planning a story, a webtoon episode, a character, a mood board or a timeline,
+// and (v0.1.21) a fic planner laid out like a fanfiction archive's work page.
 // Everything on them is ordinary notes, text and shapes she can change or delete.
 // Pure: no DOM. Text sizes are a close guess here; the app fits them on arrival.
 
 import { newId } from "./ids";
 import { DEFAULT_LOOK, type BBox, type BoardLook, type Item, type NoteItem, type ShapeItem, type Spot, type TextItem } from "./types";
 
-export type TemplateId = "blank" | "story" | "webtoon" | "character" | "mood" | "timeline";
+export type TemplateId = "blank" | "story" | "webtoon" | "character" | "mood" | "timeline" | "fic";
 
 export interface BoardTemplate {
   id: TemplateId;
@@ -33,6 +34,7 @@ export const TEMPLATES: readonly BoardTemplate[] = [
   { id: "character", name: "Character sheet", blurb: "Full body, six expressions and notes about them.", tabName: "Character" },
   { id: "mood", name: "Mood board", blurb: "Spaces for pictures, colors and feelings.", tabName: "Mood board" },
   { id: "timeline", name: "Story timeline", blurb: "Three acts along an arrow, one note per chapter.", tabName: "Timeline" },
+  { id: "fic", name: "Fic planner (archive style)", blurb: "Like a fic's work page: tags, summary, chapters, ship map, plot and word goals.", tabName: "Fic plan" },
 ];
 
 export function templateById(id: string): BoardTemplate | undefined {
@@ -55,11 +57,15 @@ const LILAC = "#e4dafb";
 
 const LINE = 1.3;
 
-function text(x: number, y: number, w: number, body: string, fontSize: number, color = INK, style: { bold?: boolean; italic?: boolean; align?: "center" } = {}): TextItem {
+type TextStyle = { bold?: boolean; italic?: boolean; align?: "center" | "right"; font?: string; groupId?: string };
+
+function text(x: number, y: number, w: number, body: string, fontSize: number, color = INK, style: TextStyle = {}): TextItem {
   const t: TextItem = { id: newId("t"), type: "text", x, y, w, h: body.split("\n").length * fontSize * LINE, text: body, color, fontSize };
   if (style.bold) t.bold = true;
   if (style.italic) t.italic = true;
   if (style.align) t.align = style.align;
+  if (style.font) t.font = style.font;
+  if (style.groupId) t.groupId = style.groupId;
   return t;
 }
 
@@ -208,6 +214,165 @@ function timeline(): TemplateBoard {
   return { items, look: { ...DEFAULT_LOOK }, spots: [], focus: bboxOf(items) };
 }
 
+// ----- Fic planner (archive style) -----------------------------------------
+// Laid out like a fic's work page on a fanfiction archive: a dark red bar on top,
+// the tag block (Rating, Archive Warnings, Category, Fandom, Relationships,
+// Characters, Additional Tags), title, summary and notes, then a chapter index.
+// Beside it: a ship map and a plot timeline. An original look in that style: no
+// archive's name, logo or artwork. Serif text (Lora) like a book page.
+
+/** The archive-style colors: the header's dark red, tag links, and the meta block's gray. */
+const ARCHIVE_RED = "#8e1b1f";
+const TAG_RED = "#9b2226";
+const BODY = "#2a2a2a";
+const META = "#a8a19a";
+const SERIF = "lora";
+
+function fic(): TemplateBoard {
+  const L = -720;
+  const R = 320;
+  const serif = (style: TextStyle = {}): TextStyle => ({ font: SERIF, ...style });
+  const header = newId("g");
+  const headerBar: NoteItem = { ...note(L, -900, R - L, 72, "", ARCHIVE_RED), groupId: header };
+  const items: Item[] = [
+    // The red bar along the top, with the planner's name in it (one group, so it moves as one).
+    headerBar,
+    text(L + 28, -880, 560, "✦ my fic archive", 30, "#ffffff", serif({ bold: true, groupId: header })),
+    text(R - 330, -872, 300, "Fic planner", 17, "#f6dede", serif({ italic: true, align: "right", groupId: header })),
+  ];
+
+  // A row of buttons under the bar, like on a work page.
+  const buttons = ["Entire Work", "Next Chapter →", "Chapter Index", "Comments", "♥ Kudos"];
+  buttons.forEach((b, i) => {
+    const x = L + i * 175;
+    items.push(rect(x, -808, x + 160, -770, META, { width: 1.5, fill: true }), text(x, -800, 160, b, 15, BODY, serif({ align: "center" })));
+  });
+
+  // The tag block: bold names on the left, red "tags" on the right.
+  const tags: [string, string][] = [
+    ["Rating:", "Teen And Up Audiences"],
+    ["Archive Warnings:", "No Archive Warnings Apply"],
+    ["Category:", "F/M, Gen"],
+    ["Fandom:", "Your fandom (or Original Work)"],
+    ["Relationships:", "Character A/Character B, Character A & Character C"],
+    ["Characters:", "Character A, Character B, Character C, Character D"],
+    ["Additional Tags:", "Slow Burn, Enemies to Lovers, Fluff and Angst, Happy Ending"],
+    ["Language:", "English"],
+    ["Stats:", "Words: 0   ·   Chapters: 0/6   ·   Kudos: ♥   ·   Updates: Fridays"],
+  ];
+  const ROW = 40;
+  const top = -744;
+  items.push(rect(L, top, R, top + 24 + tags.length * ROW, META, { width: 1.5, fill: true }));
+  tags.forEach(([name, value], i) => {
+    const y = top + 18 + i * ROW;
+    items.push(text(L + 16, y, 230, name, 17, BODY, serif({ bold: true, align: "right" })), text(L + 268, y, R - L - 290, value, 17, i === tags.length - 1 ? BODY : TAG_RED, serif()));
+  });
+
+  // Title, author, summary and notes.
+  let y = top + 24 + tags.length * ROW + 40;
+  items.push(
+    text(L, y, R - L, "Your Fic Title", 40, BODY, serif({ align: "center" })),
+    text(L, y + 58, R - L, "by you", 20, TAG_RED, serif({ align: "center" })),
+    text(L + 40, y + 120, 300, "Summary:", 20, BODY, serif({ bold: true })),
+    text(L + 80, y + 156, R - L - 140, "The blurb readers see first. Who is it about, what do they want, and what stands in their way?", 18, BODY, serif()),
+    text(L + 40, y + 236, 300, "Notes:", 20, BODY, serif({ bold: true })),
+    text(L + 80, y + 272, R - L - 140, "Thank-yous, inspiration, trigger warnings, and when the next chapter comes out.", 18, BODY, serif({ italic: true })),
+  );
+  y += 340;
+  items.push(shape("line", L, y, R, y, META, { width: 1.5 }));
+
+  // Chapter index: one card per chapter, each with a word goal.
+  const chapterTop = y + 30;
+  items.push(text(L, chapterTop, 600, "Chapter Index", 28, BODY, serif({ bold: true })));
+  const chapters = ["The Meeting", "Forced to Team Up", "Almost", "Everything Falls Apart", "The Confession", "Epilogue"];
+  chapters.forEach((c, i) => {
+    const x = L + (i % 3) * 360;
+    const cy = chapterTop + 60 + Math.floor(i / 3) * 200;
+    items.push(
+      rect(x, cy, x + 320, cy + 176, META, { width: 1.5 }),
+      text(x + 16, cy + 14, 288, `Chapter ${i + 1}: ${c}`, 18, TAG_RED, serif({ bold: true })),
+      text(x + 16, cy + 46, 288, "Goal: 2,500 words · Not started", 14, PEBBLE, serif({ italic: true })),
+      text(x + 16, cy + 76, 288, "What happens:", 15, BODY, serif()),
+    );
+  });
+
+  // Word count goal: a bar to stretch as the words come in.
+  const goalTop = chapterTop + 60 + 2 * 200 + 20;
+  items.push(
+    text(L, goalTop, 600, "Word count goal", 28, BODY, serif({ bold: true })),
+    rect(L, goalTop + 56, R, goalTop + 96, META, { width: 2 }),
+    rect(L, goalTop + 56, L + 160, goalTop + 96, TAG_RED, { width: 2, fill: true }),
+    text(L, goalTop + 108, R - L, "0 / 15,000 words. Stretch the red bar as you write. Daily goal: 500 words.", 15, PEBBLE, serif({ italic: true })),
+  );
+
+  // Kudos and comments: a pat on the back, and room for ideas.
+  const kudosTop = goalTop + 170;
+  items.push(
+    rect(L, kudosTop, L + 170, kudosTop + 46, TAG_RED, { width: 2, fill: true }),
+    text(L, kudosTop + 11, 170, "♥ Kudos", 18, TAG_RED, serif({ bold: true, align: "center" })),
+    text(L + 190, kudosTop + 12, 700, "Give yourself kudos when a chapter is done!", 17, PEBBLE, serif({ italic: true })),
+    text(L, kudosTop + 80, 600, "Comments and ideas", 22, BODY, serif({ bold: true })),
+    note(L, kudosTop + 124, 320, 120, "Scene ideas", LEMON),
+    note(L + 360, kudosTop + 124, 320, 120, "Lines of dialogue", PEACH),
+    note(L + 720, kudosTop + 124, 320, 120, "Things readers asked for", MINT),
+  );
+
+  // Ship map, to the right of the work page.
+  const M = 440;
+  items.push(
+    text(M, -900, 800, "Ship map", 32, BODY, serif({ bold: true })),
+    text(M, -850, 860, "Who is with whom. A/B is a romance, A & B is friends or family, like archive tags.", 16, PEBBLE, serif({ italic: true })),
+  );
+  const people: [string, number, number, string][] = [
+    ["Character A", 640, -660, BERRY],
+    ["Character B", 1080, -660, OCEAN],
+    ["Character C", 640, -340, LEAF],
+    ["Character D", 1080, -340, GRAPE],
+  ];
+  for (const [name, cx, cy, color] of people) {
+    items.push(shape("ellipse", cx - 110, cy - 55, cx + 110, cy + 55, color, { width: 3, fill: true }), text(cx - 100, cy - 12, 200, name, 18, color, serif({ bold: true, align: "center" })));
+  }
+  items.push(
+    shape("line", 750, -660, 970, -660, BERRY, { width: 3 }),
+    text(750, -706, 220, "A/B ♥ main ship", 16, BERRY, serif({ bold: true, align: "center" })),
+    shape("line", 640, -605, 640, -395, PEBBLE, { width: 2, dash: true }),
+    text(652, -514, 200, "A & C\nbest friends", 15, PEBBLE, serif()),
+    shape("line", 1080, -605, 1080, -395, PEBBLE, { width: 2, dash: true }),
+    text(1092, -514, 200, "B & D\nrivals", 15, PEBBLE, serif()),
+    shape("line", 750, -340, 970, -340, TANGERINE, { width: 2 }),
+    text(750, -386, 220, "C/D side ship", 16, TANGERINE, serif({ bold: true, align: "center" })),
+    note(M, -230, 860, 110, "Ship notes: how they meet, the slow burn, the moment it changes…", LILAC),
+  );
+
+  // Plot timeline: the big moments along an arrow, one per chapter.
+  const T = chapterTop;
+  items.push(
+    text(M, T, 800, "Plot timeline", 32, BODY, serif({ bold: true })),
+    text(M, T + 50, 860, "The big moments in order. Write which chapter each one lands in.", 16, PEBBLE, serif({ italic: true })),
+    shape("arrow", M, T + 260, M + 880, T + 260, BODY, { width: 4 }),
+  );
+  const beats: [string, string][] = [
+    ["Ch. 1\nThey meet", LEMON],
+    ["Ch. 2\nForced together", PEACH],
+    ["Ch. 3\nAlmost a kiss", LILAC],
+    ["Ch. 4\nIt all falls apart", SKY],
+    ["Ch. 5\nConfession", MINT],
+  ];
+  beats.forEach(([b, c], i) => {
+    const x = M + i * 170;
+    const above = i % 2 === 0;
+    items.push(shape("ellipse", x + 72, T + 252, x + 88, T + 268, TAG_RED, { width: 4, fill: true }), note(x, above ? T + 120 : T + 290, 160, 110, b, c, 16));
+  });
+
+  const spots = [
+    spot("Work page", (L + R) / 2, -560, 1),
+    spot("Chapter Index", (L + R) / 2, chapterTop + 240, 1),
+    spot("Ship map", 860, -560, 1),
+    spot("Plot timeline", M + 440, T + 260, 1),
+  ];
+  return { items, look: { pattern: "plain", paper: "white" }, spots, focus: { minX: L - 20, minY: -920, maxX: R + 20, maxY: top + 24 + tags.length * ROW + 130 } };
+}
+
 /** A fresh board from a template (new ids every time). */
 export function buildTemplate(id: TemplateId): TemplateBoard {
   switch (id) {
@@ -221,6 +386,8 @@ export function buildTemplate(id: TemplateId): TemplateBoard {
       return mood();
     case "timeline":
       return timeline();
+    case "fic":
+      return fic();
     default:
       return { items: [], look: { ...DEFAULT_LOOK }, spots: [], focus: null };
   }

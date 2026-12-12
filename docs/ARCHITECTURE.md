@@ -48,7 +48,7 @@ src/                      web layer (runs in WebView2)
     dash.ts               dashed lines: dash/gap lengths, cutting a freehand stroke into dashes that keep their pressure
     toolbar.ts            her toolbar: button order, hidden buttons, side, phone dock and fade; dividers between kinds of buttons
     tabs.ts               boards in tabs: the tab list (tabs.json), board ids, add/close/reopen/rename/move, rebuilding a lost list
-    templates.ts          New board templates (story planner, webtoon episode, character sheet, mood board, timeline)
+    templates.ts          New board templates (story planner, webtoon episode, character sheet, mood board, timeline, fic planner in archive style)
     changelog.ts          Menu > Release notes: reads the CHANGELOG.md bundled with the app into versions and bullets
     fonts.ts              fonts for text boxes: Whitey's five, her font files (names, checks, the font's own name), CSS font stacks
   editor/

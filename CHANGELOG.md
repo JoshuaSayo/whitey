@@ -2,6 +2,13 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.21
+
+- New board template: Fic planner (archive style). Press + at the end of the tabs and pick it. It looks like a fic's page on a fanfiction archive, with a red bar on top, your tags (Rating, Archive Warnings, Category, Fandom, Relationships, Characters, Additional Tags), the summary and notes, and a chapter index.
+- Each chapter card has a word goal, and a word count bar waits for you to stretch it as you write. Give yourself kudos when a chapter is done!
+- Next to it: a ship map (A/B for romance, A & B for friends or family) and a plot timeline for the big moments.
+- Everything on it is ordinary text, shapes and notes, so you can change, move or delete any of it.
+
 ## 0.1.20
 
 - Choose what the mouse wheel does: scroll the board up and down, or zoom in and out. It's at the top of Menu > Preferences > Keyboard shortcuts, under Mouse wheel.

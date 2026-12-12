@@ -52,6 +52,36 @@ describe("board templates", () => {
   });
 });
 
+describe("fic planner (archive style)", () => {
+  it("looks like a work page: a red bar on top, the tag block, a chapter index, a ship map and a plot timeline", () => {
+    const b = buildTemplate("fic");
+    const texts = b.items.filter((i): i is Extract<Item, { type: "text" }> => i.type === "text");
+    const words = texts.map((t) => t.text);
+    for (const name of ["Rating:", "Archive Warnings:", "Category:", "Fandom:", "Relationships:", "Characters:", "Additional Tags:", "Summary:", "Chapter Index", "Ship map", "Plot timeline", "Word count goal"]) {
+      expect(words).toContain(name);
+    }
+    // Serif text everywhere, like a book page.
+    expect(texts.every((t) => t.font === "lora")).toBe(true);
+    // The header bar is the first, topmost thing, grouped with its words.
+    const bar = b.items[0];
+    expect(bar.type).toBe("note");
+    expect(bar.groupId).toBeTruthy();
+    expect(b.items.filter((i) => i.groupId === bar.groupId)).toHaveLength(3);
+    expect(Math.min(...texts.map((t) => t.y))).toBeGreaterThanOrEqual((bar as Extract<Item, { type: "note" }>).y);
+    expect(b.spots.map((s) => s.name)).toEqual(["Work page", "Chapter Index", "Ship map", "Plot timeline"]);
+    expect(b.look).toEqual({ pattern: "plain", paper: "white" });
+  });
+
+  it("never names a real archive", () => {
+    const all = JSON.stringify(buildTemplate("fic").items) + JSON.stringify(templateById("fic"));
+    expect(all).not.toMatch(/AO3|Archive of Our Own/i);
+  });
+
+  it("gives every new fic board its own header group", () => {
+    expect(buildTemplate("fic").items[0].groupId).not.toBe(buildTemplate("fic").items[0].groupId);
+  });
+});
+
 describe("undo kept per tab", () => {
   const entry = (label: string) => ({ label, before: [], after: [{ id: label } as unknown as Item], selectionBefore: [], selectionAfter: [] });
 

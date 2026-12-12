@@ -117,7 +117,7 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
     <td width="50%" valign="top">
       <img src=".github/assets/tabs.gif" alt="Board tabs: the + button opens the board templates, a Webtoon episode opens in a new tab and Hi! is written in its first panel, the tab is renamed Episode 12, a Character sheet opens in a third tab, then the first tab goes back to the Chapter 7 board" width="100%">
       <h4>🗂️ A new board for every chapter</h4>
-      Keep each story, episode or idea on its own board, in tabs like a web browser. Press + for a blank board or a template (story planner, webtoon episode strip, character sheet, mood board or timeline), or Ctrl + N for a blank one straight away. Double-click to rename, drag to reorder, and Ctrl + Shift + T brings back a closed tab.
+      Keep each story, episode or idea on its own board, in tabs like a web browser. Press + for a blank board or a template (story planner, webtoon episode strip, character sheet, mood board, timeline or fic planner), or Ctrl + N for a blank one straight away. Double-click to rename, drag to reorder, and Ctrl + Shift + T brings back a closed tab.
     </td>
     <td width="50%" valign="top" align="center">
       <img src=".github/assets/android-boards.png" alt="Whitey on an Android phone with the Boards sheet open: My board, a story planner, a webtoon episode and a mood board as little pictures, two per row, with a New board card" width="200">
@@ -149,6 +149,18 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
       <div align="left">On phones and tablets, a second tap on the pen opens its strip with the Steady lines slider right there. Preferences &gt; General has a pad to try the levels on.</div>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src=".github/assets/fic.jpg" alt="The Fic planner board, laid out like a fic's work page: a dark red my fic archive bar, Entire Work, Next Chapter, Chapter Index, Comments and Kudos buttons, a gray tag block with Rating, Archive Warnings, Category, Fandom, Relationships, Characters and Additional Tags, the title, summary and notes, and six chapter cards. Beside it, a ship map of four characters and a plot timeline" width="100%">
+      <h4>📖 Plan your fic like you're posting it</h4>
+      New board &gt; Fic planner (archive style) lays your fic out like its page on a fanfiction archive: a red bar on top, the tag block (Rating, Archive Warnings, Category, Fandom, Relationships, Characters, Additional Tags), summary and notes, and a chapter index with a word goal per chapter, all in a book-like serif. Beside it: a ship map (A/B for romance, A &amp; B for friends), a plot timeline, a word count bar and kudos for yourself.
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src=".github/assets/android-fic.png" alt="Whitey on an Android phone showing the Fic planner board: the red my fic archive bar, the tag block, the title, summary and notes, six chapter cards, a word count bar, a Kudos button and three sticky notes for comments and ideas" width="200">
+      <h4>📱 Your fic plan in your pocket</h4>
+      <div align="left">The same board on your phone: tap any tag, chapter or note to change it, and pinch out to see the ship map and timeline.</div>
+    </td>
+  </tr>
 </table>
 
 - 🗒️ **Sticky notes** in five paper colors or any color from your palette, plus rectangles, ellipses, lines and arrows to frame and connect ideas (or sketch one and hold the pen still).
@@ -167,7 +179,7 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 - ⌨️ **Preferences (Ctrl + ,):** change any keyboard shortcut by pressing the new keys (with a friendly warning when a key is taken), make the mouse wheel scroll or zoom (Ctrl + wheel does the other), give your mouse's side buttons a shortcut, and choose how often Whitey saves and backs up.
 - 🧰 **Your own toolbar:** Menu > Customize toolbar to reorder and hide buttons and put the toolbar on any side, plus Hide the toolbar (Ctrl + \\) for a clean board.
 - 🌈 **Your own colors:** palettes of up to 8 colors with a color wheel and hex codes, dashed lines (D), see-through ink, an eyedropper (K, or Alt+click), Saturation and Brightness sliders for a whole palette, recolor anything from your palette, and pick the color new notes and the highlighter start with.
-- 🗂️ **More than one board:** tabs like a web browser (Ctrl + N, Ctrl + Tab, Ctrl + W, Ctrl + Shift + T), templates to start from, a friendly "save first?" question, and Recently closed tabs for 30 days. On phones, the Boards button.
+- 🗂️ **More than one board:** tabs like a web browser (Ctrl + N, Ctrl + Tab, Ctrl + W, Ctrl + Shift + T), templates to start from (now with a fic planner), a friendly "save first?" question, and Recently closed tabs for 30 days. On phones, the Boards button.
 - 💾 **Autosave and backups** at every start and every 10 minutes (or as often as you choose). Menu > Restore from a backup shows a preview of each one and warns before replacing your board. Save a copy or open a `.whitey` file, pictures and fonts included, and get back to it from Recent boards.
 - 📤 **Export** the whole board, a selection or what's on screen as PNG, JPG, SVG or PDF, with a white, paper or see-through background.
 - 📱 **Android phones and tablets:** pinch to zoom, two fingers to move, palm rejection while you write with a stylus, and a slim dock of the tools you pick, with + Add and More.

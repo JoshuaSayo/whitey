@@ -58,6 +58,7 @@
 - **Undo is kept per tab only while Whitey is open.** Closing a tab drops its Undo steps, and so does quitting (as before).
 - **Tab names, order and pictures stay on one device,** like the boards themselves. Board files copied to another computer open as new tabs with Open a board file….
 - **Template text sizes are fixed** (the same on every screen); the board zooms to fit them when it opens.
+- **The Fic planner doesn't count words.** Its word counts and the word count bar are filled in by hand; Whitey can't read a fic from an archive (there is no public API) or count words written elsewhere.
 - **The window title doesn't show the board's name** on Windows (the tab strip does).
 - **Narrow windows hide two buttons.** Between 601 and 900 px wide (a narrow window, a small tablet or a foldable), Spots and Layers are only in the Menu (View spots, View layers), so the toolbar keeps to one row. Below about 810 px a desktop window's toolbar still takes two rows.
 - **The Picture tool can't be cancelled by Esc while the file picker is open** (the picker is Windows' or Android's own). Closing the picker adds nothing.

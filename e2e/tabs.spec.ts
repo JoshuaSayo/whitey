@@ -74,8 +74,8 @@ test.describe("boards in tabs", () => {
     await page.locator(".tab-new").click();
     const dlg = page.locator("dialog");
     await expect(dlg.locator("h2")).toContainText("New board");
-    await expect(dlg.locator(".template-card")).toHaveCount(6);
-    await expect(dlg.locator(".template-card canvas")).toHaveCount(6);
+    await expect(dlg.locator(".template-card")).toHaveCount(7);
+    await expect(dlg.locator(".template-card canvas")).toHaveCount(7);
     await dlg.locator('[data-template="story"]').click();
     await expect(dlg).toBeHidden();
     await expect(page.locator(".tab")).toHaveCount(2);
