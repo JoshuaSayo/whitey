@@ -59,7 +59,7 @@ GitHub release downloads of a private repository need authentication, and Whitey
 
 ## winget
 
-After publishing, `.github/workflows/winget.yml` submits the new version to winget when the `WINGET_TOKEN` secret exists. First submission and setup: [packaging/winget/README.md](../packaging/winget/README.md).
+After publishing, `.github/workflows/winget.yml` submits the new version to winget when the `WINGET_TOKEN` secret exists. Until the first version is listed in microsoft/winget-pkgs (submitted as PR #498975, waiting for a moderator), it skips with a notice; after that, send any skipped release by hand with Actions > winget > Run workflow. First submission and setup: [packaging/winget/README.md](../packaging/winget/README.md).
 
 ## Windows code signing (optional)
 
