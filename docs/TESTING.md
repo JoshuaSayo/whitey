@@ -71,3 +71,10 @@ Not yet done. Use this list on the Windows PC with the XP-Pen, after installing 
 
 Record results here with the date, Windows version, XP-Pen model and driver version.
 - 2026-12-07 (release trust: checksums, attestations, winget; container): release.yml and winget.yml parse as YAML (actionlint could not be run here); `scripts/release-checksums.mjs` builds the table from a SHA256SUMS.txt and replaces it on a re-run instead of adding a second; the three winget manifests validate against the 1.10.0 JSON schemas, and the installer hash matches the published v0.1.12 file (also GitHub's asset digest). Not covered until the next release: the attest steps, the checksums job, VirusTotal upload, `winget validate` on Windows, and the winget workflow.
+
+## Website redesign verification (2026-12-13)
+
+- `node website/capture/check.cjs` passed against the isolated local site on Windows using installed Chrome. Checked 12 widths from 320 to 1440 px, internal links, drawing and undo, expansion, feature navigation including Show all, 11 playable recordings, screenshot dialogs, all six templates, reduced motion, touch emulation, JavaScript disabled, and unavailable and simulated release responses.
+- An additional live metadata check resolved the public v0.1.21 Windows x64 installer, ARM64 APK, and 32-bit APK. No binaries were installed or run. See [website instructions](../website/README.md) for the preview and capture commands.
+- App checks on this branch passed typecheck, 239 unit tests, Rust formatting, Clippy with warnings denied, and 18 Rust tests. The default Playwright browser was missing. Installed Chrome with four workers passed 149/150 with a timeout closing the PNG export dialog. The complete rerun with `PW_CHANNEL=chrome` and `npm run e2e -- --workers=2` passed all 150.
+- No physical pen, real Android device, native window behavior, or update installation was tested. The production deployment was left unchanged.

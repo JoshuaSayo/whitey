@@ -1,155 +1,155 @@
-// Whitey website: small progressive enhancements. The page works without this file.
+// The static page keeps all the feature descriptions and release links without JS.
+const $ = (selector, root = document) => root.querySelector(selector);
+const all = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-/** Josh's Ko-fi page. Change this one line when the page exists. */
-const KOFI_URL = "https://ko-fi.com/deuswa";
-const REPO = "JoshuaSayo/whitey";
-
-const ua = navigator.userAgent;
-const isAndroid = /Android/i.test(ua);
-const isApple = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-// Ko-fi links
-for (const a of document.querySelectorAll("[data-kofi]")) a.href = KOFI_URL;
-
-// On an Android phone or tablet, the main download buttons offer the Android app.
-if (isAndroid) {
-  document.documentElement.classList.add("is-android");
-  for (const s of document.querySelectorAll("[data-download-label]")) s.textContent = "Download for Android";
-  for (const p of document.querySelectorAll("[data-also-on]")) p.textContent = "Also for Windows 10 and 11 PCs";
+if (/Android/i.test(navigator.userAgent)) {
+  for (const group of all(".platforms")) group.prepend(group.lastElementChild);
+  $(".hero [data-apk]").className = "btn primary";
+  $(".hero [data-exe]").className = "btn outline";
 }
 
-// Download buttons point straight at the latest installer and APK when GitHub answers.
-(async function latestRelease() {
-  const cacheKey = "whitey.latest.v4";
-  let rel = null;
+async function updateDownloads() {
+  const repo = "JoshuaSayo/whitey";
   try {
-    rel = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
-  } catch {}
-  if (!rel) {
-    try {
-      const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
-        headers: { Accept: "application/vnd.github+json" },
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      const pick = (re) => {
-        const a = (data.assets || []).find((x) => re.test(x.name));
-        // GitHub lists each file's SHA-256 as digest: "sha256:…".
-        const sha256 = a && /^sha256:[0-9a-f]{64}$/.test(a.digest || "") ? a.digest.slice(7) : null;
-        return a ? { url: a.browser_download_url, size: a.size, sha256 } : null;
-      };
-      // android.apk is for 64-bit phones (nearly all); android-32bit.apk for older ones.
-      rel = {
-        version: data.tag_name.replace(/^v/, ""),
-        exe: pick(/x64-setup\.exe$/i),
-        apk: pick(/android\.apk$/i),
-        apk32: pick(/android-32bit\.apk$/i),
-      };
-      sessionStorage.setItem(cacheKey, JSON.stringify(rel));
-    } catch {
-      return; // the links already go to the releases page
-    }
-  }
-  const mb = (f) => Math.max(1, Math.round(f.size / 1e6));
-  const main = isAndroid ? rel.apk : rel.exe;
-  if (main) for (const a of document.querySelectorAll("[data-download]")) a.href = main.url;
-  if (rel.apk) for (const a of document.querySelectorAll("[data-download-android]")) a.href = rel.apk.url;
-  if (rel.apk32) for (const a of document.querySelectorAll("[data-download-android-32]")) a.href = rel.apk32.url;
-  if (rel.exe?.sha256) {
-    for (const c of document.querySelectorAll("[data-sha256-exe]")) c.textContent = rel.exe.sha256;
-    for (const a of document.querySelectorAll("[data-virustotal-exe]")) a.href = `https://www.virustotal.com/gui/file/${rel.exe.sha256}`;
-  }
-
-  let line = null;
-  if (isApple) line = "Whitey is for Windows PCs and Android phones and tablets. There's no iPhone, iPad or Mac version yet.";
-  else if (isAndroid && rel.apk) line = `Version ${rel.version} · Android 7 and newer · ${mb(rel.apk)} MB · free forever`;
-  else if (!isAndroid && rel.exe) line = `Version ${rel.version} · Windows 10 & 11 · ${mb(rel.exe)} MB · free forever`;
-  if (line) for (const p of document.querySelectorAll("[data-release-line]")) p.textContent = line;
-  if (rel.apk)
-    for (const p of document.querySelectorAll("[data-android-line]"))
-      p.textContent = `Version ${rel.version} · Android 7 and newer · ${mb(rel.apk)} MB · free forever`;
-})();
-
-// Videos load and play only while on screen.
-const videos = document.querySelectorAll("video.lazy-video");
-function loadVideo(v) {
-  if (v.dataset.loaded) return;
-  v.dataset.loaded = "1";
-  for (const s of v.querySelectorAll("source[data-src]")) s.src = s.dataset.src;
-  v.load();
-}
-if (reduceMotion) {
-  // No autoplay: tap a clip to play it.
-  for (const v of videos) {
-    v.controls = true;
-    v.addEventListener("play", () => loadVideo(v), { once: true });
-    v.preload = "none";
-    for (const s of v.querySelectorAll("source[data-src]")) s.src = s.dataset.src;
-  }
-} else if ("IntersectionObserver" in window) {
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        const v = e.target;
-        if (e.isIntersecting) {
-          loadVideo(v);
-          v.play().catch(() => {});
-        } else if (!v.paused) v.pause();
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`);
+    if (!res.ok) return;
+    const release = await res.json();
+    const patterns = { exe: /x64-setup\.exe$/i, apk: /android\.apk$/i, apk32: /android-32bit\.apk$/i };
+    for (const [type, pattern] of Object.entries(patterns)) {
+      const file = release.assets.find((asset) => pattern.test(asset.name));
+      if (!file?.browser_download_url?.startsWith(`https://github.com/${repo}/releases/download/`)) continue;
+      for (const link of all(`[data-${type}]`)) link.href = file.browser_download_url;
+      const meta = $(`[data-meta="${type}"]`);
+      if (meta) meta.textContent = `· ${release.tag_name} · ${Math.max(1, Math.round(file.size / 1e6))} MB`;
+      if (type === "exe" && /^sha256:[a-f0-9]{64}$/.test(file.digest)) {
+        const hash = file.digest.slice(7);
+        $("#digest code").textContent = hash;
+        $("#digest a").href = "https://www.virustotal.com/gui/file/" + hash;
+        $("#digest").hidden = false;
       }
-    },
-    { rootMargin: "200px 0px", threshold: 0.15 },
-  );
-  for (const v of videos) io.observe(v);
-} else {
-  for (const v of videos) {
-    loadVideo(v);
-    v.autoplay = true;
+    }
+  } catch {
+    // Missing release information leaves the latest-release links in place.
   }
 }
+updateDownloads();
 
-// Gentle reveal on scroll.
-if (!reduceMotion && "IntersectionObserver" in window) {
-  const targets = document.querySelectorAll(".scrap, .feature, .mini-grid li, .card, .trust-paper, .story, .support-card, .faq-list details, .pin-section > *, .android-section > *");
-  const ro = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries)
-        if (e.isIntersecting) {
-          e.target.classList.add("in");
-          ro.unobserve(e.target);
-        }
-    },
-    { threshold: 0.12 },
-  );
-  for (const t of targets) {
-    t.classList.add("reveal");
-    ro.observe(t);
+const menu = $(".menu");
+menu.hidden = false;
+function openMenu(open) {
+  menu.setAttribute("aria-expanded", String(open));
+  $("use", menu).setAttribute("href", open ? "#i-close" : "#i-menu");
+}
+document.addEventListener("click", (event) => {
+  const opening = menu.contains(event.target) && menu.getAttribute("aria-expanded") !== "true";
+  openMenu(opening);
+  if (opening && !event.detail) $("#nav a").focus();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+    openMenu(false);
+    menu.focus();
+  }
+});
+$("header").addEventListener("focusout", (event) => {
+  if (!event.currentTarget.contains(event.relatedTarget)) openMenu(false);
+});
+
+const groups = all(".categories a");
+const allTools = $('.categories a[href="#all-tools"]');
+allTools.hidden = false;
+const players = all("video");
+function pauseOthers(playing) {
+  for (const player of players) if (player !== playing) player.pause();
+}
+function showGroup(selected) {
+  pauseOthers();
+  for (const group of groups) {
+    const active = group === selected;
+    if (active) group.setAttribute("aria-current", "true");
+    else group.removeAttribute("aria-current");
+    if (group !== allTools) $(group.hash).hidden = !active && selected !== allTools;
   }
 }
-
-// Share / copy link
-function toast(msg) {
-  const t = document.createElement("div");
-  t.className = "toast";
-  t.setAttribute("role", "status");
-  t.textContent = msg;
-  document.body.append(t);
-  setTimeout(() => t.remove(), 2200);
+function groupFromHash() {
+  const link = groups.find((group) => group.hash === location.hash);
+  if (link) showGroup(link);
 }
-for (const b of document.querySelectorAll("[data-share]")) {
-  b.addEventListener("click", async () => {
-    const url = location.origin + "/";
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "Whitey", text: "A free, calm whiteboard for Windows and Android", url });
-        return;
-      } catch {}
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      toast("Link copied. Thank you!");
-    } catch {
-      toast(url);
-    }
+for (const group of groups) {
+  group.addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    showGroup(group);
+    // Keep the navigation in view when switching to another recording.
+    if (location.protocol !== "file:") history.replaceState(null, "", group.hash);
   });
 }
+window.addEventListener("hashchange", groupFromHash);
+showGroup(groups.find((group) => group.hash === location.hash) || groups[0]);
+for (const reel of all(".reel")) {
+  const buttons = all(".clips button", reel);
+  const media = all(".screen > *", reel);
+  function pick(index) {
+    pauseOthers();
+    media.forEach((item, n) => {
+      item.hidden = n !== index;
+      buttons[n].setAttribute("aria-pressed", String(index === n));
+    });
+  }
+  buttons.forEach((button, n) => button.addEventListener("click", () => {
+    pick(n);
+    if (!reduceMotion.matches && media[n] instanceof HTMLVideoElement) {
+      media[n].play().catch(() => {}); // Controls remain available.
+    }
+  }));
+  pick(0);
+  reel.classList.add("enhanced");
+  $(".clips", reel).hidden = false;
+}
+for (const video of players) video.addEventListener("play", () => pauseOthers(video));
+if ("IntersectionObserver" in window) {
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) if (!entry.isIntersecting) entry.target.pause();
+  });
+  players.forEach((video) => observer.observe(video));
+}
+
+const preview = $("#preview");
+if (preview.showModal) {
+  for (const link of all(".template, .still")) {
+    link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const title = $("h3", link)?.textContent || $("img", link).alt;
+      $("#template-name").textContent = title;
+      $("img", preview).src = link.href;
+      $("img", preview).alt = $("p", link)?.textContent || title;
+      preview.showModal();
+    });
+  }
+  $("button", preview).addEventListener("click", () => preview.close());
+  preview.addEventListener("click", (event) => {
+    if (event.target === preview) preview.close();
+  });
+}
+
+const share = $("[data-share]");
+share.hidden = false;
+share.addEventListener("click", async () => {
+  const url = $('link[rel="canonical"]').href;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "Whitey", url });
+      return;
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    $("#status").textContent = "Link copied.";
+  } catch {
+    $("#status").textContent = url;
+  }
+});

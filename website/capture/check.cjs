@@ -1,0 +1,140 @@
+// Run against a locally served website. No release assets are downloaded.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
+const repo = "https://github.com/JoshuaSayo/whitey/releases/";
+const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
+
+(async () => {
+  const browser = await chromium.launch({ channel: process.env.PW_CHANNEL });
+  const errors = [];
+  async function open(options, mockRelease = false) {
+    const page = await browser.newPage({ reducedMotion: "reduce", ...options });
+    page.setDefaultTimeout(6000);
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("response", (r) => {
+      if (r.url().startsWith(site) && r.status() >= 400) errors.push(r.url());
+    });
+    await page.route(api, (route) => {
+      if (!mockRelease) return route.abort();
+      const assets = ["Whitey_x64-setup.exe", "Whitey-android.apk", "Whitey-android-32bit.apk"].map((name) => ({
+        name, size: 3000000, browser_download_url: repo + "download/v1/" + name, digest: "sha256:" + "a".repeat(64),
+      }));
+      return route.fulfill({ json: { tag_name: "v1", assets } });
+    });
+    await page.goto(site);
+    return page;
+  }
+  try {
+    const page = await open({});
+    const locate = (s) => page.locator(s);
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    assert.equal(await locate("[data-exe]").first().getAttribute("href"), repo + "latest");
+    assert.equal(await locate("#digest").isVisible(), false);
+    assert.deepEqual(await page.evaluate(() => Array.from(document.links)
+      .filter((a) => a.hash && !document.getElementById(a.hash.slice(1))).map((a) => a.hash)), []);
+    for (const width of [320, 360, 390, 600, 660, 680, 768, 820, 860, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 940 });
+      assert(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth), "overflow at " + width);
+      await locate("#playground").evaluate((el) => el.scrollIntoView({ block: "center" }));
+      assert(await page.evaluate(() => Array.from(document.querySelectorAll(".tools button, .board-actions button"))
+        .filter((b) => !b.disabled).every((b) => {
+          const r = b.getBoundingClientRect();
+          return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        })), "obstructed controls at " + width);
+    }
+    console.log("12 viewport widths, download fallback and anchors passed");
+    await locate(".sheet").scrollIntoViewIfNeeded();
+    const rect = await locate(".sheet").boundingBox();
+    const drag = async (x, y, dx, dy) => {
+      await page.mouse.move(rect.x + x, rect.y + y);
+      await page.mouse.down();
+      await page.mouse.move(rect.x + x + dx, rect.y + y + dy, { steps: 8 });
+      await page.mouse.up();
+    };
+    await button("Blue").click();
+    await drag(50, 25, 120, 8);
+    const paths = locate(".drawing path");
+    assert.equal(await paths.first().getAttribute("stroke"), "#3784ec");
+    await button("Highlighter").click();
+    await drag(100, 105, 150, 0);
+    assert(await paths.last().getAttribute("opacity"));
+    await button("Rectangle").click();
+    await drag(350, 30, 100, 90);
+    assert.match(await paths.last().getAttribute("d"), /Z$/);
+    await button("Erase added marks").click();
+    await drag(115, 10, 0, 55);
+    assert.equal(await paths.count(), 2);
+    await button("Undo").click();
+    assert.equal(await paths.count(), 3);
+    await button("Redo").click();
+    assert.equal(await paths.count(), 2);
+    for (const tool of ["Sticky note", "Text"]) {
+      await button(tool).click();
+      await locate(".sheet").click({ position: { x: 280, y: 111 } });
+      await locate("#message").fill("Visit Kyoto");
+      await button("Add to board").click();
+    }
+    await locate(".addition").nth(1).waitFor();
+    const photo = locate(".polaroid");
+    const box = await photo.boundingBox();
+    await drag(box.x - rect.x + box.width / 2, box.y - rect.y + box.height / 2, -70, 20);
+    assert((await photo.boundingBox()).x < box.x - 50);
+    await button("Reset demo").click();
+    assert.equal(await locate(".addition, .drawing path").count(), 0);
+    assert(Math.abs((await photo.boundingBox()).x - box.x) < 2);
+    await button("Expand board").click();
+    await button("Close expanded board").waitFor();
+    await page.keyboard.press("Escape");
+    await button("Expand board").waitFor();
+    console.log("Drawing, editing, history and expanded mode passed");
+    for (const link of await locate('.categories a:not([href="#all-tools"])').all()) {
+      await link.click();
+      const group = await link.getAttribute("href");
+      assert.equal(await locate(".feature:visible").count(), 1);
+      for (const clip of await locate(group + " .clips button").all()) {
+        await clip.click();
+        const media = locate(group + " .screen > :visible");
+        assert.equal(await media.count(), 1);
+        if (await media.evaluate((el) => el.tagName === "VIDEO")) {
+          assert(await media.evaluate((v) => v.paused));
+          await media.evaluate(async (v) => { await v.play(); v.pause(); });
+        } else {
+          await media.click();
+          await locate("#preview img").evaluate((img) => img.decode());
+          await page.keyboard.press("Escape");
+        }
+      }
+    }
+    await locate('.categories a[href="#all-tools"]').click();
+    assert.equal(await locate(".feature:visible").count(), 6);
+    for (const template of await locate(".template").all()) {
+      await template.click();
+      await locate("#preview img").evaluate((img) => img.decode());
+      await button("Close preview").click();
+    }
+    console.log("Feature groups, reduced motion, recordings, screenshots and templates passed");
+    const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: "Android" }, true);
+    await phone.locator("#digest:not([hidden])").waitFor({ state: "attached" });
+    assert.match(await phone.locator(".hero .primary").getAttribute("href"), /android\.apk$/);
+    assert.match(await phone.locator("[data-apk32]").getAttribute("href"), /32bit\.apk$/);
+    assert.equal(await phone.locator("#digest code").textContent(), "a".repeat(64));
+    await phone.locator(".menu").tap();
+    await phone.locator('#nav a[href="#features"]').tap();
+    await phone.locator("#nav").waitFor({ state: "hidden" });
+    await phone.locator('[data-tool="note"]').tap();
+    await phone.locator(".sheet").tap();
+    await phone.locator("#message").fill("Phone");
+    await phone.locator('[value="add"]').tap();
+    await phone.locator(".addition").waitFor();
+    const basic = await open({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
+    assert.equal(await basic.locator(".feature:visible").count(), 6);
+    assert.equal(await basic.locator("#nav a:visible").count(), 4);
+    assert.equal(await basic.locator(".template").count(), 6);
+    assert.equal(await basic.locator(".tools").isVisible(), false);
+    assert.deepEqual(errors, []);
+    console.log("Android touch, mock release metadata and no-JS fallback passed");
+  } finally {
+    await browser.close();
+  }
+})();

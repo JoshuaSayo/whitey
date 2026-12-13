@@ -289,3 +289,9 @@ Josh said his girlfriend loves AO3 (Archive of Our Own) and asked how to bring i
 - **Only what boards already have**: text boxes in Lora (the bundled serif, so it looks like a book page and the same on every device), rectangles, ellipses, lines, an arrow and notes, on plain white paper. The red bar is a dark red note grouped with its two text boxes, so it moves as one and can be recolored. No new item types, so the saved format stays 6.
 - The board opens showing the work page; Spots jump to Work page, Chapter Index, Ship map and Plot timeline.
 
+
+## D39. Let visitors try a sample before downloading (2026-12-13)
+
+The website stays static, as in D15. The opening board is an interactive travel sketch with original web artwork and an AI-generated Fuji image. It demonstrates a subset of the tools without embedding the editor, loading personal files, or creating a second saved format. Reloading clears edits.
+
+The feature navigator groups the app by task and provides Show all. The descriptions, six template links, release fallbacks and recordings are HTML. Only the sample board and enhanced interaction need scripts. Screenshots in the feature navigator and gallery come from the browser build. The Windows digest is shown only when it accompanies the selected release asset.

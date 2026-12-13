@@ -65,3 +65,9 @@
 - **Steady lines are tuned without her pen or mouse.** The levels were set from test lines in the browser; how they feel with the XP-Pen and her mouse, and the delay on her PC, are unknown until she tries them. At high levels a fast corner is rounded by up to about 12 px.
 - **"Zoom in and out" for the mouse wheel is made for a mouse.** On a touchpad a pinch then scrolls and two fingers zoom, because the browser reports a pinch as Ctrl+wheel. Keep "Scroll up and down" on a touchpad.
 - **Only two extra mouse buttons can be shortcuts** (back and forward). Buttons beyond those on a gaming mouse need the mouse's own app to turn them into keys first. Untested on a real mouse in WebView2.
+
+## Website preview (2026-12-13)
+
+- The temporary web demo is a finite sample. It supports short drawing sessions, notes, and rearranging pieces. The eraser removes visitor additions. Moving pieces leaves the decorative arrows in place. Reloading resets the sample.
+- Recognition, saving, pinning and updates require the installed app. Chrome touch emulation cannot validate a physical tablet, the Windows shell or the Android installer.
+- Without the GitHub release response the links open the latest release page. The website omits unknown version, file size and checksum data.

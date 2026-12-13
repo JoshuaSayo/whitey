@@ -1,34 +1,57 @@
 # Whitey website
 
-Static landing page for Whitey: plain HTML, CSS and a little JavaScript. No build step.
+The [public website](https://whitey-app.vercel.app/) is a static page. Vercel serves `website/` as the root with no build step. The editor and desktop installer are separate.
 
-## Preview locally
+## Preview and check
 
-```bash
-python3 -m http.server -d website 8080   # then open http://localhost:8080
+From the repository root, serve just this directory in one terminal.
+
+```sh
+python -m http.server 8080 --bind 127.0.0.1 --directory website
 ```
+
+Open http://127.0.0.1:8080/. With the repository's npm dependencies and Playwright Chromium installed, run these in a second terminal.
+
+```sh
+node website/capture/check.cjs
+node website/capture/og.cjs
+```
+
+Set `PW_CHANNEL=chrome` to use installed Chrome. In PowerShell use `$env:PW_CHANNEL = "chrome"`. Set `SITE_URL` to change the preview origin, including the trailing slash. The checks stub the GitHub response, including offline behavior. They never run an installer.
+
+## How the page works
+
+- `index.html` contains all the descriptions, platform links, previews and navigation. Without scripts, the full feature list and release links stay available.
+- `main.js` selects feature groups, handles the mobile menu, screenshots and video controls, and resolves the current GitHub release. Keep the Windows, Android ARM64 and Android 32-bit patterns in sync with published filenames. The Windows checksum appears only if the API supplies one for that file.
+- `playground.js` manages a temporary drawing surface. Its edits live in the DOM and clear on reload. The sample travel collage is original website artwork. The pen demo does not open, save, or upload boards.
+- The feature videos and gallery use the browser build of Whitey. Keep the feature descriptions in sync with `src/ui/manual.ts` and template names with `src/model/templates.ts`.
+- Keep the Ko-fi links in HTML, the canonical and social URLs in the head, and the repository in the fallback links and release lookup in sync. Regenerate the social card after changing the hero.
+
+## Capture the real editor
+
+In a separate terminal, build the editor and start its preview.
+
+```sh
+npm ci
+npm run build
+npx vite preview --port 4173 --strictPort
+```
+
+Run the following from the repository root. Set `APP_URL` to use another editor origin.
+
+```sh
+node website/capture/templates.cjs
+node website/capture/views.cjs
+```
+
+To regenerate the original recorded clips, install ffmpeg and run `npm i --no-save hersheytext` followed by `node website/capture/capture.cjs`. This uses public-domain Hershey stroke fonts for simulated pen input.
 
 ## Deploy on Vercel
 
-1. In Vercel, **Add New > Project** and import `JoshuaSayo/whitey`.
-2. Set **Root Directory** to `website`. Framework preset: **Other**. Leave the build command empty.
-3. Deploy. Every push to `main` redeploys; pull requests get preview links.
+The project uses `JoshuaSayo/whitey`, Root Directory `website`, Framework Preset **Other**, and an empty build command. The production branch is `main`. Vercel previews pull requests. `vercel.json` configures clean URLs, media caching, response headers and the site-specific ignore command.
 
-`vercel.json` adds clean URLs, caching for fonts/media and a few security headers, and only redeploys when something in `website/` changed. App CI ignores changes that only touch `website/`.
+## Artwork
 
-## Things to change
+The sample uses original SVG and CSS illustrations, self-hosted Inter and Caveat, and [fuji.jpg](img/fuji.jpg) generated with the built-in image tool. The generation prompt was
 
-- **Ko-fi link**: `KOFI_URL` at the top of `main.js` (and the two `data-kofi` links in `index.html`, used when JavaScript is off).
-- **Domain**: the site lives at https://whitey-app.vercel.app (Vercel project `whitey`; `whitey-kappa.vercel.app` also works). The `canonical`, `og:url` and `og:image` URLs in `index.html` use that address; update them if the site moves to a custom domain.
-
-## Re-recording the screenshots and clips
-
-Everything in `media/` is recorded from the real editor (browser build):
-
-```bash
-npm ci && npx vite build && npx vite preview --port 4173 --strictPort &
-npm i --no-save hersheytext            # public-domain Hershey stroke fonts for the handwriting
-node website/capture/capture.cjs       # needs ffmpeg; writes website/media/*
-python3 -m http.server -d website 8080 &
-node website/capture/og.cjs            # social preview image -> website/img/og.png
-```
+> Create a single edge-to-edge photographic asset, 3:2 landscape travel snapshot for a Japanese travel scrapbook. Spring in Fujiyoshida, Japan. Close fresh pink cherry blossom branches across upper left and along lower foreground, a very clear dramatic snow-white snow cap on a big blue Mount Fuji at center-left, vermilion red traditional Chureito pagoda with dark graceful eaves rising along right third, town and foothills in distance, luminous pale cyan blue sky, bright daylight. Classic editorial travel photography, clean natural contrast, slightly nostalgic analog film colors. Beautiful and vibrant, legible iconic silhouettes even if shown as a small thumbnail. Image itself only, full bleed, absolutely no writing, no text, no people, no borders, no frame, no tape, no graphics, no white margin.

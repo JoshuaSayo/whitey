@@ -2,6 +2,10 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## Website preview (2026-12-13)
+
+- Try drawing on a sample board, browse the tools by task, and preview all six templates. The website redesign is separate from the app release.
+
 ## 0.1.21
 
 - New board template: Fic planner (archive style). Press + at the end of the tabs and pick it. It looks like a fic's page on a fanfiction archive, with a red bar on top, your tags (Rating, Archive Warnings, Category, Fandom, Relationships, Characters, Additional Tags), the summary and notes, and a chapter index.

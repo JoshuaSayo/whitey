@@ -3,21 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Whitey: a free, calm whiteboard for Windows and Android</title>
-    <meta
-      name="description"
-      content="Whitey is a free, open-source infinite whiteboard for Windows PCs and Android phones and tablets. Write with your pen, stack sticky notes, paste pictures, use Canva-style layers and pin it above other windows. No account, works offline."
-    />
-    <meta name="theme-color" content="#f8f5ef" />
+    <title>Whitey — Free infinite whiteboard for Windows and Android</title>
+    <meta name="description" content="Draw, organize notes, search handwriting, and present ideas on Whitey’s offline whiteboard. Try the drawing tools, preview templates, and download for free." />
+    <meta name="theme-color" content="#fffefa" />
     <link rel="icon" href="/img/icon.svg" type="image/svg+xml" />
     <link rel="canonical" href="https://whitey-app.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://whitey-app.vercel.app/" />
-    <meta property="og:title" content="Whitey: the whiteboard that's always there when you need it" />
-    <meta property="og:description" content="Free and open source. Pen, sticky notes, pictures, Canva-style layers, pin on top. For Windows and Android." />
+    <meta property="og:title" content="Whitey — Your infinite whiteboard" />
+    <meta property="og:description" content="A free, open-source whiteboard for Windows and Android. Sketch, take notes, and connect ideas offline." />
     <meta property="og:image" content="https://whitey-app.vercel.app/img/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preload" href="/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/caveat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles.css" />
     <script type="application/ld+json">
@@ -27,618 +24,426 @@
         "name": "Whitey",
         "operatingSystem": "Windows 10, Windows 11, Android 7.0 or newer",
         "applicationCategory": "ProductivityApplication",
-        "description": "A free, open-source infinite whiteboard for Windows and Android with pen pressure, steady lines, sticky notes, pictures, Canva-style layers and text with your own fonts, and pin-on-top.",
+        "description": "Free, open-source offline whiteboard with pressure-sensitive ink, sticky notes, handwriting search, layers, and presentations.",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "downloadUrl": "https://github.com/JoshuaSayo/whitey/releases/latest",
         "codeRepository": "https://github.com/JoshuaSayo/whitey"
       }
     </script>
     <script defer src="/main.js"></script>
+    <script defer src="/playground.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-
-    <header class="nav" id="top">
-      <a class="brand" href="#top" aria-label="Whitey home">
-        <img src="/img/icon.svg" alt="" width="34" height="34" />
-        <span>whitey</span>
-      </a>
-      <nav aria-label="Main">
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .8A11.4 11.4 0 0 0 8.4 23c.6.1.8-.25.8-.56v-2.12c-3.18.7-3.85-1.36-3.85-1.36-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.75 1.18 1.75 1.18 1.02 1.75 2.68 1.25 3.34.96a2.44 2.44 0 0 1 .73-1.52c-2.54-.29-5.21-1.27-5.21-5.65 0-1.25.45-2.27 1.18-3.07-.12-.29-.51-1.45.11-3.03 0 0 .97-.31 3.15 1.17a10.92 10.92 0 0 1 5.76 0c2.19-1.48 3.15-1.17 3.15-1.17.62 1.58.23 2.74.12 3.03.73.8 1.17 1.82 1.17 3.07 0 4.39-2.68 5.35-5.23 5.64.41.36.78 1.06.78 2.13v3.11c0 .31.2.66.8.56A11.4 11.4 0 0 0 12 .8Z"/></symbol>
+      <symbol id="i-windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 4.8 10.5 3.6v7.8H2zM11.7 3.4 22 2v9.4H11.7zM2 12.6h8.5v7.8L2 19.2zm9.7 0H22V22l-10.3-1.4z"/></symbol>
+      <symbol id="i-android" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M.6 18.3C1 12 5.5 8 12 8s11 4 11.4 10.3ZM5.75 14a1.1 1.1 0 1 0 2.2 0 1.1 1.1 0 0 0-2.2 0m10.3 0a1.1 1.1 0 1 0 2.2 0 1.1 1.1 0 0 0-2.2 0"/><path stroke-width="1.35" d="m5 4.5 3 5m11-5-3 5"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M5 19 19 5H6m13 0v13"/></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 15 16.3 2.7a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L9 20l-7 2zM14 5l5 5M4 15l5 5"/></symbol>
+      <symbol id="i-marker" viewBox="0 0 24 24"><path d="M9 16 6 13 16 3l5 5-10 10zm-3-3L3 18l3 3 5-3M5 20l-2 2M10 22h11"/></symbol>
+      <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m9 21-6.6-6.6a2 2 0 0 1 0-2.8l9-9a2 2 0 0 1 2.8 0l7 7a2 2 0 0 1 0 2.8L12.6 21H9ZM6 8l10 10m-4 3h10"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v9l-7 7H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm16 11h-5a2 2 0 0 0-2 2v5"/></symbol>
+      <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 7V4h16v3M12 4v16m-4 0h8" stroke-width="2.2"/></symbol>
+      <symbol id="i-shape" viewBox="0 0 24 24"><rect x="3" y="3" width="14" height="14" rx="2"/><circle cx="15.5" cy="15.5" r="6.5" fill="var(--tool-bg, white)"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+      <symbol id="i-redo" viewBox="0 0 24 24"><path d="m16 4 5 5-5 5m4-5H10a6 6 0 0 0 0 12h3"/></symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+      <symbol id="i-hand" viewBox="0 0 24 24"><path d="M6.2 13.3V5.8a1.6 1.6 0 1 1 3.2 0v5.6-8a1.6 1.6 0 1 1 3.2 0v8-6.9a1.6 1.6 0 0 1 3.2 0v7.4-5.3a1.6 1.6 0 0 1 3.2 0v8.1c0 9-10 9.4-13 4.6l-4-6a1.7 1.7 0 0 1 2.6-2.1l1.6 2.1Z"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 5M4 5v6h6"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21 3 12C-2.6 5 6 0 10 5l2 2 2-2c4-5 12.6 0 7 7Z"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+      <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M12 17v4m-5 0h10M7 12l3-4 3 4 4-5"/></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24"><path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5l8-3Zm-4 9 3 3 5-5"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V2l5 5m-5-5L7 7m-2 4H4v10h16V11h-1"/></symbol>
+    </svg>
+    <header id="top" class="shell">
+      <a class="brand" href="#top"><img src="/img/icon.svg" width="42" height="42" alt="" />Whitey</a>
+      <nav id="nav" aria-label="Main">
         <a href="#features">Features</a>
-        <a href="#android">Android</a>
-        <a href="#coming-from">Coming from Canva?</a>
+        <a href="#templates">Templates</a>
         <a href="#faq">FAQ</a>
         <a href="#support">Support</a>
       </nav>
-      <a class="btn btn-small btn-primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-download>Download</a>
+      <div class="nav-actions">
+        <a class="github" href="https://github.com/JoshuaSayo/whitey" aria-label="Whitey on GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg></a>
+        <a class="btn small" href="#download">Download <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a>
+        <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav" hidden><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      </div>
     </header>
 
     <main id="main">
-      <!-- HERO -->
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="hand hello">hi! grab a pen <svg class="doodle-arrow" viewBox="0 0 80 40" aria-hidden="true"><path d="M2 8c18 2 40 6 58 22m0 0-14-2m14 2-3-14" /></svg></p>
-          <h1>
-            The whiteboard that's
-            <span class="scribble">always there<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 16c40-9 90-12 140-8s100 6 150-6" /></svg></span>
-            when you need it.
-          </h1>
-          <p class="lede">
-            Whitey is a free, open-source infinite canvas for Windows PCs and Android phones and tablets. Write with your pen, stick notes everywhere, drop in pictures, and pin it on top of everything else. No account, no subscription, and your board never leaves your device.
-          </p>
-          <div class="cta-row">
-            <a class="btn btn-primary btn-big" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-download>
-              <svg class="icon-windows" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.4l10-1.4v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z" /></svg>
-              <svg class="icon-phone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 1.5h8A2.5 2.5 0 0 1 18.5 4v16a2.5 2.5 0 0 1-2.5 2.5H8A2.5 2.5 0 0 1 5.5 20V4A2.5 2.5 0 0 1 8 1.5zm0 2.5v14h8V4zm2.5 15.5a1.5 1.5 0 0 0 3 0z" /></svg>
-              <span data-download-label>Download for Windows</span>
-            </a>
-            <a class="btn btn-ghost btn-big" href="#support">
-              <span class="heart" aria-hidden="true">♥</span> Support Whitey
-            </a>
-          </div>
-          <p class="fine" data-release-line>Free forever · Windows 10 &amp; 11 · tiny 3 MB installer</p>
-          <p class="fine also-on" data-also-on>Also for <a href="#android">Android phones and tablets</a></p>
-          <ul class="trust-chips" aria-label="At a glance">
-            <li>Open source</li>
-            <li>Works offline</li>
-            <li>No sign-up</li>
-            <li>No ads, no tracking</li>
-          </ul>
-        </div>
-
-        <figure class="hero-stage">
-          <div class="window tilt-left">
-            <div class="window-bar">
-              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="window-title"><img src="/img/icon.svg" alt="" width="16" height="16" /> Whitey</span>
-              <span class="pin" title="Pinned on top" aria-hidden="true">📌</span>
-            </div>
-            <video class="lazy-video" muted loop playsinline preload="none" poster="/media/hero-poster.jpg" aria-label="A board coming together in Whitey: handwriting, sticky notes, a pasted picture and doodles">
-              <source data-src="/media/hero.webm" type="video/webm" />
-              <source data-src="/media/hero.mp4" type="video/mp4" />
-            </video>
-          </div>
-          <figcaption class="sticky sticky-yellow tape hero-note">
-            <span class="hand">Recorded in the real app. No mock-ups, promise!</span>
-          </figcaption>
-        </figure>
-      </section>
-
-      <!-- SOUND FAMILIAR -->
-      <section class="familiar" aria-labelledby="familiar-title">
-        <h2 id="familiar-title" class="hand section-hand">sound familiar?</h2>
-        <div class="scraps">
-          <p class="scrap s1">Canva is lovely for designing, but sometimes you just want to <em>scribble</em>.</p>
-          <p class="scrap s2">Your notes app is tidy. Your thinking&nbsp;isn't. (Same.)</p>
-          <p class="scrap s3">Twelve tabs open and the idea already slipped&nbsp;away.</p>
-        </div>
-        <p class="familiar-answer">Whitey is the happy, messy middle: one endless page that's always a click away.</p>
-      </section>
-
-      <!-- FEATURES -->
-      <section id="features" class="features" aria-labelledby="features-title">
-        <header class="section-head">
-          <p class="eyebrow">What's inside</p>
-          <h2 id="features-title">Everything fits on one endless page</h2>
-        </header>
-
-        <article class="feature">
-          <div class="feature-media">
-            <div class="frame tilt-right">
-              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/pen-poster.jpg" aria-label="Writing 'hello, ideas' with a pen in Whitey, with the line getting thicker and thinner with pressure">
-                <source data-src="/media/pen.webm" type="video/webm" />
-                <source data-src="/media/pen.mp4" type="video/mp4" />
-              </video>
-            </div>
-          </div>
-          <div class="feature-copy">
-            <span class="num hand">01</span>
-            <h3>Feels like writing on paper</h3>
-            <p>Made with a pen tablet in mind. Press lightly for a thin line, harder for bolder. It works with any Windows Ink pen, and with a plain mouse too.</p>
-            <ul class="ticks">
-              <li>Pen features 3 sizes, 8 hand-picked colors and your own palettes</li>
-              <li>Eraser that slices through ink or removes whole strokes</li>
-              <li>Vector lines that stay crisp at any zoom level</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="feature flip">
-          <div class="feature-media">
-            <div class="frame tilt-left">
-              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/layers-poster.jpg" aria-label="The Layers panel in Whitey: picking a text and a picture, then grouping them">
-                <source data-src="/media/layers.webm" type="video/webm" />
-                <source data-src="/media/layers.mp4" type="video/mp4" />
-              </video>
-            </div>
-          </div>
-          <div class="feature-copy">
-            <span class="num hand">02</span>
-            <h3>Layers, the way Canva does them</h3>
-            <p>Every note, picture, text and drawing shows up in the Layers panel with a little preview. Tap to select, drag to move something in front or behind, and group things with a button that actually says "Group".</p>
-            <ul class="ticks">
-              <li>Strokes drawn together fold into one tidy row</li>
-              <li>An "Overlapping" filter for crowded corners</li>
-              <li>Duplicate and Delete right at the bottom</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="feature">
-          <div class="feature-media">
-            <div class="frame tilt-right">
-              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/zoom-poster.jpg" aria-label="Zooming into handwriting on the Whitey canvas and back out to see the whole board">
-                <source data-src="/media/zoom.webm" type="video/webm" />
-                <source data-src="/media/zoom.mp4" type="video/mp4" />
-              </video>
-            </div>
-          </div>
-          <div class="feature-copy">
-            <span class="num hand">03</span>
-            <h3>Big ideas need bigger rooms</h3>
-            <p>Here's the kicker: the canvas never runs out. Zoom in to write the tiny details, zoom out to see the big picture. All you need is one button to fit everything back on screen.</p>
-            <ul class="ticks">
-              <li>Everything is vector, staying sharp at any size</li>
-              <li>Resizable shapes and memos built to grow with your ideas</li>
-              <li>Built-in navigation tools to move effortlessly across your space</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="feature flip">
-          <div class="feature-media">
-            <div class="frame tilt-left">
-              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/tidy-poster.jpg" aria-label="In Whitey, a wobbly hand-drawn box, circle and arrow each turn into clean shapes when the pen is held still, a yellow highlighter underlines the title, and a pink guide line appears as the circle is moved into line with the box">
-                <source data-src="/media/tidy.webm" type="video/webm" />
-                <source data-src="/media/tidy.mp4" type="video/mp4" />
-              </video>
-            </div>
-          </div>
-          <div class="feature-copy">
-            <span class="num hand">04</span>
-            <h3>Rough sketch in, neat shape out</h3>
-            <p>Draw a box, a circle, a line or an arrow, then keep the pen still for a moment. Whitey tidies it into a clean shape in the same color, ready to resize. Changed your mind? Undo brings your rough one back.</p>
-            <ul class="ticks">
-              <li>A see-through highlighter that keeps its own color and size</li>
-              <li>My pens: three favorites, one tap away</li>
-              <li>Pink guides line things up as you move them, like in Canva</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="feature">
-          <div class="feature-media">
-            <div class="frame tilt-right">
-              <img src="/media/spots.jpg" width="800" height="500" loading="lazy" alt="The Spots list in Whitey with three saved places, Café moodboard, Sunset picture and Sunset walk, each with a small picture, a Save this spot button and a Present spots button" />
-            </div>
-          </div>
-          <div class="feature-copy">
-            <span class="num hand">05</span>
-            <h3>Every chapter, one tap away</h3>
-            <p>Save spots on your board, like a chapter, a character page or a scene, and fly back to them in one tap. When it's time to share, press Present: the toolbars step aside and your spots become slides.</p>
-            <ul class="ticks">
-              <li>Spots are saved right inside your board</li>
-              <li>Next and Back glide from one spot to the next, full screen</li>
-              <li>Nothing gets drawn by accident while you present</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="feature flip">
-          <div class="feature-media">
-            <div class="frame tilt-left">
-              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/keys-poster.jpg" aria-label="Whitey's Preferences, Keyboard shortcuts: the Pen's key cap wiggles while it waits, E is pressed, a bubble says E is already the key for Eraser, Swap them trades the two keys with a little sparkle, and a second key, K, is added for sticky notes">
-                <source data-src="/media/keys.webm" type="video/webm" />
-                <source data-src="/media/keys.mp4" type="video/mp4" />
-              </video>
-            </div>
-          </div>
-          <div class="feature-copy">
-            <span class="num hand">06</span>
-            <h3>Your keys, your way</h3>
-            <p>Open Menu &gt; Preferences and make every shortcut your own. Click a key, press the new one, and watch it pop into place. If that key already does something else, Whitey asks nicely: swap them, use it here, or cancel.</p>
-            <ul class="ticks">
-              <li>Two keys per action if you like, and one tap to put them back</li>
-              <li>Tooltips, menus and Help all show your keys</li>
-              <li>Make the mouse wheel scroll the board or zoom it, with Ctrl + wheel for the other</li>
-              <li>Give the side buttons on your mouse a shortcut too</li>
-              <li>Save right away, every few minutes, or only when you say so</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="feature">
-          <div class="feature-media">
-            <div class="frame tilt-right">
-              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/colors-poster.jpg" aria-label="Whitey's Preferences, Colors: a new Pastel palette is added and a color is changed on the color wheel. Back on the board, a dashed pink wave and a bold half see-through purple wave are drawn in the new colors, then the eyedropper picks up the red of the Chapter 5 title and the pen circles it">
-                <source data-src="/media/colors.webm" type="video/webm" />
-                <source data-src="/media/colors.mp4" type="video/mp4" />
-              </video>
-            </div>
-          </div>
-          <div class="feature-copy">
-            <span class="num hand">07</span>
-            <h3>Colors that feel like you</h3>
-            <p>Make your own palettes of up to 8 colors for each story or mood. Start from Pastel, Earthy, Bright or Grays, then tune any color on the color wheel, or make the whole palette softer, bolder, lighter or darker in one slide.</p>
-            <ul class="ticks">
-              <li>Dashed lines (D) and see-through ink for the pen and shapes</li>
-              <li>An eyedropper (K) that picks up any color on your board</li>
-              <li>Recolor anything from your palette; sticky notes get a soft, readable version</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="feature flip">
-          <div class="feature-media">
-            <div class="frame tilt-left">
-              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/toolbar-poster.jpg" aria-label="Whitey's toolbar: the Background button turns the paper into a white grid, a rectangle is dragged around a note to select it, then Customize toolbar: the buttons wiggle, the pin and Spots buttons are tapped and fade out, the sticky note button is dragged to the front, the toolbar moves to the left side of the screen, and then the whole toolbar hides for a clean board and comes back">
-                <source data-src="/media/toolbar.webm" type="video/webm" />
-                <source data-src="/media/toolbar.mp4" type="video/mp4" />
-              </video>
-            </div>
-          </div>
-          <div class="feature-copy">
-            <span class="num hand">08</span>
-            <h3>A toolbar that fits your hand</h3>
-            <p>Open Menu &gt; Customize toolbar and the buttons start to wiggle. Drag them into the order you like, tap the ones you never use to hide them, and put the whole toolbar at the top, at the bottom or down either side.</p>
-            <ul class="ticks">
-              <li>Background and Picture buttons right on the toolbar, and a rectangle select (S) next to the lasso</li>
-              <li>Hidden tools still work with their keys, and Reset puts everything back</li>
-              <li>Hide the toolbar (Ctrl + \) for a clean board when you just want to draw</li>
-              <li>On phones, a slim dock with the 5 tools you pick, + Add and More</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="feature">
-          <div class="feature-media">
-            <div class="frame tilt-right">
-              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/tabs-poster.jpg" aria-label="Whitey's board tabs: the + button opens the board templates, the Webtoon episode template opens in a new tab and Hi! is written in its first panel, the tab is renamed Episode 12, a Character sheet opens in a third tab, and then the first tab goes back to the Chapter 7 board just as it was">
-                <source data-src="/media/tabs.webm" type="video/webm" />
-                <source data-src="/media/tabs.mp4" type="video/mp4" />
-              </video>
-            </div>
-          </div>
-          <div class="feature-copy">
-            <span class="num hand">09</span>
-            <h3>A new board for every chapter</h3>
-            <p>Keep each story, episode or idea on its own board, with tabs along the top like a web browser. Press + and start from a blank board or a template: a story planner, a webtoon episode strip, a character sheet, a mood board, a timeline or a fic planner. Ctrl + N makes a blank one straight away.</p>
-            <ul class="ticks">
-              <li>Double-click a tab to rename it, drag tabs to reorder them</li>
-              <li>Closed a tab by mistake? Ctrl + Shift + T brings it back</li>
-              <li>On phones, the Boards button shows all your boards as little pictures</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="feature flip">
-          <div class="feature-media">
-            <div class="frame tilt-left">
-              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/fonts-poster.jpg" aria-label="Whitey's Font list: the title Chapter 8: The Lantern Festival is selected, the Font list opens with each font written in its own letters, and Lora is picked so the title turns book-like. A line of dialogue, Hana: Wait for me!, is switched to the handwritten Caveat font and made bigger. Then Preferences, Fonts shows every font with a sample line, and Lora becomes the font new text starts in">
-                <source data-src="/media/fonts.webm" type="video/webm" />
-                <source data-src="/media/fonts.mp4" type="video/mp4" />
-              </video>
-            </div>
-          </div>
-          <div class="feature-copy">
-            <span class="num hand">10</span>
-            <h3>A font for every voice</h3>
-            <p>Select a text box and tap the font name in its bar, like in Canva. Every font shows in its own letters: a book-like serif for chapter titles, a plain sans for notes, a mono for lists that line up, and a handwritten one for dialogue.</p>
-            <ul class="ticks">
-              <li>Lora, Inter, JetBrains Mono and Caveat come with Whitey and look the same on your PC and your phone</li>
-              <li>Add your own .ttf or .otf fonts, or just drop them on the board</li>
-              <li>Pick the font new text starts in, in Preferences &gt; Fonts</li>
-              <li>Board copies and SVG exports take your fonts along</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="feature">
-          <div class="feature-media">
-            <div class="frame tilt-right">
-              <video class="lazy-video" muted loop playsinline preload="none" poster="/media/steady-poster.jpg" aria-label="Steady lines: Chapter 9 is written with a shaky hand and comes out wobbly. The Steady lines slider in My pens is moved from Off to 8, and the same shaky hand writes Chapter 9 again, now smooth, with a dotted line showing the ink catching up to the pen. Then Preferences, General shows the pen and highlighter sliders and a pad to try them on">
-                <source data-src="/media/steady.webm" type="video/webm" />
-                <source data-src="/media/steady.mp4" type="video/mp4" />
-              </video>
-            </div>
-          </div>
-          <div class="feature-copy">
-            <span class="num hand">11</span>
-            <h3>Steady lines, even on a shaky day</h3>
-            <p>Tap the pen again and slide Steady lines up. Wobbles melt away, so lettering and line art come out clean, and a dotted line shows the ink catching up to your pen.</p>
-            <ul class="ticks">
-              <li>From Off (every wiggle, as always) up to 10 (very smooth)</li>
-              <li>The pen and the highlighter each keep their own level, and so do your saved pens</li>
-              <li>Works with a mouse too, and lines always end right where you lift</li>
-              <li>Try the levels on a little pad in Preferences &gt; General</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="feature flip">
-          <div class="feature-media">
-            <div class="frame tilt-left">
-              <img src="/media/fic.jpg" width="1600" height="1111" loading="lazy" alt="Whitey's Fic planner board, laid out like a fic's work page: a dark red bar that says my fic archive, buttons for Entire Work, Next Chapter, Chapter Index, Comments and Kudos, a gray tag block with Rating, Archive Warnings, Category, Fandom, Relationships, Characters and Additional Tags in red, the title Your Fic Title by you with a summary and notes, and a chapter index of six chapter cards. Beside it, a ship map with Character A to D joined by A/B main ship and C/D side ship lines, and a plot timeline with a sticky note per chapter" />
-            </div>
-          </div>
-          <div class="feature-copy">
-            <span class="num hand">12</span>
-            <h3>Plan your fic like you're posting it</h3>
-            <p>Writing fanfiction? Start a board from the Fic planner (archive style). It's laid out like a fic's page on your favorite archive: a red bar on top, your tags, the summary and notes, and a chapter index, all in a book-like serif.</p>
-            <ul class="ticks">
-              <li>Rating, Archive Warnings, Category, Fandom, Relationships, Characters and Additional Tags, ready to fill in</li>
-              <li>Chapter cards with a word goal each, plus a word count bar to stretch as you write</li>
-              <li>A ship map (A/B for romance, A &amp; B for friends) and a plot timeline of the big moments</li>
-              <li>Kudos for yourself when a chapter is done, on your PC and your phone</li>
-            </ul>
-          </div>
-        </article>
-
-        <ul class="mini-grid" aria-label="More features">
-          <li class="sticky sticky-yellow"><b>Sticky notes</b><span>Five classic papers, or a soft version of any color. Type, move, recolor.</span></li>
-          <li class="sticky sticky-mint"><b>Paste anything</b><span>Screenshots, pictures and text become layers with Ctrl+V.</span></li>
-          <li class="sticky sticky-pink"><b>Text boxes</b><span>A Canva-style text bar for font, size, bold, italic, alignment and color.</span></li>
-          <li class="sticky sticky-blue"><b>Pin on top</b><span>Float Whitey above other windows with one tap or Ctrl+T.</span></li>
-          <li class="sticky sticky-lilac"><b>Shapes &amp; arrows</b><span>Boxes, circles, lines and arrows to frame and connect ideas. Or sketch one and hold.</span></li>
-          <li class="sticky sticky-peach"><b>Never lose a thing</b><span>Autosave, and backups every time Whitey starts and every few minutes. You pick how often.</span></li>
-          <li class="sticky sticky-yellow"><b>Find that idea</b><span>Ctrl+F lights up every note, text box and handwritten word that matches, and glides right to it.</span></li>
-          <li class="sticky sticky-mint"><b>Export your way</b><span>PNG, JPG, SVG or PDF. The whole board or just a selection, even see-through.</span></li>
-          <li class="sticky sticky-pink"><b>Peek before you restore</b><span>See a picture of each backup and what's in it, with a warning before anything is replaced.</span></li>
-          <li class="sticky sticky-blue"><b>Recent boards</b><span>Jump back to the last 8 boards you opened, each with a little preview. They open in a new tab.</span></li>
-          <li class="sticky sticky-lilac"><b>Friendly help</b><span>A short welcome tour and a searchable guide with "Show me where".</span></li>
-          <li class="sticky sticky-peach"><b>Updates, your call</b><span>See what's new, then pick "Update now" or "Later".</span></li>
-          <li class="sticky sticky-yellow"><b>Pick your paper</b><span>Dots, grid, notebook lines or plain, on cream, white, blush, mint or sky.</span></li>
-          <li class="sticky sticky-mint"><b>Hide &amp; lock</b><span>An eye and a lock on every layer. Trace over a picture without bumping it.</span></li>
-          <li class="sticky sticky-pink"><b>Turn &amp; recolor</b><span>Spin anything with a handle, or give a whole sketch a new color.</span></li>
-          <li class="sticky sticky-blue"><b>No account needed</b><span>Works offline, and your boards stay on your own device.</span></li>
-        </ul>
-      </section>
-
-      <!-- PIN ON TOP -->
-      <section class="pin-section" aria-labelledby="pin-title">
-        <div class="pin-copy">
-          <p class="eyebrow">Pin on top</p>
-          <h2 id="pin-title">Keep it floating above whatever you're doing</h2>
-          <p>Watching a lecture, sitting in a meeting, designing in Canva? Pin Whitey and it stays on top, ready for a quick note, while you keep working underneath. It remembers its size and spot for next time.</p>
-          <p>Want it waiting for you every morning? Turn on <b>Open Whitey when Windows starts</b> in Menu &gt; Preferences, and Whitey opens by itself with your board, window and pin just as you left them.</p>
-          <p class="kbd-line"><kbd>Ctrl</kbd> + <kbd>T</kbd> <span class="hand">pin / unpin</span></p>
-        </div>
-        <div class="desk" aria-hidden="true">
-          <div class="bg-window">
-            <div class="window-bar"><span class="dots"><i></i><i></i><i></i></span><span class="window-title">Online class · Week 4</span></div>
-            <div class="bg-body">
-              <div class="slide">
-                <span class="slide-title"></span>
-                <span class="slide-line w80"></span>
-                <span class="slide-line w60"></span>
-                <span class="slide-line w70"></span>
-                <span class="play">▶</span>
-              </div>
-            </div>
-          </div>
-          <div class="window mini-whitey">
-            <div class="window-bar">
-              <span class="window-title"><img src="/img/icon.svg" alt="" width="14" height="14" /> Whitey</span>
-              <span class="pin">📌</span>
-            </div>
-            <img src="/media/board-crop.jpg" alt="" loading="lazy" />
-          </div>
+      <section class="hero shell" aria-labelledby="headline">
+        <svg class="plane" viewBox="0 0 200 166" aria-hidden="true">
+          <path d="M4 146c31-2 69-30 55-45-17-18-46 22-12 31 25 6 54-20 65-49" stroke-dasharray="6 7" stroke-width="2.4"/>
+          <path d="m68 57 113-46-38 93-29-27-14 14-2-23Z" fill="#c6b9ff" stroke="none" transform="translate(3 4)"/>
+          <path d="M64 55q51-22 116-45-16 41-38 94l-28-29-16 17-1-26Z" stroke-width="3"/>
+          <path d="m98 89 11-18 63-54-74 49Z" fill="#fff" stroke="none"/>
+          <path d="M97 66q38-28 82-56l-70 61-11 21m11-21 6 5M150 39l-17 14M80 32l-10-10m27 4-3-14M69 41l-11-3"/>
+        </svg>
+        <svg class="stars" viewBox="0 0 156 142" aria-hidden="true">
+          <path fill="#ffde63" stroke="none" d="M67 19Q62 65 22 69q39 1 42 49 8-44 44-50-34-1-41-49M115 1q-3 20-24 26 22 2 24 30 3-25 23-29-19-5-23-27"/>
+          <path stroke-width="3.2" d="M62 15C57 50 48 56 17 65c34 4 39 15 44 49 5-34 11-43 44-51C73 59 67 49 62 15ZM111 3c-3 19-8 20-23 24 17 1 20 9 22 26 3-19 6-23 22-26-17-4-19-12-21-24Z"/>
+          <path d="M119 79q-2 17-18 21 16 0 18 20 2-17 16-21-15-3-16-20Z" fill="#c2adff"/>
+        </svg>
+        <h1 id="headline">Your <span>infinite<svg viewBox="0 0 270 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 17Q119-1 263 10Q181 6 92 19" /></svg></span> whiteboard.</h1>
+        <p>Sketch, take notes, and connect ideas on one endless canvas.<br /> Free, open source, and built for offline use.</p>
+        <div class="actions platforms">
+          <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-exe><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
+          <a class="btn outline" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk><svg class="icon" aria-hidden="true"><use href="#i-android"/></svg>Download for Android</a>
         </div>
       </section>
 
-      <!-- ANDROID -->
-      <section id="android" class="android-section" aria-labelledby="android-title">
-        <figure class="phone-stage">
-          <div class="phone tilt-left">
-            <img src="/media/phone.jpg" width="720" height="1560" loading="lazy" alt="Whitey on an Android phone: &quot;Chapter 3&quot; handwritten in purple, a sticky note with ideas for a night market scene, a red heart, a lantern doodle, and a slim dock of tools along the bottom with + Add and More" />
-          </div>
-          <figcaption class="sticky sticky-mint tape phone-note">
-            <span class="hand">Same Whitey, now in your pocket</span>
-          </figcaption>
-        </figure>
-        <div class="android-copy">
-          <p class="eyebrow">New on Android</p>
-          <h2 id="android-title">Ideas don't wait until you're at your desk</h2>
-          <p>Whitey now runs on Android phones and tablets too. Sketch with your finger or a stylus like the S Pen, and keep the same tools you use on your PC: sticky notes, text boxes, pictures and layers, plus Find, which can search your handwriting too.</p>
-          <ul class="ticks">
-            <li>Pinch to zoom, and drag with two fingers to move around</li>
-            <li>Stylus pressure, and your palm can rest on the screen while you write</li>
-            <li>A slim dock along the bottom with the 5 tools you pick, + Add for notes, text, pictures and shapes, and More for the rest</li>
-            <li>The dock fades while you draw, and turns into Color, Rotate and Delete when something is selected</li>
-            <li>Made to fit phones, tablets and foldables</li>
-            <li>The Boards button at the top shows all your boards as little pictures, with + New board</li>
-            <li>Updates itself: when a new version is out, tap Update now and your boards stay</li>
-          </ul>
-          <div class="cta-row">
-            <a class="btn btn-primary btn-big" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-download-android>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 1.5h8A2.5 2.5 0 0 1 18.5 4v16a2.5 2.5 0 0 1-2.5 2.5H8A2.5 2.5 0 0 1 5.5 20V4A2.5 2.5 0 0 1 8 1.5zm0 2.5v14h8V4zm2.5 15.5a1.5 1.5 0 0 0 3 0z" /></svg>
-              Download for Android
-            </a>
-          </div>
-          <p class="fine" data-android-line>Free forever · Android 7 and newer · about 15 MB</p>
-          <details class="install">
-            <summary>How to install it</summary>
-            <ol>
-              <li>On your phone or tablet, tap <b>Download for Android</b> and open the file when it's done.</li>
-              <li>Android asks if your browser may install apps. Tap <b>Settings</b> and allow it. Whitey isn't on the Play Store yet, so this step is normal.</li>
-              <li>Tap <b>Install</b>, then open Whitey.</li>
-            </ol>
-            <p>If Android says the app can't be installed or isn't compatible, your phone may be an older one. Get <a href="https://github.com/JoshuaSayo/whitey/releases/latest" data-download-android-32>Whitey for older phones</a> (32-bit) instead. It works the same, and updates for it come the same way.</p>
-            <p>After that, Whitey tells you when a new version is out. Tap <b>Update now</b>, then <b>Update</b> when Android asks, and your boards stay right where you left them. The first time, Android asks you to allow Whitey to install apps; turn it on, come back and tap Update now again.</p>
-            <p>Have version 0.1.8 or older? Install the newest one from this page once, and updates come to you after that. Uninstalling the app deletes your boards, so save a copy of each first with Menu &gt; Save a copy as…</p>
-          </details>
-          <p class="fine">Android is brand new. If something feels off on your phone, <a href="https://github.com/JoshuaSayo/whitey/issues">tell us</a> and we'll fix it.</p>
+      <section id="playground" class="playground shell" aria-label="Interactive sample whiteboard">
+        <div class="hint hand" hidden>Try it out!
+          <svg viewBox="0 0 77 45" aria-hidden="true"><path d="M2 6q18 37 71 21M59 19l15 8-11 12"/></svg>
         </div>
-      </section>
-
-      <!-- COMING FROM -->
-      <section id="coming-from" class="coming" aria-labelledby="coming-title">
-        <header class="section-head">
-          <p class="eyebrow">Feels like home</p>
-          <h2 id="coming-title">Coming from another app?</h2>
-        </header>
-        <div class="cards">
-          <article class="card">
-            <span class="card-tag tag-purple">Canva fans</span>
-            <h3>Same instincts, less fuss</h3>
-            <p>Layers with previews, labeled Group and Ungroup buttons, a text bar you already know how to use, and an infinite canvas. It's built for thinking first, so it opens instantly and stays out of your way, and when you want to share, export to PNG, JPG, SVG or PDF.</p>
-          </article>
-          <article class="card">
-            <span class="card-tag tag-green">Obsidian &amp; note-takers</span>
-            <h3>Your files, on your disk</h3>
-            <p>Each board is a plain file in <code>Documents\Whitey</code>, with automatic backups beside it. No cloud, no account, no lock-in. Use Whitey for the messy sketching, and keep your vault for the polished notes.</p>
-          </article>
-          <article class="card">
-            <span class="card-tag tag-orange">Pen tablet people</span>
-            <h3>Made with a pen in hand</h3>
-            <p>Pressure-sensitive ink through Windows Ink, the eraser end of your pen just erases, and the barrel button pans. Tested daily with an XP-Pen tablet.</p>
-          </article>
+        <div class="tools" role="group" aria-label="Drawing tools" hidden>
+          <button type="button" title="Move items" aria-label="Move items" data-tool="hand" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-hand"/></svg></button>
+          <button type="button" title="Pen" aria-label="Pen" data-tool="pen" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg></button>
+          <button type="button" title="Highlighter" aria-label="Highlighter" data-tool="marker" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-marker"/></svg></button>
+          <button type="button" title="Erase added marks" aria-label="Erase added marks" data-tool="eraser" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-eraser"/></svg></button>
+          <button type="button" title="Rectangle" aria-label="Rectangle" data-tool="shape" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-shape"/></svg></button>
+          <button type="button" title="Sticky note" aria-label="Sticky note" data-tool="note" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-note"/></svg></button>
+          <button type="button" title="Text" aria-label="Text" data-tool="text" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-text"/></svg></button>
+          <span class="divider"></span>
+          <button class="swatch" data-ink="#232329" style="--ink:#232329" title="Ink" aria-label="Ink" aria-pressed="false"></button>
+          <button class="swatch" data-ink="#714cf0" style="--ink:#714cf0" title="Purple" aria-label="Purple" aria-pressed="true"></button>
+          <button class="swatch" data-ink="#3784ec" style="--ink:#3784ec" title="Blue" aria-label="Blue" aria-pressed="false"></button>
+          <button class="swatch" data-ink="#36b57a" style="--ink:#36b57a" title="Green" aria-label="Green" aria-pressed="false"></button>
+          <button class="swatch" data-ink="#ffbe36" style="--ink:#ffbe36" title="Yellow" aria-label="Yellow" aria-pressed="false"></button>
+          <button class="swatch" data-ink="#f5646b" style="--ink:#f5646b" title="Coral" aria-label="Coral" aria-pressed="false"></button>
+          <span class="divider"></span>
+          <button type="button" title="Undo" aria-label="Undo" data-undo disabled><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+          <button type="button" title="Redo" aria-label="Redo" data-redo disabled><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
         </div>
-      </section>
-
-      <!-- TRUST -->
-      <section class="trust" aria-labelledby="trust-title">
-        <div class="trust-paper">
-          <h2 id="trust-title">Small, honest, and truly yours <span class="lt3">&lt;3</span></h2>
-          <ul class="trust-list">
-            <li><b>No sign ups needed.</b> Download, open, start drawing.</li>
-            <li><b>Private by default.</b> No ads and analytics. Whitey only goes online to check for updates.</li>
-            <li><b>Open source.</b> Every line of code is public on <a href="https://github.com/JoshuaSayo/whitey">GitHub</a>, so anyone can check it.</li>
-            <li><b>Safe updates.</b> Each update verified, and only installs when you click 'Update now'. Menu &gt; Release notes shows what each version brought.</li>
-            <li><b>Light as a feather.</b> About a 3 MB download. It can stay open all day.</li>
-          </ul>
+        <div class="board-actions" hidden>
+          <button type="button" title="Expand board" aria-label="Expand board" data-expand><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+          <button type="button" title="Reset demo" aria-label="Reset demo" data-reset disabled><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg></button>
         </div>
-        <aside class="story sticky sticky-yellow tape">
-          <p class="hand story-title">Why Whitey Exists</p>
-          <p>Whitey started as a gift for someone special who thinks in messy bursts, writes with a pen tablet, and wanted something simple where her notes stay put. She loved it, so now it's free for everyone.</p>
-          <p class="hand sign">with love, Josh</p>
-        </aside>
-      </section>
 
-      <!-- SUPPORT -->
-      <section id="support" class="support" aria-labelledby="support-title">
-        <div class="support-card">
-          <div class="mug" aria-hidden="true">
-            <svg viewBox="0 0 120 120">
-              <path class="steam" d="M44 30c-6-8 6-12 0-20M60 30c-6-8 6-12 0-20M76 30c-6-8 6-12 0-20" />
-              <path class="cup" d="M26 42h68v34a24 24 0 0 1-24 24H50a24 24 0 0 1-24-24z" />
-              <path class="handle" d="M94 50h6a12 12 0 0 1 0 24h-6" />
-              <path class="love" d="M60 80c-12-8-16-14-12-19 3-4 9-3 12 2 3-5 9-6 12-2 4 5 0 11-12 19z" />
-            </svg>
+        <div class="sheet hand">
+          <div class="piece packing" data-piece="list">
+            <strong>Packing list</strong>
+            <span>Passport</span><span>Camera</span><span>Snacks</span>
           </div>
+          <div class="piece trip" data-piece="title">
+            <svg viewBox="0 0 400 63" preserveAspectRatio="none" aria-hidden="true"><path fill="#dcd2ff" d="M15 15Q165 9 392 10l-6 9 10 4-9 10 9 3-13 15Q167 48 5 56l9-11-9-4 9-10H3Z"/></svg>
+            Japan Trip!
+          </div>
+          <figure class="piece polaroid" data-piece="photo">
+            <img src="/img/fuji.jpg" width="768" height="512" alt="Mount Fuji in cherry blossom season" draggable="false" />
+            <figcaption>Mt. Fuji <svg viewBox="0 0 36 32" aria-hidden="true"><path d="M17 29C-13 9 11-7 16 10 26-8 48 8 17 29Z"/></svg></figcaption>
+          </figure>
+          <svg class="connectors" viewBox="0 0 1120 440" aria-hidden="true">
+            <path transform="translate(6 0)" d="M386 107Q324 81 270 125m6-20-7 21 25-1M720 143q43 45 110 3m-19-6 21 5-10 20M542 165q-24 27 3 66m-19-9 20 11 4-21"/>
+            <path d="m394 65-18-17m34 8-1-17m-24 41-21-3" stroke="#8257ee" stroke-width="5"/>
+            <path transform="translate(26 -4)" d="M723 98C660 54 725 37 720 74c18-31 47 3 3 24Z" stroke="#fa647a" stroke-width="4"/>
+            <path transform="translate(9 -7)" d="m1051 58 6-23m9 35 24-16m-20 35 19-1" stroke="#f3b11b" stroke-width="5"/>
+            <path d="M119 287q-3 21-22 25 17 2 21 25 3-21 22-26-18-3-21-24Z" fill="#ffdc53"/>
+            <path d="M157 312q-1 12-12 15 10 2 12 14 1-11 11-15-9 0-11-14Z"/>
+          </svg>
+          <div class="piece route" data-piece="route">
+            <span>Tokyo</span><svg viewBox="0 0 75 25" aria-hidden="true"><path d="M2 11q34 3 68 0l-13-9m13 9-13 11"/></svg>
+            <span>Kyoto</span><svg viewBox="0 0 75 25" aria-hidden="true"><path d="M2 11q34-2 68 1L58 2m12 10L58 23"/></svg>
+            <span>Osaka</span>
+          </div>
+          <div class="piece ramen" data-piece="ramen"><img src="/img/ramen.svg" alt="Sketch of a bowl of ramen" draggable="false"/>Find the best ramen!</div>
+          <svg class="drawing" preserveAspectRatio="none" viewBox="0 0 1120 440" aria-hidden="true"></svg>
+        </div>
+        <div class="caption"><span>Web demo</span><span class="instruction" role="status">Enable JavaScript to draw on the sample board.</span></div>
+      </section>
+      <dialog id="compose">
+        <form method="dialog">
+          <label for="message" class="dialog-title"></label>
+          <textarea maxlength="72" id="message" rows="3" required></textarea>
+          <div class="actions"><button class="btn outline" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="add">Add to board</button></div>
+        </form>
+      </dialog>
+
+      <section class="section shell" id="features">
+        <h2>Inside Whitey<span>.</span></h2>
+        <p class="intro">Explore the tools and watch them in the app.</p>
+        <nav class="categories" id="all-tools" aria-label="Feature groups">
+          <a href="#draw"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>Draw</a>
+          <a href="#collect"><svg class="icon" aria-hidden="true"><use href="#i-note"/></svg>Add ideas</a>
+          <a href="#organize"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>Organize</a>
+          <a href="#present"><svg class="icon" aria-hidden="true"><use href="#i-board"/></svg>Present</a>
+          <a href="#customize"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>Customize</a>
+          <a href="#save"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>Save & restore</a>
+          <a href="#all-tools" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Show all</a>
+        </nav>
+        <article id="draw" class="feature">
           <div>
-            <p class="eyebrow">Support</p>
-            <h2 id="support-title">Free for everyone, kept going by kindness</h2>
-            <p>Whitey will always be free, with no ads and no paywalls. If it makes your days a little lighter, you can buy Josh a coffee. Every bit helps keep new features and fixes coming.</p>
-            <div class="cta-row">
-              <a class="btn btn-kofi btn-big" data-kofi href="https://ko-fi.com/deuswa" target="_blank" rel="noopener">
-                <span aria-hidden="true">☕</span> Buy me a coffee on Ko‑fi
-              </a>
-              <a class="btn btn-ghost btn-big" href="https://github.com/JoshuaSayo/whitey" target="_blank" rel="noopener">★ Star on GitHub</a>
-            </div>
-            <p class="fine">Can't donate? Telling a friend about Whitey helps just as much. <button class="linkish" type="button" data-share>Copy the link</button></p>
+            <h3>A pen that follows your hand.</h3>
+            <p><b>Pressure & smoothing.</b> Use a mouse, finger, or pressure-sensitive pen. Adjust Steady lines separately for pen and highlighter, and save three favorite setups.</p>
+            <p><b>Shape recognition.</b> Hold a rough stroke to straighten it into a line, arrow, box, ellipse, or triangle. Change the dashes, opacity, and color.</p>
+            <p><b>Two ways to erase.</b> Cut a small gap or erase a whole stroke. Undo and redo each gesture without disturbing your sticky notes.</p>
           </div>
+          <div class="reel">
+            <div class="screen">
+              <video preload="none" controls muted playsinline poster="/media/steady-poster.jpg" aria-label="Steady lines demo, silent">
+                <source src="/media/steady.webm" type="video/webm" />
+                <source src="/media/steady.mp4" type="video/mp4" />
+              </video>
+              <video preload="none" controls muted playsinline poster="/media/pen-poster.jpg" aria-label="Pen & eraser demo, silent">
+                <source src="/media/pen.webm" type="video/webm" />
+                <source src="/media/pen.mp4" type="video/mp4" />
+              </video>
+              <video preload="none" controls muted playsinline poster="/media/tidy-poster.jpg" aria-label="Hold to straighten demo, silent">
+                <source src="/media/tidy.webm" type="video/webm" />
+                <source src="/media/tidy.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="clips" role="group" aria-label="Draw previews" hidden>
+              <button type="button" aria-pressed="true">Steady lines</button>
+              <button type="button" aria-pressed="false">Pen & eraser</button>
+              <button type="button" aria-pressed="false">Hold to straighten</button>
+            </div>
+          </div>
+        </article>
+        <article id="collect" class="feature">
+          <div>
+            <h3>Put words and pictures together.</h3>
+            <p><b>Sticky notes.</b> Drop a thought onto a colored note. Pick a classic paper or tint it with any color in your palette.</p>
+            <p><b>Text & fonts.</b> Choose from five built-in fonts, or add your own. Change size, weight, italics, alignment, and color.</p>
+            <p><b>Pictures & screenshots.</b> Paste text and images, drag files in, or use the Picture tool. Resize, rotate, or lock a reference photo while you trace it.</p>
+          </div>
+          <div class="reel">
+            <div class="screen">
+              <video preload="none" controls muted playsinline poster="/media/hero-poster.jpg" aria-label="Build a board demo, silent">
+                <source src="/media/hero.webm" type="video/webm" />
+                <source src="/media/hero.mp4" type="video/mp4" />
+              </video>
+              <video preload="none" controls muted playsinline poster="/media/fonts-poster.jpg" aria-label="Custom fonts demo, silent">
+                <source src="/media/fonts.webm" type="video/webm" />
+                <source src="/media/fonts.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="clips" role="group" aria-label="Add ideas previews" hidden>
+              <button type="button" aria-pressed="true">Build a board</button>
+              <button type="button" aria-pressed="false">Custom fonts</button>
+            </div>
+          </div>
+        </article>
+        <article id="organize" class="feature">
+          <div>
+            <h3>Keep every piece in reach.</h3>
+            <p><b>Selection & layers.</b> Draw a lasso or drag a rectangle. Group, duplicate, rotate, recolor, and snap items into alignment. Hide, lock, or reorder layers and filter to overlaps.</p>
+            <p><b>Tabs & history.</b> Keep up to 30 boards open with separate undo histories. Reopen closed tabs for 30 days or pick from eight recent file previews.</p>
+            <p><b>Find handwriting.</b> Search typed notes and text with Ctrl+F. With recognition enabled, Find also reads handwriting on your device. Results depend on your language and penmanship.</p>
+          </div>
+          <div class="reel">
+            <div class="screen">
+              <video preload="none" controls muted playsinline poster="/media/layers-poster.jpg" aria-label="Layers demo, silent">
+                <source src="/media/layers.webm" type="video/webm" />
+                <source src="/media/layers.mp4" type="video/mp4" />
+              </video>
+              <video preload="none" controls muted playsinline poster="/media/tabs-poster.jpg" aria-label="Board tabs demo, silent">
+                <source src="/media/tabs.webm" type="video/webm" />
+                <source src="/media/tabs.mp4" type="video/mp4" />
+              </video>
+              <a href="/media/find.jpg" class="still"><img src="/media/find.jpg" loading="lazy" alt="Find highlighting matching chapter notes" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
+            </div>
+            <div class="clips" role="group" aria-label="Organize previews" hidden>
+              <button type="button" aria-pressed="true">Layers</button>
+              <button type="button" aria-pressed="false">Board tabs</button>
+              <button type="button" aria-pressed="false">Find</button>
+            </div>
+          </div>
+        </article>
+        <article id="present" class="feature">
+          <div>
+            <h3>Turn your board into a presentation.</h3>
+            <p><b>Infinite canvas.</b> Pan, zoom, or fit the entire board on screen. Bookmark a view as a Spot and name it so you can jump back.</p>
+            <p><b>Present mode.</b> Order your Spots like slides. Press F5 on Windows to hide the tools and glide between views with the arrow keys.</p>
+            <p><b>Export.</b> Save the board, selection, or visible area as PNG, JPG, SVG, or PDF. Use a transparent PNG for artwork you want to reuse.</p>
+          </div>
+          <div class="reel">
+            <div class="screen">
+              <a href="/media/spots.jpg" class="still"><img src="/media/spots.jpg" loading="lazy" alt="Spots saved as named views on a board" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
+              <video preload="none" controls muted playsinline poster="/media/zoom-poster.jpg" aria-label="Navigate a board demo, silent">
+                <source src="/media/zoom.webm" type="video/webm" />
+                <source src="/media/zoom.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="clips" role="group" aria-label="Present previews" hidden>
+              <button type="button" aria-pressed="true">Saved Spots</button>
+              <button type="button" aria-pressed="false">Navigate a board</button>
+            </div>
+          </div>
+        </article>
+        <article id="customize" class="feature">
+          <div>
+            <h3>Set up your workspace once.</h3>
+            <p><b>Paper & color.</b> Switch between plain, dotted, ruled, and grid paper. Make palettes of up to eight colors with the wheel, hex codes, or eyedropper.</p>
+            <p><b>Tools & shortcuts.</b> Move the toolbar to any edge or hide it. Remap keyboard and mouse buttons, choose wheel behavior, or pick five tools for the phone dock.</p>
+            <p><b>Windows pinning.</b> Press Ctrl+T to keep Whitey above other apps. It remembers position, size, and pin state, and can open when Windows starts.</p>
+          </div>
+          <div class="reel">
+            <div class="screen">
+              <video preload="none" controls muted playsinline poster="/media/colors-poster.jpg" aria-label="Palettes demo, silent">
+                <source src="/media/colors.webm" type="video/webm" />
+                <source src="/media/colors.mp4" type="video/mp4" />
+              </video>
+              <video preload="none" controls muted playsinline poster="/media/toolbar-poster.jpg" aria-label="Toolbar demo, silent">
+                <source src="/media/toolbar.webm" type="video/webm" />
+                <source src="/media/toolbar.mp4" type="video/mp4" />
+              </video>
+              <video preload="none" controls muted playsinline poster="/media/keys-poster.jpg" aria-label="Shortcuts demo, silent">
+                <source src="/media/keys.webm" type="video/webm" />
+                <source src="/media/keys.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="clips" role="group" aria-label="Customize previews" hidden>
+              <button type="button" aria-pressed="true">Palettes</button>
+              <button type="button" aria-pressed="false">Toolbar</button>
+              <button type="button" aria-pressed="false">Shortcuts</button>
+            </div>
+          </div>
+        </article>
+        <article id="save" class="feature">
+          <div>
+            <h3>Pick up where you left off.</h3>
+            <p><b>Local autosave.</b> Work offline without an account. Choose when Whitey saves and how often it makes a backup.</p>
+            <p><b>Backup previews.</b> Keep up to 60 snapshots per board. Preview a backup, compare it with your current work, and undo a restore if needed.</p>
+            <p><b>Portable copies.</b> Save a .whitey copy with the pictures and fonts your board uses. Move the file to another device and open it there. There’s no automatic cloud sync.</p>
+          </div>
+          <div class="reel">
+            <div class="screen">
+              <a href="/media/backup.jpg" class="still"><img src="/media/backup.jpg" loading="lazy" alt="Preview and compare a saved backup" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
+              <a href="/media/export.jpg" class="still"><img src="/media/export.jpg" loading="lazy" alt="Export your board as a picture or PDF" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
+            </div>
+            <div class="clips" role="group" aria-label="Save & restore previews" hidden>
+              <button type="button" aria-pressed="true">Backup preview</button>
+              <button type="button" aria-pressed="false">Export options</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="section paper" id="templates">
+        <div class="shell">
+          <h2>Six ways to start<span>.</span></h2>
+          <p class="intro">Preview a template here, then choose it under <b>New board</b> in Whitey. Every piece is editable.</p>
+          <div class="gallery">
+            <a href="/media/template-story.jpg" class="template">
+              <img src="/media/template-story.jpg" loading="lazy" width="1440" height="900" alt="" />
+              <h3>Story planner <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
+              <p>Plot chapters alongside your characters and world.</p>
+            </a>
+            <a href="/media/template-webtoon.jpg" class="template">
+              <img src="/media/template-webtoon.jpg" loading="lazy" width="1440" height="900" alt="" />
+              <h3>Webtoon episode <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
+              <p>Sketch scenes down a vertical strip of panels.</p>
+            </a>
+            <a href="/media/template-character.jpg" class="template">
+              <img src="/media/template-character.jpg" loading="lazy" width="1440" height="900" alt="" />
+              <h3>Character sheet <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
+              <p>Draw a full-body pose and six expressions.</p>
+            </a>
+            <a href="/media/template-mood.jpg" class="template">
+              <img src="/media/template-mood.jpg" loading="lazy" width="1440" height="900" alt="" />
+              <h3>Mood board <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
+              <p>Collect images, color swatches, and feelings.</p>
+            </a>
+            <a href="/media/template-timeline.jpg" class="template">
+              <img src="/media/template-timeline.jpg" loading="lazy" width="1440" height="900" alt="" />
+              <h3>Story timeline <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
+              <p>Arrange chapter notes across three acts.</p>
+            </a>
+            <a href="/media/template-fic.jpg" class="template">
+              <img src="/media/template-fic.jpg" loading="lazy" width="1440" height="900" alt="" />
+              <h3>Fic planner <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
+              <p>Track tags, relationships, and chapter word goals.</p>
+            </a>
+          </div>
+          <dialog id="preview" aria-labelledby="template-name">
+            <div><h3 id="template-name"></h3><button aria-label="Close preview"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+            <img alt="" />
+          </dialog>
         </div>
       </section>
 
-      <!-- FAQ -->
-      <section id="faq" class="faq" aria-labelledby="faq-title">
-        <header class="section-head">
-          <p class="eyebrow">Questions</p>
-          <h2 id="faq-title">Good to know</h2>
-        </header>
-        <div class="faq-list">
-          <details>
-            <summary>Is it really free?</summary>
-            <p>Yes. No trial, no premium tier, no ads. Whitey is open source, and donations on Ko-fi are completely optional.</p>
+      <section class="section shell" id="download">
+        <h2>Get Whitey<span>.</span></h2>
+        <p class="intro">Free under the MIT license. No sign-up, ads, or subscription.</p>
+        <div class="downloads platforms">
+          <article>
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows</h3>
+            <p>Write with a mouse or pen. Pin the board above a lecture or keep your sketch beside a reference.</p>
+            <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-exe><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download for Windows</a>
+            <small>Windows 10 &amp; 11 · x64 <span data-meta="exe"></span></small>
+            <details><summary>Installation and file details</summary>
+              <p>Windows may show a SmartScreen warning because the installer is unsigned. Download the <b>x64-setup.exe</b> installer from <a href="https://github.com/JoshuaSayo/whitey/releases/latest">Whitey’s GitHub release</a>. Compare the SHA-256 with the one for that release before running the installer. If the source or file is uncertain, stop.</p>
+              <p id="digest" hidden>Windows installer SHA-256 <code></code><a rel="noopener" target="_blank">View this file on VirusTotal <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></p>
+            </details>
+          </article>
+          <article id="android">
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-android"/></svg> Android</h3>
+            <p>Draw with a finger or stylus. Pinch to zoom and keep favorite tools in the phone dock.</p>
+            <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download for Android</a>
+            <small>Android 7 or newer · ARM64 <span data-meta="apk"></span></small>
+            <details><summary>Installing the APK and older phones</summary>
+              <p>Whitey is distributed on GitHub. Open the downloaded APK on your Android device and follow the system installer. For older ARM devices, use the <a href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk32>32-bit APK</a>.</p>
+              <a href="/media/phone.jpg">See Whitey on a phone <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+            </details>
+          </article>
+        </div>
+        <a class="releases" href="https://github.com/JoshuaSayo/whitey/releases">All releases and release notes <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </section>
+
+      <section class="section shell questions" id="faq">
+        <h2>Questions<span>?</span></h2>
+        <div>
+          <details><summary>Does Whitey need internet access?</summary>
+            <p>Your boards work offline. You’ll need a connection for downloads, update checks, and optional handwriting language files. Whitey asks before installing updates. The release notes and searchable Help guide are available inside the app.</p>
           </details>
-          <details>
-            <summary>Windows says "Windows protected your PC". Is that okay?</summary>
-            <p>That message appears for apps from small, independent makers that haven't bought a code-signing certificate yet. Click <b>More info</b>, then <b>Run anyway</b>. The installer comes straight from the project's GitHub releases, and you can read all of its code there. See the next question for how to check the file yourself.</p>
+          <details><summary>Where do my boards live?</summary>
+            <p>On Windows, look in <code>Documents\Whitey</code>. On Android, boards live in the app’s storage. Save a copy outside the app before uninstalling. To move a board between devices, transfer the <code>.whitey</code> file using <b>Save a copy as…</b> and <b>Open a board file…</b>.</p>
           </details>
-          <details>
-            <summary>How can I check the download is safe?</summary>
-            <p>Every installer is built from the public source code by GitHub, not on anyone's own computer, and from the next version on, each release page lists its files' fingerprints (SHA-256). The current Windows installer's fingerprint is <code class="hash" data-sha256-exe>37e75e67f40380787cd4440a56c634bbc9df394ec2418235cbbf15d4ac697eac</code>. You can see what dozens of antivirus scanners think of that exact file <a data-virustotal-exe href="https://www.virustotal.com/gui/file/37e75e67f40380787cd4440a56c634bbc9df394ec2418235cbbf15d4ac697eac" target="_blank" rel="noopener">on VirusTotal</a>. A few scanners that guess by "machine learning" sometimes flag small new apps that aren't code-signed; the big ones, like Microsoft Defender, don't. To check your own file, run <code>certutil -hashfile Whitey_…_x64-setup.exe SHA256</code> in a Command Prompt and compare. From the next version on, developers can also run <code>gh attestation verify</code> on a download to confirm it came from the project's GitHub build.</p>
+          <details><summary>Can I use my drawing tablet?</summary>
+            <p>Whitey uses Windows Ink for pressure input. Check that Windows Ink is enabled in your tablet driver. A mouse draws at a consistent width. Android supports touch and styluses such as the S Pen.</p>
           </details>
-          <details>
-            <summary>Where are my boards saved?</summary>
-            <p>On your own PC, in <code>Documents\Whitey</code> (your first board is <code>workspace.whitey</code>, and each new board is a file in the <code>boards</code> folder). Whitey saves as you go (or as often as you choose in Menu &gt; Preferences &gt; Saving), keeps a backup when it starts and every 10 minutes, and has Menu &gt; Restore from a backup, which shows you what's in each backup before you restore it. You can also save a copy as a <code>.whitey</code> file to share. On Android, your boards live inside the app; Menu &gt; Save a copy as… puts a copy anywhere you like.</p>
+          <details><summary>How do I search handwriting?</summary>
+            <p>Open Find and enter a word. Windows uses its installed handwriting recognizer. On Android, download the English or Filipino model when prompted. Try the beginning of a word if a full match doesn’t show up.</p>
           </details>
-          <details>
-            <summary>Does it work with my drawing tablet?</summary>
-            <p>Any pen that works with Windows Ink should work, including XP-Pen, Wacom and Huion tablets and touchscreen laptops with a stylus. For pressure, make sure "Windows Ink" is turned on in your tablet's driver settings. A mouse works great too. On Android, a stylus like the S Pen works, and so does your finger.</p>
+          <details id="coming-from"><summary>Can I bring work over from Canva or another app?</summary>
+            <p>Export your design as a PNG or JPG, then drop it onto the board. You can also paste text or screenshots. A pasted picture is one layer. Original source layers stay in the other app.</p>
           </details>
-          <details>
-            <summary>Do I need the internet?</summary>
-            <p>No. Whitey works fully offline, and on Windows even reading your handwriting for Find happens on your PC. When you are online it quietly checks for updates and asks before installing anything. On Android, searching handwriting needs a one-time download of Google's handwriting reader, and Whitey asks first.</p>
-          </details>
-          <details>
-            <summary>Is there a phone or Mac version?</summary>
-            <p>There's an Android version for phones and tablets with Android 7 or newer. <a href="#android">Get it here</a>. There's no iPhone, iPad, Mac or Linux version yet. If you'd like one, say so on <a href="https://github.com/JoshuaSayo/whitey/issues">GitHub</a>.</p>
-          </details>
-          <details>
-            <summary>Why isn't it on the Play Store?</summary>
-            <p>Not yet, maybe later. For now you download the app file (an APK) from this page, the same file that's on the project's GitHub releases. Android asks once if your browser may install apps; allow it, tap Install, and you're set. After that, Whitey updates itself: it shows you what's new, and Update now installs the new version over the old one, keeping your board.</p>
-          </details>
-          <details>
-            <summary>Can Whitey open when my PC starts?</summary>
-            <p>Yes, if you'd like. Open Menu &gt; Preferences &gt; General and turn on Open Whitey when Windows starts, and Whitey opens by itself with your board, window size and pin just as you left them. It's off unless you switch it on.</p>
-          </details>
-          <details>
-            <summary>Can I make my own colors?</summary>
-            <p>Yes. Open Menu &gt; Preferences &gt; Colors to make palettes of up to 8 colors, pick each one on a color wheel or with a hex code, and switch palettes with the little arrow next to the colors on the toolbar. Saturation and Brightness sliders change a whole palette at once, and the trash on a palette's card deletes it. The eyedropper (K) picks up any color already on your board. You can also choose the color new sticky notes and the highlighter start with.</p>
-          </details>
-          <details>
-            <summary>My lines come out shaky. Can Whitey smooth them?</summary>
-            <p>Yes. Tap the pen again (My pens) and slide Steady lines from Off up to 10. Higher levels smooth out shaky hands, which helps lettering and clean line art; the ink trails a little behind and a dotted line shows it catching up. Lines always end where you lift the pen. The highlighter has its own level, your saved pens remember theirs, and it works the same with a mouse (try 4 to 6). Preferences &gt; General has both sliders and a pad to try them on. The eraser always stays right under the pen.</p>
-          </details>
-          <details>
-            <summary>Can I use my own fonts?</summary>
-            <p>Yes. Select a text box, tap the font name at the start of its bar and pick Add a font file…, or open Menu &gt; Preferences &gt; Fonts. Any .ttf or .otf file works (dropping font files on the board works too). Whitey keeps its own copy in <code>Documents\Whitey\fonts</code>, so the font still works if you move the original. Four fonts come built in (Lora, Inter, JetBrains Mono and Caveat, all free to use), and "Save a copy as…" takes your fonts along so the board looks the same on another computer. Sticky notes keep their handwriting font.</p>
-          </details>
-          <details>
-            <summary>Can I move or hide the toolbar?</summary>
-            <p>Yes. Open Menu &gt; Customize toolbar: drag buttons to reorder them, tap a button to hide it (tap again to bring it back), and choose top, bottom, left or right. Hidden tools still work with their keys, and the Menu always stays so you can change it back. On a phone, Menu &gt; Change the dock picks the 5 tools along the bottom. Want a clear screen? Menu &gt; Hide the toolbar.</p>
-          </details>
-          <details>
-            <summary>Can I change the keyboard shortcuts?</summary>
-            <p>Yes, every one of them. Open Menu &gt; Preferences &gt; Keyboard shortcuts (or press Ctrl + comma), click a key and press the new one. Whitey tells you if that key is already taken and offers to swap them, and Reset puts everything back. At the top of the same page, Mouse wheel lets the wheel scroll the board up and down or zoom in and out; Ctrl + wheel does the other one. The back and forward buttons on your mouse can take a shortcut as well: click a key and press the side button. On Android the shortcuts stay as they are.</p>
-          </details>
-          <details>
-            <summary>Can I have more than one board?</summary>
-            <p>Yes, up to 30 open at once. Press the + at the end of the tabs or Menu &gt; New board…, and pick a blank board or a template (Ctrl + N makes a blank one straight away). Each board opens in its own tab and is saved on its own, and Ctrl + Tab hops between them. If the board you're on has changes that aren't saved yet, Whitey asks first (you can turn that question off in Preferences &gt; Saving). Closing a tab doesn't delete the board: Ctrl + Shift + T or Menu &gt; Recently closed tabs brings it back. Opening a <code>.whitey</code> file or a recent board opens it in a new tab too. On a phone, tap the Boards button at the top to see them all.</p>
-          </details>
-          <details>
-            <summary>Can I bring things in from Canva or my notes app?</summary>
-            <p>Copy a picture, a screenshot or some text anywhere, then press Ctrl+V in Whitey. Pictures become image layers and text becomes an editable text box. You can also drag picture files straight onto the board.</p>
+          <details><summary>Can I use Whitey in a browser or on a Mac?</summary>
+            <p>The full app runs on Windows and Android. The <a href="#playground">web demo</a> offers a few drawing tools on a sample board. It doesn’t save your edits or open your files. There’s no macOS, Linux, iPhone, or iPad release yet.</p>
           </details>
         </div>
       </section>
 
-      <!-- FINAL CTA -->
-      <section class="final">
-        <h2>Give your ideas somewhere nice to land.</h2>
-        <div class="cta-row center">
-          <a class="btn btn-primary btn-big" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-download>Download Whitey, it's free</a>
+      <section id="support" class="paper section">
+        <div class="shell">
+          <h2>Made as a gift<svg viewBox="0 0 104 90" aria-hidden="true">
+            <path fill="#ffacc5" stroke="none" d="M48 83C-18 36 8-12 41 31 63-20 131 15 48 83Z"/>
+            <path stroke-width="5" d="M53 80C-18 37 1-9 45 31 68-22 131 16 53 80Zm28-60q7 7-2 19"/>
+          </svg></h2>
+          <p class="intro">Josh built Whitey for someone who wanted a place to sketch with her pen tablet and find her notes right where she left them. Now anyone can use it for free.</p>
+          <div class="actions">
+            <a class="btn primary" href="https://ko-fi.com/deuswa" data-kofi><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg>Buy Josh a coffee</a>
+            <a class="btn outline" href="https://github.com/JoshuaSayo/whitey"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>Star on GitHub</a>
+            <button class="share" data-share hidden><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Share</button>
+          </div>
+          <p id="status" role="status"></p>
         </div>
-        <p class="fine" data-release-line>Free forever · Windows 10 &amp; 11 · tiny 3 MB installer</p>
       </section>
     </main>
-
-    <footer class="footer">
-      <div class="footer-brand">
-        <img src="/img/icon.svg" alt="" width="28" height="28" />
-        <span>whitey</span>
-        <span class="hand">made with care</span>
-      </div>
-      <nav aria-label="Footer">
-        <a href="https://github.com/JoshuaSayo/whitey">Source code</a>
-        <a href="https://github.com/JoshuaSayo/whitey/releases">All releases</a>
-        <a href="https://github.com/JoshuaSayo/whitey/blob/main/CHANGELOG.md">What's new</a>
-        <a href="https://github.com/JoshuaSayo/whitey/issues">Report a problem</a>
-        <a data-kofi href="https://ko-fi.com/deuswa" target="_blank" rel="noopener">Ko-fi</a>
-      </nav>
-      <p class="fine">Whitey is an independent project, not affiliated with Canva, Obsidian, XP-Pen, Samsung or Google. Android is a trademark of Google LLC.</p>
+    <footer class="shell">
+      <a class="brand" href="#top"><img src="/img/icon.svg" width="34" height="34" alt="" />Whitey</a>
+      <a href="https://github.com/JoshuaSayo/whitey">Source code</a>
+      <a href="https://github.com/JoshuaSayo/whitey/blob/main/CHANGELOG.md">What’s new</a>
+      <a href="https://github.com/JoshuaSayo/whitey/issues">Report a problem</a>
+      <a href="https://ko-fi.com/deuswa" data-kofi>Ko-fi</a>
     </footer>
   </body>
 </html>
