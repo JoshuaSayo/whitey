@@ -51,13 +51,9 @@ main { background:var(--dots) }
 [data-motion="on"] .ink-wait { opacity:0 }
 .ink-draft,.ink-nib { pointer-events:none; stroke-linecap:round; stroke-linejoin:round }
 .inking:not(.ridge,.foothills,.stack svg) { overflow:visible }
-[data-motion] .seam.ink-swipe { animation:edge-in .94s cubic-bezier(.32,.16,.28,1) both }
-[data-motion] h2.ink-swipe span::before {
-  transform-origin:left;
-  animation:highlight .47s .21s cubic-bezier(.24,.6,.46,1) both;
-}
-[data-motion="paused"] h2.ink-swipe span::before { animation-play-state:paused }
-@keyframes edge-in { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0) } }
+[data-motion="on"] .seam.ink-swipe { clip-path:inset(0 calc(100% - var(--paint,0) * 100%) 0 0) }
+[data-motion="on"] h2.ink-swipe span::before,
+[data-motion="on"] h2.ink-swipe::after { transform-origin:left; scale:var(--paint,0) 1 }
 [data-motion] .route-ink { stroke-dashoffset:var(--remaining,0) }
 .trail-line { stroke-dasharray:.013 .022; stroke-width:2.2 }
 .traveler { transform:translate(187px,68px); color:var(--outline) }
@@ -282,7 +278,7 @@ body:has(#tour[open]) { overflow:hidden }
 .bye { width:132px; margin:-12px auto 12px }
 [data-motion] .snore { animation:sleepy 4s ease-in-out infinite }
 [data-motion] .wave { transform-origin:103px 119px; animation:goodbye 3.2s ease-in-out infinite }
-[data-motion="on"] .in-view .pointer-cat svg { animation:peek .55s ease-out }
+
 @keyframes sleepy { 50% { translate:4px -5px; opacity:.25 } }
 @keyframes goodbye { 12%,36% { rotate:10deg } 0%,24%,48%,100% { rotate:0deg } }
 @media (min-width:851px) and (max-width:1120px) {
@@ -335,4 +331,66 @@ body:has(#tour[open]) { overflow:hidden }
   .tour-controls button { padding:8px; min-width:0; font-size:13px }
   .tour-controls .toggle-film { min-width:66px }
   .tour-controls time { margin:auto }
+}
+
+/* Whitey rides the same paper plane back to the header. */
+.back-top {
+  position:fixed;
+  z-index:4;
+  bottom:max(18px,env(safe-area-inset-bottom));
+  right:clamp(6px,(100vw - 1280px) / 4,34px);
+  width:74px;
+  translate:0 var(--dock,0px);
+  display:grid;
+  justify-items:center;
+  color:var(--outline);
+  border-radius:28px;
+  -webkit-tap-highlight-color:transparent;
+}
+body:has(.playground.expanded,dialog[open]) .back-top { display:none }
+.back-top span {
+  display:flex;
+  align-items:center;
+  gap:3px;
+  margin-top:-1px;
+  padding:2px 11px 4px 8px;
+  font:600 21px/1.1 Caveat,cursive;
+  letter-spacing:.01em;
+  color:white;
+  background:#6140d9;
+  border:2px solid var(--outline);
+  border-radius:54% 46% 49% 51% / 52% 47% 53% 48%;
+  rotate:-4deg;
+  box-shadow:0 0 0 3px white,0 5px 0 1px #d9ccff,0 8px 12px #20133720;
+}
+.back-top span svg { width:15px; stroke-width:3.3 }
+.home-flight {
+  width:100%;
+  overflow:visible;
+  filter:drop-shadow(1px 1px 0 white) drop-shadow(-1px -1px 0 white) drop-shadow(0 2px 1px #3d28593b);
+  pointer-events:none;
+}
+.flight-tail { display:none }
+[data-motion="on"] .back-top:not(.airborne) { transition:translate .2s ease-out }
+@media (min-width:851px) and (max-width:1360px) {
+  footer.shell { padding-right:36px }
+}
+.back-top:is(:focus-visible,:hover) span { background:#4624bb }
+[data-motion="on"] .back-top:not(.airborne) .home-flight { transition:transform .26s ease-out }
+[data-motion="on"] .back-top:not(.airborne):is(:focus-visible,:hover) .home-flight { transform:translateY(-6px) rotate(-11deg) }
+.back-top.airborne { pointer-events:none }
+.airborne span { visibility:hidden }
+.airborne .flight-tail { display:block }
+.airborne .home-flight {
+  transform:translate(var(--arc),var(--rise)) rotate(var(--bank));
+  opacity:var(--flight-opacity,1);
+}
+@media (max-width:1300px) {
+  .back-top { width:60px }
+  .back-top span { font-size:18px; padding:2px 8px 3px 6px }
+}
+@media (max-width:850px), (max-height:540px) {
+  .back-top { width:52px; right:8px; bottom:max(14px,env(safe-area-inset-bottom)) }
+  .back-top span { font-size:17px; padding:2px 6px 2px 5px }
+  .back-top span svg { width:12px }
 }

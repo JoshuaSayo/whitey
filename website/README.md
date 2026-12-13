@@ -31,7 +31,9 @@ The SVG in `index.html` shares the trip board's scenery. `sketchbook.css` contro
 
 `ink.js` stores the pen strokes for each illustration in its own SVG coordinates. A visible tip follows the stroked length of the outline. A temporary mask reveals the original color drawing in overlapping strokes. Edit the guide paths when changing a silhouette. The artwork still works if the script does not load.
 
-A drawing starts on its first visit and finishes if it leaves the viewport. The pause control holds the current frame. Reduced motion shows completed illustrations. The dotted trails follow the furthest position reached by each plane. The ink check samples marker alignment on desktop and phone and checks that completed drawings stay in place when revisited.
+Section illustrations, dividers and highlights follow scroll distance. The pen stops at rest, reverses on unfinished drawings and leaves completed drawings in place. The range is capped by the remaining document height so the last hills can finish. The opening art can play without scrolling and catches up if the visitor scrolls early. The Layers sample plays on selection.
+
+Whitey rides a paper plane on the **Top** link. Native navigation to `#top` handles focus, keyboard access and interruption. The plane follows the remaining scroll distance. Reduced motion and the saved pause setting let visitors jump straight to the top. The ink check covers proportional pen travel, reversal, endpoint alignment, touch and keyboard navigation.
 
 ### Keeping the strokes and route aligned
 

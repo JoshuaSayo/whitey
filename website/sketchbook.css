@@ -203,13 +203,11 @@ h1 .word {
 [data-motion="on"] .in-view .polaroid { animation: stamp .52s cubic-bezier(.2,.8,.45,1.2) }
 [data-motion="on"] .in-view .packing { animation: stamp .5s .12s cubic-bezier(.2,.8,.45,1.2) }
 [data-motion="on"] .sheet:active .piece { animation: none }
-[data-motion="on"] .in-view h2::after { animation: highlight .5s ease both }
-[data-motion="on"] .in-view .peeker, [data-motion="on"] .in-view .sketch { animation: peek .65s cubic-bezier(.21,.73,.37,1.29) }
 [data-motion="on"] .in-view .template { animation: arrive .42s ease-out backwards }
 [data-motion="on"] .in-view .template:nth-child(3n+2) { animation-delay: .09s }
 [data-motion="on"] .in-view .template:nth-child(3n+3) { animation-delay: .18s }
 [data-motion="on"] .in-view .screen > *, [data-motion="on"] .in-view .feature > div:first-child, [data-motion="on"] dialog[open] { animation: arrive .32s ease-out }
-[data-motion] #support h2 svg { animation: heart 2.2s ease-in-out infinite }
+[data-motion] #support h2 svg:not(.inking,.ink-wait) { animation: heart 2.2s ease-in-out infinite }
 [data-motion="on"] .tools button, [data-motion="on"] .btn, [data-motion="on"] .template img,
 [data-motion="on"] .categories .icon, [data-motion="on"] .brand img {
   transition: translate .22s, rotate .24s, background .2s, box-shadow .22s;

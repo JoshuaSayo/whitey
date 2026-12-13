@@ -329,3 +329,9 @@ Keep the section order and navigation anchors. Use a pale mint field for app foo
 Each illustration gets one short sequence per visit. A whiteboard marker follows the outline and overlapping strokes reveal the original SVG. The train, eyes and waving paw continue their own motion when the pen lifts. The paper plane leaves a dotted trail as the visitor scrolls. Section edges and highlights draw in without moving the text.
 
 The site uses its existing motion preference and header control. A paused stroke holds its position. A change to reduced motion removes the temporary drawing and displays the finished illustration. Fast scrolling finishes a drawing that has already started. No scroll locking or additional library is involved.
+
+## D45. Let scroll distance control the marker (2026-12-13)
+
+This revises D44. Section illustrations, accents and dividers use viewport position. Scrolling twice as far traces twice as much of an unfinished outline. The pen holds at rest and can retrace earlier steps. Completed pictures remain drawn. The range shortens near the bottom so the final landscape can finish. The opening can play before any scrolling and catches up as the visitor moves down. The interactive Layers demo runs when selected.
+
+The Top link uses the same drawing of Whitey on a paper plane. The native link sets focus at the header. The flight follows the remaining distance to the top, leaving a dotted trail. Paused or reduced motion uses a direct jump. The shortcut stays out of the expanded board and open dialogs.

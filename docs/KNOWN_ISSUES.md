@@ -90,3 +90,7 @@ Gallery pictures are embedded in the finished examples. Updating the website art
 ## Scroll drawings (2026-12-13)
 
 Illustrations skipped entirely by a jump can still draw when they first come into view. Completed drawings stay in place until reload. Without JavaScript or SVG mask support, the original art remains visible. The outline guides in website/ink.js must follow any future changes to the silhouettes.
+
+## Scroll speed and Top (2026-12-13)
+
+The distance-based marker applies to section illustrations. The first screen and the interactive Layers example can draw while the page is stationary. On small screens the plane looks for a nearby gap after scrolling stops. It stays near the bottom corner when the surrounding content leaves no gap.

@@ -157,24 +157,86 @@
   let scrolling = false;
   const opening = $(".opening");
   const trails = all(".trail");
+  const backTop = $(".back-top");
+  let takeoff = 0;
+  let landing;
+  let dockTimer;
+  // Look for a nearby gap only after scrolling stops on a narrow screen.
+  // Keep the flight control still while the visitor is trying to press it.
+  function dock() {
+    if (backTop.hidden || takeoff || backTop.matches(":focus-visible,:active")) return;
+    const {left,height} = backTop.getBoundingClientRect();
+    if (!height) return;
+    const base = innerHeight - parseFloat(getComputedStyle(backTop).bottom);
+    const limit = Math.min(190,innerHeight*.27);
+    const occupied = [];
+    for (const el of all("main :is(h2,h3,p,button,a,summary,video,input), footer a")) {
+      const box = el.getBoundingClientRect();
+      if (box.right < left-5 || box.top > base || box.bottom < base-height-limit) continue;
+      if (el.matches("p,h2,h3")) {
+        const text = document.createRange();
+        text.selectNodeContents(el);
+        for (const line of text.getClientRects()) if (line.right > left-5) occupied.push(line);
+      } else occupied.push(box);
+    }
+    let bottom = base;
+    for (const box of occupied.sort((a,b)=>b.bottom-a.bottom)) {
+      if (box.bottom > bottom-height-4 && box.top < bottom+4) bottom = box.top-6;
+    }
+    backTop.style.setProperty("--dock",bottom >= base-limit ? (bottom-base)+"px" : "0px");
+  }
+  function land() {
+    clearTimeout(landing);
+    clearTimeout(dockTimer);
+    if (takeoff) {
+      takeoff = 0;
+      backTop.classList.remove("airborne");
+    }
+    const hide = scrollY < Math.max(430,innerHeight*.78);
+    if (backTop.hidden !== hide) backTop.hidden = hide;
+    if (hide || innerWidth >= 1280) backTop.style.removeProperty("--dock");
+    else dockTimer = setTimeout(dock,125);
+  }
+  backTop.addEventListener("click",event=>{
+    // Leave scrolling, keyboard focus and interruption to the native #top link.
+    if (!active() || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    takeoff = scrollY;
+    backTop.classList.add("airborne");
+    scenery();
+  });
   function scenery() {
     scrolling = false;
-    if (!active()) return;
-    const y = Math.min(620,Math.max(0,-opening.getBoundingClientRect().top));
-    opening.style.setProperty("--drift",y*.11+"px");
-    for (const el of trails) {
-      const t = clamp((innerHeight-el.getBoundingClientRect().top)/(innerHeight*.72));
-      el.style.setProperty("--flight",t*100+"%");
-      // Let the paper plane leave a dotted trail, and keep the ink on the way back up.
-      const remaining = Number(el.style.getPropertyValue("--remaining") || 1);
-      el.style.setProperty("--remaining",Math.min(remaining,1-t));
+    const y = Math.max(0,scrollY);
+    if (takeoff && active() && y > 1) {
+      const t = clamp(1-y/takeoff);
+      const arc = Math.sin(t*Math.PI);
+      backTop.style.setProperty("--arc", -arc*Math.min(108,innerWidth*.14)+"px");
+      backTop.style.setProperty("--rise", -t*(innerHeight-36)+"px");
+      backTop.style.setProperty("--bank", -29-14*arc+"deg");
+      backTop.style.setProperty("--flight-opacity",clamp((1-t)*7));
+      // Restore the button if a wheel gesture or touch cancels the trip.
+      clearTimeout(landing);
+      landing = setTimeout(land,220);
+    } else {
+      land();
     }
+    if (!active()) return;
+    const drift = clamp(-opening.getBoundingClientRect().top/620)*68;
+    const travel = trails.map(el=>clamp((innerHeight-el.getBoundingClientRect().top)/(innerHeight*.72)));
+    opening.style.setProperty("--drift",drift+"px");
+    trails.forEach((el,i)=>{
+      el.style.setProperty("--flight",travel[i]*100+"%");
+      const remaining = Number(el.style.getPropertyValue("--remaining") || 1);
+      if (remaining > 0) el.style.setProperty("--remaining",1-travel[i]);
+    });
   }
-  addEventListener("scroll",()=>{
-    if (scrolling || !active()) return;
+  function queueScenery() {
+    if (scrolling) return;
     scrolling = true;
     requestAnimationFrame(scenery);
-  },{passive:true});
+  }
+  addEventListener("scroll",queueScenery,{passive:true});
+  addEventListener("resize",queueScenery);
   scenery();
 
   const film = $("#tour");

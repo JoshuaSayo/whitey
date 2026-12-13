@@ -4,7 +4,7 @@ Release notes here are shown to her in Whitey's update dialog. Keep each entry s
 
 ## Website preview (2026-12-13)
 
-- Watch a marker draw Whitey and the landscape as you scroll. The header button pauses the pen. Reduced motion shows the finished pictures.
+- Scroll slowly to watch each stroke, stop to hold the marker or scroll back to retrace unfinished sketches. Tap the paper plane to fly back to the top.
 - The train, mountains and village now share Whitey's marker strokes. Colored edges separate the interactive demos, app recordings, downloadable examples and built-in templates.
 
 - Whitey has a hand-drawn marker look in all five poses. The title writes more smoothly, the tour shows clear arrows between stops, and Sora keeps her smile without the pink fill inside her eyes.

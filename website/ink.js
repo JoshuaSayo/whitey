@@ -39,7 +39,7 @@
       ]
     },
     {
-      at:".pointer-cat svg", ms:1640, pen:.93, lines:[
+      at:".pointer-cat svg", pen:.93, lines:[
         "M30 50 34 10 62 25Q80 17 98 22L117 1 133 39C164 87 100 102 60 96Q10 88 30 50",
         "M55 58c-1-8 8-8 8-1s-8 8-8 1M100 54c-1-8 8-8 8-1s-8 8-8 1",
         "M74 72q3 5 8-1 4 6 8-1M33 65 11 61M33 72 14 79M131 53l20-5M132 61l19 6",
@@ -67,14 +67,14 @@
       ]
     },
     {
-      at:".sketch", ms:1460, pen:.9, lines:[
+      at:".sketch", pen:.9, lines:[
         "M31 23Q79 17 114 8L131 77 46 92 31 23 25 31 44 101 138 83",
         "M107 77 114 56 160 6Q171 1 175 15L130 65 107 77 114 56 130 65",
         "M56 75q12-31 11-11c-1 21 19-10 18-3-4 21 16-10 19 1"
       ]
     },
     {
-      at:".peeker", ms:1390, pen:.77, lines:[
+      at:".peeker", pen:.77, lines:[
         "M4 77Q39 76 62 77Q48 59 61 38L67 5 89 19Q105 14 121 19L139 4 147 37Q161 59 144 76L202 77",
         "M82 47c0-6 7-6 7 0s-7 7-7 0M120 48c0-6 7-6 7 0s-7 7-7 0",
         "M98 60q3 5 6 0 5 5 7-1M61 49l-16-4M61 56l-16 5M147 49l15-4M146 57l16 5",
@@ -83,7 +83,7 @@
       ]
     },
     {
-      at:".retreat svg", ms:1820, pen:1.04, lines:[
+      at:".retreat svg", pen:1.04, lines:[
         "M20 89 23 51 51 66Q70 58 88 62L108 44 119 80Q139 105 116 126L99 133Q82 137 38 132 2 118 20 89",
         "M39 99q10 10 20-2M83 96q10 9 19-2",
         "M64 112q3 5 8-1 4 6 8-1M21 104 1 99M20 111 4 118M120 95l19-6M121 102l20 5",
@@ -92,12 +92,12 @@
       ]
     },
     {
-      at:".interlude", ms:1070, pen:.92, width:3, color:"#9584ca", lines:[
+      at:".interlude", span:.29, pen:.92, width:3, color:"#9584ca", lines:[
         "M4 24Q114 30 227 25C305 21 381 19 452 24Q466 21 469 3Q470 22 487 23 475 25 470 43 468 26 452 24L520 23Q597 19 704 23 830 29 936 23"
       ]
     },
     {
-      at:".bye", ms:1420, pen:.93, lines:[
+      at:".bye", pen:.93, lines:[
         "M29 49 32 9 60 24Q81 16 96 20L115 1 127 40Q142 71 113 85L97 91Q2 109 29 49",
         "M47 62q7-10 17-3M98 53c-1-7 8-8 8 0s-8 7-8 0",
         "M73 71q4 6 8-1 4 6 8-1M32 63l-20-3M32 70l-19 7M129 52l18-7M130 60l20 5",
@@ -106,11 +106,11 @@
       ]
     },
     {
-      at:"#support h2 svg", ms:970, delay:1140, pen:.91, width:5, color:"#dc4c78",
+      at:"#support h2 svg", start:.14, pen:.91, width:5, color:"#dc4c78",
       lines:["M53 80C-18 37 1-9 45 31 68-22 131 16 53 80Z"]
     },
     {
-      at:".foothills", ms:1730, pen:1.1, width:3, sweep:.28, lines:[
+      at:".foothills", pen:1.1, width:3, sweep:.28, lines:[
         "M0 54Q56 28 76 82 100 61 144 115L158 120C151 21 267 12 244 128L313 132 327 120 364 119 385 140",
         "M0 128C95 110 223 121 349 147 446 172 616 156 708 169 877 163 1002 177 1143 144L1161 139 1150 123 1161 86 1175 132 1200 64 1215 130Q1283 112 1318 115L1334 57 1354 111 1380 20 1405 115 1440 115"
       ]
@@ -175,12 +175,13 @@
       let tip;
       for (const stroke of strokes) {
         const {path,start,size} = stroke;
-        if (distance < start || stroke.done) continue;
         const progress = clamp((distance-start)/size);
-        if (path.hasAttribute("opacity")) path.removeAttribute("opacity");
-        path.setAttribute("stroke-dashoffset",1-progress);
-        stroke.done = progress === 1;
-        if (marker && !stroke.done) {
+        if (progress !== stroke.progress) {
+          path.setAttribute("opacity",progress > 0 ? 1 : 0);
+          path.setAttribute("stroke-dashoffset",1-progress);
+          stroke.progress = progress;
+        }
+        if (marker && progress > 0 && progress < 1) {
           tip = stroke.guide.getPointAtLength(progress * size);
           // Lift at each break in the outline instead of dragging ink across it.
           const edge = Math.min(distance-start,start+size-distance);
@@ -205,73 +206,125 @@
     return {draw, finish};
   }
 
-  // Run only while a new drawing is in view. No scroll listener or layout reads per frame.
-  const pending = new Map();
-  const live = new Map();
   const enabled = () => page.dataset.motion === "on";
-  let frame = 0;
-  function complete(target) {
-    live.get(target)?.finish();
-    live.delete(target);
-    observer.unobserve(target);
-  }
+
+  // Only the opening scene and the user-selected Layers demo need a clock.
+  // Visitors can see them without scrolling. Scrolling ahead finishes the intro.
+  const timed = new Map();
+  let clock = 0;
   function tick(now) {
-    frame = 0;
-    for (const [target,job] of live) {
+    clock = 0;
+    for (const [target,job] of timed) {
       if (job.last) job.elapsed += now-job.last;
       job.last = now;
-      if (job.elapsed >= job.ms) complete(target);
-      else if (job.elapsed >= 0) job.draw(job.elapsed / job.ms);
+      if (job.intro) job.elapsed = Math.max(job.elapsed,scrollY*11-job.delay);
+      if (job.elapsed >= job.ms) {
+        job.finish();
+        timed.delete(target);
+        observer.unobserve(target);
+      } else if (job.elapsed >= 0) job.draw(job.elapsed / job.ms);
     }
-    schedule();
-  }
-  function schedule() {
-    if (enabled() && live.size && !frame) frame = requestAnimationFrame(tick);
+    if (timed.size && enabled()) clock = requestAnimationFrame(tick);
   }
   const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      const target = entry.target;
-      if (!entry.isIntersecting) {
-        if (live.has(target)) complete(target);
-        continue;
-      }
-      const plan = pending.get(target);
-      if (!plan || !entry.intersectionRatio) continue;
-      pending.delete(target);
-      if (!enabled()) {
-        target.classList.remove("ink-wait");
+    for (const {target,isIntersecting} of entries) {
+      const job = timed.get(target);
+      if (job && !isIntersecting) {
+        job.finish();
+        timed.delete(target);
         observer.unobserve(target);
-      } else if (plan.lines) {
-        const job = sketch(target, plan);
-        live.set(target, {...job, elapsed:-(plan.delay || 0), ms:plan.ms});
-      } else {
-        target.classList.add("ink-swipe");
-        observer.unobserve(target);
+      } else if (!job && isIntersecting) {
+        const plan = plans.get(target);
+        if (!enabled()) {
+          target.classList.remove("ink-wait");
+          observer.unobserve(target);
+          continue;
+        }
+        const delay = plan.delay || 0;
+        timed.set(target,{...sketch(target,plan), intro:!!target.closest(".opening"),
+          ms:plan.ms, delay, elapsed:-delay});
       }
     }
-    schedule();
-  }, {threshold:.12});
+    if (timed.size && !clock && enabled()) clock = requestAnimationFrame(tick);
+  });
+
+  // A section drawing uses distance, never elapsed time. Read geometry together
+  // before changing any SVG. Cap the range so the last hill finishes at the footer.
+  const plans = new Map();
+  const scrollArt = new Map();
+  let frame = 0;
+  function paintScroll() {
+    frame = 0;
+    if (!enabled()) return;
+    const height = innerHeight;
+    const bottom = page.scrollHeight - scrollY;
+    const positions = [];
+    for (const [el,plan] of scrollArt) {
+      const top = el.getBoundingClientRect().top;
+      const start = height * (1 - (plan.start || 0));
+      const available = bottom - top - (height - start) - 12;
+      const span = Math.max(1,Math.min(height * (plan.span || .42),420,available));
+      positions.push([el,plan,clamp((start-top)/span)]);
+    }
+    for (const [el,plan,t] of positions) {
+      if (t === plan.progress) continue;
+      plan.progress = t;
+      if (t >= 1) {
+        // Finished drawings stay put, even when the visitor scrolls back up.
+        plan.job?.finish();
+        el.classList.remove("ink-wait","ink-swipe");
+        el.style.removeProperty("--paint");
+        scrollArt.delete(el);
+      } else if (!plan.lines) {
+        el.style.setProperty("--paint",t);
+      } else if (t > 0 || plan.job) {
+        plan.job ??= sketch(el,plan);
+        plan.job.draw(t);
+      }
+    }
+  }
+  function queuePaint() {
+    if (!frame && enabled() && scrollArt.size) frame = requestAnimationFrame(paintScroll);
+  }
 
   function sync() {
-    cancelAnimationFrame(frame);
-    frame = 0;
+    cancelAnimationFrame(clock);
+    clock = 0;
     if (!page.dataset.motion) {
-      for (const target of live.keys()) complete(target);
-      return;
+      for (const [target,job] of timed) {
+        job.finish();
+        observer.unobserve(target);
+      }
+      timed.clear();
     }
-    for (const job of live.values()) job.last = 0;
-    schedule();
+    if (!enabled()) {
+      for (const [el,plan] of scrollArt) {
+        // A fully rewound drawing must still be visible if the next visit is paused.
+        if (!plan.job || (page.dataset.motion && plan.progress > 0)) continue;
+        plan.job.finish();
+        scrollArt.delete(el);
+      }
+    }
+    for (const job of timed.values()) job.last = 0;
+    if (enabled() && timed.size) clock = requestAnimationFrame(tick);
+    queuePaint();
   }
   for (const plan of drawings) {
     const target = $(plan.at);
     if (!target) continue;
-    pending.set(target,plan);
     target.classList.add("ink-wait");
-    observer.observe(target);
+    if (plan.ms) {
+      plans.set(target,plan);
+      observer.observe(target);
+    } else scrollArt.set(target,plan);
   }
-  for (const target of all("#discover h2, #features h2, #gallery h2, #templates h2, .seam")) {
-    pending.set(target,{});
-    observer.observe(target);
+  for (const el of all("#discover h2, #features h2, #gallery h2, #templates h2, #download h2, #faq h2, .seam")) {
+    el.classList.add("ink-swipe");
+    scrollArt.set(el,{span:el.matches(".seam") ? .26 : .19, start:.05});
   }
+  addEventListener("scroll",queuePaint,{passive:true});
+  addEventListener("resize",queuePaint);
+  if ("ResizeObserver" in window) new ResizeObserver(queuePaint).observe(document.body);
   new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:["data-motion"]});
+  paintScroll();
 })();
