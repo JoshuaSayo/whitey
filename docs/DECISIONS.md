@@ -317,3 +317,9 @@ The opening actions offer the platform download and the drawing demo. Both Windo
 The flying, drawing, peeking, sleeping and waving cats share the same head, ear patch and paw shapes. Uneven outlines, tapered strokes and small overlaps are drawn into the SVG, so they stay in place during motion. Sora's smiling eyes are open strokes. Only the mouth path gets the pink fill.
 
 The homepage reveals the lettering in stroke order. A pencil follows the final underline along the same curve. The tour and Spots demo use four stops in the same order. Three separate arrows run through open spaces between cards. The camera holds the full board while the arrows appear. Chapter controls land on settled frames. The tour reserves room for its caption and playback controls on short screens.
+
+## D43. Carry the marker drawings across the website (2026-12-13)
+
+The opening scene, layers demo and farewell share SVG drawings. Overlapping lines, broad strokes of color and broken contours stay fixed inside a moving object. No per-frame randomness or additional animation is needed. Finished example boards embed marker illustrations drawn at board scale. The starter layouts keep their empty picture slots. Photographs, recordings, product captures, platform logos and tool icons keep their original purpose.
+
+Keep the section order and navigation anchors. Use a pale mint field for app footage and lavender squares for the six built-in templates. The interactive demos and downloadable gallery stay on the dotted board. Loose edges, small travel sketches and highlighter strokes mark the transitions without adding navigation steps.

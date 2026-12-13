@@ -32,3 +32,9 @@ The animated opening made the page recognizable. It still took several clicks to
 The cat follows the same trip through title lettering, paper-plane trails, search, the offline section and the farewell. The site keeps the app's six built-in templates separate from the seven downloadable examples.
 
 The additions increase scrolling distance. Direct navigation matters, especially for visitors returning for a download. This is a design review. No conversion data or user research was collected. A useful usability test would ask someone to find handwriting search, compare a character sheet with its starter layout, and explain how to move a board to another device.
+
+## Section separation and illustration pass (2026-12-13)
+
+The sequence works. Visitors can try a tool, watch the app, open an example, then choose a template. The previous similar white backgrounds and general headings made the change from interactive demos to recordings hard to spot. The gallery and built-in templates also needed clearer labels.
+
+The recordings now sit on mint with a drawn edge, and the six built-in templates use lavender grid paper. Downloads lead into questions with a small ink divider. The last landscape brings back the sun, cherry blossoms and village from the opening. The section headings explain each activity even without color or motion. The change is a visual design judgment. Visitor behavior has not been measured.

@@ -25,6 +25,8 @@ const evidence = process.env.REVIEW_DIR;
     await page.goto(site);
     await page.evaluate(()=>document.fonts.ready);
     await page.locator(".map img").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+    assert.deepEqual(await page.locator("svg use").evaluateAll(uses=>uses.map(u=>u.getAttribute("href"))
+      .filter(href=>!href || !document.getElementById(href.slice(1)))), [], "Missing SVG definitions");
     const watch = button("Watch the 24-second tour");
     const dialog = page.getByRole("dialog",{name:"Whitey · Illustrated tour"});
     await watch.focus();
@@ -52,6 +54,12 @@ const evidence = process.env.REVIEW_DIR;
           (nav.left>box(".brand").right && nav.right<box(".nav-actions").left)) &&
           box(".word").bottom < box(".hero p").top+10;
       }),"Header collision at "+width);
+      assert.ok(await page.evaluate(()=>{
+        const box = sel=>document.querySelector(sel).getBoundingClientRect();
+        return box("#support .actions").bottom <= box(".foothills").top + 1 &&
+          ["#features","#templates"].every(s=>box(s+" .seam").bottom < box(s+" h2").top &&
+            box(s+" .seam.lower").top > box(s+" .intro").bottom);
+      }),"Section artwork overlaps content at "+width);
     }
     console.log("Keyboard tour steps and dismissal, drawing focus and 15 header widths passed");
     for (const width of [1280,375]) {
@@ -87,11 +95,26 @@ const evidence = process.env.REVIEW_DIR;
         assert.ok((await status()).includes(place));
       }
       await pick("Layers");
+      // Shared SVG drawings must fit their frame and respond to the right checkbox.
+      assert.ok(await sample.locator(".stack").evaluate(stack=>["sun","local-train"].every(id=>{
+        const drawing = stack.querySelector('use[href="#'+id+'"]');
+        const layer = drawing.ownerSVGElement.getBoundingClientRect();
+        const art = drawing.getBoundingClientRect();
+        return art.width > 0 && art.height > 0 && art.left >= layer.left && art.top >= layer.top &&
+          art.right <= layer.right && art.bottom <= layer.bottom;
+      })), "Clipped illustration at "+width);
       await action("Separate layers");
       await shot("layers-"+width,sample);
-      await sample.getByLabel("Mountain").uncheck();
-      assert.equal(await sample.locator(".stack svg").nth(1).isVisible(),false);
-      await sample.getByLabel("Mountain").check();
+      const stack = sample.locator(".stack svg");
+      assert.equal(await stack.count(),3);
+      for (const [index,label] of ["Sky","Mountain","Train"].entries()) {
+        const box = sample.getByLabel(label,{exact:true});
+        await box.uncheck();
+        assert.equal(await stack.nth(index).isVisible(),false);
+        assert.equal(await sample.locator(".stack svg:visible").count(),2);
+        await box.check();
+        assert.ok(await stack.nth(index).isVisible());
+      }
       await action("Stack layers");
       await pick("Always on top");
       await action("Open timetable");

@@ -57,8 +57,64 @@ main { background:var(--dots) }
   }
 }
 #discover,#gallery { position:relative; padding-top:24px }
-#discover { padding-bottom:0 }
-#features { padding-bottom:28px }
+/* Separate hands-on sketches, recorded app tools and built-in templates. */
+#discover { padding-bottom:clamp(54px,6vw,88px) }
+#features,#templates,#support { position:relative }
+#features {
+  --margin:5%;
+  padding-inline:max(var(--margin), (100% - 1152px) / 2);
+  padding-block:clamp(64px,6.4vw,96px) clamp(72px,7.5vw,116px);
+  background:var(--dots), #effaf6;
+}
+.seam {
+  position:absolute;
+  top:-1px;
+  left:0;
+  width:100%;
+  height:clamp(24px,3vw,46px);
+  pointer-events:none;
+  color:#99cdbd;
+}
+.seam.lower { top:auto; bottom:-1px; transform:rotate(180deg) }
+#templates .seam,#support .seam { color:#c4b4f0 }
+#features + .trail { margin-top:clamp(6px,1.4vw,22px) }
+:is(#discover,#features,#gallery,#templates) h2 span {
+  display:inline-block;
+  position:relative;
+  isolation:isolate;
+}
+:is(#discover,#features,#gallery,#templates) h2 span::before {
+  content:"";
+  position:absolute;
+  inset:65% -3% 4%;
+  z-index:-1;
+  transform:rotate(-2deg);
+  background:var(--marker,#ffe78d);
+  clip-path:polygon(0 13%,37% 3%,87% 5%,98% 0,97% 18%,100% 26%,97% 54%,99% 83%,73% 87%,83% 96%,52% 90%,0 100%,3% 69%,0 76%,1% 39%);
+}
+#features h2 span { --marker:#acebd6 }
+#gallery h2 span { --marker:#ffd3e1 }
+#templates h2 span { --marker:#ffdf98 }
+#download { padding-bottom:clamp(36px,4vw,64px) }
+.interlude { width:min(87%,940px); height:40px; margin:0 auto clamp(38px,4vw,65px); color:#b2a6d6 }
+#support {
+  --hills:clamp(76px,12vw,218px);
+  padding-bottom:var(--hills);
+}
+.foothills {
+  width:100%;
+  height:var(--hills);
+  position:absolute;
+  bottom:0;
+  left:0;
+  color:var(--outline);
+  pointer-events:none;
+}
+@media (max-width:850px) {
+  #features { --margin:4% }
+  #support { --hills:clamp(58px,16vw,122px); padding-bottom:calc(var(--hills) + 12px) }
+}
+
 .pointer-cat { position:absolute; right:5%; width:13%; top:0; color:var(--outline) }
 .pointer-cat svg,.retreat svg,.bye { stroke-width:3.1; color:var(--outline) }
 .lab, .album { display:grid; grid-template-columns:245px minmax(0,1fr); gap:40px; text-align:left; align-items:start }

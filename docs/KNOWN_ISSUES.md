@@ -82,3 +82,7 @@
 ## Tour playback (2026-12-13)
 
 The tour uses a smaller board on short landscape screens to keep its controls visible. The full-size app recordings are in Features. The illustrated demo, editable board files and actual app recordings remain separate.
+
+## Website artwork and examples (2026-12-13)
+
+Gallery pictures are embedded in the finished examples. Updating the website artwork does not replace pictures in boards that visitors already saved. The live layers example has three independent parts. The scenery inside a downloaded gallery picture is a single image.
