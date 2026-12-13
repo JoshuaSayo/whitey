@@ -153,6 +153,10 @@ main { background:var(--dots) }
 .demo-actions input[type=checkbox] { width:19px; height:19px; margin:0 }
 .demo-actions input[type=search] { border:1px solid var(--edge); padding:10px; width:min(50vw,245px); background:white; border-radius:11px; min-height:44px }
 .demo-actions output { color:var(--plum); margin-left:auto; font-weight:600; font-size:15px }
+@media (min-width:661px) and (max-width:1399px) {
+  /* Keep right-aligned demo feedback clear of Whitey's return link. */
+  .demo-actions output { padding-right:clamp(26px,calc(84px - 4vw),58px) }
+}
 .scenes h3 { font-size:clamp(23px,2.4vw,32px); line-height:1.2; margin-bottom:8px }
 .scenes p,.album-note p,.retreat p { color:var(--pencil); letter-spacing:-.014em; max-width:64ch }
 .map { position:absolute; inset:0; font-size:4cqw }
@@ -396,7 +400,43 @@ body:has(.playground.expanded,dialog[open]) .back-top { display:none }
 .firing :is(.ride-fuse,.ride-eyes) { display:none }
 .firing :is(.ride-grin,.ride-flame) { display:block }
 .firing .ride-flame { animation:flare .095s infinite alternate }
-.flight-sparks { position:fixed; top:0; right:0; pointer-events:none; z-index:3 }
+.flight-trail { position:fixed; top:0; right:0; pointer-events:none; z-index:3 }
+
+/* Daytime return. The grip stays at the pivot while the canopy catches air
+   and the scarf, tail and feet lag behind each change of direction. */
+.night-ride,[data-theme=night] .day-ride { display:none }
+[data-theme=night] .night-ride { display:inline }
+.parasol { transform-origin:80px 129px }
+.canopy { transform-origin:106px 45px }
+.passenger { transform-origin:112px 137px }
+.float-scarf { transform-origin:149px 141px }
+.float-tail { transform-origin:154px 177px }
+.float-head { transform-origin:121px 133px }
+.floating .parasol { animation:tilt-umbrella 1.18s ease-in-out infinite }
+.floating .canopy { animation:catch-wind .74s ease-in-out infinite alternate }
+.floating .passenger { animation:dangle 1.18s -.3s ease-in-out infinite }
+.floating .float-scarf { animation:ripple .21s ease-in-out infinite alternate }
+.floating .float-tail { animation:curl .58s ease-in-out infinite alternate }
+.floating .float-head { animation:look-up .69s ease-in-out infinite alternate }
+@keyframes tilt-umbrella {
+  0%,100% { transform:rotate(-5deg) }
+  40% { transform:rotate(-19deg) }
+  80% { transform:rotate(5deg) }
+}
+@keyframes catch-wind {
+  0% { transform:scale(.86,1.04) }
+  25% { transform:scale(1.08,.86) }
+  65% { transform:scale(.96,1.01) }
+  100% { transform:scale(1.03,.95) }
+}
+@keyframes dangle {
+  0%,100% { transform:rotate(8deg) }
+  50% { transform:rotate(-16deg) }
+}
+@keyframes ripple { from { transform:rotate(-9deg) } to { transform:rotate(-39deg) } }
+@keyframes curl { from { transform:rotate(-26deg) } to { transform:rotate(16deg) } }
+@keyframes look-up { from { transform:rotate(2deg) } to { transform:rotate(-8deg) } }
+
 @keyframes scarf-wave {
   from { transform:rotate(-12deg) skewX(6deg) }
   to { transform:rotate(16deg) skewX(-13deg) }

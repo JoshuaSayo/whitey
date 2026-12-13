@@ -27,13 +27,19 @@ The SVG in `index.html` shares the trip board's scenery. `sketchbook.css` contro
 
 `main.js` enables animation after checking reduced motion and the saved `whitey.pauseMotion` preference. The header button controls decorative animation. Each product video has separate controls. A static visit should show finished lettering, a train and a complete loop. To check normal playback after pausing, press Play and reload with reduced motion off.
 
+### Day and night
+
+The illustrated switch in the header controls night mode. The first visit follows the system color preference. A manual choice is stored as `whitey.theme` in this browser. If storage is unavailable, the switch still works until the page is reloaded. The small script in the head chooses a palette before the first paint. The site can still be read in daylight with JavaScript disabled.
+
+`night.css` supplies the colors for the sky, lamp light, landscape, controls, tour and sample board. The SVGs use custom properties with daytime fallbacks so a house, tree or train can share its drawing across sections. The chalk palette changes the look of existing marks without rewriting the drawing history. The original media and downloadable example files keep their colors.
+
 ### Scroll drawings
 
 `ink.js` stores the pen strokes for each illustration in its own SVG coordinates. A visible tip follows the stroked length of the outline. A temporary mask reveals the original color drawing in overlapping strokes. Edit the guide paths when changing a silhouette. The artwork still works if the script does not load.
 
 Section illustrations, dividers, route lines and highlights follow scroll distance in both directions. Scrolling up erases even completed drawings. Scrolling down redraws them. Stopping holds the tool in place. Each illustration reuses its guides and detaches the mask and temporary paths at either end. The range is capped by the remaining document height so the last hills can finish. The opening art can play without scrolling and catches up if the visitor scrolls early. The Layers sample plays on selection.
 
-The **Top** link launches Whitey on a festival firecracker. Native navigation to `#top` handles scrolling and keyboard focus. `journey.js` animates the rider and draws sparks on a temporary canvas. The animation can finish after a short scroll. Interrupting the return restores the link. Reduced motion and the saved pause setting allow a direct jump. The ink check covers proportional travel, complete erasure, repeated redraws, endpoint alignment, touch and keyboard navigation.
+The **Top** link lifts Whitey on an umbrella in daylight. At night it launches a festival firecracker. Native navigation to `#top` handles scrolling and keyboard focus. `journey.js` animates the rider and draws gusts and petals or sparks on a temporary canvas. The animation can finish after a short scroll. Interrupting the return restores the link. Reduced motion and the saved pause setting allow a direct jump. The ink check covers proportional travel, complete erasure, repeated redraws, endpoint alignment, saved themes, twilight, both return trips, touch and keyboard navigation.
 
 ### Keeping the strokes and route aligned
 

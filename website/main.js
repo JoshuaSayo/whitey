@@ -5,6 +5,34 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const motion = $(".motion");
 const page = document.documentElement;
 
+// The head script resolves the first palette before the page can flash white.
+const skySwitch = $(".sky-switch");
+const darkSky = matchMedia("(prefers-color-scheme: dark)");
+let changingSky;
+function setSky(theme, animate = true) {
+  if (animate && page.dataset.motion === "on") {
+    clearTimeout(changingSky);
+    page.classList.add("changing-sky");
+    changingSky = setTimeout(()=>page.classList.remove("changing-sky"),1600);
+  }
+  const night = theme === "night";
+  page.dataset.theme = theme;
+  $('meta[name="theme-color"]').content = night ? "#10132f" : "#fffefa";
+  skySwitch.setAttribute("aria-checked",String(night));
+  skySwitch.title = night ? "Switch to daylight" : "Switch to night";
+}
+setSky(page.dataset.theme,false);
+skySwitch.hidden = false;
+skySwitch.onclick = ()=>{
+  const theme = page.dataset.theme === "night" ? "day" : "night";
+  setSky(theme);
+  page.dataset.skyChoice = "manual";
+  try { localStorage.setItem("whitey.theme",theme); } catch {}
+};
+darkSky.addEventListener("change",()=>{
+  if (!page.dataset.skyChoice) setSky(darkSky.matches ? "night" : "day");
+});
+
 function setMotion(on) {
   // The initial static state shows the completed illustrations, including without JS.
   // A manual pause freezes the current frame, so a train can resume mid-journey.

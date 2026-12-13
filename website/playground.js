@@ -121,7 +121,8 @@
     const node = document.createElement("div");
     node.className = "addition " + tool;
     node.textContent = field.value.trim();
-    node.style.color = ink;
+    node.style.setProperty("--writing-color",ink);
+    node.dataset.ink = ink;
     sheet.append(node);
     node.style.left = 100 * clamp(x / width, 0, 1 - node.offsetWidth / sheet.clientWidth) + "%";
     node.style.top = 100 * clamp(y / height, 0, 1 - node.offsetHeight / sheet.clientHeight) + "%";

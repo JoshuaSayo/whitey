@@ -341,3 +341,11 @@ The Top link uses the same drawing of Whitey on a paper plane. The native link s
 This updates D45. Keep each section illustration registered at both ends of its scroll range. On the way up a felt eraser lifts the color and follows the outline in reverse. On the way down the marker returns. Both use the same path lengths and paint mask, so stopping at a given position holds the same amount of ink on each pass. Detach the tools and mask at the endpoints and reuse them for the next pass. Section highlights, edges and the plane's route lines rewind too.
 
 Whitey rides a festival firecracker on the Top link. Native navigation still handles scrolling, interruption and keyboard focus. The independently timed flight includes a glowing fuse, moving scarf, animated flame and a burst of sparks. A short trip can finish scrolling while Whitey is still in the air. Interrupting the return, pausing motion or enabling reduced motion removes the flight effects. The opening illustration and the selectable Layers demo keep their own timing.
+
+## D47. A moonlit journey and a daytime umbrella (2026-12-14)
+
+The first visit follows the system color preference. The sun and moon switch in the header overrides that preference and saves the choice in this browser. Resolve the color before the first paint. Without storage the switch still works for the open page. Without JavaScript the page stays in daylight.
+
+Use two skies over one set of drawings. Color variables travel through the shared SVGs for the village, train, cherry tree, Layers demo and closing hills. During twilight, the sun and moon trade places behind a cloud. The text changes color as the background crosses half-light. At night the sample board uses chalk colors for ink that would be hard to see. A change of theme leaves undo history, scroll progress, app recordings and downloadable files intact.
+
+The Top link keeps D46's native navigation and flight cleanup. At night Whitey rides the firecracker. During the day an umbrella lifts her in a rising breeze. The canopy pivots at the paw and her scarf, tail and feet follow the changing wind. Pausing motion or requesting reduced motion skips the flights and twilight effects.

@@ -1,0 +1,337 @@
+/* Two skies for the same sketchbook. The little horizon in the switch
+   travels with the sun, even on the narrowest toolbar. */
+.sky-switch {
+  display:grid;
+  align-items:center;
+  width:64px;
+  min-height:44px;
+  border-radius:22px;
+}
+.sky-switch svg {
+  width:100%;
+  border-radius:30px;
+  background:#a5dafa;
+  color:#564463;
+  stroke-width:2.6;
+  box-shadow:inset 0 0 0 1.6px #38508c82, inset 0 -4px 0 #6ab6ec55;
+}
+.sky-switch:hover svg { outline:2px solid var(--accent); outline-offset:2px }
+.switch-stars,.switch-moon { opacity:0 }
+[data-theme=night] .sky-switch svg { background:#423d86; box-shadow:inset 0 0 0 1.6px #8985cf }
+[data-theme=night] .sky-dial { transform:translateX(30px) }
+[data-theme=night] .sky-dial > :not(.switch-moon),
+[data-theme=night] .switch-clouds { opacity:0 }
+[data-theme=night] :is(.switch-moon,.switch-stars) { opacity:1 }
+@media (min-width:1121px) { #nav { left:46% } }
+@media (min-width:1121px) and (max-width:1320px) {
+  .nav-actions { gap:13px }
+}
+@media (max-width:965px) {
+  .sky-switch { width:54px }
+}
+@media (min-width:851px) and (max-width:915px) {
+  #nav { left:44% }
+}
+@media (max-width:430px) {
+  header .small { padding-inline:9px }
+  header .small .icon { display:none }
+  .nav-actions { gap:3px }
+  .menu:not([hidden]) { width:32px }
+  .sky-switch { width:49px }
+}
+@media (max-width:355px) {
+  header .small { font-size:0; min-width:34px; padding-inline:6px; gap:0 }
+  header .small .icon { display:block }
+}
+
+/* Paper and chalk. Preserve the dark linework of the original illustrations. */
+:root[data-theme=night] {
+  color-scheme:dark;
+  --page:#10132f;
+  --text:#fff9ee;
+  --accent:#c1abff;
+  --plum:#d3c5ff;
+  --edge:#817eac;
+  --gray:#c6c8e4;
+  --pencil:#e0dff6;
+  --wash:#363660;
+  --line:#414268;
+  --panel:#1c2143;
+  --dots:radial-gradient(#acade22e .95px,transparent 1px) center top/22px 22px;
+}
+[data-theme=night] :focus-visible { outline-color:#ffce80 }
+[data-theme=night] :is(.skip,.motion,.downloads article,dialog,.demo-actions input[type=search],#preview button,.album-view .icon,.still .icon,.tools,.board-actions button) {
+  color:var(--text);
+  background:var(--panel);
+  border-color:var(--line);
+}
+[data-theme=night] .motion:hover { border-color:var(--accent) }
+[data-theme=night] header:has(.menu[aria-expanded="true"]) #nav { background:var(--panel) }
+[data-theme=night] .btn {
+  background:#ffdb8e;
+  color:#312340;
+  box-shadow:0 3px #bd7057,0 6px 26px #ff994533;
+}
+[data-theme=night] .btn.primary { background:#fec371; box-shadow:0 3px #c56d51,0 0 27px #ffac5159 }
+[data-theme=night] .btn:hover { background:#ffe8ae }
+[data-theme=night] .btn.outline {
+  border-color:#b4abec;
+  background:#282750;
+  color:#fff;
+  box-shadow:0 2px 0 #16182b;
+}
+[data-theme=night] .btn.outline:hover { background:#413c77 }
+[data-theme=night] :is(.demo-actions,.switch,.tour-controls) button { background:var(--panel); color:var(--text) }
+[data-theme=night] :is(.clips [aria-pressed=true],details a,#preview .inspect) { color:var(--plum) }
+[data-theme=night] .categories a[aria-current]:any-link,
+[data-theme=night] :is(.experiments,.picker,.switch,.categories) :is([aria-pressed=true],[aria-current]),
+[data-theme=night] :is(.experiments,.picker,.switch,.categories) :is([aria-pressed=true],[aria-current]):hover,
+[data-theme=night] :is(.tour-controls .toggle-film,.demo-actions button:first-child) {
+  background:#514392;
+  color:white;
+  border-color:#a699f0;
+}
+[data-theme=night] :is(.demo-actions,.tour-controls) button:enabled:hover { background:#474176; color:white }
+[data-theme=night] .frame {
+  --accent:#6946eb;
+  --plum:#5533bf;
+  --wash:#f0ecff;
+  background:var(--dots),#1f2548;
+  border-color:var(--line);
+}
+[data-theme=night] .frame:not(.film) { box-shadow:0 6px 0 #37365c }
+[data-theme=night] :is(.routes,.map-sparks) { color:#d3bcff }
+[data-theme=night] :is(.straight,.film .idea) { color:#fff0ce; --accent:#d1bcff }
+[data-theme=night] .scribbles .hit { outline-color:#fff3b2 }
+[data-theme=night] :is(.frame .curious,.frame .map > img) { filter:drop-shadow(0 0 3px #f0d8fd77) }
+[data-theme=night] .stack [fill="#c5e8ff"] { fill:#393573 }
+[data-theme=night] .stack [stroke="#a9d8f9"] { stroke:#66609a }
+[data-theme=night] .stack [fill="#b6db93"] { fill:#24516e }
+[data-theme=night] .stack [stroke="#90c981"] { stroke:#1c354c }
+[data-theme=night] :is(.album-view img,.screen video,.screen img,.template img,#preview img) {
+  filter:brightness(.88);
+  border-color:var(--line);
+}
+[data-theme=night] .album-view { box-shadow:0 4px #393969,0 14px 28px #080c2477 }
+[data-theme=night] .hero p { color:#e6e3ff }
+[data-theme=night] .hero .promises { color:#fff3de }
+[data-theme=night] .hero .watch { color:#fff1c9; text-shadow:0 1px 5px #2a164d }
+[data-theme=night] .word svg { color:#ffd589; filter:drop-shadow(0 0 14px #ffa94955) }
+[data-theme=night] #features { background:var(--dots),#162944 }
+[data-theme=night] #templates { background-color:#201e43; background-image:linear-gradient(#bda8ff0e 1px,transparent 1px),linear-gradient(90deg,#bda8ff0e 1px,transparent 1px) }
+[data-theme=night] .seam { color:#398493 }
+[data-theme=night] :is(#templates,#support) .seam { color:#7365af }
+[data-theme=night] :is(#discover,#features,#gallery,#templates) h2 span::before,
+[data-theme=night] :is(#download,#faq) h2::after { opacity:.21 }
+[data-theme=night] #support {
+  background:var(--dots),radial-gradient(ellipse at 15% 110%,#69426c,transparent 43%),linear-gradient(#191c40 45%,#423a78);
+}
+[data-theme=night] .trail svg { color:#c5baf5 }
+[data-theme=night] .trail .traveler { color:var(--outline) }
+[data-theme=night] .ink-draft { stroke:#ece5ff }
+[data-theme=night] :is(#support h2 svg,.interlude) .ink-draft { stroke:#ffb0cb }
+[data-theme=night] :is(.pointer-cat svg,.sketch,.peeker,.retreat svg,.bye) { filter:drop-shadow(0 0 16px #a99aff21) }
+[data-theme=night] .back-top span { box-shadow:0 0 0 2px #e9ddff,0 1px 22px #b388ff70 }
+
+/* The sample pad becomes a chalkboard. Keep the paper cutouts and sticky
+   notes in their own colors. Changing palette leaves undo and redo intact. */
+[data-theme=night] #playground {
+  background:radial-gradient(#959ac648 1px,transparent 1.15px) center top/22px 22px,#1a2042;
+  border-color:#67659b;
+}
+[data-theme=night] #playground:not(.expanded) { box-shadow:0 18px 0 -11px #433e71,0 26px 0 -15px #302a51 }
+[data-theme=night] .tools button { color:var(--text) }
+[data-theme=night] .tools button[data-tool][aria-pressed=true] { color:#ffdb9a; background:#4a426f }
+[data-theme=night] #playground :is(.tools,.board-actions) button:enabled:hover { color:#fff; background:#414977 }
+[data-theme=night] :is(.polaroid,.route span) { color:#232039 }
+[data-theme=night] .trip path { fill:#694eb0 }
+[data-theme=night] .caption span:first-child { color:var(--plum) }
+[data-theme=night] .sheet .loop { color:#bda9ff }
+[data-theme=night] .sheet .connectors path[stroke="#8257ee"] { stroke:#c9a3ff }
+[data-theme=night] #playground :is([data-ink="#232329"],[stroke="#232329"]) { --chalk:#fff7df }
+[data-theme=night] #playground :is([data-ink="#714cf0"],[stroke="#714cf0"]) { --chalk:#b9a0ff }
+[data-theme=night] #playground :is([data-ink="#3784ec"],[stroke="#3784ec"]) { --chalk:#6ecaff }
+[data-theme=night] .swatch[aria-pressed=true]::before { outline-color:var(--chalk,var(--ink)) }
+[data-theme=night] .swatch::before { background:var(--chalk,var(--ink)) }
+[data-theme=night] .drawing :is([stroke="#232329"],[stroke="#714cf0"],[stroke="#3784ec"]) { stroke:var(--chalk) }
+.addition { color:var(--writing-color) }
+[data-theme=night] .addition.text { color:var(--chalk,var(--writing-color)) }
+
+/* Tokyo blue hour. The horizon is behind the ink, so light never washes
+   out the headings or sits on top of the buttons. */
+.opening { background:linear-gradient(#fffefa 6%,#fffdfa 38%,#fff1e4 100%) }
+.evening,.starlight,.opening::after {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+.evening {
+  z-index:-3;
+  background:
+    radial-gradient(ellipse at 49% 72%,#262054ee,transparent 40%),
+    radial-gradient(ellipse at 7% 96%,#f07d8f66,transparent 46%),
+    linear-gradient(#10132f 0%,#1b2052 32%,#3f3984 61%,#895992 81%,#ffac8b);
+}
+.starlight,.starlight::before,.starlight::after {
+  content:"";
+  display:block;
+  position:absolute;
+  inset:0;
+  background-repeat:repeat;
+  mask-image:linear-gradient(#000 58%,transparent);
+}
+.starlight {
+  mask-image:radial-gradient(ellipse 41% 44% at 50% 38%,transparent 64%,#000 96%);
+  background-image:radial-gradient(1.4px 1.6px at 26px 33px,#fff,transparent),
+    radial-gradient(1.8px 1.6px at 134px 57px,#ffe3b0,transparent),
+    radial-gradient(1.5px 1.6px at 90px 93px,#acdbff,transparent),
+    radial-gradient(1px 1.4px at 48px 61px,#ffd4fd,transparent);
+  background-size:191px 127px,265px 136px,221px 143px,143px 123px;
+}
+.starlight::before {
+  background-image:radial-gradient(3px 3px at 81px 73px,#ffe290 32%,#ffe29966 58%,transparent),
+    radial-gradient(8px at 81px 73px,#ffaf443b,transparent),
+    radial-gradient(2px 2px at 17px 37px,#fff,transparent);
+  background-size:332px 194px,332px 194px,147px 110px;
+}
+.starlight::after {
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='477' height='241'%3E%3Cpath fill='%23fff0c2' d='M62 23q0 8 6 8-5 1-6 8-1-7-6-8 5-1 6-8ZM317 173q0 6 4 6-4 1-4 6-1-5-5-6 4 0 5-6Z'/%3E%3Cpath fill='%23cbc9ff' d='M418 114q1 5 5 6-5 1-5 6-1-6-5-6 4-1 5-6Z'/%3E%3C/svg%3E") 15px 0;
+}
+.meteor {
+  position:absolute;
+  width:110px;
+  top:-4%;
+  right:29%;
+  height:2px;
+  rotate:-24deg;
+  opacity:0;
+  background:linear-gradient(90deg,#fff3c8,transparent);
+  border-radius:100%;
+  box-shadow:-8px 0 12px #8feaff88;
+}
+.meteor::before { content:""; position:absolute; width:5px; height:4px; background:white; border-radius:50%; box-shadow:0 0 11px 2px #ffe699 }
+.evening,.night-art,.moonrise { opacity:0 }
+[data-theme=night] :is(.evening,.night-art,.moonrise) { opacity:1 }
+[data-theme=night] .opening::before { opacity:.24 }
+[data-theme=night] #sun { opacity:0; transform:translate(16px,63px) rotate(13deg) }
+.moonrise { transform:translate(-8px,66px) }
+[data-theme=night] .moonrise { transform:none }
+[data-theme=night] .stars { filter:drop-shadow(0 0 21px #ffe1ab88) drop-shadow(0 0 52px #ffc69656) }
+[data-theme=night] .wisp path:first-child { fill:#bab9ed }
+[data-theme=night] .wisp path:nth-child(2) { stroke:#9793dd }
+[data-theme=night] .plane .contrail,
+[data-theme=night] .flier > path:last-child { stroke:#fff0b9 }
+[data-theme=night] .plane { filter:drop-shadow(0 0 19px #9d93ff5e) }
+[data-theme=night] .glint { stroke:#ffe2a6; fill:#fff3be }
+[data-theme=night] :is(.ridge,.foothills) { color:#141532 }
+[data-theme=night] .fireflies { filter:drop-shadow(0 0 4px #ffce5a) drop-shadow(0 0 9px #ff973d) }
+/* Variables pass through SVG use instances, including the train and village. */
+[data-theme=night] :is(.ridge,.foothills,.stack) {
+  --snow:#c4cafa;
+  --window-glow:drop-shadow(0 0 3px #ffb642) drop-shadow(0 0 7px #ff982988);
+  --haze:#574783;
+  --mountain:#5759a6;
+  --mountain-shadow:#3c4080;
+  --cloud:#aca7df;
+  --far-bank:#39356b;
+  --near-bank:#252c5d;
+  --lake:#535392;
+  --pine:#34747a;
+  --poplar:#497a82;
+  --hedge:#253f60;
+  --meadow:#254967;
+  --sakura:#c36496;
+  --sakura-light:#f2a9be;
+  --petal:#ffbfd3;
+  --bark:#47274e;
+  --house-wall:#88546c;
+  --roof:#d86352;
+  --gate:#ff714d;
+  --gate-roof:#3c2547;
+  --sleeper:#665a89;
+  --carriage:#a8acdf;
+  --cab:#bfc1ea;
+  --train-ac:#7771ae;
+  --far-hill:#454483;
+  --near-hill:#2f4577;
+  --field:#27385e;
+  --village-light:#ffce71;
+  --window-light:#ffe386;
+  --headlight:#fff9b6;
+  --mountain-ink:#44498a;
+  --mountain-lines:#2a336a;
+  --snow-lines:#858ad7;
+  --cloud-hatch:#7b77b8;
+  --mist-hatch:#7b78be;
+  --pine-shadow:#1d425f;
+  --pine-light:#84aabb;
+  --poplar-ink:#306074;
+  --hedge-ink:#2b5672;
+  --leaf-lines:#638cad;
+  --sakura-ink:#a34f89;
+  --sakura-shadow:#743a71;
+  --bark-ink:#7f436d;
+  --meadow-ink:#30617a;
+  --grass-ink:#193859;
+  --far-hill-ink:#655d9e;
+  --field-ink:#2b5677;
+  --window-shine:#fff9cc;
+}
+[data-theme=night] .ridge [stroke=white] { stroke:#ffbf9c }
+[data-theme=night] :is(.stack,.foothills) use[href="#sun"] { display:none }
+@media (max-width:380px) {
+  .hero { padding-bottom:108px }
+}
+@media (max-width:660px) { .starlight { mask-image:linear-gradient(90deg,#000,transparent 23% 77%,#000) } }
+/* A short amber afterglow sits between the two skies in either direction. */
+.opening::after {
+  content:"";
+  opacity:0;
+  z-index:-2;
+  background:radial-gradient(ellipse at 82% 90%,#ffac57 0%,#f3848a96 32%,transparent 68%);
+}
+.changing-sky[data-motion=on] .opening::after { animation:afterglow 1.3s ease-in-out }
+@keyframes afterglow { 44% { opacity:.65 } }
+[data-motion=on] .sky-switch svg { transition:background-color .55s,box-shadow .5s }
+[data-motion=on] .sky-switch :is(path,g) { transition:opacity .4s,transform .6s cubic-bezier(.25,.88,.32,1.25) }
+[data-motion=on] .evening { transition:opacity 1s cubic-bezier(.55,0,.3,1) }
+[data-motion=on] :is(.moonrise,#sun) { transition:transform 1.05s cubic-bezier(.18,.78,.33,1.05),opacity .52s ease }
+[data-motion=on][data-theme=night] .moonrise,
+[data-motion=on][data-theme=day] #sun { transition-delay:.38s }
+[data-motion=on] .night-art { transition:opacity .48s }
+[data-motion=on][data-theme=night] .night-art { transition-delay:.46s }
+[data-motion=on][data-theme=night] .festival { transition-delay:.7s }
+/* Flip the ink when the sky crosses half-light, so the lettering stays legible. */
+[data-motion=on].changing-sky { --ink-time:.37s }
+[data-motion=on].changing-sky[data-theme=night] { --ink-time:.51s }
+[data-motion=on].changing-sky,
+[data-motion=on].changing-sky :is(.word svg,.hero p,.hero .promises,.watch,.playground,.tools,.stars,.plane) {
+  transition:background-color 1s cubic-bezier(.55,0,.3,1),color 0s var(--ink-time),border-color .75s,box-shadow .85s,filter .9s;
+}
+[data-motion=on].changing-sky :is(.btn,.motion,.tools button,.board-actions button) {
+  transition:background-color .12s calc(var(--ink-time) - .06s),color 0s var(--ink-time),box-shadow .7s;
+}
+[data-motion=on].changing-sky .swatch::before { transition:background-color .4s .25s,outline-color .4s .25s }
+[data-motion=on].changing-sky :is(.ridge,.stars,.plane,.foothills) :is(path,g:where(:not(#sun,.night-art))) {
+  transition:fill .9s,stroke .8s;
+}
+[data-motion=on].changing-sky .ridge .night-art { transition:opacity .7s .15s }
+[data-motion=on].changing-sky[data-theme=night] .ridge .festival { transition-delay:.55s }
+[data-motion=on][data-theme=night] .lamp { animation:sway 3.5s ease-in-out infinite alternate }
+[data-motion=on][data-theme=night] .festival > g:nth-child(even) .lamp { animation-duration:2.7s; animation-delay:-1.8s }
+[data-motion=on][data-theme=night] .fireflies { animation:glowflies 4.5s ease-in-out infinite alternate }
+[data-motion=on][data-theme=night] .starlight::before { animation:starshine 2.4s ease-in-out infinite alternate }
+[data-motion=on][data-theme=night] .starlight::after { animation:starshine 3.7s -2s ease-in-out infinite alternate }
+[data-motion=on][data-theme=night] .meteor { animation:falling-star 8s 1.2s ease-in infinite }
+@keyframes starshine { from { opacity:.32 } to { opacity:1 } }
+@keyframes sway { from { rotate:-6deg } to { rotate:7deg } }
+@keyframes glowflies { from { opacity:.4; translate:-3px 5px } to { opacity:1; translate:6px -9px } }
+@keyframes falling-star {
+  0% { transform:translateX(0); opacity:0 }
+  5% { opacity:1 }
+  13%,100% { transform:translateX(-400px); opacity:0 }
+}
+@media (forced-colors:active) {
+  .sky-switch { border:2px solid ButtonText }
+  .sky-dial path { fill:ButtonText }
+}

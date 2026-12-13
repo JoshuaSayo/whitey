@@ -93,4 +93,8 @@ Without JavaScript or SVG mask support, the original art remains visible. The ou
 
 ## Scroll speed and Top (2026-12-14)
 
-The marker and eraser follow viewport position, so large scroll jumps can skip strokes. Revisiting a section draws it again. The first screen and the interactive Layers example can draw while the page is stationary. On small screens the Top link looks for a nearby gap after scrolling stops. It stays near the bottom corner when the surrounding content leaves no gap. On a short trip the firecracker can finish its flight after the browser reaches the header.
+The marker and eraser follow viewport position, so large scroll jumps can skip strokes. Revisiting a section draws it again. The first screen and the interactive Layers example can draw while the page is stationary. On small screens the Top link looks for a nearby gap after scrolling stops. It stays near the bottom corner when the surrounding content leaves no gap. On a short trip the umbrella or firecracker may finish its flight after the browser reaches the header.
+
+## Website appearance (2026-12-14)
+
+Theme selection is local to the browser. Blocking storage resets the site to the system preference on the next load. The header switch overrides future system color changes until that browser preference is cleared. The original screenshots, videos and example boards retain their own colors.

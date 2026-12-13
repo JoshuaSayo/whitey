@@ -193,8 +193,9 @@
     const y0 = top + rider.clientHeight/2;
     const reach = Math.min(innerWidth*.32,185);
     const size = Math.min(innerWidth*.24,126);
+    const night = page.dataset.theme === "night";
     const sparks = document.createElement("canvas");
-    sparks.className = "flight-sparks";
+    sparks.className = "flight-trail " + (night ? "flight-sparks" : "flight-petals");
     sparks.setAttribute("aria-hidden","true");
     const w = Math.min(460,innerWidth), h = innerHeight;
     const scale = Math.min(devicePixelRatio,2);
@@ -210,6 +211,7 @@
       document.body.append(sparks);
     }
     backTop.classList.add("airborne");
+    backTop.classList.toggle("floating",!night);
 
     const colors = ["#ff654c","#fba52a","#9064ee","#ff749c","#ffce3e"];
     function dash(i,x,y,dx,dy,r) {
@@ -222,9 +224,17 @@
     }
 
     // Coil, bank away from the edge, then sail up past the top of the board.
-    const light = 210, duration = 1060;
+    const light = night ? 210 : 100, duration = night ? 1060 : 1860;
     function pose(ms) {
       const t = clamp((ms-light)/duration);
+      if (!night) {
+        const gust = Math.sin(3.3*Math.PI*t);
+        const dx = -reach*ease(t*3.3)*(.78+.31*gust);
+        const dy = -(y0+110)*t*(.65+.35*t)+Math.sin(4*Math.PI*t)*12;
+        const angle = -6*ease(ms/240)-12*Math.cos(3.3*Math.PI*t)*ease(ms/360);
+        const zoom = 1+ease(ms/480)*(size/width-1);
+        return {dx,dy,angle,zoom};
+      }
       const lift = ease(ms/330);
       const dx = -reach*(.77*Math.sin(Math.PI*t)+.57*t);
       const dy = 7*Math.sin(Math.PI*clamp(ms/light))-(y0+110)*Math.pow(t,1.65);
@@ -267,14 +277,62 @@
         }
       }
     }
+    // Short gusts lift the open umbrella from underneath. A petal turns
+    // edge-on on each tumble, then catches the next rising current.
+    function paintBreeze(ms,dx,dy,zoom) {
+      ctx.clearRect(0,0,w,h);
+      const radius = width*zoom*.55;
+      const x = x0+dx, y = y0+dy;
+      for (let i=0;i<4;i++) {
+        const t = (ms/620+i*.25)%1;
+        const side = i%2 ? 1 : -1;
+        const u = x+side*radius*(.59+t*.8), v = y+radius*(2.3-2.8*t);
+        ctx.globalAlpha = Math.sin(Math.PI*t)*.84;
+        ctx.strokeStyle = i%3 ? "#64bcd7" : "#9480e2";
+        ctx.lineWidth = 2.7;
+        ctx.beginPath();
+        ctx.moveTo(u-side*12,v+48);
+        ctx.bezierCurveTo(u+side*26,v+5,u-side*7,v-21,u-side*10,v-5);
+        ctx.quadraticCurveTo(u-side*10,v+4,u,v);
+        ctx.stroke();
+      }
+      for (let i=0;i<16;i++) {
+        const t = (ms/930+i*.0625)%1;
+        const phase = i*43+t*6;
+        const drift = Math.sin(phase*.6)*radius*1.45;
+        const px = x+drift+Math.sin(phase)*24;
+        const py = y+radius*(3.6-5.9*t);
+        ctx.save();
+        ctx.translate(px,py);
+        ctx.rotate(phase);
+        ctx.scale(.32+.7*Math.abs(Math.cos(phase)),.8+i%3*.2);
+        ctx.globalAlpha = Math.min(1,ms/230)*Math.sin(Math.PI*t);
+        ctx.fillStyle = i%3 ? "#ff93af" : "#ffd36d";
+        ctx.strokeStyle = i%3 ? "#be517e" : "#cd8c42";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0,10);
+        ctx.quadraticCurveTo(-13,0,-5,-9);
+        ctx.lineTo(-1,-6);
+        ctx.lineTo(3,-10);
+        ctx.quadraticCurveTo(12,-6,0,10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
     const start = performance.now();
+    const end = night ? bloomAt+740 : light+duration;
     function frame(now) {
       const ms = Math.max(0,now-start);
-      if (ms>=bloomAt+740 || !active()) return land();
+      if (ms>=end || !active() || night !== (page.dataset.theme==="night")) return land();
       const {dx,dy,angle,zoom} = pose(ms);
-      backTop.classList.toggle("firing",ms>=light);
+      backTop.classList.toggle("firing",night && ms>=light);
       rider.style.transform = `translate(${dx}px,${dy}px) rotate(${angle}deg) scale(${zoom})`;
-      if (ctx) paintSparks(ms);
+      if (ctx) {
+        if (night) paintSparks(ms);
+        else paintBreeze(ms,dx,dy,zoom);
+      }
       flight.frame = requestAnimationFrame(frame);
     }
     flight = {sparks,frame:requestAnimationFrame(frame)};
@@ -287,7 +345,7 @@
       flight.sparks.remove();
       flight = null;
       rider.style.removeProperty("transform");
-      backTop.classList.remove("airborne","firing");
+      backTop.classList.remove("airborne","firing","floating");
     }
     const hide = scrollY < Math.max(430,innerHeight*.78);
     if (backTop.hidden !== hide) backTop.hidden = hide;

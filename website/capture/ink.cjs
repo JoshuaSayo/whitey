@@ -1,4 +1,4 @@
-// Check reversible marker strokes and the firecracker flight against the local preview.
+// Check reversible marker strokes and both flights against the local preview.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
@@ -7,7 +7,7 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
   const browser = await chromium.launch({channel:process.env.PW_CHANNEL});
   try {
     for (const width of [1280,390]) {
-      const page = await browser.newPage({viewport:{width,height:780},hasTouch:width<500,reducedMotion:"no-preference"});
+      const page = await browser.newPage({viewport:{width,height:780},hasTouch:width<500,colorScheme:"light",reducedMotion:"no-preference"});
       const errors = [];
       page.on("pageerror", error=>errors.push(error.message));
       await page.route("https://api.github.com/**",route=>route.abort());
@@ -107,21 +107,50 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
         await move(sel,150);
         assert.equal(await page.locator(sel+" .ink-nib").getAttribute("href"),"#board-marker",sel);
       }
-      await page.evaluate(()=>scrollTo({top:document.body.scrollHeight,behavior:"instant"}));
-      await settled(".foothills");
-      await back.waitFor();
-      if (width<500) await back.tap();
-      else { await back.focus(); await page.keyboard.press("Enter"); }
-      await page.waitForFunction(()=>document.querySelector(".back-top").classList.contains("airborne"));
-      await page.waitForFunction(()=>document.querySelector(".airborne.firing .home-flight")?.style.transform.includes("rotate"));
-      assert.equal(await page.locator(".flight-sparks").count(),1);
-      await page.waitForFunction(()=>scrollY===0 && document.querySelector(".back-top").hidden);
-      assert.equal(await page.locator(".flight-sparks,.airborne,.firing").count(),0);
-      assert.equal(await page.locator(".foothills.ink-wait").count(),1);
-      assert.ok(await page.locator(".trail").evaluateAll(els=>els.every(el=>el.style.getPropertyValue("--remaining")==="1")));
-      assert.ok(await page.locator(".ink-swipe").evaluateAll(els=>els.every(el=>el.style.getPropertyValue("--paint")==="0")));
-      assert.equal(await page.evaluate(()=>document.activeElement.id),"top");
+      const theme = page.getByRole("switch",{name:"Night mode"});
+      assert.equal(await theme.isChecked(),false);
+      const changeSky = async night=>{
+        if (width<500) await theme.tap();
+        else { await theme.focus(); await page.keyboard.press("Space"); }
+        assert.equal(await theme.isChecked(),night);
+        const sky = page.locator(".evening");
+        await page.waitForFunction(()=>document.documentElement.classList.contains("changing-sky"));
+        await page.waitForFunction(()=>{
+          const opacity = Number(getComputedStyle(document.querySelector(".evening")).opacity);
+          return opacity > .02 && opacity < .98;
+        });
+        await page.waitForFunction(()=>!document.documentElement.classList.contains("changing-sky"));
+        assert.equal(await sky.evaluate(el=>getComputedStyle(el).opacity),night?"1":"0");
+      };
+      for (const night of [false,true]) {
+        if (night) await changeSky(true);
+        await page.evaluate(()=>scrollTo({top:document.body.scrollHeight,behavior:"instant"}));
+        await settled(".foothills");
+        await back.waitFor();
+        assert.equal(await page.locator(".night-ride").isVisible(),night);
+        assert.equal(await page.locator(".day-ride").isVisible(),!night);
+        if (width<500) await back.tap();
+        else { await back.focus(); await page.keyboard.press("Enter"); }
+        const effect = night?".flight-sparks":".flight-petals";
+        const pose = night?".firing .ride-flame":".floating .canopy";
+        await page.locator(pose).waitFor({state:"visible"});
+        const sprite = page.locator(".home-flight");
+        const from = await sprite.evaluate(el=>el.style.transform);
+        await page.waitForTimeout(150);
+        assert.notEqual(await sprite.evaluate(el=>el.style.transform),from);
+        assert.equal(await page.locator(effect).count(),1);
+        await page.waitForFunction(()=>scrollY===0 && document.querySelector(".back-top").hidden);
+        assert.equal(await page.locator(".flight-trail,.airborne,.firing,.floating").count(),0);
+        assert.equal(await page.locator(".foothills.ink-wait").count(),1);
+        assert.ok(await page.locator(".trail").evaluateAll(els=>els.every(el=>el.style.getPropertyValue("--remaining")==="1")));
+        assert.ok(await page.locator(".ink-swipe").evaluateAll(els=>els.every(el=>el.style.getPropertyValue("--paint")==="0")));
+        assert.equal(await page.evaluate(()=>document.activeElement.id),"top");
+      }
       await page.reload();
+      assert.equal(await theme.isChecked(),true);
+      await changeSky(false);
+      await page.emulateMedia({colorScheme:"dark"});
+      assert.equal(await theme.isChecked(),false,"saved daylight beats OS preference");
       await move(".bye",114);
       await page.locator(".bye .ink-nib").waitFor({state:"attached"});
       await page.emulateMedia({reducedMotion:"reduce"});
@@ -130,10 +159,14 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
       assert.ok(await page.locator(".foothills").evaluate(el=>getComputedStyle(el).opacity==="1"));
       await back.click();
       assert.equal(await page.evaluate(()=>scrollY),0);
-      assert.equal(await page.locator(".flight-sparks,.airborne").count(),0);
+      assert.equal(await page.locator(".flight-trail,.airborne").count(),0);
+      await theme.click();
+      assert.equal(await theme.isChecked(),true);
+      assert.equal(await page.locator(".changing-sky").count(),0);
+      assert.equal(await page.locator(".evening").evaluate(el=>getComputedStyle(el).opacity),"1");
       assert.deepEqual(errors,[]);
       await page.close();
-      console.log("Distance, stillness, erasure, repeated redraw, alignment, pause, firecracker, focus and reduced motion passed at "+width);
+      console.log("Distance, stillness, erasure, repeated redraw, alignment, pause, twilight, saved theme, umbrella, firecracker, focus and reduced motion passed at "+width);
     }
   } finally { await browser.close(); }
 })();

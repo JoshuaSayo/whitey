@@ -4,7 +4,8 @@ Release notes here are shown to her in Whitey's update dialog. Keep each entry s
 
 ## Website preview (2026-12-14)
 
-- Scroll up to erase a finished drawing and down to draw it again at your own pace. Tap Top to send Whitey skyward on a firecracker.
+- Switch between daylight and a lantern-lit night in Japan. Tap Top to float up with Whitey's umbrella by day or ride a firecracker after dark.
+- Scroll up to erase a finished drawing and down to draw it again at your own pace.
 - The train, mountains and village now share Whitey's marker strokes. Colored edges separate the interactive demos, app recordings, downloadable examples and built-in templates.
 
 - Whitey has a hand-drawn marker look in all five poses. The title writes more smoothly, the tour shows clear arrows between stops, and Sora keeps her smile without the pink fill inside her eyes.
