@@ -165,6 +165,9 @@
     for (const el of trails) {
       const t = clamp((innerHeight-el.getBoundingClientRect().top)/(innerHeight*.72));
       el.style.setProperty("--flight",t*100+"%");
+      // Let the paper plane leave a dotted trail, and keep the ink on the way back up.
+      const remaining = Number(el.style.getPropertyValue("--remaining") || 1);
+      el.style.setProperty("--remaining",Math.min(remaining,1-t));
     }
   }
   addEventListener("scroll",()=>{

@@ -323,3 +323,9 @@ The homepage reveals the lettering in stroke order. A pencil follows the final u
 The opening scene, layers demo and farewell share SVG drawings. Overlapping lines, broad strokes of color and broken contours stay fixed inside a moving object. No per-frame randomness or additional animation is needed. Finished example boards embed marker illustrations drawn at board scale. The starter layouts keep their empty picture slots. Photographs, recordings, product captures, platform logos and tool icons keep their original purpose.
 
 Keep the section order and navigation anchors. Use a pale mint field for app footage and lavender squares for the six built-in templates. The interactive demos and downloadable gallery stay on the dotted board. Loose edges, small travel sketches and highlighter strokes mark the transitions without adding navigation steps.
+
+## D44. Draw illustrations as they enter the viewport (2026-12-13)
+
+Each illustration gets one short sequence per visit. A whiteboard marker follows the outline and overlapping strokes reveal the original SVG. The train, eyes and waving paw continue their own motion when the pen lifts. The paper plane leaves a dotted trail as the visitor scrolls. Section edges and highlights draw in without moving the text.
+
+The site uses its existing motion preference and header control. A paused stroke holds its position. A change to reduced motion removes the temporary drawing and displays the finished illustration. Fast scrolling finishes a drawing that has already started. No scroll locking or additional library is involved.

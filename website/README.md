@@ -15,6 +15,7 @@ Open http://127.0.0.1:8080/. With the repository's npm dependencies and Playwrig
 ```sh
 node website/capture/check.cjs
 node website/capture/journey.cjs
+node website/capture/ink.cjs
 node website/capture/og.cjs
 ```
 
@@ -25,6 +26,12 @@ Set `PW_CHANNEL=chrome` to use installed Chrome. In PowerShell use `$env:PW_CHAN
 The SVG in `index.html` shares the trip board's scenery. `sketchbook.css` controls the handwritten title, train, petals, flying cat, pencil and section entrances. Keep the train between the hillside and foreground shrubs. When changing the infinity loop, keep its SVG path and the pencil's CSS motion path in sync.
 
 `main.js` enables animation after checking reduced motion and the saved `whitey.pauseMotion` preference. The header button controls decorative animation. Each product video has separate controls. A static visit should show finished lettering, a train and a complete loop. To check normal playback after pausing, press Play and reload with reduced motion off.
+
+### Scroll drawings
+
+`ink.js` stores the pen strokes for each illustration in its own SVG coordinates. A visible tip follows the stroked length of the outline. A temporary mask reveals the original color drawing in overlapping strokes. Edit the guide paths when changing a silhouette. The artwork still works if the script does not load.
+
+A drawing starts on its first visit and finishes if it leaves the viewport. The pause control holds the current frame. Reduced motion shows completed illustrations. The dotted trails follow the furthest position reached by each plane. The ink check samples marker alignment on desktop and phone and checks that completed drawings stay in place when revisited.
 
 ### Keeping the strokes and route aligned
 

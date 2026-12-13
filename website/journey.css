@@ -47,6 +47,18 @@ main { background:var(--dots) }
 [data-motion="on"] .flier { translate:0 calc(var(--drift,0px) * .62) }
 .trail { height:104px; display:grid; place-items:center; margin-top:34px; pointer-events:none }
 .trail svg { width:min(90%,360px); overflow:visible; color:#655698 }
+/* The static SVG is the fallback. Only the script can arm a drawing. */
+[data-motion="on"] .ink-wait { opacity:0 }
+.ink-draft,.ink-nib { pointer-events:none; stroke-linecap:round; stroke-linejoin:round }
+.inking:not(.ridge,.foothills,.stack svg) { overflow:visible }
+[data-motion] .seam.ink-swipe { animation:edge-in .94s cubic-bezier(.32,.16,.28,1) both }
+[data-motion] h2.ink-swipe span::before {
+  transform-origin:left;
+  animation:highlight .47s .21s cubic-bezier(.24,.6,.46,1) both;
+}
+[data-motion="paused"] h2.ink-swipe span::before { animation-play-state:paused }
+@keyframes edge-in { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0) } }
+[data-motion] .route-ink { stroke-dashoffset:var(--remaining,0) }
 .trail-line { stroke-dasharray:.013 .022; stroke-width:2.2 }
 .traveler { transform:translate(187px,68px); color:var(--outline) }
 .traveler use { stroke-width:5 }

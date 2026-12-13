@@ -86,3 +86,7 @@ The tour uses a smaller board on short landscape screens to keep its controls vi
 ## Website artwork and examples (2026-12-13)
 
 Gallery pictures are embedded in the finished examples. Updating the website artwork does not replace pictures in boards that visitors already saved. The live layers example has three independent parts. The scenery inside a downloaded gallery picture is a single image.
+
+## Scroll drawings (2026-12-13)
+
+Illustrations skipped entirely by a jump can still draw when they first come into view. Completed drawings stay in place until reload. Without JavaScript or SVG mask support, the original art remains visible. The outline guides in website/ink.js must follow any future changes to the silhouettes.
