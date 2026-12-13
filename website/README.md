@@ -26,6 +26,12 @@ The SVG in `index.html` shares the trip board's scenery. `sketchbook.css` contro
 
 `main.js` enables animation after checking reduced motion and the saved `whitey.pauseMotion` preference. The header button controls decorative animation. Each product video has separate controls. A static visit should show finished lettering, a train and a complete loop. To check normal playback after pausing, press Play and reload with reduced motion off.
 
+### Keeping the strokes and route aligned
+
+Reuse `#whitey-head`, `#whitey-alert` and `#whitey-paw` for mascot poses. The marker effect comes from the paths themselves. The moving pencil follows the underline in the heading. If editing the curve, change both the SVG path and the CSS motion path. The journey check compares their positions.
+
+The tour and Spots demo visit Tokyo, Mt. Fuji, Kyoto and Osaka in order. Leave open space between notes for the three arrows. Check the 10-second frame and the longer presentation caption in phone landscape after any layout change.
+
 ## Interactive examples and board files
 
 `journey.js` controls the illustrated trip, the seven demos and the example picker. The tour, infinite canvas and Spots demos share the `#atlas` layout. `journey.css` controls the layout and transitions. Decorative motion follows the header setting. The tour also has a scrubber, steps and its own playback controls. Reduced motion opens a still first chapter.

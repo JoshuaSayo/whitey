@@ -78,3 +78,7 @@
 - Only the small web drawing pad accepts new marks. The tour and interactive examples use sample content, including the handwriting matches, saved views, backup and Windows pin. The installed app supplies those full features.
 - The gallery offers files for Whitey. An illustration is editable as a picture layer. Its individual lines are pixels in that picture. Starter boards use outline placeholders that can be removed when adding a picture.
 - Scripts are required for the tour, demonstrations and comparison switch. The six built-in template screenshots, individual finished example images, product explanations, recordings and both download options remain accessible as ordinary HTML.
+
+## Tour playback (2026-12-13)
+
+The tour uses a smaller board on short landscape screens to keep its controls visible. The full-size app recordings are in Features. The illustrated demo, editable board files and actual app recordings remain separate.

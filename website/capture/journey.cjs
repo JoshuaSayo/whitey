@@ -31,10 +31,11 @@ const evidence = process.env.REVIEW_DIR;
     await page.keyboard.press("Enter");
     await button("Play",dialog).waitFor();
     assert.equal(await dialog.locator("input").inputValue(),"0");
-    for (let i=1;i<6;i++) {
+    // Capture a settled frame of each chapter, even when motion is disabled.
+    for (const [i,still] of [7.2,10.6,13.4,20.5,22.5].entries()) {
       await button("Next",dialog).click();
-      assert.equal(await dialog.locator("input").inputValue(),String(i*4+3.8));
-      await shot("chapter-"+i,dialog);
+      assert.equal(await dialog.locator("input").inputValue(),String(still));
+      await shot("chapter-"+(i+1),dialog);
     }
     await button("Previous",dialog).click();
     assert.match(await dialog.locator("p").innerText(),/Spots/);
@@ -81,7 +82,7 @@ const evidence = process.env.REVIEW_DIR;
       assert.equal(await sample.locator(".rough").evaluate(el=>getComputedStyle(el).opacity),"0");
       await action("Sketch again");
       await pick("Present with Spots");
-      for (const place of ["Kyoto","Osaka","Tokyo"]) {
+      for (const place of ["Mt. Fuji","Kyoto","Osaka","Tokyo"]) {
         await action(place==="Tokyo"?"Start again":"Next stop");
         assert.ok((await status()).includes(place));
       }
@@ -148,6 +149,67 @@ const evidence = process.env.REVIEW_DIR;
     const time=await dialog.locator("input").inputValue();
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     assert.equal(await dialog.locator("input").inputValue(),time);
+    // The screenshot was taken at about 125% scale. Include the equivalent CSS size
+    // as well as the unscaled window and several short landscape screens.
+    const seek = time=>dialog.locator("input").evaluate((slider,time)=>{
+      slider.value = time;
+      slider.dispatchEvent(new Event("input",{bubbles:true}));
+    },time);
+    const cases = [[1245,726],[1556,907],[1366,768],[320,568],[390,844],[844,390],[667,375],[568,320]];
+    for (const [width,height] of cases) {
+      await page.setViewportSize({width,height});
+      await seek(10);
+      const result = await dialog.evaluate(el=>{
+        const board = el.querySelector(".film").getBoundingClientRect();
+        const cards = Array.from(el.querySelectorAll(".film .map-note, .film .postcard, .film .ramen-stop"),
+          node=>node.getBoundingClientRect());
+        const arrows = Array.from(el.querySelectorAll(".film .routes path"));
+        const within = r=>r.left>=board.left && r.right<=board.right && r.top>=board.top && r.bottom<=board.bottom;
+        const apart = (a,b)=>a.right<b.left || a.left>b.right || a.bottom<b.top || a.top>b.bottom;
+        return {
+          overflow:el.scrollHeight>el.clientHeight || el.scrollWidth>el.clientWidth,
+          arrows:arrows.filter(path=>{
+            const style=getComputedStyle(path);
+            const rect=path.getBoundingClientRect();
+            return Number(style.opacity)===1 && parseFloat(style.strokeDashoffset)===0 && within(rect)
+              && cards.every(card=>apart(rect,card));
+          }).length,
+          framed:cards.every(within),
+        };
+      });
+      assert.deepEqual(result,{overflow:false,arrows:3,framed:true},"Route at 10s, "+width+" x "+height+" "+JSON.stringify(result));
+      await seek(18.5);
+      assert.ok(await dialog.evaluate(el=>el.scrollHeight<=el.clientHeight),"Spot caption overflow at "+width);
+    }
+    await page.setViewportSize({width:1245,height:726});
+    await seek(10);
+    await shot("tour-at-ten",dialog);
+    await seek(12);
+    await page.keyboard.press("Escape");
+    // A restored header can restart the handwriting. Check actual nib coordinates
+    // against the visible underline, independently of the tour clock.
+    await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    const distances = await page.locator(".word").evaluate(word=>{
+      const nib = word.querySelector(".title-pencil");
+      const line = word.querySelector(".swash");
+      const animations = word.getAnimations({subtree:true});
+      const timing=animations.find(a=>a.animationName==="underline-travel").effect.getTiming();
+      return [.15,.35,.5,.7,.85].map(t=>{
+        for(const animation of animations) {
+          animation.pause();
+          animation.currentTime=timing.delay+timing.duration*t;
+        }
+        const ink = 1-parseFloat(getComputedStyle(line).strokeDashoffset);
+        const point=line.getPointAtLength(line.getTotalLength()*ink).matrixTransform(line.getScreenCTM());
+        const tip=new DOMPoint(0,0).matrixTransform(nib.getScreenCTM());
+        return Math.hypot(point.x-tip.x,point.y-tip.y);
+      });
+    });
+    assert.ok(distances.every(distance=>distance<1),"Pen drift in pixels "+distances);
+    console.log("Three visible arrows at 10s, eight dialog sizes and five pencil samples passed");
+    await watch.click();
     await dialog.locator("input").focus();
     await page.keyboard.press("End");
     await button("Replay",dialog).click();

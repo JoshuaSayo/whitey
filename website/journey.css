@@ -14,24 +14,37 @@ main { background:var(--dots) }
 #headline { font-size:clamp(42px,5.45vw,77px) }
 #headline .word { width:3.76em }
 #headline .word > svg:first-child { top:1%; width:101% }
-.pen-paw { display:none }
-[data-motion="on"] .word .pen-paw { overflow:visible; display:block; width:24%; top:0; left:0; color:var(--outline); animation:scribe 1.85s linear both }
-[data-motion="on"] .lettering path:first-child { animation-duration:.68s }
-[data-motion="on"] .lettering path:nth-child(2) { animation-duration:.68s; animation-delay:.62s }
+/* Write each stroke in order. The pencil travels only along the underline. */
+.title-pencil { display:none }
+[data-motion="on"] .lettering path:not(.ink-dots),
+[data-motion="on"] .swash {
+  stroke-dasharray:1;
+  animation:letter-in .63s .08s linear both;
+}
+[data-motion="on"] .lettering path:nth-child(2) { animation-duration:.4s; animation-delay:.71s }
+[data-motion="on"] .lettering path:nth-child(3) { animation-duration:1.04s; animation-delay:1.15s }
+[data-motion="on"] .ink-dots { animation:finish-ink .14s 2.12s both }
+[data-motion="on"] .swash { animation:letter-in .6s 2.26s ease-in-out both }
+@keyframes letter-in {
+  0% { opacity:0; stroke-dashoffset:1 }
+  4% { opacity:1 }
+  100% { opacity:1; stroke-dashoffset:0 }
+}
+@keyframes finish-ink { from { opacity:0 } to { opacity:1 } }
+@supports (offset-path:path("M0 0L1 1")) {
+  [data-motion="on"] .title-pencil {
+    display:block;
+    offset-path:path("M126 107Q210 88 337 98");
+    offset-anchor:0 0;
+    offset-rotate:0deg;
+    animation:underline-travel .6s 2.26s ease-in-out both, lift-pencil .6s 2.26s linear both;
+  }
+}
+@keyframes underline-travel { from { offset-distance:0% } to { offset-distance:100% } }
+@keyframes lift-pencil { 0%,100% { opacity:0 } 15%,85% { opacity:1 } }
 [data-motion="on"] .ridge { translate:0 calc(var(--drift,0px) * -.1) }
 [data-motion="on"] .daystar { transform:translateY(var(--drift,0px)) }
 [data-motion="on"] .flier { translate:0 calc(var(--drift,0px) * .62) }
-@keyframes scribe {
-  0% { translate:0% -25%; opacity:0 }
-  10% { translate:37% -46%; opacity:1 }
-  30% { translate:140% -18% }
-  43% { translate:222% -62% }
-  62% { translate:345% -7% }
-  71% { translate:388% -30% }
-  76% { translate:170% 42% }
-  91% { translate:383% 40%; opacity:1 }
-  100% { translate:415% -10%; opacity:0 }
-}
 .trail { height:104px; display:grid; place-items:center; margin-top:34px; pointer-events:none }
 .trail svg { width:min(90%,360px); overflow:visible; color:#655698 }
 .trail-line { stroke-dasharray:.013 .022; stroke-width:2.2 }
@@ -46,7 +59,7 @@ main { background:var(--dots) }
 #discover,#gallery { position:relative; padding-top:24px }
 #discover { padding-bottom:0 }
 #features { padding-bottom:28px }
-.pointer-cat { position:absolute; right:5%; width:13%; top:0; rotate:9deg; color:var(--outline) }
+.pointer-cat { position:absolute; right:5%; width:13%; top:0; color:var(--outline) }
 .pointer-cat svg,.retreat svg,.bye { stroke-width:3.1; color:var(--outline) }
 .lab, .album { display:grid; grid-template-columns:245px minmax(0,1fr); gap:40px; text-align:left; align-items:start }
 .experiments,.picker { display:grid; align-content:start; gap:8px }
@@ -80,23 +93,29 @@ main { background:var(--dots) }
 .scenes p,.album-note p,.retreat p { color:var(--pencil); letter-spacing:-.014em; max-width:64ch }
 .map { position:absolute; inset:0; font-size:4cqw }
 .map > * { position:absolute; display:block }
-.map-note,.postcard,.rail-stop,.ticket,.scribbles span,.saved {
+.map-note,.postcard,.scribbles span,.saved {
   background:#fff; box-shadow:0 .6cqw 1.6cqw #39255022; border:1px solid #2614540e; padding:1.2cqw;
 }
-.postcard { left:35%; top:23%; width:30%; rotate:-3deg; z-index:1 }
+.postcard { left:50%; top:50%; translate:-50% -50%; width:31%; rotate:-3deg }
 .postcard img { width:100%; aspect-ratio:1.69; object-fit:cover }
 .postcard strong { display:block; font-size:4.3cqw; margin-top:.6cqw }
 .postcard svg { width:88%; margin:-.6cqw auto 0 }
-.map-note { width:24%; background:#ffdf87; left:7%; top:9%; rotate:4deg }
-.map-note small { display:block; font-size:2.35cqw; font-weight:600; margin-top:.6cqw }
-.map-note.two { left:67%; top:7%; rotate:-2deg; background:#fac4cf }
-.map-note.three { left:68%; top:66%; background:#b9e5d9; rotate:-6deg }
-.map-note.four { left:38%; top:80%; background:#e5d4ff; rotate:2deg; font-size:3.1cqw; padding:.68cqw }
-.ramen-stop { width:15%; top:34%; left:73%; rotate:12deg }
-.ticket { width:28%; left:3%; top:44%; rotate:-8deg; padding:.6cqw }
-.rail-stop { width:25%; left:10%; top:71%; rotate:6deg; padding:.6cqw }
-.routes { width:100%; inset:0; stroke-width:4.4; color:#594e88 }
-.zoom .map { transform:scale(1.86) }
+.postcard::before {
+  content:""; position:absolute; top:-1cqw; width:12cqw; height:3cqw; left:29%; rotate:6deg;
+  background:repeating-linear-gradient(45deg,#ffe285cc 0 7px,#ffe693cc 7px 14px);
+}
+.postcard.idea::before { display:none }
+/* Keep note centers in sync with the Spots camera. The clear channels are 32–68% horizontally and 35–65% vertically. */
+.map-note { width:25%; height:23%; translate:-50% -50%; align-content:center; background:#ffdf87; left:17%; top:20%; rotate:4deg; font-size:4.7cqw }
+.map-note small { display:block; font-size:2.55cqw; font-weight:600; margin-top:.35cqw; line-height:1.15; white-space:nowrap }
+.map-note.two { left:83%; rotate:-4deg; background:#e0d3ff }
+.map-note.three { left:83%; top:80%; background:#fac4cf; rotate:4deg }
+.map-note.four { top:80%; background:#b9e5d9; rotate:-4deg }
+.ramen-stop { width:14.5%; left:17%; top:50%; translate:-50% -50%; rotate:-8deg }
+.routes,.map-sparks { width:100%; height:100%; inset:0; pointer-events:none }
+.routes { stroke-width:6.5; color:#5639b5; z-index:1 }
+.map-sparks { stroke-width:4; color:#383048 }
+.zoom .map { transform:scale(1.66) }
 .zoom.changed .map { transform:scale(1) }
 [data-motion="on"] :is(.zoom,.spots) .map { transition:transform .85s cubic-bezier(.27,.78,.25,1) }
 .scribbles { height:100%; display:flex; align-items:center; justify-content:center; gap:2cqw }
@@ -134,11 +153,30 @@ main { background:var(--dots) }
 
 /* Guided trip */
 body:has(#tour[open]) { overflow:hidden }
-#tour { width:min(94vw,960px,calc((100dvh - 175px)*1.77)); min-width:min(94vw,420px); padding:0 }
+/* Leave space for the caption, scrubber, controls and the browser's dialog margins. */
+#tour { --controls-height:238px; width:min(94vw,960px,calc((100dvh - var(--controls-height)) * 16 / 9)); padding:0; max-height:96dvh }
+#tour .film { border-radius:0 }
+@media (max-height:610px) {
+  #tour { --controls-height:190px }
+  #tour .tour-top { padding:0 12px; font-size:14px }
+  #tour .tour-controls { padding:4px 12px 8px }
+  #tour .tour-controls p { font-size:14px; line-height:1.25 }
+  #tour .tour-controls input { margin:0; min-height:22px }
+  #tour .tour-controls div { gap:4px }
+  #tour .tour-controls button { min-height:35px; padding:6px 8px; font-size:14px }
+}
+@media (max-height:430px) {
+  #tour { --controls-height:154px }
+  #tour .tour-top { padding:0 10px }
+  #tour .close-tour { padding:4px }
+  #tour .tour-controls { padding:4px 8px 6px }
+  #tour .tour-controls button { font-size:13px; min-width:0 }
+  #tour .tour-controls time { font-size:12px; margin:0 0 0 auto }
+}
 .tour-top { justify-content:space-between; padding:4px 18px }
 .close-tour { padding:10px }
 .film { box-shadow:none; border-radius:0; border-inline:none }
-.film .routes path { stroke-dasharray:1600 }
+.film .routes path { stroke-dasharray:1 }
 .film .idea { background:none; box-shadow:none; border-color:transparent }
 [data-motion="on"] .film .postcard { transition:background .4s,box-shadow .4s }
 @media (min-width:1121px) {
@@ -175,10 +213,10 @@ body:has(#tour[open]) { overflow:hidden }
 .retreat svg { width:min(26%,265px) }
 .bye { width:132px; margin:-12px auto 12px }
 [data-motion] .snore { animation:sleepy 4s ease-in-out infinite }
-[data-motion] .wave { transform-origin:114px 123px; animation:goodbye 3.2s ease-in-out infinite }
+[data-motion] .wave { transform-origin:103px 119px; animation:goodbye 3.2s ease-in-out infinite }
 [data-motion="on"] .in-view .pointer-cat svg { animation:peek .55s ease-out }
 @keyframes sleepy { 50% { translate:4px -5px; opacity:.25 } }
-@keyframes goodbye { 12%,36% { rotate:-24deg } 0%,24%,48%,100% { rotate:0deg } }
+@keyframes goodbye { 12%,36% { rotate:10deg } 0%,24%,48%,100% { rotate:0deg } }
 @media (min-width:851px) and (max-width:1120px) {
   #nav { left:44%; gap:1.65vw; font-size:14px }
   .nav-actions { gap:9px }

@@ -311,3 +311,9 @@ The examples demonstrate outcomes with fixed data. Handwriting search uses three
 The gallery pairs seven starter layouts with seven finished boards. All 14 are ordinary version 6 documents. Illustrations are embedded pictures, while text, notes, arrows and shapes are separate items. The site renders previews with Whitey's browser build. The six templates shipped with the app remain in their own section.
 
 The opening actions offer the platform download and the drawing demo. Both Windows and Android remain available in Get Whitey. The introductory copy describes the current free, open-source license without making a future pricing promise.
+
+## D42. Use one marker drawing for Whitey and frame the whole route (2026-12-13)
+
+The flying, drawing, peeking, sleeping and waving cats share the same head, ear patch and paw shapes. Uneven outlines, tapered strokes and small overlaps are drawn into the SVG, so they stay in place during motion. Sora's smiling eyes are open strokes. Only the mouth path gets the pink fill.
+
+The homepage reveals the lettering in stroke order. A pencil follows the final underline along the same curve. The tour and Spots demo use four stops in the same order. Three separate arrows run through open spaces between cards. The camera holds the full board while the arrows appear. Chapter controls land on settled frames. The tour reserves room for its caption and playback controls on short screens.

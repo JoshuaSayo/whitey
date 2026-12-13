@@ -25,7 +25,8 @@ function landscape(night) {
     ${array(35,i=>dot(i*63%420,242+(i*71)%48,i%3+2,light))}`);
 }
 function portrait(mood=0) {
-  const face = mood===1 ? path("M72 98q10-14 22 0m23 0q10-14 19 0M94 115q11 20 20 0Z","#ff9795")
+  // Keep the smiling eyelids open strokes. Only the mouth has a peach fill.
+  const face = mood===1 ? path("M72 98q10-14 22 0m23 0q10-14 19 0") + path("M94 115q11 20 20 0Z","#ff9795")
     : mood===2 ? path("M71 81l19 7m27 0 16-9M98 121q7-5 14-1")+dot(86,99,5,ink)+dot(124,99,5,ink)
     : dot(85,98,7,ink)+dot(125,98,7,ink)+dot(87,95,2.6,"white")+dot(127,95,2.6,"white")+path("M96 116q9 6 16-2M73 87q6-6 16-2m29 0q9-5 16-1");
   return svg(200,200, `

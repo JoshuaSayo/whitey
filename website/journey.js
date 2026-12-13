@@ -18,8 +18,6 @@
   for (const frame of all(".zoom, .spots, .film")) {
     frame.prepend($("#atlas").content.cloneNode(true));
   }
-  const guide = $(".pen-paw");
-  $(".word").append(guide);
   const browse = all(".experiments button");
   const demos = all(".scenes article");
   $("#discover").hidden = false;
@@ -75,18 +73,18 @@
 
   const spots = experiment("spots");
   // Coordinates are percentages of the map. Scale about the center of the viewport.
-  const places = [[19,22,"Tokyo"],[78,20,"Kyoto"],[80,77,"Osaka"]];
+  const places = [[17,20,"Tokyo"],[83,20,"Mt. Fuji"],[83,80,"Kyoto"],[17,80,"Osaka"]];
   function view(scale,x=50,y=50) {
     return "scale("+scale+") translate("+(50-x)+"%, "+(50-y)+"%)";
   }
   function stop(n) {
     const [x,y,name] = places[n];
     $(".map",spots.frame).style.transform = view(2.4,x,y);
-    spots.status.value = (n+1)+" / 3 · "+name;
+    spots.status.value = (n+1)+" / "+places.length+" · "+name;
     spots.buttons[0].disabled = n === 0;
-    spots.buttons[1].textContent = n===2 ? "Start again" : "Next stop";
+    spots.buttons[1].textContent = n===places.length-1 ? "Start again" : "Next stop";
     spots.buttons[0].onclick = ()=>stop(Math.max(0,n-1));
-    spots.buttons[1].onclick = ()=>stop((n+1)%3);
+    spots.buttons[1].onclick = ()=>stop((n+1)%places.length);
   }
   stop(0);
 
@@ -181,57 +179,73 @@
   const map = $(".map",film);
   const track = $("input",film);
   const play = $(".toggle-film",film);
-  const captions = [
-    "Start with a handwritten idea.",
-    "Add a photo and a few sticky notes.",
-    "Draw connections between stops.",
-    "Zoom out to see the whole journey.",
-    "Present saved Spots from Tokyo to Osaka.",
-    "Make the next board yours.",
+  // Each chapter has a settled frame for stepping and reduced-motion playback.
+  const chapters = [
+    {start:0, still:2.9, caption:"Start with a handwritten idea."},
+    {start:3.5, still:7.2, caption:"Add a photo and four stops."},
+    {start:7.5, still:10.6, caption:"Connect each stop with an arrow."},
+    {start:11.5, still:13.4, caption:"Zoom out to see the whole trip."},
+    {start:14, still:20.5, caption:"Present saved Spots from Tokyo to Osaka."},
+    {start:21, still:22.5, caption:"Make the next board yours."},
   ];
   let time = 0;
   let playing = false;
   let tickId, last;
-  const frames = [
-    [".postcard strong",.3],[".postcard svg",2.5],[".postcard img",4],
-    [".one",4.5],[".two",5.2],[".three",6],[".four",6.6],[".ramen-stop",7],
-    [".ticket",7.4],[".rail-stop",7.7],[".routes",8]
-  ].map(([selector,start])=>[$(selector,map),start]);
+  const card = $(".postcard",map);
+  const title = $("strong",card);
+  const images = [
+    [$(".postcard svg",map),2.1],[$(".postcard img",map),3.5],
+    ...all(".map-note",map).map((note,i)=>[note,4.3+i*.65]),
+    [$(".ramen-stop",map),6.6],[$(".map-sparks",map),11.5],
+  ];
+  const arrows = all(".routes path",map);
+  const finale = $(".finale",film);
+  const caption = $("p",film);
+  const timer = $("time",film);
+  const back = $(".step-back",film);
+  const next = $(".step-next",film);
+  const chapterAt = t => chapters.findLastIndex(chapter=>chapter.start<=t);
   function render(seconds) {
     time = Math.max(0,Math.min(24,seconds));
-    const chapter = Math.min(5,Math.floor(time/4));
+    const chapter = chapterAt(time);
     const smooth = active();
-    const progress = (start,length)=>smooth ? ease((time-start)/length) : Number(time>=Math.floor(start/4)*4);
-    // Reveal the written title, drop in the pictures, then pull the camera back.
-    for (const [el,start] of frames) {
-      const amount = progress(start,start===.3 ? 2.3 : .75);
-      if (el.tagName === "STRONG") el.style.clipPath = "inset(0 "+(100-amount*100)+"% 0 0)";
-      else el.style.opacity = amount;
+    const frame = smooth ? time : chapters[chapter].still;
+    const progress = (start,length)=>ease((frame-start)/length);
+    title.style.clipPath = "inset(0 "+(100-progress(.1,2.1)*100)+"% 0 0)";
+    card.classList.toggle("idea",frame<3.5);
+    for (const [el,start] of images) el.style.opacity = progress(start,.47);
+    arrows.forEach((path,i)=>{
+      const amount = progress(7.5+i*.79,.76);
+      path.style.opacity = amount > 0 ? 1 : 0;
+      path.style.strokeDashoffset = 1-amount;
+    });
+
+    // Finish framing the board before the first arrow. Hold it still until all three land.
+    const wide = progress(3.1,3.75);
+    let scale = 2.7-1.7*wide-.13*progress(11.5,1.6);
+    let x=50, y=59-9*progress(2.4,1.8);
+    if (chapter>=4) {
+      let from = [50,50];
+      places.forEach(([toX,toY],i)=>{
+        const t = smooth ? ease((time-14-1.75*i)/.8) : Number(time>=14+1.75*i);
+        x += (toX-from[0])*t;
+        y += (toY-from[1])*t;
+        if (i===0) scale += 1.72*t;
+        from = [toX,toY];
+      });
     }
-    $(".postcard",film).classList.toggle("idea",time<4);
-    $(".routes path",film).style.strokeDashoffset = (1-progress(8,3))*1600;
-    const reveal = progress(2.6,2.7);
-    const wide = progress(4.2,4.1);
-    const close = progress(11,2.1);
-    let x=50, y=59-9*reveal, scale=2.8-.62*reveal-1.08*wide-.1*close;
-    if (time >= 16) {
-      const a = progress(16,.9), b = progress(17.25,.85), c = progress(18.55,.9);
-      scale=1+1.35*a;
-      x=50-31*a+59*b+2*c;
-      y=50-28*a-2*b+57*c;
-      if (!smooth) [x,y] = places[Math.min(2,Math.floor((time-16)/1.33))];
-    }
-    map.style.transform=view(scale,x,y);
-    const end = progress(20,1);
-    map.style.opacity = 1-end;
-    $(".finale",film).style.opacity = end;
-    const caption = $("p",film);
-    if (caption.textContent !== captions[chapter]) caption.textContent = captions[chapter];
+    map.style.transform = view(scale,x,y);
+    const fade = progress(21,.72);
+    map.style.opacity = 1-fade;
+    finale.style.opacity = fade;
+    if (caption.textContent !== chapters[chapter].caption) caption.textContent = chapters[chapter].caption;
     track.value = time.toFixed(1);
-    $("time",film).textContent = Math.floor(time)+" / 24s";
-    $(".step-back",film).disabled = chapter === 0;
-    $(".step-next",film).disabled = chapter === 5;
-    play.textContent = playing ? "Pause" : time===24 ? "Replay" : "Play";
+    const label = Math.floor(time)+" / 24s";
+    if (timer.textContent !== label) timer.textContent = label;
+    back.disabled = chapter === 0;
+    next.disabled = chapter === chapters.length-1;
+    const action = playing ? "Pause" : time===24 ? "Replay" : "Play";
+    if (play.textContent !== action) play.textContent = action;
   }
   function tick(now) {
     const elapsed = (now-last)/1000;
@@ -261,8 +275,8 @@
   play.onclick = ()=>running(!playing);
   $(".close-tour").onclick = ()=>film.close();
   film.addEventListener("close",()=>running(false));
-  $(".step-next").onclick = ()=>seek(Math.min(5,Math.floor(time/4)+1)*4+3.8);
-  $(".step-back").onclick = ()=>seek(Math.max(0,Math.floor(time/4)-1)*4+3.8);
+  next.onclick = ()=>seek(chapters[chapterAt(time)+1].still);
+  back.onclick = ()=>seek(chapters[chapterAt(time)-1].still);
   track.oninput = ()=>seek(Number(track.value));
   document.addEventListener("visibilitychange",()=>{ if (document.hidden && playing) running(false); });
   new MutationObserver(()=>{
