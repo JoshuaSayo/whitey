@@ -4,6 +4,7 @@ Release notes here are shown to her in Whitey's update dialog. Keep each entry s
 
 ## Website preview (2026-12-13)
 
+- Follow a trip in a 24-second tour, try seven illustrated demos and download editable examples from the gallery. Each comes with a starter layout and a finished board.
 - Watch the train cross the valley as the heading writes itself. Use the button in the header to pause or play the illustrations.
 - Try drawing on a sample board, browse the tools by task, and preview all six templates. The website redesign is separate from the app release.
 

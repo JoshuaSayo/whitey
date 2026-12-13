@@ -301,3 +301,13 @@ The feature navigator groups the app by task and provides Show all. The descript
 The opening scene continues the sample board's Japan trip. A train crosses the valley, petals drift from the tree and the word “infinite” appears in ink. The pencil on the board traces the same idea. Keep the moving decorations outside the drawing input layer so the visitor can start sketching immediately.
 
 Inline SVG and CSS keep the scene sharp without a new runtime dependency. The default artwork is complete. The script checks the system motion preference and the saved pause setting before starting the animations. Visitors can pause or play the illustrations from the header. The product recordings keep their own controls.
+
+## D41. Give visitors a finished board they can take with them (2026-12-13)
+
+The website has three ways to explore. Visitors can draw immediately, try seven illustrated examples or watch the app recordings. The 24-second tour uses one Japan trip for the entire sequence, so the relationship between a note, the whole canvas and saved Spots stays visible. It starts only when opened. With reduced motion or a saved pause, it starts in step mode.
+
+The examples demonstrate outcomes with fixed data. Handwriting search uses three sample strings, pinning changes the stacking of two illustrated windows and recovery toggles a sample drawing. None needs OS permissions, user files, a backend or a new library.
+
+The gallery pairs seven starter layouts with seven finished boards. All 14 are ordinary version 6 documents. Illustrations are embedded pictures, while text, notes, arrows and shapes are separate items. The site renders previews with Whitey's browser build. The six templates shipped with the app remain in their own section.
+
+The opening actions offer the platform download and the drawing demo. Both Windows and Android remain available in Get Whitey. The introductory copy describes the current free, open-source license without making a future pricing promise.

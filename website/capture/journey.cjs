@@ -1,0 +1,161 @@
+// Exercise the guided trip, illustrated interactions, and board downloads against a local site.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
+const evidence = process.env.REVIEW_DIR;
+
+(async () => {
+  const browser = await chromium.launch({channel:process.env.PW_CHANNEL});
+  try {
+    const errors = [];
+    const page = await browser.newPage({viewport:{width:1280,height:900},reducedMotion:"reduce",hasTouch:true});
+    page.setDefaultTimeout(12000);
+    const locate = s=>page.locator(s);
+    const button = (name,scope=page)=>scope.getByRole("button",{name,exact:true});
+    const sample = locate(".scenes article:visible");
+    const action = name=>button(name,sample).click();
+    const shot = async (name,el=page)=>{
+      if (evidence) await el.screenshot({path:path.join(evidence,name+".png")});
+    };
+    page.on("pageerror",err=>errors.push(err.message));
+    page.on("response",res=>{ if (res.url().startsWith(site) && res.status()>=400) errors.push(res.url()); });
+    await page.route("https://api.github.com/**",r=>r.abort());
+    await page.goto(site);
+    await page.evaluate(()=>document.fonts.ready);
+    await page.locator(".map img").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+    const watch = button("Watch the 24-second tour");
+    const dialog = page.getByRole("dialog",{name:"Whitey · Illustrated tour"});
+    await watch.focus();
+    await page.keyboard.press("Enter");
+    await button("Play",dialog).waitFor();
+    assert.equal(await dialog.locator("input").inputValue(),"0");
+    for (let i=1;i<6;i++) {
+      await button("Next",dialog).click();
+      assert.equal(await dialog.locator("input").inputValue(),String(i*4+3.8));
+      await shot("chapter-"+i,dialog);
+    }
+    await button("Previous",dialog).click();
+    assert.match(await dialog.locator("p").innerText(),/Spots/);
+    await page.keyboard.press("Escape");
+    assert.ok(await watch.evaluate(el=>document.activeElement===el));
+    await page.getByRole("link",{name:"Try the whiteboard"}).click();
+    assert.ok(await locate(".tools button:focus").count());
+    for (const width of [320,375,390,600,660,661,768,850,851,966,1024,1120,1121,1280,1440]) {
+      await page.setViewportSize({width,height:900});
+      assert.ok(await page.evaluate(()=>{
+        const box = sel=>document.querySelector(sel).getBoundingClientRect();
+        const nav=box("#nav");
+        return document.body.scrollWidth <= innerWidth && (!nav.width ||
+          (nav.left>box(".brand").right && nav.right<box(".nav-actions").left)) &&
+          box(".word").bottom < box(".hero p").top+10;
+      }),"Header collision at "+width);
+    }
+    console.log("Keyboard tour steps and dismissal, drawing focus and 15 header widths passed");
+    for (const width of [1280,375]) {
+      await page.setViewportSize({width,height:900});
+      const pick = async name=>{
+        await button(name,locate(".experiments")).tap();
+        assert.equal(await sample.getAttribute("aria-label"),name+" sample");
+      };
+      const status = ()=>sample.locator("output").innerText();
+      const detail = ()=>sample.locator(".postcard").boundingBox();
+      await pick("Infinite canvas");
+      const before = await detail();
+      await action("Zoom out");
+      assert.ok((await detail()).width < before.width*.65);
+      await shot("overview-"+width,sample);
+      await action("Zoom in");
+      await pick("Handwriting search");
+      const field = sample.getByRole("searchbox");
+      await field.fill("TRAIN");
+      assert.match(await status(),/Train to Fuji/);
+      assert.equal(await sample.locator(".hit").count(),1);
+      await shot("search-"+width,sample);
+      await field.fill("xyz");
+      assert.match(await status(),/No match/);
+      await field.clear();
+      await pick("Shape recognition");
+      await action("Make it straight");
+      assert.equal(await sample.locator(".rough").evaluate(el=>getComputedStyle(el).opacity),"0");
+      await action("Sketch again");
+      await pick("Present with Spots");
+      for (const place of ["Kyoto","Osaka","Tokyo"]) {
+        await action(place==="Tokyo"?"Start again":"Next stop");
+        assert.ok((await status()).includes(place));
+      }
+      await pick("Layers");
+      await action("Separate layers");
+      await shot("layers-"+width,sample);
+      await sample.getByLabel("Mountain").uncheck();
+      assert.equal(await sample.locator(".stack svg").nth(1).isVisible(),false);
+      await sample.getByLabel("Mountain").check();
+      await action("Stack layers");
+      await pick("Always on top");
+      await action("Open timetable");
+      const topWindow = ()=>sample.locator(".frame").evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return document.elementFromPoint(r.x+r.width*.56,r.y+r.height*.55).closest(".window").querySelector("b").textContent;
+      });
+      await sample.locator(".frame").scrollIntoViewIfNeeded();
+      assert.equal(await topWindow(),"Lake Line");
+      await action("Pin Whitey");
+      assert.equal(await topWindow(),"Whitey");
+      await action("Unpin Whitey");
+      await action("Return to note");
+      await pick("Autosave & recovery");
+      await action("Preview backup");
+      await action("Restore");
+      assert.equal(await status(),"Restored");
+      await shot("restore-"+width,sample);
+      await action("Undo restore");
+      assert.match(await status(),/Latest/);
+      assert.equal(await sample.locator(".saved img").evaluate(el=>getComputedStyle(el).opacity),"0");
+      assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+      console.log("7 interactive scenes passed at",width);
+    }
+    for (const example of await locate(".picker a").all()) {
+      await example.tap();
+      const id=await example.getAttribute("data-board");
+      for(const done of [false,true]){
+        const file=id+(done?"":"-start");
+        await button(done?"Finished board":"Starter layout").tap();
+        await locate(".album-view img").evaluate(el=>el.decode());
+        assert.ok((await locate(".album-view").getAttribute("href")).endsWith(file+".webp"));
+        await locate(".album-view").tap();
+        await locate("#preview[open]").waitFor();
+        if (id==="character") {
+          await button("Zoom in",locate("#preview")).tap();
+          assert.ok(await locate("#preview figure").evaluate(el=>el.scrollWidth>el.clientWidth));
+          await button("Fit image",locate("#preview")).tap();
+          assert.ok(await locate("#preview figure").evaluate(el=>el.scrollWidth<=el.clientWidth));
+        }
+        await page.keyboard.press("Escape");
+        const pending=page.waitForEvent("download");
+        await locate(".album-note a").tap();
+        const download = await pending;
+        assert.equal(download.suggestedFilename(),file+".whitey");
+        assert.deepEqual(fs.readFileSync(await download.path()),fs.readFileSync(path.resolve(__dirname,"../boards",file+".whitey")));
+      }
+    }
+    console.log("14 example views, dialogs and downloads match the local board files");
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
+    await watch.click();
+    await page.waitForFunction(()=>Number(document.querySelector("#tour input").value)>0.5);
+    await button("Pause",dialog).click();
+    const time=await dialog.locator("input").inputValue();
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.equal(await dialog.locator("input").inputValue(),time);
+    await dialog.locator("input").focus();
+    await page.keyboard.press("End");
+    await button("Replay",dialog).click();
+    await button("Pause",dialog).waitFor();
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await button("Play",dialog).waitFor();
+    await button("Close tour",dialog).click();
+    assert.deepEqual(errors,[]);
+    console.log("Tour playback, pause, seeking, replay and reduced motion passed");
+  } finally { await browser.close(); }
+})();

@@ -72,3 +72,9 @@
 - Recognition, saving, pinning and updates require the installed app. Chrome touch emulation cannot validate a physical tablet, the Windows shell or the Android installer.
 - Without the GitHub release response the links open the latest release page. The website omits unknown version, file size and checksum data.
 - The pause setting persists only when the browser allows local storage. With reduced motion enabled, the page starts with finished illustrations. The Play button can enable movement for that visit. The pencil stays in place in browsers without CSS motion path support.
+
+## Illustrated demos and examples (2026-12-13)
+
+- Only the small web drawing pad accepts new marks. The tour and interactive examples use sample content, including the handwriting matches, saved views, backup and Windows pin. The installed app supplies those full features.
+- The gallery offers files for Whitey. An illustration is editable as a picture layer. Its individual lines are pixels in that picture. Starter boards use outline placeholders that can be removed when adding a picture.
+- Scripts are required for the tour, demonstrations and comparison switch. The six built-in template screenshots, individual finished example images, product explanations, recordings and both download options remain accessible as ordinary HTML.

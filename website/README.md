@@ -14,6 +14,7 @@ Open http://127.0.0.1:8080/. With the repository's npm dependencies and Playwrig
 
 ```sh
 node website/capture/check.cjs
+node website/capture/journey.cjs
 node website/capture/og.cjs
 ```
 
@@ -24,6 +25,21 @@ Set `PW_CHANNEL=chrome` to use installed Chrome. In PowerShell use `$env:PW_CHAN
 The SVG in `index.html` shares the trip board's scenery. `sketchbook.css` controls the handwritten title, train, petals, flying cat, pencil and section entrances. Keep the train between the hillside and foreground shrubs. When changing the infinity loop, keep its SVG path and the pencil's CSS motion path in sync.
 
 `main.js` enables animation after checking reduced motion and the saved `whitey.pauseMotion` preference. The header button controls decorative animation. Each product video has separate controls. A static visit should show finished lettering, a train and a complete loop. To check normal playback after pausing, press Play and reload with reduced motion off.
+
+## Interactive examples and board files
+
+`journey.js` controls the illustrated trip, the seven demos and the example picker. The tour, infinite canvas and Spots demos share the `#atlas` layout. `journey.css` controls the layout and transitions. Decorative motion follows the header setting. The tour also has a scrubber, steps and its own playback controls. Reduced motion opens a still first chapter.
+
+The example boards are additional downloads. The app's six built-in templates are unchanged. A gallery entry uses matching `name.webp`, `name.whitey`, `name-start.webp` and `name-start.whitey` files. Keep all four together when editing an example.
+
+To regenerate every example with the installed project dependencies, run the following at the repository root.
+
+```sh
+npm run build
+node website/capture/boards.cjs
+```
+
+The generator uses the SVGs in `capture/art.cjs`, renders them into pictures, and embeds those pictures by SHA-256 hash. It opens each layout in a fresh browser profile against the local build and captures Whitey's own board canvas. It reads no personal boards. Run the website checks again after regenerating. The gallery check downloads only the local sample files and compares their bytes. To keep screenshots, point `REVIEW_DIR` at a local review directory.
 
 ## How the page works
 

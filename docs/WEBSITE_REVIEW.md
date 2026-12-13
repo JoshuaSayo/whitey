@@ -14,11 +14,21 @@ Reviewed [the public page](https://whitey-app.vercel.app/) in Chrome on 13 Decem
 - Keep Whitey's purple, familiar app icon, handwritten ink and personal story. Show a filled-in travel board immediately and let visitors draw, add text, or move a photo.
 - Group the real app tools under Draw, Add ideas, Organize, Present, Customize, and Save & restore. Use **Show all** for a full scan. Short recordings and stills are available on demand.
 - Use six real, enlargeable template screenshots. Keep the web sample clearly separate from the downloadable editor.
-- Keep both platforms visible, prioritize the Android action on Android, and provide the legacy 32-bit link. Show the checksum only when it belongs to the current downloadable file.
+- Keep both platforms in the download section, prioritize the Android action on Android, and provide the legacy 32-bit link. Show the checksum only when it belongs to the current downloadable file.
 - Preserve navigation on phones, visible keyboard focus, a reduced-motion mode, and a readable page with scripts disabled. Keep support available in the navigation and after the product tour.
 
 ## A trip that starts above the board
 
 The first redesign showed a finished collage, but gave little sense of drawing it. The new heading writes itself as a train crosses the foothills of Mount Fuji. Below the tracks, a pencil traces an infinity loop on the same trip board that visitors can draw on. The cat from the paper plane returns at the template gallery. The download buttons stay still and visitors can pause the scene from the header.
 
-At 1440 × 940 px, the illustrated page measured 5,147 px tall in the local Chrome check with release metadata offline. This measures scrolling distance. It gives no evidence about conversion or how quickly a new visitor will find a tool. A useful usability test would ask someone to locate handwriting search, preview a character sheet, and explain how to take a board to another device.
+## Moving from a picture to a working example
+
+The animated opening made the page recognizable. It still took several clicks to discover handwriting search, layers and saved views. Visitors now have three routes through the page.
+
+1. **Try the whiteboard** puts keyboard focus on the active drawing tool. Changes on this small pad last until reload.
+2. **Demos** shows the effect of seven features on one sample at a time. The optional 24-second tour connects a handwritten idea to a complete route and a presentation. The feature section keeps the real app clips and details.
+3. **Gallery** offers starter and finished examples for study, character design, webtoons, fiction, travel, visual research and software design. Both versions open in Whitey. A zoom control helps visitors read notes on smaller screens.
+
+The cat follows the same trip through title lettering, paper-plane trails, search, the offline section and the farewell. The site keeps the app's six built-in templates separate from the seven downloadable examples.
+
+The additions increase scrolling distance. Direct navigation matters, especially for visitors returning for a download. This is a design review. No conversion data or user research was collected. A useful usability test would ask someone to find handwriting search, compare a character sheet with its starter layout, and explain how to move a board to another device.

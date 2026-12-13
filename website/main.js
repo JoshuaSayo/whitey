@@ -40,6 +40,7 @@ if ("IntersectionObserver" in window) {
 if (/Android/i.test(navigator.userAgent)) {
   for (const group of all(".platforms")) group.prepend(group.lastElementChild);
   $(".hero [data-apk]").className = "btn primary";
+  $(".hero [data-apk]").dataset.preferred = "true";
   $(".hero [data-exe]").className = "btn outline";
 }
 
@@ -151,18 +152,28 @@ if ("IntersectionObserver" in window) {
 
 const preview = $("#preview");
 if (preview.showModal) {
-  for (const link of all(".template, .still")) {
+  const magnify = $(".inspect", preview);
+  const picture = $("figure", preview);
+  function zoomPreview(on) {
+    magnify.setAttribute("aria-pressed", String(on));
+    magnify.textContent = on ? "Fit image" : "Zoom in";
+    picture.classList.toggle("full-size", on);
+    picture.scrollTo(0, 0);
+  }
+  magnify.onclick = () => zoomPreview(!picture.classList.contains("full-size"));
+  for (const link of all(".template, .still, .album-view")) {
     link.addEventListener("click", (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      const title = $("h3", link)?.textContent || $("img", link).alt;
+      const title = link.dataset.title || $("h3", link)?.textContent || $("img", link).alt;
       $("#template-name").textContent = title;
       $("img", preview).src = link.href;
       $("img", preview).alt = $("p", link)?.textContent || title;
+      zoomPreview(false);
       preview.showModal();
     });
   }
-  $("button", preview).addEventListener("click", () => preview.close());
+  $('[aria-label="Close preview"]', preview).addEventListener("click", () => preview.close());
   preview.addEventListener("click", (event) => {
     if (event.target === preview) preview.close();
   });

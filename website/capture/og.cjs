@@ -9,7 +9,7 @@ const path = require("node:path");
     await page.goto(process.env.SITE_URL || "http://127.0.0.1:8080/");
     await page.addStyleTag({ content: `
       header { justify-content: center; height: 76px }
-      header nav, .nav-actions, .hero .actions, .hint, .board-actions, .tools, .caption { display: none }
+      header nav, .nav-actions, .hero .actions, .watch, .promises, .hint, .board-actions, .tools, .caption { display: none }
       .hero { padding: 6px 0 96px }
       .ridge { width: 100%; left: 0; height: 192px }
       .opening { background: linear-gradient(#fffefa 20%, #fff1e4) }

@@ -1,0 +1,232 @@
+/* One paper background, with the illustrations and demos sitting on the same sheet. */
+:root { --plum:#5533bf; --edge:#716898; --pencil:#49465c; --dots:radial-gradient(#65569f1a .95px, transparent 1px) center top/22px 22px }
+main { background:var(--dots) }
+.opening { background-color:var(--page) }
+.promises, .watch, .demo-actions, .tour-top, .tour-controls div, .album-note, .switch { display:flex; align-items:center }
+.promises { justify-content:center; gap:12px; margin-top:22px; color:var(--pencil); font-size:14px; font-weight:550; letter-spacing:-.02em }
+.promises span + span::before { content:"·"; color:var(--plum); margin-right:12px }
+.watch { margin:4px auto -8px; padding:8px; color:var(--plum); font-size:15px; font-weight:640; gap:8px; letter-spacing:-.02em }
+.watch svg { width:22px }
+.watch:hover, #discover .intro a { text-decoration:underline; text-underline-offset:4px }
+#discover .intro a { color:var(--plum) }
+.try { border-color:var(--edge) }
+#playground, #gallery, #discover, .experiments { scroll-margin-top:22px }
+#headline { font-size:clamp(42px,5.45vw,77px) }
+#headline .word { width:3.76em }
+#headline .word > svg:first-child { top:1%; width:101% }
+.pen-paw { display:none }
+[data-motion="on"] .word .pen-paw { overflow:visible; display:block; width:24%; top:0; left:0; color:var(--outline); animation:scribe 1.85s linear both }
+[data-motion="on"] .lettering path:first-child { animation-duration:.68s }
+[data-motion="on"] .lettering path:nth-child(2) { animation-duration:.68s; animation-delay:.62s }
+[data-motion="on"] .ridge { translate:0 calc(var(--drift,0px) * -.1) }
+[data-motion="on"] .daystar { transform:translateY(var(--drift,0px)) }
+[data-motion="on"] .flier { translate:0 calc(var(--drift,0px) * .62) }
+@keyframes scribe {
+  0% { translate:0% -25%; opacity:0 }
+  10% { translate:37% -46%; opacity:1 }
+  30% { translate:140% -18% }
+  43% { translate:222% -62% }
+  62% { translate:345% -7% }
+  71% { translate:388% -30% }
+  76% { translate:170% 42% }
+  91% { translate:383% 40%; opacity:1 }
+  100% { translate:415% -10%; opacity:0 }
+}
+.trail { height:104px; display:grid; place-items:center; margin-top:34px; pointer-events:none }
+.trail svg { width:min(90%,360px); overflow:visible; color:#655698 }
+.trail-line { stroke-dasharray:.013 .022; stroke-width:2.2 }
+.traveler { transform:translate(187px,68px); color:var(--outline) }
+.traveler use { stroke-width:5 }
+@supports (offset-path:path("M0 0L1 1")) {
+  [data-motion] .traveler {
+    offset-path:path("M8 18C109 114 190 2 109 27 45 47 147 116 319 40");
+    offset-distance:var(--flight,0%); transform:none; offset-rotate:auto 19deg;
+  }
+}
+#discover,#gallery { position:relative; padding-top:24px }
+#discover { padding-bottom:0 }
+#features { padding-bottom:28px }
+.pointer-cat { position:absolute; right:5%; width:13%; top:0; rotate:9deg; color:var(--outline) }
+.pointer-cat svg,.retreat svg,.bye { stroke-width:3.1; color:var(--outline) }
+.lab, .album { display:grid; grid-template-columns:245px minmax(0,1fr); gap:40px; text-align:left; align-items:start }
+.experiments,.picker { display:grid; align-content:start; gap:8px }
+.experiments button,.picker a,.switch button,.demo-actions button,.tour-controls button {
+  display:flex; align-items:center; justify-content:center; font:590 15px/1.35 Inter,sans-serif;
+  letter-spacing:-.023em; padding:11px 14px; border-radius:11px; min-height:44px; background:white;
+  border:1px solid var(--edge); color:var(--pencil)
+}
+.experiments button,.picker a { gap:12px; justify-content:flex-start; padding:13px 16px; font-size:16px; border-color:transparent; background:transparent }
+.experiments button::before { content:""; width:13px; height:13px; border:2px solid var(--edge); border-radius:48% 42% 38% 52%; rotate:-14deg }
+.experiments button[aria-pressed=true]::before { border-color:#d8c6ff; background:#ffda84 }
+:is(.experiments,.picker,.switch,.demo-actions,.tour-controls) :is(button:enabled,a):hover { color:var(--plum); background:var(--wash) }
+:is(.experiments,.picker,.switch) :is([aria-pressed=true],[aria-current=true]),
+:is(.experiments,.picker,.switch) :is([aria-pressed=true],[aria-current=true]):hover,
+.tour-controls .toggle-film,.demo-actions button:first-child { background:var(--text); color:white; border-color:transparent }
+.demo-actions button:first-child:enabled:hover,.tour-controls .toggle-film:hover { background:var(--plum); color:white }
+.scenes,.album-page { min-width:0 }
+.frame {
+  position:relative; aspect-ratio:16/9; overflow:hidden; isolation:isolate; container-type:inline-size;
+  background:radial-gradient(#bfb5dd 1px,transparent 1.2px) center/22px 22px,white;
+  border-radius:22px; border:1px solid #d5cde6; box-shadow:0 6px 0 #eee9ff;
+  font:600 24px/1.08 Caveat,cursive; color:var(--outline); text-align:center
+}
+.demo-actions { gap:10px; margin:20px 0 24px; flex-wrap:wrap; min-height:48px }
+.demo-actions label { display:flex; gap:6px; align-items:center; font-size:15px; font-weight:550 }
+.demo-actions input { font:inherit; color:var(--pencil); accent-color:var(--accent) }
+.demo-actions input[type=checkbox] { width:19px; height:19px; margin:0 }
+.demo-actions input[type=search] { border:1px solid var(--edge); padding:10px; width:min(50vw,245px); background:white; border-radius:11px; min-height:44px }
+.demo-actions output { color:var(--plum); margin-left:auto; font-weight:600; font-size:15px }
+.scenes h3 { font-size:clamp(23px,2.4vw,32px); line-height:1.2; margin-bottom:8px }
+.scenes p,.album-note p,.retreat p { color:var(--pencil); letter-spacing:-.014em; max-width:64ch }
+.map { position:absolute; inset:0; font-size:4cqw }
+.map > * { position:absolute; display:block }
+.map-note,.postcard,.rail-stop,.ticket,.scribbles span,.saved {
+  background:#fff; box-shadow:0 .6cqw 1.6cqw #39255022; border:1px solid #2614540e; padding:1.2cqw;
+}
+.postcard { left:35%; top:23%; width:30%; rotate:-3deg; z-index:1 }
+.postcard img { width:100%; aspect-ratio:1.69; object-fit:cover }
+.postcard strong { display:block; font-size:4.3cqw; margin-top:.6cqw }
+.postcard svg { width:88%; margin:-.6cqw auto 0 }
+.map-note { width:24%; background:#ffdf87; left:7%; top:9%; rotate:4deg }
+.map-note small { display:block; font-size:2.35cqw; font-weight:600; margin-top:.6cqw }
+.map-note.two { left:67%; top:7%; rotate:-2deg; background:#fac4cf }
+.map-note.three { left:68%; top:66%; background:#b9e5d9; rotate:-6deg }
+.map-note.four { left:38%; top:80%; background:#e5d4ff; rotate:2deg; font-size:3.1cqw; padding:.68cqw }
+.ramen-stop { width:15%; top:34%; left:73%; rotate:12deg }
+.ticket { width:28%; left:3%; top:44%; rotate:-8deg; padding:.6cqw }
+.rail-stop { width:25%; left:10%; top:71%; rotate:6deg; padding:.6cqw }
+.routes { width:100%; inset:0; stroke-width:4.4; color:#594e88 }
+.zoom .map { transform:scale(1.86) }
+.zoom.changed .map { transform:scale(1) }
+[data-motion="on"] :is(.zoom,.spots) .map { transition:transform .85s cubic-bezier(.27,.78,.25,1) }
+.scribbles { height:100%; display:flex; align-items:center; justify-content:center; gap:2cqw }
+.scribbles span { display:grid; place-items:center; background:#ffeca5; rotate:-6deg; width:26cqw; height:25cqw; font-size:4.6cqw }
+.scribbles span:nth-child(2) { background:#e3d6ff; rotate:3deg; translate:0 -7cqw }
+.scribbles span:nth-child(3) { background:#ffcbd0; rotate:7deg }
+.curious { position:absolute; width:16%; left:11%; top:18%; rotate:-6deg; z-index:-1 }
+.scribbles { position:relative; isolation:isolate }
+[data-motion="on"] .in-view .find .curious { animation:peek .55s .25s backwards }
+.scribbles .hit { outline:.6cqw solid var(--accent); text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:.6cqw; z-index:1 }
+.scribbles .dim { opacity:.35 }
+.straight svg { width:100%; stroke-width:8; color:var(--accent) }
+.straight span { position:absolute; width:100%; top:44%; left:0; rotate:-6deg; font-size:6cqw }
+.clean { stroke-dasharray:1; stroke-dashoffset:1 }
+.changed .clean { stroke-dashoffset:0 }
+.changed .rough { opacity:0 }
+.stack svg { position:absolute; width:72%; left:14%; top:16%; filter:drop-shadow(0 4px 4px #20153b0a) }
+.layers.changed .stack svg { transform:rotate(-5deg) scale(.67) }
+.layers.changed .stack svg:first-child { translate:-21% -27% }
+.layers.changed .stack svg:last-child { translate:23% 29% }
+.window { position:absolute; text-align:left; border:1px solid var(--edge); background:#fff; border-radius:1.6cqw; width:61%; left:6%; top:10%; overflow:hidden; box-shadow:0 1.4cqw 4cqw #30135320 }
+.window b,.window span { display:block; padding:1.65cqw 3cqw; font:560 2.9cqw/1.3 Inter,sans-serif }
+.window b { background:#e4dcff }
+.memo { left:44%; top:34%; width:49%; rotate:3deg }
+.memo b { background:#ffe985 }
+.memo span { font:600 5.1cqw/1.07 Caveat,cursive; padding:3cqw; background:#fff3c2 }
+.front .times { z-index:1; translate:10% 10% }
+.pinned .memo { z-index:2; outline:.45cqw solid var(--accent) }
+.saved { inset:9% 20%; background:#fce2e9; rotate:-3deg; position:absolute; display:grid; justify-items:center; font-size:4.8cqw }
+.saved img { width:30cqw; height:28cqw; opacity:0; object-fit:contain }
+.complete img { opacity:1 }
+.saved span { font-size:3.6cqw; color:var(--plum) }
+[data-motion="on"] :is(.stack svg,.window,.clean,.rough,.saved img,.scribbles,.scribbles span) { transition:transform .54s,translate .42s,opacity .3s,stroke-dashoffset .52s }
+[data-motion="on"] .in-view .scenes article:not([hidden]) { animation:arrive .28s ease-out }
+
+/* Guided trip */
+body:has(#tour[open]) { overflow:hidden }
+#tour { width:min(94vw,960px,calc((100dvh - 175px)*1.77)); min-width:min(94vw,420px); padding:0 }
+.tour-top { justify-content:space-between; padding:4px 18px }
+.close-tour { padding:10px }
+.film { box-shadow:none; border-radius:0; border-inline:none }
+.film .routes path { stroke-dasharray:1600 }
+.film .idea { background:none; box-shadow:none; border-color:transparent }
+[data-motion="on"] .film .postcard { transition:background .4s,box-shadow .4s }
+@media (min-width:1121px) {
+  #nav { gap:clamp(13px,2.15vw,32px) }
+}
+@media (max-width:850px) {
+  header:has(.menu[hidden]) #nav { flex-wrap:wrap }
+}
+@media (min-width:851px) and (max-width:1120px) {
+  #nav .demo-nav { display:none }
+}
+.finale { opacity:0; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:800 12cqw Inter,sans-serif; letter-spacing:-.08em; gap:2cqw; background:var(--wash) }
+.finale img { width:16cqw }
+.tour-controls { padding:14px 20px 20px; text-align:center }
+.tour-controls input { width:100%; margin:4px 0 8px; accent-color:var(--accent); min-height:26px; cursor:pointer }
+.tour-controls div { gap:8px }
+.tour-controls time { margin-left:auto; color:var(--pencil); font-size:14px; font-variant-numeric:tabular-nums }
+.tour-controls button:disabled,.demo-actions button:disabled { opacity:.62 }
+.tour-controls .toggle-film { min-width:90px }
+
+/* A stack of sample pages */
+.album { align-items:center }
+.picker a { padding:8px 12px }
+.picker img { width:52px; height:36px; object-fit:cover; border:1px solid #c4bdda; border-radius:5px; rotate:-4deg }
+.switch { justify-content:center; gap:6px; margin-bottom:22px }
+.album-view { position:relative; display:block; background:var(--wash); border-radius:14px; cursor:zoom-in; box-shadow:0 4px 0 #eeeaff,0 14px 32px #30223e13 }
+.album-view img { border:1px solid #ded4c9; border-radius:inherit; aspect-ratio:16/9; width:100% }
+.album-view .icon { position:absolute; bottom:10px; right:10px; width:40px; height:40px; padding:8px; background:white; border:1px solid var(--edge); border-radius:11px }
+.album-note { margin-top:24px; gap:20px; justify-content:space-between }
+.album-note a { flex-shrink:0 }
+[data-motion="on"] .in-view .picker img { animation:stamp .54s ease-out }
+.retreat { display:flex; gap:52px; align-items:center; justify-content:center; padding:80px 0 0 }
+.retreat p { margin-top:16px; max-width:53ch }
+.retreat svg { width:min(26%,265px) }
+.bye { width:132px; margin:-12px auto 12px }
+[data-motion] .snore { animation:sleepy 4s ease-in-out infinite }
+[data-motion] .wave { transform-origin:114px 123px; animation:goodbye 3.2s ease-in-out infinite }
+[data-motion="on"] .in-view .pointer-cat svg { animation:peek .55s ease-out }
+@keyframes sleepy { 50% { translate:4px -5px; opacity:.25 } }
+@keyframes goodbye { 12%,36% { rotate:-24deg } 0%,24%,48%,100% { rotate:0deg } }
+@media (min-width:851px) and (max-width:1120px) {
+  #nav { left:44%; gap:1.65vw; font-size:14px }
+  .nav-actions { gap:9px }
+  .lab,.album { grid-template-columns:205px minmax(0,1fr); gap:22px }
+  .picker a { padding:7px; font-size:14px }
+}
+@media (min-width:851px) and (max-width:965px) {
+  .github { display:none }
+  #nav { left:46%; gap:14px }
+}
+@media (max-width:850px) {
+  .lab,.album { grid-template-columns:100%; gap:22px }
+  .experiments,.picker { display:flex; flex-wrap:wrap; justify-content:center; gap:4px }
+  .experiments button,.picker a { font-size:14px; padding:8px 11px; gap:7px; min-height:42px }
+  .experiments button::before,.picker img { display:none }
+  .pointer-cat { right:1%; top:-55px; width:92px }
+  #discover { padding-top:38px }
+  .retreat { gap:24px }
+  .album-note { align-items:flex-start }
+  #headline { font-size:5.65vw }
+}
+@media (max-width:660px) {
+  #headline { font-size:clamp(31px,8.9vw,56px); max-width:9em; line-height:1.07 }
+  #headline .word { display:block; margin:0 auto; font-size:1.24em; line-height:1.4 }
+  .hero .plane { top:14%; left:1% }
+  .hero .stars { top:16%; right:1% }
+  .hero p { margin:10px auto 18px; padding:0 5px }
+  .promises { margin-top:16px; font-size:clamp(11px,3.25vw,14px); gap:5px }
+  .promises span + span::before { margin-right:5px }
+  .watch { font-size:14px; margin-top:2px }
+  .trail { margin-top:18px; height:70px }
+  .trail svg { width:60% }
+  .pointer-cat { right:0; top:-55px; width:70px }
+  #discover,#gallery { padding-top:24px }
+  .experiments button,.picker a { font-size:13px; padding:8px; min-height:40px }
+  .demo-actions { gap:6px; margin:14px 0 18px }
+  .demo-actions button,.demo-actions label,.demo-actions output,.switch button { font-size:14px }
+  .demo-actions button { padding:8px 10px }
+  .demo-actions label { min-height:40px }
+  .demo-actions output { width:100%; text-align:left }
+  .album-note,.retreat { flex-direction:column; gap:14px; align-items:center; text-align:center }
+  .album-view .icon { width:30px; height:30px; padding:4px; bottom:5px; right:5px }
+  .retreat { padding-top:54px }
+  .retreat svg { width:145px }
+  .frame { border-radius:14px }
+  .tour-controls { padding:12px }
+  .tour-controls div { flex-wrap:wrap; justify-content:center; gap:6px }
+  .tour-controls button { padding:8px; min-width:0; font-size:13px }
+  .tour-controls .toggle-film { min-width:66px }
+  .tour-controls time { margin:auto }
+}
