@@ -31,9 +31,9 @@ The SVG in `index.html` shares the trip board's scenery. `sketchbook.css` contro
 
 `ink.js` stores the pen strokes for each illustration in its own SVG coordinates. A visible tip follows the stroked length of the outline. A temporary mask reveals the original color drawing in overlapping strokes. Edit the guide paths when changing a silhouette. The artwork still works if the script does not load.
 
-Section illustrations, dividers and highlights follow scroll distance. The pen stops at rest, reverses on unfinished drawings and leaves completed drawings in place. The range is capped by the remaining document height so the last hills can finish. The opening art can play without scrolling and catches up if the visitor scrolls early. The Layers sample plays on selection.
+Section illustrations, dividers, route lines and highlights follow scroll distance in both directions. Scrolling up erases even completed drawings. Scrolling down redraws them. Stopping holds the tool in place. Each illustration reuses its guides and detaches the mask and temporary paths at either end. The range is capped by the remaining document height so the last hills can finish. The opening art can play without scrolling and catches up if the visitor scrolls early. The Layers sample plays on selection.
 
-Whitey rides a paper plane on the **Top** link. Native navigation to `#top` handles focus, keyboard access and interruption. The plane follows the remaining scroll distance. Reduced motion and the saved pause setting let visitors jump straight to the top. The ink check covers proportional pen travel, reversal, endpoint alignment, touch and keyboard navigation.
+The **Top** link launches Whitey on a festival firecracker. Native navigation to `#top` handles scrolling and keyboard focus. `journey.js` animates the rider and draws sparks on a temporary canvas. The animation can finish after a short scroll. Interrupting the return restores the link. Reduced motion and the saved pause setting allow a direct jump. The ink check covers proportional travel, complete erasure, repeated redraws, endpoint alignment, touch and keyboard navigation.
 
 ### Keeping the strokes and route aligned
 

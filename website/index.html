@@ -52,6 +52,14 @@
         <path d="M10-20q9 3 11 10m-4-13 6 5" stroke-width="1.7"/>
         <path d="m22-28 3-5 1 4 6-9" stroke="#7552db" stroke-width="3"/>
       </g>
+      <g id="board-eraser" stroke="#30283e" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5" transform="rotate(-29)">
+        <path fill="#4a405c" d="M-24-10l48 1-1 9q-1 4-7 4L-18 3q-6 0-6-5Z"/>
+        <path stroke="#83738e" stroke-width="1.7" d="M-20-1l2-5m3 5 2-5M9 0l3-6m3 6 3-6"/>
+        <path fill="#c3aeff" d="M-25-10l1-15q1-6 8-6l32 1q7 0 8 6l1 14c-8 4-41 5-50 0Z"/>
+        <path fill="#8c69eb" stroke-width="1.7" d="M-24-18q21 4 48 0l1 8Q5-5-25-10Z"/>
+        <path stroke="#fffdf6" stroke-width="3.8" d="M-18-23q2-3 12-2m6 0 3 0"/>
+        <path stroke="#73668b" stroke-width="2" d="M-25 5l-4 1m10 2 1 1m42-4 5 2"/>
+      </g>
       <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
       <symbol id="i-github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .8A11.4 11.4 0 0 0 8.4 23c.6.1.8-.25.8-.56v-2.12c-3.18.7-3.85-1.36-3.85-1.36-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.75 1.18 1.75 1.18 1.02 1.75 2.68 1.25 3.34.96a2.44 2.44 0 0 1 .73-1.52c-2.54-.29-5.21-1.27-5.21-5.65 0-1.25.45-2.27 1.18-3.07-.12-.29-.51-1.45.11-3.03 0 0 .97-.31 3.15 1.17a10.92 10.92 0 0 1 5.76 0c2.19-1.48 3.15-1.17 3.15-1.17.62 1.58.23 2.74.12 3.03.73.8 1.17 1.82 1.17 3.07 0 4.39-2.68 5.35-5.23 5.64.41.36.78 1.06.78 2.13v3.11c0 .31.2.66.8.56A11.4 11.4 0 0 0 12 .8Z"/></symbol>
       <symbol id="i-windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 4.8 10.5 3.6v7.8H2zM11.7 3.4 22 2v9.4H11.7zM2 12.6h8.5v7.8L2 19.2zm9.7 0H22V22l-10.3-1.4z"/></symbol>
@@ -1044,14 +1052,44 @@
       <a href="https://ko-fi.com/deuswa" data-kofi>Ko-fi</a>
     </footer>
     <a class="back-top" href="#top" aria-label="Back to top" hidden>
-      <svg class="home-flight" viewBox="0 0 252 196" aria-hidden="true">
-        <g class="flight-tail" stroke-width="6">
-          <path d="M87 163C42 226 192 237 142 297S26 281 83 277Q155 275 153 425" stroke="white" stroke-width="12"/>
-          <path d="M87 163C42 226 192 237 142 297S26 281 83 277Q155 275 153 425" stroke="#7950da" stroke-dasharray="9 16"/>
-          <path d="M57 216q1 18 16 20-14 2-16 19-3-17-16-19 15-3 16-20ZM191 319q2 17 16 21-13 1-16 18-3-13-16-19 14-4 16-20Z" fill="#ffdf7c"/>
+      <svg class="home-flight" viewBox="0 0 226 202" aria-hidden="true">
+        <!-- Whitey's festival ride. The head and paws share the board's ink. -->
+        <g stroke-width="5">
+          <path class="ride-scarf" fill="#ff7891" d="M92 97C53 111 34 71 6 98l19 3-10 17q15-14 39-1 13 6 38-6Z"/>
+          <path fill="#fffdf6" d="M72 142q-18 13-29-6c-7-13-21-5-16 6 10 26 33 24 54 14m-17-6q-2-33 18-56l39-16 24 12-18 42Z"/>
+          <path fill="#ff7891" d="M66 85q24 12 65-11l1 18q-28 26-65 10Z"/>
+          <g class="ride-head">
+            <g transform="translate(31 3) rotate(-9 70 51)">
+              <use href="#whitey-head"/>
+              <g class="ride-eyes"><use href="#whitey-eye" x="48" y="55"/><use href="#whitey-eye" x="92" y="56"/></g>
+              <path class="ride-grin" stroke-width="4" d="M40 57q8-14 16-1m28 0q8-13 16 0"/>
+            </g>
+          </g>
+          <g transform="rotate(-27 132 131)">
+            <g class="ride-fuse">
+              <path d="M54 130c-20 6-15-33-31-29" stroke-width="7"/>
+              <path d="M44 126l3-5m-8-3 5-4m-10-4 5-4" stroke="#ffb749" stroke-width="3.6"/>
+              <path class="fuse-star" fill="#ffda50" stroke-width="3.8" d="m22 101-11 11 2-14-15-4 14-6-4-13 12 8 10-11-1 15 12 3-13 6 4 13Z"/>
+            </g>
+            <g class="ride-flame" stroke-width="4">
+              <path fill="#ff603f" stroke="#bc3547" d="M64 112q-25-21-65-7l15 9q-25-1-59 17 26 1 53 12l-17 9q61 9 72-6Z"/>
+              <path fill="#ffda50" stroke="none" d="M68 119q-18-13-43-6l10 8-50 9 43 9-9 7q36 5 50-9Z"/>
+              <path fill="#fffde6" stroke="none" d="M60 122q-18-2-36 9l36 7Z"/>
+            </g>
+            <!-- Curved red wrapper, two gold bands and a stamped lucky star. -->
+            <path fill="#ff554b" d="M55 102q-15 25-1 56l72 1 77-2q16-29 0-56l-74 1Z"/>
+            <path fill="#da354a" stroke="none" d="M51 141q103 8 150-5l-1 18-144 2Z"/>
+            <path fill="#ffda5e" stroke-width="3.3" d="M68 102q-13 24 0 56h14q-13-31 0-56Zm109 0q-13 24 0 56h14q-11-31 0-56Z"/>
+            <path fill="#ffcf65" d="M203 101c-16 3-15 55 0 56 16 1 17-56 0-56Z"/>
+            <path stroke="#cf4446" stroke-width="5" d="M203 116q-6 12 0 27"/>
+            <path fill="#ffdf73" stroke-width="3.6" d="m127 111 7 11 14 2-10 10 2 13-13-7-12 7 2-14-10-9 14-2Z"/>
+            <path stroke-width="2.6" stroke="#fff4b8" d="m84 112 18-2m54 11 8-4m-93 15 3-10m105 10 3-12"/>
+            <path stroke-width="2" d="M59 154q20 6 47 6m49-3 20-2m34-51 5 8m-166 8q-5 9 1 27"/>
+          </g>
+          <use href="#whitey-paw" transform="translate(96 116) rotate(-21) scale(1.11)"/>
+          <use href="#whitey-paw" transform="translate(148 90) rotate(-25) scale(1.11)"/>
+          <path fill="#ffe170" stroke-width="4" d="M189 8q0 18 16 19-13 3-16 21-3-16-16-21 13-2 16-19Z"/>
         </g>
-        <use href="#flying-cat" stroke-width="5.4"/>
-        <path d="M221 7q1 18 18 20-16 4-18 22-4-18-18-22 16-3 18-20ZM31 101q2 11 11 14-11 1-12 12-2-11-10-13 9-2 11-13Z" fill="#ffda67" stroke-width="5"/>
       </svg>
       <span><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 20Q10 12 11 3M3 11l8-9 8 8"/></svg>Top</span>
     </a>

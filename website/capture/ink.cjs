@@ -1,4 +1,4 @@
-// Check distance-based pen travel and the paper-plane link against the local preview.
+// Check reversible marker strokes and the firecracker flight against the local preview.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
@@ -74,9 +74,38 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
         assert.deepEqual(await sample(),color,sel+" paint moved at rest");
         await move(sel,440);
         await settled(sel);
-        await move(sel,70);
-        assert.equal(await page.locator(sel+" .ink-draft").count(),0);
+        const artwork = await page.locator(sel).innerHTML();
+        for (let pass=0;pass<2;pass++) {
+          await move(sel,233);
+          const erased = await sample();
+          assert.ok(Math.abs(Number(erased.paint)-Number(color.paint))<.01,sel+" reversed color");
+          const tool = page.locator(sel+" .ink-nib");
+          assert.equal(await tool.getAttribute("href"),"#board-eraser");
+          await move(sel,75);
+          const partial = await sample();
+          assert.ok(Math.abs(slow.total-partial.total)<.002,sel+" erased after completion");
+          await page.waitForTimeout(120);
+          assert.deepEqual(await sample(),partial,sel+" eraser moved at rest");
+          await move(sel,-15);
+          assert.equal(await page.locator(sel).evaluate(el=>getComputedStyle(el).opacity),"0");
+          assert.equal(await page.locator(sel+" .ink-draft").count(),0);
+          await move(sel,195);
+          assert.equal(await tool.getAttribute("href"),"#board-marker");
+          assert.ok(Math.abs(fast.total-(await sample()).total)<.002,sel+" redraw");
+          await move(sel,440);
+          await settled(sel);
+          assert.equal(await page.locator(sel).innerHTML(),artwork,sel+" artwork changed on replay");
+        }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      }
+      for (const sel of [".interlude",".bye","#support h2 svg",".foothills"]) {
+        await move(sel,550);
+        await settled(sel);
+        await move(sel,150);
+        assert.equal(await page.locator(sel+" .ink-nib").getAttribute("href"),"#board-eraser",sel);
+        await move(sel,-20);
+        await move(sel,150);
+        assert.equal(await page.locator(sel+" .ink-nib").getAttribute("href"),"#board-marker",sel);
       }
       await page.evaluate(()=>scrollTo({top:document.body.scrollHeight,behavior:"instant"}));
       await settled(".foothills");
@@ -84,7 +113,13 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
       if (width<500) await back.tap();
       else { await back.focus(); await page.keyboard.press("Enter"); }
       await page.waitForFunction(()=>document.querySelector(".back-top").classList.contains("airborne"));
+      await page.waitForFunction(()=>document.querySelector(".airborne.firing .home-flight")?.style.transform.includes("rotate"));
+      assert.equal(await page.locator(".flight-sparks").count(),1);
       await page.waitForFunction(()=>scrollY===0 && document.querySelector(".back-top").hidden);
+      assert.equal(await page.locator(".flight-sparks,.airborne,.firing").count(),0);
+      assert.equal(await page.locator(".foothills.ink-wait").count(),1);
+      assert.ok(await page.locator(".trail").evaluateAll(els=>els.every(el=>el.style.getPropertyValue("--remaining")==="1")));
+      assert.ok(await page.locator(".ink-swipe").evaluateAll(els=>els.every(el=>el.style.getPropertyValue("--paint")==="0")));
       assert.equal(await page.evaluate(()=>document.activeElement.id),"top");
       await page.reload();
       await move(".bye",114);
@@ -95,10 +130,10 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
       assert.ok(await page.locator(".foothills").evaluate(el=>getComputedStyle(el).opacity==="1"));
       await back.click();
       assert.equal(await page.evaluate(()=>scrollY),0);
-      assert.equal(await page.locator(".airborne").count(),0);
+      assert.equal(await page.locator(".flight-sparks,.airborne").count(),0);
       assert.deepEqual(errors,[]);
       await page.close();
-      console.log("Distance, stillness, reversal, alignment, pause, flight, focus and reduced motion passed at "+width);
+      console.log("Distance, stillness, erasure, repeated redraw, alignment, pause, firecracker, focus and reduced motion passed at "+width);
     }
   } finally { await browser.close(); }
 })();

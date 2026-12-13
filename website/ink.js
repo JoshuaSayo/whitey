@@ -170,7 +170,19 @@
     target.classList.add("inking");
     target.classList.remove("ink-wait");
 
-    function draw(t) {
+    let erasing = false;
+    function draw(t, reverse = false) {
+      // Reuse the same guides after either endpoint, without rewrapping the art.
+      if (!mask.parentNode) {
+        art.before(mask, draft);
+        art.setAttribute("mask",`url(#${id})`);
+        if (marker) target.append(marker);
+        target.classList.add("inking");
+      }
+      if (marker && erasing !== reverse) {
+        erasing = reverse;
+        marker.setAttribute("href",reverse ? "#board-eraser" : "#board-marker");
+      }
       const distance = clamp(t/.82) * length;
       let tip;
       for (const stroke of strokes) {
@@ -187,6 +199,12 @@
           const edge = Math.min(distance-start,start+size-distance);
           marker.setAttribute("opacity",clamp(edge/(length*.04)));
         }
+      }
+      // Rub away the last wash of color before retracing the individual lines.
+      if (marker && reverse && t >= .82) {
+        const u = clamp((t-sweep)/(.97-sweep));
+        tip = {x:x+w*u, y:y+h*(.53+.12*Math.sin(u*16))};
+        marker.setAttribute("opacity",clamp(Math.min(.97-t,t-.82)/.025));
       }
       if (tip) {
         const angle = 5*Math.sin(11*t)-4*Math.sin(5*t);
@@ -268,18 +286,18 @@
     }
     for (const [el,plan,t] of positions) {
       if (t === plan.progress) continue;
+      const reverse = t < plan.progress;
       plan.progress = t;
-      if (t >= 1) {
-        // Finished drawings stay put, even when the visitor scrolls back up.
-        plan.job?.finish();
-        el.classList.remove("ink-wait","ink-swipe");
-        el.style.removeProperty("--paint");
-        scrollArt.delete(el);
-      } else if (!plan.lines) {
+      if (!plan.lines) {
         el.style.setProperty("--paint",t);
-      } else if (t > 0 || plan.job) {
+        continue;
+      }
+      el.classList.toggle("ink-wait",t === 0);
+      if (t === 0 || t === 1) {
+        plan.job?.finish();
+      } else {
         plan.job ??= sketch(el,plan);
-        plan.job.draw(t);
+        plan.job.draw(t,reverse);
       }
     }
   }
@@ -296,13 +314,11 @@
         observer.unobserve(target);
       }
       timed.clear();
-    }
-    if (!enabled()) {
-      for (const [el,plan] of scrollArt) {
-        // A fully rewound drawing must still be visible if the next visit is paused.
-        if (!plan.job || (page.dataset.motion && plan.progress > 0)) continue;
-        plan.job.finish();
-        scrollArt.delete(el);
+      // Reduced motion always shows the finished artwork. A manual pause instead
+      // holds the current stroke, and resume samples the new scroll position.
+      for (const plan of scrollArt.values()) {
+        plan.job?.finish();
+        plan.progress = undefined;
       }
     }
     for (const job of timed.values()) job.last = 0;

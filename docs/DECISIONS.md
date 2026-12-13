@@ -335,3 +335,9 @@ The site uses its existing motion preference and header control. A paused stroke
 This revises D44. Section illustrations, accents and dividers use viewport position. Scrolling twice as far traces twice as much of an unfinished outline. The pen holds at rest and can retrace earlier steps. Completed pictures remain drawn. The range shortens near the bottom so the final landscape can finish. The opening can play before any scrolling and catches up as the visitor moves down. The interactive Layers demo runs when selected.
 
 The Top link uses the same drawing of Whitey on a paper plane. The native link sets focus at the header. The flight follows the remaining distance to the top, leaving a dotted trail. Paused or reduced motion uses a direct jump. The shortcut stays out of the expanded board and open dialogs.
+
+## D46. Let visitors erase finished drawings and launch Whitey (2026-12-14)
+
+This updates D45. Keep each section illustration registered at both ends of its scroll range. On the way up a felt eraser lifts the color and follows the outline in reverse. On the way down the marker returns. Both use the same path lengths and paint mask, so stopping at a given position holds the same amount of ink on each pass. Detach the tools and mask at the endpoints and reuse them for the next pass. Section highlights, edges and the plane's route lines rewind too.
+
+Whitey rides a festival firecracker on the Top link. Native navigation still handles scrolling, interruption and keyboard focus. The independently timed flight includes a glowing fuse, moving scarf, animated flame and a burst of sparks. A short trip can finish scrolling while Whitey is still in the air. Interrupting the return, pausing motion or enabling reduced motion removes the flight effects. The opening illustration and the selectable Layers demo keep their own timing.

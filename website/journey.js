@@ -158,13 +158,13 @@
   const opening = $(".opening");
   const trails = all(".trail");
   const backTop = $(".back-top");
-  let takeoff = 0;
+  let flight;
   let landing;
   let dockTimer;
   // Look for a nearby gap only after scrolling stops on a narrow screen.
   // Keep the flight control still while the visitor is trying to press it.
   function dock() {
-    if (backTop.hidden || takeoff || backTop.matches(":focus-visible,:active")) return;
+    if (backTop.hidden || flight || backTop.matches(":focus-visible,:active")) return;
     const {left,height} = backTop.getBoundingClientRect();
     if (!height) return;
     const base = innerHeight - parseFloat(getComputedStyle(backTop).bottom);
@@ -185,12 +185,109 @@
     }
     backTop.style.setProperty("--dock",bottom >= base-limit ? (bottom-base)+"px" : "0px");
   }
+  // Only the link artwork has a clock. Keep native #top scrolling, focus and
+  // cancellation, even on a short trip where the page arrives before Whitey.
+  const rider = $(".home-flight",backTop);
+  function fly() {
+    const {top,left,width} = backTop.getBoundingClientRect();
+    const y0 = top + rider.clientHeight/2;
+    const reach = Math.min(innerWidth*.32,185);
+    const size = Math.min(innerWidth*.24,126);
+    const sparks = document.createElement("canvas");
+    sparks.className = "flight-sparks";
+    sparks.setAttribute("aria-hidden","true");
+    const w = Math.min(460,innerWidth), h = innerHeight;
+    const scale = Math.min(devicePixelRatio,2);
+    sparks.width = w*scale;
+    sparks.height = h*scale;
+    sparks.style.width = w+"px";
+    sparks.style.height = h+"px";
+    const x0 = left+width/2-innerWidth+w;
+    const ctx = sparks.getContext("2d");
+    if (ctx) {
+      ctx.scale(scale,scale);
+      ctx.lineCap = "round";
+      document.body.append(sparks);
+    }
+    backTop.classList.add("airborne");
+
+    const colors = ["#ff654c","#fba52a","#9064ee","#ff749c","#ffce3e"];
+    function dash(i,x,y,dx,dy,r) {
+      ctx.strokeStyle = colors[i%colors.length];
+      ctx.lineWidth = r;
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+      ctx.lineTo(x+dx,y+dy);
+      ctx.stroke();
+    }
+
+    // Coil, bank away from the edge, then sail up past the top of the board.
+    const light = 210, duration = 1060;
+    function pose(ms) {
+      const t = clamp((ms-light)/duration);
+      const lift = ease(ms/330);
+      const dx = -reach*(.77*Math.sin(Math.PI*t)+.57*t);
+      const dy = 7*Math.sin(Math.PI*clamp(ms/light))-(y0+110)*Math.pow(t,1.65);
+      const angle = -lift*(59+21*Math.sin(2*Math.PI*t));
+      const zoom = 1+ease(t*4)*(size/width-1);
+      return {dx,dy,angle,zoom};
+    }
+    const bloomAt = light+duration*Math.pow((y0-Math.min(148,y0*.32))/(y0+110),1/1.65);
+    const bloom = pose(bloomAt);
+    function paintSparks(ms) {
+      ctx.clearRect(0,0,w,h);
+      // Sample earlier positions of the moving tail. This way a slow frame
+      // changes neither the spacing nor the lifetime of the sparks.
+      for (let i=0;i<18;i++) {
+        const age = (ms+19*i)%342;
+        if (age>ms) continue;
+        const {dx,dy,angle,zoom} = pose(ms-age);
+        const a = (angle+153)*Math.PI/180;
+        const dist = (ms-age<light ? .43 : .57)*width*zoom;
+        const vx = Math.sin(i*7.7)*.11, vy = .17+.07*Math.cos(i*11);
+        const x = x0+dx+dist*Math.cos(a)+age*vx;
+        const y = y0+dy+dist*Math.sin(a)+age*(vy+.00042*age);
+        ctx.globalAlpha = 1-age/342;
+        dash(i,x,y,80*vx,8+vy*38,3+i%4);
+      }
+      const t = clamp((ms-bloomAt)/740);
+      if (!t || t===1) return;
+      ctx.globalAlpha = 1-t*t;
+      for (let i=0;i<30;i++) {
+        const a = i*2*Math.PI/30;
+        const r = (1-(1-t)**2)*Math.min(112,reach*.65)*(i%2 ? 1 : .65);
+        const x = x0+bloom.dx+r*Math.cos(a);
+        const y = y0+bloom.dy+r*Math.sin(a)+t*t*56;
+        const length = (1-t)*24;
+        dash(i,x,y,length*Math.cos(a),length*Math.sin(a),3+i%3);
+        if (i%5===0) {
+          const ray = Math.sin(Math.PI*t)*7;
+          dash(i,x,y-ray,0,2*ray,3);
+          dash(i,x-ray,y,2*ray,0,3);
+        }
+      }
+    }
+    const start = performance.now();
+    function frame(now) {
+      const ms = Math.max(0,now-start);
+      if (ms>=bloomAt+740 || !active()) return land();
+      const {dx,dy,angle,zoom} = pose(ms);
+      backTop.classList.toggle("firing",ms>=light);
+      rider.style.transform = `translate(${dx}px,${dy}px) rotate(${angle}deg) scale(${zoom})`;
+      if (ctx) paintSparks(ms);
+      flight.frame = requestAnimationFrame(frame);
+    }
+    flight = {sparks,frame:requestAnimationFrame(frame)};
+  }
   function land() {
     clearTimeout(landing);
     clearTimeout(dockTimer);
-    if (takeoff) {
-      takeoff = 0;
-      backTop.classList.remove("airborne");
+    if (flight) {
+      cancelAnimationFrame(flight.frame);
+      flight.sparks.remove();
+      flight = null;
+      rider.style.removeProperty("transform");
+      backTop.classList.remove("airborne","firing");
     }
     const hide = scrollY < Math.max(430,innerHeight*.78);
     if (backTop.hidden !== hide) backTop.hidden = hide;
@@ -198,27 +295,20 @@
     else dockTimer = setTimeout(dock,125);
   }
   backTop.addEventListener("click",event=>{
-    // Leave scrolling, keyboard focus and interruption to the native #top link.
-    if (!active() || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    takeoff = scrollY;
-    backTop.classList.add("airborne");
+    if (flight || !active() || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    fly();
     scenery();
   });
+  function checkArrival() {
+    if (flight && scrollY > 1) land();
+  }
+  if ("onscrollend" in document) document.addEventListener("scrollend",checkArrival);
   function scenery() {
     scrolling = false;
-    const y = Math.max(0,scrollY);
-    if (takeoff && active() && y > 1) {
-      const t = clamp(1-y/takeoff);
-      const arc = Math.sin(t*Math.PI);
-      backTop.style.setProperty("--arc", -arc*Math.min(108,innerWidth*.14)+"px");
-      backTop.style.setProperty("--rise", -t*(innerHeight-36)+"px");
-      backTop.style.setProperty("--bank", -29-14*arc+"deg");
-      backTop.style.setProperty("--flight-opacity",clamp((1-t)*7));
-      // Restore the button if a wheel gesture or touch cancels the trip.
+    if (!flight || !active()) land();
+    else if (!("onscrollend" in document)) {
       clearTimeout(landing);
-      landing = setTimeout(land,220);
-    } else {
-      land();
+      landing = setTimeout(checkArrival,340);
     }
     if (!active()) return;
     const drift = clamp(-opening.getBoundingClientRect().top/620)*68;
@@ -226,8 +316,7 @@
     opening.style.setProperty("--drift",drift+"px");
     trails.forEach((el,i)=>{
       el.style.setProperty("--flight",travel[i]*100+"%");
-      const remaining = Number(el.style.getPropertyValue("--remaining") || 1);
-      if (remaining > 0) el.style.setProperty("--remaining",1-travel[i]);
+      el.style.setProperty("--remaining",1-travel[i]);
     });
   }
   function queueScenery() {
