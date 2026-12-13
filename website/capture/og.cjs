@@ -10,11 +10,13 @@ const path = require("node:path");
     await page.addStyleTag({ content: `
       header { justify-content: center; height: 76px }
       header nav, .nav-actions, .hero .actions, .hint, .board-actions, .tools, .caption { display: none }
-      .hero { padding: 6px 0 24px }
+      .hero { padding: 6px 0 96px }
+      .ridge { width: 100%; left: 0; height: 192px }
+      .opening { background: linear-gradient(#fffefa 20%, #fff1e4) }
       .hero p { margin: 25px 0 0; font-size: 24px }
-      .plane { top: 0; width: 14% }
+      .plane { top: 1%; left: -3%; width: 13% }
       .stars { top: 3%; right: -2%; width: 11% }
-      .playground { width: 800px }
+      .playground { width: 710px }
       .sheet { margin: 10px 0 }
     ` });
     await page.locator(".hero p").evaluate((node) => {

@@ -38,7 +38,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linejoin: round; 
 .skip { position: absolute; top: -100px; padding: 12px; background: white; z-index: 6 }
 .skip:focus { top: 0 }
 .shell { width: min(90%, 1152px); margin-inline: auto }
-.hand, h1 span { font-family: Caveat, cursive; font-weight: 600 }
+.hand { font-family: Caveat, cursive; font-weight: 600 }
 header, footer, nav, .brand, .nav-actions, .btn, .actions, .share, .releases {
   display: flex;
   align-items: center;
@@ -77,27 +77,12 @@ header { height: 92px; position: relative; justify-content: space-between; z-ind
 .outline:hover { background: #f7f5ff; border-color: #b0a4e5 }
 .btn:active { translate: 0 1px; box-shadow: none }
 
-.hero { position: relative; text-align: center; padding: clamp(46px,4.8vw,78px) 0 62px }
-.hero > svg { position: absolute; z-index: -1 }
-.plane { width: 16%; left: -4%; top: 34%; transform: rotate(-6deg) }
-.stars { width: 12%; right: 1%; top: 38%; transform: rotate(8deg) }
 h1 {
   font-size: clamp(48px,6.05vw,81px);
   line-height: 1.14;
   letter-spacing: -.068em;
   font-weight: 735;
 }
-h1 span {
-  color: var(--accent);
-  position: relative;
-  display: inline-block;
-  font-size: 1.32em;
-  letter-spacing: -.058em;
-  line-height: .75;
-  transform: rotate(-4deg);
-  padding-inline: 0 .16em;
-}
-h1 svg { position: absolute; width: 104%; height: 18%; left: -4%; bottom: -20%; stroke-width: 4.5; transform: rotate(2deg) }
 .hero p, .intro { margin: 26px auto 30px; font-size: clamp(17px,1.45vw,20px); color: var(--gray); letter-spacing: -.021em; line-height: 1.5 }
 
 /* A small drawing pad. All the sample pieces share the same 1120 x 440 coordinate space. */
@@ -267,11 +252,7 @@ details .icon { display: inline; width: 16px; height: 16px; vertical-align: midd
 #status:not(:empty) { margin-top: 14px }
 footer { gap: 24px; padding-block: 36px; font-size: 14px; flex-wrap: wrap }
 footer .brand { margin-right: auto; font-size: 22px }
-@media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth }
-  .btn, .template img { transition: background .15s, transform .18s, box-shadow .18s }
-  .template:hover img { transform: translateY(-4px) }
-}
+
 
 @container (width < 1060px) {
   .hint { display: none }
@@ -315,8 +296,6 @@ footer .brand { margin-right: auto; font-size: 22px }
   .addition.note { padding: 2.5cqw }
 }
 @media (max-width: 1040px) {
-  .plane { top: 43%; left: -3% }
-  .stars { top: 46% }
   .feature { grid-template-columns: 42% 54%; gap: 4% }
   .feature p { font-size: 15px }
   .categories a { padding: 10px; font-size: 15px }
@@ -332,8 +311,6 @@ footer .brand { margin-right: auto; font-size: 22px }
   #nav { position: static; transform: none; width: 100%; justify-content: space-evenly; order: 2; gap: 8px }
   header:has(.menu[aria-expanded="false"]:not([hidden])) #nav { display: none }
   header:has(.menu[aria-expanded="true"]) #nav { position: absolute; top: 95%; left: 0; align-items: stretch; flex-direction: column; background: white; padding: 10px 22px; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 10px 30px #211a3e17 }
-  .plane { width: 12%; left: -3% }
-  .stars { width: 9%; right: -1% }
   .section { padding-block: 72px }
   .feature, .questions { grid-template-columns: 100%; gap: 28px }
   .feature { padding-top: 30px }
@@ -343,13 +320,9 @@ footer .brand { margin-right: auto; font-size: 22px }
   footer { gap: 16px }
 }
 @media (max-width: 660px) {
-  .hero { padding-block: 31px 32px }
   .hero p { font-size: 17px; max-width: 23em; margin-block: 19px 22px; text-wrap: balance }
   .hero br { display: none }
   h1 { font-size: clamp(42px, 12vw, 64px); max-width: 7em; margin: auto; line-height: 1.18 }
-  h1 span svg { bottom: -15% }
-  .plane { width: 17%; left: -3%; top: 11% }
-  .stars { width: 13%; right: -1%; top: 17% }
   .github { display: none }
   .brand { font-size: 24px; gap: 4px }
   .brand img { width: 36px; height: 36px }
@@ -378,6 +351,4 @@ footer .brand { margin-right: auto; font-size: 22px }
 }
 @media (max-width: 390px) {
   .hero p { font-size: 16px }
-  .plane { left: -4% }
-  .stars { right: -2% }
 }

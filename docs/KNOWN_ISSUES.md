@@ -71,3 +71,4 @@
 - The temporary web demo is a finite sample. It supports short drawing sessions, notes, and rearranging pieces. The eraser removes visitor additions. Moving pieces leaves the decorative arrows in place. Reloading resets the sample.
 - Recognition, saving, pinning and updates require the installed app. Chrome touch emulation cannot validate a physical tablet, the Windows shell or the Android installer.
 - Without the GitHub release response the links open the latest release page. The website omits unknown version, file size and checksum data.
+- The pause setting persists only when the browser allows local storage. With reduced motion enabled, the page starts with finished illustrations. The Play button can enable movement for that visit. The pencil stays in place in browsers without CSS motion path support.

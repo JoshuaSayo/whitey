@@ -295,3 +295,9 @@ Josh said his girlfriend loves AO3 (Archive of Our Own) and asked how to bring i
 The website stays static, as in D15. The opening board is an interactive travel sketch with original web artwork and an AI-generated Fuji image. It demonstrates a subset of the tools without embedding the editor, loading personal files, or creating a second saved format. Reloading clears edits.
 
 The feature navigator groups the app by task and provides Show all. The descriptions, six template links, release fallbacks and recordings are HTML. Only the sample board and enhanced interaction need scripts. Screenshots in the feature navigator and gallery come from the browser build. The Windows digest is shown only when it accompanies the selected release asset.
+
+## D40. Draw the trip into the website (2026-12-13)
+
+The opening scene continues the sample board's Japan trip. A train crosses the valley, petals drift from the tree and the word “infinite” appears in ink. The pencil on the board traces the same idea. Keep the moving decorations outside the drawing input layer so the visitor can start sketching immediately.
+
+Inline SVG and CSS keep the scene sharp without a new runtime dependency. The default artwork is complete. The script checks the system motion preference and the saved pause setting before starting the animations. Visitors can pause or play the illustrations from the header. The product recordings keep their own controls.

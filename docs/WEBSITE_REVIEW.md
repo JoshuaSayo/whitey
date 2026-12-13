@@ -17,4 +17,8 @@ Reviewed [the public page](https://whitey-app.vercel.app/) in Chrome on 13 Decem
 - Keep both platforms visible, prioritize the Android action on Android, and provide the legacy 32-bit link. Show the checksum only when it belongs to the current downloadable file.
 - Preserve navigation on phones, visible keyboard focus, a reduced-motion mode, and a readable page with scripts disabled. Keep support available in the navigation and after the product tour.
 
-At 1440 px wide the default redesigned page measured 4,915 px in the local browser check. This measures scrolling distance. It gives no evidence about conversion or how quickly a new visitor will find a tool. A useful usability test would ask someone to locate handwriting search, preview a character sheet, and explain how to take a board to another device.
+## A trip that starts above the board
+
+The first redesign showed a finished collage, but gave little sense of drawing it. The new heading writes itself as a train crosses the foothills of Mount Fuji. Below the tracks, a pencil traces an infinity loop on the same trip board that visitors can draw on. The cat from the paper plane returns at the template gallery. The download buttons stay still and visitors can pause the scene from the header.
+
+At 1440 × 940 px, the illustrated page measured 5,147 px tall in the local Chrome check with release metadata offline. This measures scrolling distance. It gives no evidence about conversion or how quickly a new visitor will find a tool. A useful usability test would ask someone to locate handwriting search, preview a character sheet, and explain how to take a board to another device.

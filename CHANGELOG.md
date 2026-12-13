@@ -4,6 +4,7 @@ Release notes here are shown to her in Whitey's update dialog. Keep each entry s
 
 ## Website preview (2026-12-13)
 
+- Watch the train cross the valley as the heading writes itself. Use the button in the header to pause or play the illustrations.
 - Try drawing on a sample board, browse the tools by task, and preview all six templates. The website redesign is separate from the app release.
 
 ## 0.1.21

@@ -1,0 +1,287 @@
+/* A hand-inked trip. All moving elements are decorative and complete at rest. */
+:root { --outline: #292638 }
+.motion {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #dcd9e6;
+  color: #423c55;
+  background: #fffc;
+}
+.motion:hover { color: var(--accent); border-color: currentColor }
+.motion .icon { width: 18px; height: 18px }
+.motion .pause, [data-motion="on"] .motion .play { display: none }
+[data-motion="on"] .motion .pause { display: block }
+.nav-actions { gap: 19px }
+.opening {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(var(--page) 6%, #fffdfa 38%, #fff1e4 100%);
+}
+.opening::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -2;
+  background-image: radial-gradient(#81739725 .85px, transparent 1px);
+  background-size: 8px 8px;
+  mask-image: linear-gradient(transparent 10%, #000 95%);
+}
+.ridge {
+  position: absolute;
+  color: var(--outline);
+  width: 100%;
+  left: 0;
+  bottom: -1px;
+  stroke-width: 2.1;
+  pointer-events: none;
+}
+.railway { transform: translateX(39%) }
+.hero {
+  position: relative;
+  text-align: center;
+  padding: clamp(40px,4vw,82px) 0 clamp(86px,7.8vw,185px);
+}
+.plane, .stars {
+  color: var(--outline);
+  position: absolute;
+  width: 17%;
+  z-index: -1;
+  top: 13%;
+  left: -6.5%;
+  stroke-width: 3.3;
+  overflow: visible;
+}
+.stars { left: auto; right: -5%; top: 13%; width: 14.5% }
+h1 .word {
+  color: transparent;
+  position: relative;
+  display: inline-block;
+  width: 3.03em;
+  white-space: nowrap;
+  transform: rotate(-3deg);
+}
+.word svg {
+  width: 96%;
+  left: 0;
+  top: 5%;
+  color: var(--accent);
+  position: absolute;
+  overflow: visible;
+}
+.swash { stroke-width: 4 }
+.hero p { margin: 22px auto 28px; color: #4c4654 }
+.playground:not(.expanded) { margin-top: -2px; box-shadow: 0 10px 45px #35255411, 0 20px 0 -13px #ebe4ff, 0 27px 0 -16px #dad1ff }
+.flourish { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.loop { color: #8664fb; stroke-width: 5.6 }
+.pencil { transform: translate(176px,379px); color: var(--outline); stroke-width: 3 }
+.sketch, .peeker { color: var(--outline); stroke-width: 3; width: 132px; height: auto; margin: 0 auto 20px }
+.peeker { width: 174px; margin-bottom: 12px }
+#templates { background-color: #f5f2fe; background-image: linear-gradient(#8b75bc0d 1px,transparent 1px),linear-gradient(90deg,#8b75bc0d 1px,transparent 1px); background-size: 26px 26px }
+.template { position: relative }
+.template::before {
+  content: "";
+  width: 27%;
+  height: 21px;
+  display: block;
+  top: -10px;
+  left: 36.5%;
+  transform: rotate(-4deg);
+  z-index: 1;
+  position: absolute;
+  pointer-events: none;
+  background: repeating-linear-gradient(45deg, #ffdf7960 0 5px,#ffdf7999 5px 10px), #ffe49170;
+  clip-path: polygon(0 0,100% 0,98% 32%,100% 72%,98% 100%,0 100%,2% 60%,0 20%);
+}
+.template:nth-child(even)::before { transform: rotate(4deg); filter: hue-rotate(240deg) }
+.template:nth-child(3n)::before { filter: hue-rotate(112deg) }
+#templates .intro { margin-bottom: 53px }
+.gallery { row-gap: 54px }
+#download h2, #faq h2 { position: relative; width: fit-content }
+#download h2 { margin-inline: auto }
+#download h2::after, #faq h2::after {
+  content: "";
+  position: absolute;
+  bottom: -.04em;
+  height: .24em;
+  width: 108%;
+  left: -4%;
+  background: #ffe575;
+  z-index: -1;
+  transform: rotate(-2deg);
+  clip-path: polygon(0 8%, 100% 0, 97% 27%,100% 51%,97% 67%,99% 94%,0 100%,3% 55%);
+  transform-origin: left;
+}
+#faq h2 { align-self: start }
+#faq h2::after { background: #ffd4df }
+#support h2 svg { transform-origin: 45% 57% }
+
+@media (min-width: 1700px) {
+  .ridge { height: auto; width: 1700px; left: calc(50% - 850px); mask-image: linear-gradient(to right,transparent,#000 8% 92%,transparent) }
+  .hero { padding-bottom: 145px }
+}
+@media (max-width: 1080px) {
+  .plane { top: 22%; left: -5%; width: 16% }
+  .stars { right: -4%; top: 23%; width: 14% }
+}
+@media (max-width: 905px) {
+  .hero { padding: 45px 0 107px }
+  .plane { top: 29%; width: 14%; left: -4% }
+  .stars { top: 30%; right: -3%; width: 12% }
+  .nav-actions { gap: 12px }
+}
+@media (max-width: 960px) and (min-width: 851px) {
+  .nav-actions { gap: 10px }
+  #nav { left: 46% }
+}
+@media (max-width: 850px) {
+  .plane { top: 26%; left: -3.4% }
+  .stars { top: 31%; right: -3.2% }
+  .nav-actions { gap: 8px }
+}
+@media (max-width: 740px) {
+  .hero p { max-width: 420px; text-wrap: balance }
+  .hero br { display: none }
+}
+@media (max-width: 660px) {
+  .hero { padding: 26px 0 clamp(90px,22vw,140px) }
+  .hero p { max-width: 22em; margin-block: 18px 22px }
+  h1 { font-size: clamp(38px,11.3vw,64px); max-width: 7.1em }
+  .plane { width: 20%; left: -4%; top: 6% }
+  .stars { width: 16%; right: -4%; top: 11% }
+  .ridge { width: 114%; left: -7%; height: clamp(116px,30vw,175px) }
+  .motion { width: 35px; height: 35px }
+  .nav-actions { gap: 7px }
+  .sketch { width: 104px }
+  .peeker { width: 136px }
+  .gallery { row-gap: 45px }
+}
+@media (max-width: 375px) {
+  .nav-actions { gap: 3px }
+  .small { padding-inline: 10px }
+  .small .icon { display: none }
+  .brand { font-size: 22px }
+  .menu:not([hidden]) { width: 32px }
+  .plane { top: 4%; left: -4%; width: 17% }
+  .stars { width: 14% }
+}
+@container (width < 600px) {
+  .flourish { display: none }
+}
+@media (forced-colors: active) {
+  .word svg { visibility: hidden }
+  h1 .word { color: CanvasText; width: auto }
+}
+
+/* Animation is enabled after checking the browser preference and the pause button.
+   Static paths and their ends always match, so stopping never hides a word. */
+[data-motion="on"] { scroll-behavior: smooth }
+[data-motion="on"] .lettering path, [data-motion="on"] .swash {
+  stroke-dasharray: 1;
+  animation: write 1.14s cubic-bezier(.31,.1,.45,.97) both;
+}
+[data-motion="on"] .lettering path:nth-child(2) { animation-duration: .24s; animation-delay: .99s }
+[data-motion="on"] .lettering path:nth-child(3) { animation-duration: .23s; animation-delay: 1.11s }
+[data-motion="on"] .swash { animation-duration: .46s; animation-delay: 1.3s }
+[data-motion="on"] .flier { animation: takeoff 1.04s cubic-bezier(.18,.65,.31,1) both }
+[data-motion="on"] .daystar { animation: sunrise .84s cubic-bezier(.19,.87,.55,1.24) both }
+[data-motion] .plane { animation: hover-flight 5s ease-in-out infinite }
+[data-motion] .scarf { transform-origin: 118px 84px; animation: wave .96s ease-in-out infinite alternate }
+[data-motion] .contrail { animation: wind 1.85s linear infinite }
+[data-motion] .eyes, [data-motion] .glint { transform-box: fill-box; transform-origin: center }
+[data-motion] .eyes { animation: blink 6s ease-in-out infinite }
+[data-motion] .glint { animation: shine 3.35s ease-in-out infinite }
+[data-motion] .wisp { animation: breeze 5.6s ease-in-out alternate infinite }
+[data-motion] .stars .glint { animation-delay: -1.8s }
+[data-motion] .railway { animation: ride 16s -6.3s linear infinite }
+[data-motion] .petal { transform-origin: center; transform-box: fill-box; animation: drift 5.8s linear infinite }
+[data-motion] .petal.second { animation-delay: -3s }
+[data-motion="on"] .in-view .connectors path,
+[data-motion="on"] .in-view .ink-line {
+  stroke-dasharray: 1;
+  animation: write .72s ease-in-out both;
+}
+[data-motion="on"] .in-view .connectors path:nth-child(3) { animation-delay: .38s }
+[data-motion="on"] .in-view .trip svg { animation: highlight .55s .28s ease both; transform-origin: left }
+[data-motion="on"] .in-view .polaroid { animation: stamp .52s cubic-bezier(.2,.8,.45,1.2) }
+[data-motion="on"] .in-view .packing { animation: stamp .5s .12s cubic-bezier(.2,.8,.45,1.2) }
+[data-motion="on"] .sheet:active .piece { animation: none }
+[data-motion="on"] .in-view h2::after { animation: highlight .5s ease both }
+[data-motion="on"] .in-view .peeker, [data-motion="on"] .in-view .sketch { animation: peek .65s cubic-bezier(.21,.73,.37,1.29) }
+[data-motion="on"] .in-view .template { animation: arrive .42s ease-out backwards }
+[data-motion="on"] .in-view .template:nth-child(3n+2) { animation-delay: .09s }
+[data-motion="on"] .in-view .template:nth-child(3n+3) { animation-delay: .18s }
+[data-motion="on"] .in-view .screen > *, [data-motion="on"] .in-view .feature > div:first-child, [data-motion="on"] dialog[open] { animation: arrive .32s ease-out }
+[data-motion] #support h2 svg { animation: heart 2.2s ease-in-out infinite }
+[data-motion="on"] .tools button, [data-motion="on"] .btn, [data-motion="on"] .template img,
+[data-motion="on"] .categories .icon, [data-motion="on"] .brand img {
+  transition: translate .22s, rotate .24s, background .2s, box-shadow .22s;
+}
+[data-motion="on"] .tools button:enabled:hover, [data-motion="on"] .btn:hover { translate: 0 -3px }
+[data-motion="on"] .template:hover img, [data-motion="on"] .template:focus-visible img { translate: 0 -5px; rotate: -1.6deg }
+[data-motion="on"] .template:nth-child(even):hover img { rotate: 1.6deg }
+[data-motion="on"] .brand:hover img, [data-motion="on"] .categories a:hover .icon { rotate: -13deg; translate: 0 -2px }
+[data-motion="on"] .btn:hover .icon { animation: stamp .4s ease-in-out }
+[data-motion="on"] .tools [aria-pressed="true"]::before { animation: pop .3s ease-in-out }
+
+@supports (offset-path: path("M0 0L1 1")) {
+  [data-motion] .pencil {
+    transform: none;
+    offset-path: path("M52 375C106 290 205 435 240 353 251 302 187 326 152 359 75 430 51 390 57 364 63 337 110 320 176 379");
+    offset-rotate: 0deg;
+    offset-anchor: 0 0;
+    animation: draw-loop 9s linear infinite;
+  }
+  [data-motion] .loop { stroke-dasharray: 1; animation: trace-loop 9s linear infinite }
+}
+[data-motion="paused"] *, [data-motion] :is(.opening,#playground,.section):not(.in-view) * {
+  animation-play-state: paused !important;
+}
+
+@keyframes ride { from { transform: translateX(102%) } to { transform: translateX(-27%) } }
+@keyframes takeoff {
+  0% { transform: translate(-64px,55px) rotate(-10deg) }
+  68% { transform: translate(3px,-6px) }
+  100% { transform: none }
+}
+@keyframes hover-flight {
+  0%,100% { translate: -2px 3px; rotate: -2deg }
+  50% { translate: min(.42vw,6px) -9px; rotate: 3deg }
+}
+@keyframes wind { to { stroke-dashoffset: 32 } }
+@keyframes wave { to { transform: rotate(8deg) scaleX(1.05) } }
+@keyframes blink { 0%,65%,70%,100% { scale: 1 1 } 67%,68% { scale: 1 .09 } }
+@keyframes sunrise { from { translate: 0 32px; rotate: -15deg } }
+@keyframes breeze { to { translate: -17px 1px } }
+@keyframes shine { 0%,45%,100% { scale: 1 } 60% { scale: .35; rotate: 22deg } 72% { scale: 1.15; rotate: -8deg } }
+@keyframes drift {
+  0% { translate: -12px -13px; rotate: 0deg; opacity: 0 }
+  16%,78% { opacity: 1 }
+  36% { translate: 35px 20px; rotate: 102deg }
+  65% { translate: 17px 64px; rotate: 192deg }
+  100% { translate: 102px 98px; rotate: 278deg; opacity: 0 }
+}
+@keyframes write { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+@keyframes highlight { from { scale: .01 1 } to { scale: 1 1 } }
+@keyframes stamp { from { scale: 1.12; rotate: 6deg } 70% { scale: .96; rotate: -1deg } to { scale: 1; rotate: 0deg } }
+@keyframes pop { 50% { scale: 1.27 } }
+@keyframes peek { from { translate: 0 19px; rotate: -5deg } }
+@keyframes arrive { from { opacity: .5; translate: 0 10px } }
+@keyframes heart { 0%,25%,50%,100% { scale: 1 } 12% { scale: 1.12 } 37% { scale: 1.07 } }
+@keyframes draw-loop {
+  0%,7% { offset-distance: 0% }
+  41% { offset-distance: 100% }
+  43%,92% { offset-distance: 100%; translate: 4px -9px }
+  95% { translate: -6px -32px }
+  100% { offset-distance: 0%; translate: 0 }
+}
+@keyframes trace-loop {
+  0%,7% { stroke-dashoffset: 1 }
+  41%,92% { stroke-dashoffset: 0; opacity: 1 }
+  98% { stroke-dashoffset: 0; opacity: 0 }
+  100% { stroke-dashoffset: 1; opacity: 0 }
+}

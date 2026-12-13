@@ -33,9 +33,40 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     assert.equal(await locate("#digest").isVisible(), false);
     assert.deepEqual(await page.evaluate(() => Array.from(document.links)
       .filter((a) => a.hash && !document.getElementById(a.hash.slice(1))).map((a) => a.hash)), []);
+    // Motion is opt-in on a device requesting reduced motion. Pause must survive reload.
+    assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await button("Play animations").click();
+    const currentX = () => page.locator(".railway").evaluate((el) => el.getBoundingClientRect().x);
+    const startX = await currentX();
+    await page.waitForFunction((x) => document.querySelector(".railway").getBoundingClientRect().x < x - 8, startX);
+    await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector(".pencil")).offsetDistance) > 0);
+    await button("Pause animations").click();
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+    const pausedX = await currentX();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await currentX(), pausedX);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.reload();
+    await button("Play animations").waitFor();
+    assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await button("Play animations").click();
+    await page.reload();
+    await button("Pause animations").waitFor();
+    await page.waitForFunction(() => document.getAnimations().some((a) => a.animationName === "write"));
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await button("Play animations").waitFor();
+    assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    console.log("Train movement, animated ink, manual pause, saved choice and OS motion changes passed");
     for (const width of [320, 360, 390, 600, 660, 680, 768, 820, 860, 1024, 1280, 1440]) {
       await page.setViewportSize({ width, height: 940 });
       assert(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth), "overflow at " + width);
+      assert(await page.evaluate(() => {
+        const header = document.querySelector("header");
+        const brand = header.querySelector(".brand").getBoundingClientRect();
+        const motion = header.querySelector(".motion").getBoundingClientRect();
+        return Math.abs(brand.y + brand.height / 2 - motion.y - motion.height / 2) < 2 &&
+          motion.left > brand.right && motion.right < header.getBoundingClientRect().right;
+      }), "header buttons at " + width);
       await locate("#playground").evaluate((el) => el.scrollIntoView({ block: "center" }));
       assert(await page.evaluate(() => Array.from(document.querySelectorAll(".tools button, .board-actions button"))
         .filter((b) => !b.disabled).every((b) => {

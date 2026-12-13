@@ -2,6 +2,40 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const all = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const motion = $(".motion");
+const page = document.documentElement;
+
+function setMotion(on) {
+  // The initial static state shows the completed illustrations, including without JS.
+  // A manual pause freezes the current frame, so a train can resume mid-journey.
+  if (on) page.dataset.motion = "on";
+  else if (page.dataset.motion) page.dataset.motion = "paused";
+  const label = on ? "Pause animations" : "Play animations";
+  motion.title = label;
+  motion.setAttribute("aria-label", label);
+}
+let paused = false;
+try { paused = localStorage.getItem("whitey.pauseMotion") === "1"; } catch {}
+setMotion(!reduceMotion.matches && !paused);
+motion.hidden = false;
+motion.addEventListener("click", () => {
+  paused = page.dataset.motion === "on";
+  setMotion(!paused);
+  try { localStorage.setItem("whitey.pauseMotion", paused ? "1" : "0"); } catch {}
+});
+reduceMotion.addEventListener("change", () => {
+  delete page.dataset.motion;
+  setMotion(!reduceMotion.matches && !paused);
+});
+
+if ("IntersectionObserver" in window) {
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) entry.target.classList.toggle("in-view", entry.isIntersecting);
+  });
+  all(".opening, #playground, .section").forEach((el) => observer.observe(el));
+} else {
+  all(".opening, #playground, .section").forEach((el) => el.classList.add("in-view"));
+}
 
 if (/Android/i.test(navigator.userAgent)) {
   for (const group of all(".platforms")) group.prepend(group.lastElementChild);
@@ -99,7 +133,7 @@ for (const reel of all(".reel")) {
   }
   buttons.forEach((button, n) => button.addEventListener("click", () => {
     pick(n);
-    if (!reduceMotion.matches && media[n] instanceof HTMLVideoElement) {
+    if (page.dataset.motion === "on" && media[n] instanceof HTMLVideoElement) {
       media[n].play().catch(() => {}); // Controls remain available.
     }
   }));

@@ -17,6 +17,7 @@
     <link rel="preload" href="/fonts/caveat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/sketchbook.css" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -71,6 +72,12 @@
         <a href="#support">Support</a>
       </nav>
       <div class="nav-actions">
+        <button type="button" class="motion" hidden aria-label="Pause animations" title="Pause animations">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path class="pause" d="M8 5v14M16 5v14" stroke-width="3.5"/>
+            <path class="play" d="M7 4v16l12-8Z" fill="currentColor"/>
+          </svg>
+        </button>
         <a class="github" href="https://github.com/JoshuaSayo/whitey" aria-label="Whitey on GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg></a>
         <a class="btn small" href="#download">Download <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a>
         <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav" hidden><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
@@ -78,26 +85,197 @@
     </header>
 
     <main id="main">
-      <section class="hero shell" aria-labelledby="headline">
-        <svg class="plane" viewBox="0 0 200 166" aria-hidden="true">
-          <path d="M4 146c31-2 69-30 55-45-17-18-46 22-12 31 25 6 54-20 65-49" stroke-dasharray="6 7" stroke-width="2.4"/>
-          <path d="m68 57 113-46-38 93-29-27-14 14-2-23Z" fill="#c6b9ff" stroke="none" transform="translate(3 4)"/>
-          <path d="M64 55q51-22 116-45-16 41-38 94l-28-29-16 17-1-26Z" stroke-width="3"/>
-          <path d="m98 89 11-18 63-54-74 49Z" fill="#fff" stroke="none"/>
-          <path d="M97 66q38-28 82-56l-70 61-11 21m11-21 6 5M150 39l-17 14M80 32l-10-10m27 4-3-14M69 41l-11-3"/>
+      <div class="opening">
+        <!-- The track, train and foreground are separate so the train passes behind the trees. -->
+        <svg class="ridge" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <defs>
+            <g id="pine">
+              <path d="M12 83 14 19" stroke-width="3"/>
+              <path d="m14 2-9 26 5-1-9 17 7-1-8 19q13-2 26 1l-7-18 6 1-8-19 5 1Z" fill="#84c29a"/>
+              <path d="M14 19 11 58l11 2-6-15 5 1-6-19 4 1Z" stroke="none" fill="#4d9679"/>
+              <path d="m12 46-5-5m6-7 4-4m-5 23 7-6" stroke-width="1.6"/>
+            </g>
+            <g id="poplar">
+              <path d="M8 80q1-5 2-16" stroke-width="3"/>
+              <path d="M9 70Q-4 68 4 25C8 2 15-3 17 10q13 62-8 60Z" fill="#b3d880"/>
+              <path d="M10 68q4-35 1-50m-1 36 6-10m-5-4L7 33" stroke-width="1.7"/>
+            </g>
+            <g id="house">
+              <path fill="#fff9e3" d="M1 15 13 2h33l12 15v21H2Z"/>
+              <path fill="#f68c69" d="M11 1h38l14 16-40 1Z"/>
+              <path fill="#9bc3dc" d="M7 22h8v13H7zm23 1h7v7h-7zm13 0h6v7h-6Z"/>
+              <path d="m17 4 9 11M8 15h5m26-3h14"/>
+            </g>
+            <g id="bush">
+              <path d="M0 37C-6 18 8 13 15 17 12 5 30-5 36 10q10-15 21 3c12-7 20 3 17 12q16-5 19 17" fill="#b9df91"/>
+              <path d="m22 28-3-5m4 4 6-7m22 3 4-6m2 11 7-5m-32-7 2-4" stroke="#5a9f70" stroke-width="2.5"/>
+            </g>
+            <g id="bloom">
+              <path fill="#ffbdcc" d="M0 46Q-3 28 13 28C3 17 23 6 27 16c-2-14 20-20 27-7 11-14 31-4 27 7q16-10 24 6c18-4 23 25 6 27 4 14-13 20-23 12-5 10-28 11-35 3-16 8-30-1-30-8Q1 60 0 46Z"/>
+              <path fill="#ffdae1" stroke="none" d="M7 39q0-13 12-10C10 16 23 9 32 22 28 6 43-1 54 14q17-17 26 3-17-5-30 10-18-9-17 8-20-7-26 4Z"/>
+              <path stroke="#e78299" stroke-width="3" d="M15 45q5 6 12-1m11-17 4-2m4 27q8 6 11-2 7 3 11-4m8-16 3 2m12 12q9 4 10-5M54 32l-1 2m-18 2-2 4"/>
+              <path stroke="#fffaf3" stroke-width="4" d="m39 14 2-2M27 36l2-2m37-10 4-3m13 27 2-2m-39-3 1-1"/>
+            </g>
+            <g id="blossom">
+              <path fill="#fff3ea" d="M9 6C0-8-6 4 1 10c-15 0-9 15 1 9-1 15 14 9 9-1 14 6 16-10 5-8C24 3 12-6 9 6Z"/>
+              <circle cx="8" cy="13" r="3" fill="#ff9e84" stroke="none"/>
+            </g>
+            <g id="coach">
+              <path fill="#343a53" d="M2 28h112v4H2z"/>
+              <rect x="14" y="1" width="26" height="5" rx="2" fill="#9097b0"/>
+              <rect x="79" y="1" width="25" height="5" rx="2" fill="#9097b0"/>
+              <rect x="1" y="5" width="112" height="24" rx="2" fill="#fffbef"/>
+              <path fill="#906af4" stroke="none" d="M2 19h110v6H2Z"/>
+              <path fill="#4d526c" stroke-width="1.3" d="M8 10h9v7H8zm14 0h9v7h-9zm13 0h9v7h-9zm14 0h9v7h-9zm14 0h9v7h-9zm14 0h9v7h-9zm14 0h7v7h-7zm12 0h5v7h-5Z"/>
+              <path stroke-width="1.4" d="M20 7v20m41-20v20m28-20v20m12-20v20"/>
+              <path stroke="white" stroke-width="1" d="m10 15 3-3m39 3 3-3m24 3 3-3"/>
+            </g>
+            <g id="cab">
+              <path fill="#fefcf0" d="M24 5H9Q3 5-2 16l-3 7q-1 6 5 6h24Z"/>
+              <path fill="#4d526c" d="M5 10h10v7H1Z"/>
+              <path fill="#906af4" d="M1 19h24v6H-4Z" stroke="none"/>
+              <path d="M20 6v22M-2 24h3" stroke-width="1.5"/>
+            </g>
+          </defs>
+
+          <!-- Haze, a snow-capped Fuji and the lake. -->
+          <path fill="#e9e6ff" stroke="none" d="M0 135q57-55 139-4l71 46q31-42 112 0l52 39c57-26 111 21 172 42l202 9c120 0 138-40 186-37q66-56 114-30 86-58 169-38 112-68 223-23v162H0Z"/>
+          <path fill="#accdf8" d="M951 218q144-35 260-134l18-16 14 2 11-3 18 3 14-3c48 44 107 92 176 105l-7 72-488-6Z"/>
+          <path fill="#7babe6" stroke="none" d="m1259 81-47 111 40-55-11 47 38-68 13 87 16-50 112 47-97-82-30-22Z"/>
+          <path fill="#fffef6" d="m1132 144 52-40q23-18 45-36l14 2 11-3 18 3 14-3q43 42 79 62l-48-16 14 17-38-22 4 17-22-24-1 15-13-20-24 39 5-32-27 22 4-15-56 38 18-24Z"/>
+          <path d="m1222 89-26 21m60-28-7 9m33 1 18 9m-64 16-26 32m-26-2-54 32m148-50-6 26m41-17 19 16m28-10 19 16m-87-11 4 28m-124-12-16 12" stroke="#5176ac" stroke-width="1.8"/>
+          <path fill="#fffdf6" d="M1052 166q-3-10 17-12c4-14 17-13 25-5q12-19 28 2c13-2 26 3 27 8q34-3 46 5c-37 3-86 1-143 2Zm259-69q4-7 26-9c1-7 13-13 19-7 5-23 42-25 46-4 12-7 24 0 24 10l26 6Z"/>
+          <path fill="#c1c1ed" d="M0 197q101-71 168 5 46-39 99-13 116 29 183 66c-140 5-327 1-450 4ZM970 239c49-47 122-71 166-54l36 19 72-16c84-49 159-49 196-37v107H915Z"/>
+          <path fill="#a5cebd" d="M0 192c63-35 152-12 199 13 68-11 132 15 218 37l86 26H0Zm1440-27q-126-16-189 33c-102-8-105 14-185 24l-125 40h499Z"/>
+          <path fill="#c0e5fb" d="M349 231q153 18 255 21l299-3 159-27 109 40-116 36H339Z"/>
+          <path stroke="white" stroke-width="3" d="m440 251 64 4m-24 4 22 2m410-5 89-10m13-6 28-4m-214 24h52"/>
+
+          <!-- A torii, paper-roofed houses and a stand of cedar. -->
+          <g class="village">
+            <use href="#poplar" transform="translate(109 159) scale(1.2)"/>
+            <use href="#poplar" transform="translate(85 185) scale(.9)"/>
+            <use href="#house" transform="translate(297 217) scale(.86)"/>
+            <use href="#house" transform="translate(346 229) scale(.8)"/>
+            <use href="#pine" transform="translate(162 184) scale(.8)"/>
+            <use href="#pine" transform="translate(265 187) scale(.8)"/>
+            <use href="#pine" transform="translate(283 210) scale(.52)"/>
+            <g fill="#ff8e6f" stroke-width="2.6">
+              <path d="m189 266 4-89 11 1-6 88Zm55 2-4-90 11-1 4 91Z"/>
+              <path d="M174 199q53 3 94-1l1 9q-37 4-94 0Z"/>
+              <path d="M218 182h10v18h-10Zm-47-9q51 6 102 0l-3 10q-44 6-94 0Z"/>
+              <path fill="#373546" d="M160 162q62 12 123-2l-9 13q-55 10-106 0Z"/>
+              <path d="M181 188h23m37 0 19 1" stroke-width="1.7"/>
+            </g>
+            <use href="#house" transform="translate(105 216) scale(1.08)"/>
+            <use href="#house" transform="translate(1041 228) scale(.74)"/>
+            <use href="#poplar" transform="translate(1094 180) scale(1.02)"/>
+            <use href="#poplar" transform="translate(1116 205) scale(.69)"/>
+            <use href="#house" transform="translate(1130 214) scale(1.14)"/>
+            <use href="#house" transform="translate(1199 212) scale(.85)"/>
+            <use href="#pine" transform="translate(1266 157) scale(1.19)"/>
+            <use href="#pine" transform="translate(1235 174) scale(1.1)"/>
+            <use href="#pine" transform="translate(1303 125) scale(1.55)"/>
+            <use href="#pine" transform="translate(1345 151) scale(1.28)"/>
+            <use href="#pine" transform="translate(1386 107) scale(1.76)"/>
+          </g>
+          <path fill="#b1d395" d="M0 223c97-25 230 6 305 18 86-10 152 23 197 23H896l135-21q112-9 189-17c91-12 149-39 220-19v93H0Z"/>
+          <path fill="#f1d4a3" d="M0 288h1440v14H0z"/>
+          <path d="M0 295h1440" stroke-dasharray="7 11" stroke-width="5"/>
+          <g class="railway">
+            <g transform="translate(0 255)">
+              <use href="#cab" x="-23"/><use href="#coach"/><use href="#coach" x="114"/><use href="#coach" x="228"/>
+              <use href="#cab" transform="translate(365 0) scale(-1 1)"/>
+            </g>
+          </g>
+          <g>
+            <use href="#bush" transform="translate(-13 235) scale(2)"/>
+            <use href="#bush" transform="translate(115 248) scale(1.5)"/>
+            <use href="#bush" transform="translate(229 265) scale(1.13)"/>
+            <use href="#bush" transform="translate(309 278) scale(.9)"/>
+            <use href="#bush" transform="translate(1106 273) scale(1.1)"/>
+            <use href="#bush" transform="translate(1180 255) scale(1.4)"/>
+            <use href="#bush" transform="translate(1280 226) scale(2)"/>
+          </g>
+          <!-- Inked cherry tree and loose petals near the foreground. -->
+          <path fill="#82655d" d="M-20 300q55-93 50-185l14-13-3 73q25-8 62-64l8 5c-9 45-47 64-72 78l-10 37q43-37 117-26l-13 5q-87 4-111 50l-7 40Z"/>
+          <path d="m38 168-23-21m-2 118 6-19m26-66 27-18m14 50 34-10" stroke-width="3"/>
+          <use href="#bloom" transform="translate(-74 111) scale(1.45)"/>
+          <use href="#bloom" transform="translate(63 120) scale(.87)"/>
+          <use href="#bloom" transform="translate(-43 40) scale(1.32)"/>
+          <use href="#bloom" transform="translate(19 82) scale(.85)"/>
+          <use href="#bloom" transform="translate(79 180) scale(.69)"/>
+          <use href="#blossom" transform="translate(42 114) scale(.79)"/>
+          <use href="#blossom" transform="translate(79 132) scale(.55)"/>
+          <use href="#blossom" transform="translate(3 159) scale(.68)"/>
+          <use href="#blossom" transform="translate(108 191) scale(.5)"/>
+          <path class="petal" d="M159 132q11 8 18-3-12-5-18 3Z" fill="#ff97b8"/>
+          <path class="petal second" d="M88 176q10 4 12-8-11 1-12 8Z" fill="#ffb2cd"/>
+          <use href="#blossom" transform="translate(97 258) scale(.7)"/>
+          <use href="#blossom" transform="translate(131 270) scale(.56)"/>
+          <use href="#blossom" transform="translate(1318 250) scale(.8)"/>
+          <use href="#blossom" transform="translate(1371 266) scale(.49)"/>
         </svg>
-        <svg class="stars" viewBox="0 0 156 142" aria-hidden="true">
-          <path fill="#ffde63" stroke="none" d="M67 19Q62 65 22 69q39 1 42 49 8-44 44-50-34-1-41-49M115 1q-3 20-24 26 22 2 24 30 3-25 23-29-19-5-23-27"/>
-          <path stroke-width="3.2" d="M62 15C57 50 48 56 17 65c34 4 39 15 44 49 5-34 11-43 44-51C73 59 67 49 62 15ZM111 3c-3 19-8 20-23 24 17 1 20 9 22 26 3-19 6-23 22-26-17-4-19-12-21-24Z"/>
-          <path d="M119 79q-2 17-18 21 16 0 18 20 2-17 16-21-15-3-16-20Z" fill="#c2adff"/>
-        </svg>
-        <h1 id="headline">Your <span>infinite<svg viewBox="0 0 270 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 17Q119-1 263 10Q181 6 92 19" /></svg></span> whiteboard.</h1>
-        <p>Sketch, take notes, and connect ideas on one endless canvas.<br /> Free, open source, and built for offline use.</p>
-        <div class="actions platforms">
-          <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-exe><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
-          <a class="btn outline" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk><svg class="icon" aria-hidden="true"><use href="#i-android"/></svg>Download for Android</a>
-        </div>
-      </section>
+        <section class="hero shell" aria-labelledby="headline">
+          <svg class="plane" viewBox="0 0 250 220" aria-hidden="true">
+            <path class="contrail" d="M-16 194c65 33 116-49 66-52-38-3-28 69 70 12" stroke-width="2.5" stroke-dasharray="7 9"/>
+            <g class="flier">
+              <path fill="#baa9ff" d="m52 114 179-39-58 111-44-46-25 20-3-28Z"/>
+              <path fill="#e3d9ff" d="M52 114q91-22 179-39l-129 57Z"/>
+              <path fill="#fffdf8" d="m102 132 129-57-111 62-16 23Z"/>
+              <path fill="#9981f6" d="m120 137 111-62-58 111Z"/>
+              <path fill="#beadff" d="m127 135 101-56-57 95Z" stroke="none"/>
+              <path d="m120 137 9 4m23 17 20 20m17-47 14-26m-24 29 8-13" stroke-width="1.8"/>
+              <path class="scarf" fill="#ff8295" d="M122 82C85 110 71 69 36 92l12-14-19-6c39-17 57 15 82-2Z"/>
+              <path fill="#fffdf5" d="M94 100c-21-13-8-39 1-46 2-9 5-28 11-34 8 2 18 16 21 18q10-3 24-2 11-18 20-21 9 10 11 34c22 16 22 51-16 57l-37 11Z"/>
+              <path d="M151 36q11-18 20-21 8 12 11 34l-11-6-11 2Z" fill="#3b3647"/>
+              <path d="m101 49 6-18 11 12ZM161 35l9-11 6 16Z" stroke="none" fill="#ffb9b7"/>
+              <g transform="rotate(-6 140 70)" stroke="none">
+                <g class="eyes" fill="#2e2835">
+                  <ellipse cx="125" cy="66" rx="4.8" ry="6.3"/><ellipse cx="166" cy="66" rx="4.8" ry="6.3"/>
+                  <circle cx="127" cy="64" r="1.65" fill="white"/><circle cx="168" cy="64" r="1.65" fill="white"/>
+                </g>
+                <ellipse cx="114" cy="77" rx="9" ry="5.6" fill="#ffb4ad"/><ellipse cx="177" cy="77" rx="9" ry="5.6" fill="#ffb4ad"/>
+                <path fill="none" stroke="currentColor" stroke-width="2.8" d="M139 75q4 6 8 0 4 6 8-1m-10-4 4 0-2 3Z"/>
+              </g>
+              <path d="m95 75-17-2m18 10-14 4m106-22 16-7m-14 15 15-1"/>
+              <path fill="#ff8295" d="M94 91q34 18 74 3l-2 11-48 13-27-14Z"/>
+              <path d="m98 123 92-34" stroke-width="3.6"/>
+              <path fill="#fffdf6" d="M106 111q0-18 15-14c11 3 14 20 5 23-9 4-18-1-20-9Zm47-15c-2-16 20-21 24-2 4 16-23 20-24 2Z"/>
+              <path d="m116 120-1-6m8 6-2-6m43-7-2-6m9 5-2-6" stroke-width="1.8"/>
+              <path d="M72 35 59 22m29 3-4-13M61 49l-17-4m12 82-33 10m49-3-14 5" stroke-width="3.2"/>
+            </g>
+            <path class="glint" fill="#ffdc6a" d="M218 12q-2 20-18 24 16 0 19 22 3-19 17-24-15-1-18-22Z"/>
+          </svg>
+          <svg class="stars" viewBox="0 0 207 165" aria-hidden="true">
+            <g class="daystar">
+              <path fill="#ffda67" d="M130 31c58-2 74 89 8 97-76 10-77-94-8-97Z"/>
+              <path d="m126 20-2-16m-24 22L91 9M79 40 62 25m8 37-20-6m100-31 7-15m12 29 17-14m-2 36 17-4m-16 28 19 2m-27 18 13 10" stroke-width="3.9"/>
+              <path stroke="#fff4aa" stroke-width="5" d="M94 58q4-9 15-13m8-3 3-1"/>
+              <path d="M100 79q4-9 11-1m26-4q4-9 11-2m-31 10q5 8 11-1" stroke-width="3.6"/>
+              <path d="m99 87 7-1m38-5 7-1" stroke="#ff9f77" stroke-width="7"/>
+            </g>
+            <g class="wisp">
+              <path fill="#fffefa" d="M10 128q-2-15 21-17c-6-27 23-38 39-20 14-30 54-6 49 15 23-9 42 10 30 23Z"/>
+              <path d="M16 126q15-11 25-4-2-13 14-15 0 11 16 10c21-14 37-6 41 5q25-14 36 5Z" fill="#e0dbff" stroke="none"/>
+              <path d="m53 138 33 1m11-1 9 1" stroke-width="2.1"/>
+            </g>
+            <path d="M18 39Q16 53 4 56q14 2 14 17 2-15 16-18-13-1-16-16Z" fill="#bcaeff" class="glint"/>
+          </svg>
+          <h1 id="headline">Your <span class="word">infinite<svg viewBox="0 0 265 101" aria-hidden="true">
+            <g class="lettering" stroke-width="8.7">
+              <path pathLength="1" d="M23 41Q6 79 22 72q10-4 24-31L34 73q39-61 31-21C51 89 81 64 97 28c12-27 22-27 20-14-1 9-12 19-23 26q-15 41-14 51C85 65 100 60 115 48c-20 43 13 19 25-7l-11 30c31-45 38-43 30-18-10 31 15 12 28-13-18 48 10 31 24-9l8-17c-32 62-17 74 23 42 24-20-8-27-16-1-8 28 21 19 34 2"/>
+              <path pathLength="1" d="m82 47 38-9M190 40l39-7"/>
+              <path pathLength="1" d="m28 24 1-3m93 6 2-4m68 3 2-3" stroke-width="10"/>
+            </g>
+            <path class="swash" pathLength="1" d="M5 91Q103 76 254 85q-98-1-171 12"/>
+          </svg></span> whiteboard.</h1>
+          <p>Sketch, take notes, and connect ideas on one endless canvas.<br /> Free, open source, and built for offline use.</p>
+          <div class="actions platforms">
+            <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-exe><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
+            <a class="btn outline" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk><svg class="icon" aria-hidden="true"><use href="#i-android"/></svg>Download for Android</a>
+          </div>
+        </section>
+      </div>
 
       <section id="playground" class="playground shell" aria-label="Interactive sample whiteboard">
         <div class="hint hand" hidden>Try it out!
@@ -141,12 +319,12 @@
             <figcaption>Mt. Fuji <svg viewBox="0 0 36 32" aria-hidden="true"><path d="M17 29C-13 9 11-7 16 10 26-8 48 8 17 29Z"/></svg></figcaption>
           </figure>
           <svg class="connectors" viewBox="0 0 1120 440" aria-hidden="true">
-            <path transform="translate(6 0)" d="M386 107Q324 81 270 125m6-20-7 21 25-1M720 143q43 45 110 3m-19-6 21 5-10 20M542 165q-24 27 3 66m-19-9 20 11 4-21"/>
-            <path d="m394 65-18-17m34 8-1-17m-24 41-21-3" stroke="#8257ee" stroke-width="5"/>
-            <path transform="translate(26 -4)" d="M723 98C660 54 725 37 720 74c18-31 47 3 3 24Z" stroke="#fa647a" stroke-width="4"/>
-            <path transform="translate(9 -7)" d="m1051 58 6-23m9 35 24-16m-20 35 19-1" stroke="#f3b11b" stroke-width="5"/>
-            <path d="M119 287q-3 21-22 25 17 2 21 25 3-21 22-26-18-3-21-24Z" fill="#ffdc53"/>
-            <path d="M157 312q-1 12-12 15 10 2 12 14 1-11 11-15-9 0-11-14Z"/>
+            <path pathLength="1" transform="translate(6 0)" d="M386 107Q324 81 270 125m6-20-7 21 25-1M720 143q43 45 110 3m-19-6 21 5-10 20M542 165q-24 27 3 66m-19-9 20 11 4-21"/>
+            <path pathLength="1" d="m394 65-18-17m34 8-1-17m-24 41-21-3" stroke="#8257ee" stroke-width="5"/>
+            <path pathLength="1" transform="translate(26 -4)" d="M723 98C660 54 725 37 720 74c18-31 47 3 3 24Z" stroke="#fa647a" stroke-width="4"/>
+            <path pathLength="1" transform="translate(9 -7)" d="m1051 58 6-23m9 35 24-16m-20 35 19-1" stroke="#f3b11b" stroke-width="5"/>
+            <path pathLength="1" d="M119 287q-3 21-22 25 17 2 21 25 3-21 22-26-18-3-21-24Z" fill="#ffdc53"/>
+            <path pathLength="1" d="M157 312q-1 12-12 15 10 2 12 14 1-11 11-15-9 0-11-14Z"/>
           </svg>
           <div class="piece route" data-piece="route">
             <span>Tokyo</span><svg viewBox="0 0 75 25" aria-hidden="true"><path d="M2 11q34 3 68 0l-13-9m13 9-13 11"/></svg>
@@ -154,6 +332,17 @@
             <span>Osaka</span>
           </div>
           <div class="piece ramen" data-piece="ramen"><img src="/img/ramen.svg" alt="Sketch of a bowl of ramen" draggable="false"/>Find the best ramen!</div>
+          <svg class="flourish" viewBox="0 0 1120 440" aria-hidden="true">
+            <path class="loop" pathLength="1" d="M52 375C106 290 205 435 240 353 251 302 187 326 152 359 75 430 51 390 57 364 63 337 110 320 176 379"/>
+            <g class="pencil">
+              <path fill="#ffda69" d="m0 0 7-20 53-45q8 0 11 12L17-8Z"/>
+              <path d="M7-20 17-8 0 0Z" fill="#ffe9be"/>
+              <path d="M4-9 8-4 0 0Z" fill="currentColor"/>
+              <path d="M48-54 59-42 73-54q5-6-6-13-4-2-8 3Z" fill="#ff9caa"/>
+              <path d="m46-52 10 12 6-5-10-12Z" fill="white"/>
+              <path d="m13-15 33-28" stroke-width="1.8"/>
+            </g>
+          </svg>
           <svg class="drawing" preserveAspectRatio="none" viewBox="0 0 1120 440" aria-hidden="true"></svg>
         </div>
         <div class="caption"><span>Web demo</span><span class="instruction" role="status">Enable JavaScript to draw on the sample board.</span></div>
@@ -167,6 +356,23 @@
       </dialog>
 
       <section class="section shell" id="features">
+        <svg class="sketch" viewBox="0 0 195 103" aria-hidden="true">
+          <g transform="rotate(-9 86 60)">
+            <path fill="#c0b2ff" d="M32 22h96l6 72-97-2Z"/>
+            <path fill="#fffdf8" d="M37 14h84l8 71H42Z"/>
+            <path d="M47 11v9m14-10v10m14-10v10m14-10v10m14-9v9m10-8v8"/>
+            <path d="m51 34 55 1m-55 8 47 1m-45 8h26" opacity=".45" stroke-width="2"/>
+            <path class="ink-line" pathLength="1" stroke="#714cf0" d="M55 71c10-18 10-23 9-6-3 24 23-14 18-4-8 24 14-2 14 4q0 5 10 4" stroke-width="3.4"/>
+          </g>
+          <g class="pen-cap">
+            <path fill="#ffce5d" d="m107 77 7-21 46-50c7-4 13 2 15 9l-45 50Z"/>
+            <path fill="#ff9f9f" d="m149 18 14 12 12-15c-4-11-11-14-15-9Z"/>
+            <path fill="#fff1da" d="m107 77 7-21 16 9Z"/>
+            <path d="M111 69l4 3-8 5Z" fill="currentColor"/>
+            <path d="m122 56 24-27"/>
+          </g>
+          <path d="M20 23 10 12m5 27-11-2m168 15 5-9m2 22 12-1m-14 13 8 7" stroke="#7757df" stroke-width="4"/>
+        </svg>
         <h2>Inside Whitey<span>.</span></h2>
         <p class="intro">Explore the tools and watch them in the app.</p>
         <nav class="categories" id="all-tools" aria-label="Feature groups">
@@ -329,6 +535,19 @@
 
       <section class="section paper" id="templates">
         <div class="shell">
+          <svg class="peeker" viewBox="0 0 206 89" aria-hidden="true">
+            <path d="M4 77q96-3 198 0" stroke-width="3"/>
+            <path fill="#fffef9" d="M50 74q-6-9 4-25 1-30 6-40 7-3 27 14 18-6 37 0 11-15 25-18 7 7 9 35 14 21 3 35Z"/>
+            <path fill="#363344" d="M124 23q13-16 25-18 7 7 9 35l-12-7-12 1Z"/>
+            <path d="m61 34 3-16 12 11m60-4 10-11 4 15" fill="#ffacb6" stroke="none"/>
+            <path d="M50 52 34 47m15 15-16 2m128-15 16-7m-15 18h17M97 58q3 5 8-2 3 6 8 1m-10-5 4-1"/>
+            <g class="eyes" fill="#282332"><ellipse cx="80" cy="47" rx="3.5" ry="5"/><ellipse cx="129" cy="46" rx="3.5" ry="5"/></g>
+            <path stroke="#ffb9b0" stroke-width="8" d="M68 58h9m55-1h9"/>
+            <path fill="#fffef9" d="M62 75c1-12 25-13 24 1-2 14-25 12-24-1Zm65-1c2-16 26-12 24 1-3 13-26 12-24-1Z"/>
+            <path d="m71 84-1-6m8 6-1-6m58 6v-6m8 5v-5" stroke-width="2"/>
+            <path class="glint" d="M30 10q0 16-15 20 14 0 15 18 3-17 15-18-13-4-15-20Z" fill="#ffdf68"/>
+            <path d="m174 21 12-11m-8 22 15-4" stroke="#885aea" stroke-width="4"/>
+          </svg>
           <h2>Six ways to start<span>.</span></h2>
           <p class="intro">Preview a template here, then choose it under <b>New board</b> in Whitey. Every piece is editable.</p>
           <div class="gallery">

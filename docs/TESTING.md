@@ -78,3 +78,9 @@ Record results here with the date, Windows version, XP-Pen model and driver vers
 - An additional live metadata check resolved the public v0.1.21 Windows x64 installer, ARM64 APK, and 32-bit APK. No binaries were installed or run. See [website instructions](../website/README.md) for the preview and capture commands.
 - App checks on this branch passed typecheck, 239 unit tests, Rust formatting, Clippy with warnings denied, and 18 Rust tests. The default Playwright browser was missing. Installed Chrome with four workers passed 149/150 with a timeout closing the PNG export dialog. The complete rerun with `PW_CHANNEL=chrome` and `npm run e2e -- --workers=2` passed all 150.
 - No physical pen, real Android device, native window behavior, or update installation was tested. The production deployment was left unchanged.
+
+## Website animation checks (2026-12-13)
+
+- With `PW_CHANNEL=chrome` and a local `SITE_URL`, `node website/capture/check.cjs` passed at 12 widths from 320 to 1440 px. The test checks movement of the train and pencil, pause, persistence across reload and a change to the system motion preference. It also exercises the board, feature clips, gallery, mobile layout and script-free fallback.
+- Opened the local HTML copy in Chrome and checked that its animation ran, the toolbar appeared and the photo loaded. Verified playback of the 14.8-second review recording at 1280 × 1060.
+- Typecheck, 239 unit tests, all 150 browser tests in installed Chrome with two workers, Rust formatting, Clippy with warnings denied and 18 Rust tests passed. Physical pen input, native window behavior, Android hardware and installation of updates remain untested.
