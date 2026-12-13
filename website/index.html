@@ -159,6 +159,11 @@
               <stop stop-color="#ffdda3" stop-opacity="0"/>
               <stop offset="1" stop-color="#fff3aa" stop-opacity=".8"/>
             </linearGradient>
+            <g id="lantern-tie" stroke="#311d35" stroke-width="1.6">
+              <path fill="#f79846" d="M-5-3q5 2 10 0l1 5q-6 2-12 0Z"/>
+              <path d="m-4 0 8-1" stroke="#ffdf87" stroke-width="1.5"/>
+              <path fill="#ffbf5b" d="M-2 1q-5 1-5 7l3-2 2 3 2-7Z"/>
+            </g>
             <g id="lantern" stroke="#361c39" stroke-width="2.2">
               <circle cy="28" r="61" stroke="none" fill="url(#honey-glow)"/>
               <path d="M0 0v8m-4 40 4 6v9m-3-1 2-7 3 1 2 7" stroke="#ffad60"/>
@@ -381,12 +386,14 @@
           <use href="#blossom" transform="translate(1318 250) scale(.8)"/>
           <use href="#blossom" transform="translate(1371 266) scale(.49)"/>
           <g class="night-art festival">
-            <path d="M-6 0Q145 110 375 79M1261 158q96 54 185-23" stroke="#221938" stroke-width="3.4"/>
-            <g transform="translate(38 29)"><g class="lamp"><use href="#lantern" transform="scale(1.14)"/></g></g>
-            <g transform="translate(136 65)"><g class="lamp"><use href="#lantern" transform="scale(.92)"/></g></g>
-            <g transform="translate(232 82)"><g class="lamp"><use href="#lantern" transform="scale(.73)"/></g></g>
-            <g transform="translate(1293 172)"><g class="lamp"><use href="#lantern" transform="scale(.68)"/></g></g>
-            <g transform="translate(1376 176)"><g class="lamp"><use href="#lantern" transform="scale(.91)"/></g></g>
+            <path d="M-6 0Q145 110 375 79M1283 169Q1367 203 1446 135" stroke="#221938" stroke-width="3.4"/>
+            <use href="#lantern-tie" transform="translate(375 79) scale(-.72 .72)"/>
+            <use href="#lantern-tie" x="1283" y="169"/>
+            <g transform="translate(38 28)"><g class="lamp"><use href="#lantern" transform="scale(1.14)"/></g></g>
+            <g transform="translate(136 68)"><g class="lamp"><use href="#lantern" transform="scale(.92)"/></g></g>
+            <g transform="translate(232 84)"><g class="lamp"><use href="#lantern" transform="scale(.73)"/></g></g>
+            <g transform="translate(1299 174.6)"><g class="lamp"><use href="#lantern" transform="scale(.68)"/></g></g>
+            <g transform="translate(1376 175)"><g class="lamp"><use href="#lantern" transform="scale(.91)"/></g></g>
             <g class="fireflies" fill="#ffdc74" stroke="none">
               <path d="M91 238h4v4h-4zM245 146h4v5h-4zM284 190h3v3h-3zM308 135h4v4h-4zM389 230h5v5h-5zM467 197h4v3h-4zM995 185h4v5h-4zM1088 136h4v4h-4zM1233 225h5v4h-5zM1344 146h4v4h-4zM1210 236h3v3h-3z"/>
             </g>
@@ -1134,6 +1141,9 @@
           <path d="M-4 62Q74 87 157 127q127-35 261 34l407 20H-4Zm1448-9q-99 6-167 58c-110-16-153 63-339 51l-164 18h670Z" fill="var(--far-hill,#d2c9fa)"/>
           <path d="m23 82 47 20-17-4 85 35m79-13 32 6-9-5 44 9m881 27 66-30-28 22 68-25-36 23 80-33" stroke="var(--far-hill-ink,#b7acee)" stroke-width="7"/>
           <path d="M0 123q156-45 333 18l133 32h472q116-12 201-31c129-37 188-64 301-47v86H0Z" fill="var(--near-hill,#99ceac)"/>
+          <g class="night-art" stroke-width="2.4">
+            <path d="M124 111q12-12 16-30l4-2-2 9 6-3-1 4-7 5-9 18Z" fill="var(--bark,#82655d)"/>
+          </g>
           <use href="#bloom" transform="translate(-42 42) scale(1.3)"/>
           <use href="#bloom" transform="translate(38 79) scale(.88)"/>
           <use href="#blossom" transform="translate(67 102) scale(.76)"/>
@@ -1156,10 +1166,12 @@
           <use href="#blossom" transform="translate(145 158) scale(.55)"/>
           <use href="#blossom" transform="translate(1381 143) scale(.75)"/>
           <g class="night-art festival">
-            <path d="M-6 6Q95 74 156 97m1163-25q74 17 127-54" stroke-width="3.2"/>
-            <g transform="translate(41 35)"><g class="lamp"><use href="#lantern"/></g></g>
-            <g transform="translate(120 82)"><g class="lamp"><use href="#lantern" transform="scale(.7)"/></g></g>
-            <g transform="translate(1389 66)"><g class="lamp"><use href="#lantern"/></g></g>
+            <path d="M-6 6Q78 63 139 88M1334 75Q1398 82 1446 18" stroke-width="3.2"/>
+            <use href="#lantern-tie" transform="translate(139 88) rotate(20) scale(-.8 .8)"/>
+            <use href="#lantern-tie" transform="translate(1334 75) scale(1.15)"/>
+            <g transform="translate(41 36.5)"><g class="lamp"><use href="#lantern"/></g></g>
+            <g transform="translate(114 77)"><g class="lamp"><use href="#lantern" transform="scale(.7)"/></g></g>
+            <g transform="translate(1389 66.6)"><g class="lamp"><use href="#lantern"/></g></g>
           </g>
         </svg>
       </section>
