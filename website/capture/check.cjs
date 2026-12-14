@@ -29,6 +29,14 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     const page = await open({});
     const locate = (s) => page.locator(s);
     const button = (name) => page.getByRole("button", { name, exact: true });
+    // A returning visitor may have the previous unversioned square icon cached.
+    const { logo, preview } = require("./brand.cjs");
+    for (const selector of ["header .brand img", "footer .brand img", "#tour .finale img"]) {
+      assert.equal(await locate(selector).getAttribute("src"), logo, selector);
+    }
+    assert.equal(await locate('link[rel="icon"]').getAttribute("href"), logo);
+    assert.equal(await locate('meta[property="og:image"]').getAttribute("content"),
+      "https://whitey-app.vercel.app" + preview);
     assert.equal(await locate("[data-exe]").first().getAttribute("href"), repo + "latest");
     assert.equal(await locate("#digest").isVisible(), false);
     assert.deepEqual(await page.evaluate(() => Array.from(document.links)
