@@ -157,8 +157,12 @@ export class Editor {
     return () => this.listeners.delete(fn);
   }
 
+  /** Record completed steps before the UI combines changes in the same turn. */
+  onHistoryStep?: (loading: boolean) => void;
+
   /** Coalesce notifications into one per microtask. */
   emit(...kinds: ChangeKind[]): void {
+    if (kinds.includes("history")) this.onHistoryStep?.(kinds.includes("load"));
     for (const k of kinds) this.pending.add(k);
     if (this.flushScheduled) return;
     this.flushScheduled = true;

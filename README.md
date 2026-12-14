@@ -221,6 +221,16 @@ Choose **New board** to start with an editable template. Pick a project in the [
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
 - 🧭 **Never lost:** a short welcome tour the first time, and a searchable Help guide (book button or F1) with "Show me where" and "Try it".
 
+### 🎬 Explore & Replay · v0.1.27
+
+Open **Menu > Mini-map** or press **Shift+M**. Drag the purple frame, tap anywhere to travel or choose a dot to jump to a saved Spot.
+
+Open **Menu > Time-lapse** and choose **Record**. Tap Whitey’s camera to pause and review your drawing. Scrub, change the playback speed or export a full clip or a 15, 30 or 60 second version. Choose landscape, square or portrait. GIF is available offline. MP4 and WebM appear on devices with a compatible encoder.
+
+[![Whitey’s time-lapse player with a drawing of Mount Fuji](website/media/replay.png)](website/media/replay.mp4)
+
+Recording starts only when you choose it and pauses on tab changes. Each board has a separate local recording of up to 16 MB. Export it before moving devices or uninstalling. The bin clears the recording and keeps your drawing. Earlier edits can appear in the video, so review it before sharing. Currently hidden layers stay out of playback and you can exclude pictures and link cards. On a board without a recording, Layer replay shows the surviving layers in order.
+
 ### 🐾 Pen & Present · v0.1.26
 
 Right-click the board, tap the pen side button or tap with three fingers. **QuickMenu** puts eight shortcuts beside your hand. Tap the paw to switch to your palette. Drag with the right button to pan.

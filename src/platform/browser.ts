@@ -1,7 +1,7 @@
 import { isAssetName } from "../model/assets";
 import { isFontFile } from "../model/fonts";
 import { APP_VERSION } from "../model/document";
-import { FORMAT_INFO, type ExportFormat } from "../model/export";
+import { fileInfo, type FileFormat } from "../model/export";
 import { androidBridge, checkAndroidUpdate } from "./android-update";
 import { defaultSettings, type InkGroup, type InkStatus, type BackupInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
@@ -209,9 +209,17 @@ export class BrowserPlatform implements Platform {
     if (json === undefined) throw new Error("The file was moved or deleted.");
     return json;
   }
-  async saveExportFile(defaultName: string, bytes: Uint8Array, format: ExportFormat) {
+  async loadReplay(board: string) {
+    return localStorage.getItem("whitey.replay." + board);
+  }
+  async saveReplay(board: string, json: string | null) {
+    const key = "whitey.replay." + board;
+    if (json === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, json);
+  }
+  async saveExportFile(defaultName: string, bytes: Uint8Array, format: FileFormat) {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: FORMAT_INFO[format].mime }));
+    a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: fileInfo(format).mime }));
     a.download = defaultName;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);

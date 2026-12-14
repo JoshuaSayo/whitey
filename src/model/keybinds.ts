@@ -77,6 +77,7 @@ export const KEY_ACTIONS: readonly KeyActionDef[] = [
   { id: "zoomOut", label: "Zoom out", group: "view", defaults: ["Ctrl+-"] },
   { id: "zoom100", label: "Zoom to 100%", group: "view", defaults: ["Ctrl+0"] },
   { id: "fit", label: "Fit everything in view", group: "view", defaults: ["Shift+1"] },
+  { id: "minimap", label: "Show or hide mini-map", group: "view", defaults: ["Shift+M"] },
   { id: "present", label: "Present", group: "view", defaults: ["F5"], global: true },
   { id: "pin", label: "Keep on top (pin)", group: "view", defaults: ["Ctrl+T"] },
   { id: "focus", label: "Hide or show the toolbar", group: "view", defaults: ["Ctrl+\\"] },

@@ -1,7 +1,11 @@
+import { Recording } from "./editor/recording";
+import { MiniMap } from "./ui/minimap";
+import { recordBadge, showReplay } from "./ui/replay";
 import { AssetStore } from "./editor/assets";
 import { FontStore } from "./editor/fonts";
 import { CLASSIC, type FontEntry } from "./model/fonts";
 import { addFontFiles, pickFontFiles } from "./ui/fonts";
+import videoLicense from "../node_modules/mediabunny/LICENSE?raw";
 import fontLicenses from "./assets/fonts/OFL.txt?raw";
 import { Autosaver, type SaveStatus } from "./editor/autosave";
 import { Editor, PEN_COLORS, PEN_WIDTHS, type Tool } from "./editor/editor";
@@ -177,6 +181,9 @@ export class WhiteyApp implements AppActions {
   readonly ink: InkIndex;
   readonly presenter: Presenter;
   readonly quick: QuickMenu;
+  readonly miniMap: MiniMap;
+  readonly recording: Recording;
+  private openingReplay = false;
 
   constructor(private readonly platform: Platform) {
     const board = document.getElementById("board") as HTMLCanvasElement;
@@ -191,6 +198,13 @@ export class WhiteyApp implements AppActions {
       onToolChanged: () => this.onToolPrefsChanged(),
     });
     this.ui = new WhiteyUI(this.editor, this.renderer, this);
+    this.miniMap = new MiniMap(this.editor, this.renderer);
+    this.assets.onLoaded(() => this.miniMap.refresh());
+    this.recording = new Recording(this.editor, platform, message => {
+      document.documentElement.toggleAttribute("data-recording", this.recording.running);
+      if (message) this.ui.toast(message, 5000);
+    });
+    recordBadge(() => this.openReplay());
     this.quick = new QuickMenu(this.editor, this.ui, () => this.onToolPrefsChanged(), () => this.openPreferences("pen"));
     this.input = new InputController(this.editor, this.renderer, document.getElementById("stage")!, {
       editNote: (id) => this.ui.editNote(id),
@@ -246,6 +260,8 @@ export class WhiteyApp implements AppActions {
       showRecent: () => this.showRecent(),
       exportBoard: () => this.exportBoard(),
       showSpots: () => this.ui.showSpotsMenu(),
+      openReplay: () => this.openReplay(),
+      toggleMiniMap: () => this.toggleMiniMap(),
       addLink: () => void this.ui.askForLink(),
       present: () => this.presenter.start(),
       showBackground: () => this.ui.showBackgroundMenu(),
@@ -462,6 +478,7 @@ export class WhiteyApp implements AppActions {
     const id = this.tabs.active;
     this.ui.commitNoteEdit();
     this.input.cancel();
+    this.recording.pause();
     this.ui.closePopover();
     if (this.find.open) this.find.close();
     if (!this.autosaver.manual) await this.autosaver.flush();
@@ -704,6 +721,7 @@ export class WhiteyApp implements AppActions {
   /** Closing or hiding the window: save the board on screen and any other tab with unsaved changes. */
   private async flushAll(): Promise<void> {
     this.ui.commitNoteEdit();
+    await this.recording.flush();
     await this.autosaver.flush();
     for (const [id, s] of this.sessions) {
       if (s.unsaved === null) continue;
@@ -729,6 +747,7 @@ export class WhiteyApp implements AppActions {
    * anything is saved. `session` brings back what she did there earlier this run.
    */
   private async loadBoard(id: string, session?: BoardSession): Promise<void> {
+    this.recording.pause();
     const first = !this.visited.has(id);
     this.visited.add(id);
     this.ui.showBanner(null);
@@ -1240,6 +1259,26 @@ export class WhiteyApp implements AppActions {
     this.ui.closePopover();
     if (this.ui.dialog.open) this.ui.dialog.close();
     this.tour.start();
+  }
+
+  toggleMiniMap(): void {
+    this.miniMap.toggle();
+  }
+
+  openReplay(): void {
+    if (this.openingReplay || this.switching || this.presenter.active || this.ui.dialog.open) return;
+    this.ui.commitNoteEdit();
+    this.input.cancel();
+    this.recording.pause();
+    this.openingReplay = true;
+    const id = this.tabs.active;
+    void this.recording.open(id).then(() => {
+      if (this.tabs.active === id && !this.switching && !this.presenter.active && !this.ui.dialog.open) {
+        showReplay(this.ui, this.editor, this.recording, this.renderer, this.assets, this.platform,
+          tabById(this.tabs, id)?.name ?? "Board");
+      }
+    }).catch(() => this.ui.toast("Can’t open the recording. Your drawing is safe and the replay was left untouched.", 6000))
+      .finally(() => { this.openingReplay = false; });
   }
 
   togglePresent(): void {
@@ -1797,7 +1836,11 @@ export class WhiteyApp implements AppActions {
       c.textContent = "Close";
       c.onclick = close;
       actions.append(c);
-      root.append(p, credits, actions);
+      const video = document.createElement("details");
+      video.className = "about-fonts";
+      video.innerHTML = "<summary>Video export · Mediabunny 1.66.7 (MPL 2.0)</summary><pre></pre>";
+      video.querySelector("pre")!.textContent = "Source available at https://www.npmjs.com/package/mediabunny/v/1.66.7\n\n" + videoLicense;
+      root.append(p, credits, video, actions);
     });
   }
 }

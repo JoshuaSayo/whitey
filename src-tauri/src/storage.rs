@@ -386,6 +386,36 @@ impl Storage {
         Ok(out)
     }
 
+    // Time-lapse is optional, local to one board, and never part of a .whitey file.
+    pub fn load_replay(&self, board: &str) -> Result<Option<String>> {
+        Self::check_board(board)?;
+        let file = self.root.join("replays").join(format!("{board}.json"));
+        if file.metadata().is_ok_and(|m| m.len() > 16 * 1024 * 1024) {
+            return Err("recording is too large".into());
+        }
+        read_opt(&file)
+    }
+
+    pub fn save_replay(&self, board: &str, json: Option<&str>) -> Result<()> {
+        Self::check_board(board)?;
+        let _guard = self
+            .write_lock
+            .lock()
+            .map_err(|_| "storage lock poisoned")?;
+        let file = self.root.join("replays").join(format!("{board}.json"));
+        if let Some(data) = json {
+            if data.len() > 16 * 1024 * 1024 {
+                return Err("recording is too large".into());
+            }
+            return atomic_write(&file, data.as_bytes());
+        }
+        match fs::remove_file(file) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(format!("remove recording: {e}")),
+        }
+    }
+
     pub fn load_tabs(&self) -> Result<Option<String>> {
         read_opt(&self.root.join(TABS_FILE))
     }
@@ -646,6 +676,24 @@ mod tests {
         atomic_write(&p, b"a").unwrap();
         atomic_write(&p, b"b").unwrap();
         assert_eq!(fs::read_to_string(p).unwrap(), "b");
+    }
+
+    #[test]
+    fn recordings_are_independent_and_bounded() {
+        let (_d, s) = store();
+        s.save(MAIN_BOARD, "drawing").unwrap();
+        s.save_replay(MAIN_BOARD, Some("first")).unwrap();
+        s.save_replay("b123", Some("second")).unwrap();
+        assert!(s.save_replay("../bad", None).is_err());
+        assert!(s.load_replay("/bad").is_err());
+        assert!(s
+            .save_replay("b123", Some(&"a".repeat(16_777_217)))
+            .is_err());
+        s.save_replay(MAIN_BOARD, None).unwrap();
+        assert_eq!(s.load_replay(MAIN_BOARD).unwrap(), None);
+        assert_eq!(s.load_replay("b123").unwrap().as_deref(), Some("second"));
+        assert_eq!(s.load(MAIN_BOARD).unwrap().main.as_deref(), Some("drawing"));
+        assert_eq!(s.list_boards().unwrap().len(), 1);
     }
 
     #[test]

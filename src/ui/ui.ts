@@ -84,6 +84,8 @@ export interface AppActions {
   /** PNG, JPG, SVG or PDF of the board or the selection. */
   exportBoard(): void;
   /** Hide everything but the board (and step through Spots, if there are any). */
+  toggleMiniMap(): void;
+  openReplay(): void;
   togglePresent(): void;
   isPresenting(): boolean;
   /** Menu > Preferences (Ctrl+,), optionally at one section. */
@@ -439,6 +441,7 @@ export class WhiteyUI {
 
     this.pinBtn = put("pin", button("pinOff", "Keep Whitey on top of other windows", "kb:pin", () => this.actions.togglePin(), "pin-btn"));
     put("find", button("search", "Find words on the board", "kb:find", () => this.actions.openFind(), "find-btn"));
+    put("minimap", button("minimap", "Mini-map", "kb:minimap", () => this.actions.toggleMiniMap()));
     this.spotsBtn = put("spots", button("spot", "Spots: save places on the board and fly back to them", null, () => this.showSpotsMenu()));
     this.spotsBtn.dataset.popoverOwner = "spots";
     this.spotsBtn.dataset.tour = "spots";
@@ -508,6 +511,7 @@ export class WhiteyUI {
     root.dataset.toolbarPos = phone ? "phone" : t.pos;
     root.dataset.fade = String(t.fade);
     const skip = this.actions.isMobile() ? ["pin"] : [];
+    if (phone) skip.push("minimap");
     const group = (section: string) => {
       const g = document.createElement("div");
       g.className = `group ${SECTION_CLASS[section as keyof typeof SECTION_CLASS] ?? ""}`.trim();
@@ -1868,8 +1872,10 @@ export class WhiteyUI {
         this.menuItem("backup", "Restore from a backup…", null, () => a.showBackups()),
         s(),
         this.menuItem("search", "Find on board…", "kb:find", () => a.openFind()),
+        this.menuItem("minimap", "Mini-map", "kb:minimap", () => a.toggleMiniMap()),
         this.menuItem("spot", "View spots (saved places)…", null, () => this.showSpotsMenu()),
         this.menuItem("layers", "View layers", null, () => a.toggleLayers()),
+        this.menuItem("movie", "Time-lapse…", null, () => a.openReplay()),
         this.menuItem("exportImage", "Export as…", "kb:export", () => a.exportBoard()),
         this.menuItem("present", "Present", "kb:present", () => a.togglePresent()),
         s(),

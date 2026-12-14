@@ -469,6 +469,7 @@ const ITEM_ICON: Record<string, IconName> = {
   fit: "fit",
   pin: "pinOff",
   find: "search",
+  minimap: "minimap",
   spots: "spot",
   layers: "layers",
   help: "help",
