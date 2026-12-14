@@ -1,9 +1,3 @@
-@media (min-width: 701px) {
-  .popover.main-menu .menu-item {
-    min-height: 27px;
-    padding-block: 2px;
-  }
-}
 .comic-shelf,
 .comic-ghost,
 .tail-knob {

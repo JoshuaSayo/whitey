@@ -1,3 +1,5 @@
+import { openAcademy } from "./ui/academy";
+import { openAids } from "./ui/aids";
 import {openPoses,setupSketch} from "./ui/poses";
 import {openComics,type Page as ComicsPage} from "./ui/comics";
 import {editLetter,tailHandle} from "./ui/lettering";
@@ -271,6 +273,8 @@ export class WhiteyApp implements AppActions {
       openReader: () => this.studio("reader"),
       openComics: () => this.comics("draw"),
       openPoses: () => this.poses(),
+      openAcademy: () => this.academy(),
+      openAids: () => this.guides(),
       toggleMiniMap: () => this.toggleMiniMap(),
       addLink: () => void this.ui.askForLink(),
       present: () => this.presenter.start(),
@@ -547,7 +551,7 @@ export class WhiteyApp implements AppActions {
     return true;
   }
 
-  /** The + of the tab strip, Menu > New board… and the phone's Boards sheet: pick a template. */
+  /** The + of the tab strip, Menu > New and the phone's Boards sheet: pick a template. */
   async newBoard(): Promise<void> {
     if (this.switching || this.presenter.active) return;
     if (!(await this.askBeforeNewBoard())) return;
@@ -679,7 +683,7 @@ export class WhiteyApp implements AppActions {
       }
       void this.saveTabList();
       const key = keymap.label("reopenTab");
-      this.ui.toast(`Closed “${tab.name}”. ${key ? `${key} opens it again` : "Menu > Recently closed tabs… opens it again"}.`, 3500);
+      this.ui.toast(`Closed “${tab.name}”. ${key ? `${key} opens it again` : "Menu > Boards & backups > Recently closed tabs opens it again"}.`, 3500);
     } finally {
       this.switching = false;
       this.afterTabsChanged();
@@ -1059,6 +1063,23 @@ export class WhiteyApp implements AppActions {
 
   private comicDeps(){
     return {ui:this.ui,editor:this.editor,renderer:this.renderer,platform:this.platform,assets:this.assets,fonts:this.fonts};
+  }
+
+  academy() {
+    if (this.editor.readOnly || this.input.busy) return;
+    this.ui.closePopover();
+    this.ui.commitNoteEdit();
+    this.layers.close();
+    document.querySelector<HTMLButtonElement>(".comic-shelf .close-shelf")?.click();
+    openAcademy(this.comicDeps());
+  }
+
+  guides() {
+    if (this.editor.readOnly || this.input.busy) return;
+    this.ui.closePopover();
+    this.ui.commitNoteEdit();
+    this.layers.close();
+    openAids(this.editor, () => this.onToolPrefsChanged());
   }
 
   poses(id?:string){
@@ -1804,7 +1825,7 @@ export class WhiteyApp implements AppActions {
     });
   }
 
-  /** Menu > Release notes: what each version brought, from the changelog that ships inside the app. */
+  /** Menu > Help & updates > Release notes: what each version brought, from the changelog that ships inside the app. */
   showReleaseNotes(): void {
     this.ui.closePopover();
     const notes = parseChangelog(changelog, 15);
@@ -1856,7 +1877,7 @@ export class WhiteyApp implements AppActions {
       const p = document.createElement("p");
       p.style.fontSize = "13px";
       p.textContent = this.platform.mobile
-        ? "Your boards and their backups are stored inside the Whitey app. Installing a new version keeps them; uninstalling Whitey deletes them, so use Menu > Save a copy as… first."
+        ? "Your boards and their backups are stored inside the Whitey app. Installing a new version keeps them. Before uninstalling Whitey, choose Menu > Boards & backups > Save a copy to avoid losing your work."
         : where
           ? `Your boards and their backups are stored in ${where}. Updating or reinstalling Whitey never touches this folder.`
           : "";

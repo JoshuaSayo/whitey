@@ -42,7 +42,13 @@ function groupsFor(kind: Figure) {
     groups.push({
       id,
       title,
-      controls: values.map(([suffix, title, min, max, initial = 0]) => ({ key: id + suffix, title, min, max, initial })),
+      controls: values.map(([suffix, title, min, max, initial = 0]) => ({
+        key: id + suffix,
+        title,
+        min,
+        max,
+        initial,
+      })),
     });
   };
   if (kind === "hand") {
@@ -107,7 +113,10 @@ function groupsFor(kind: Figure) {
   return groups;
 }
 export const controls = { hand: groupsFor("hand"), body: groupsFor("body") };
-export const parameters = { hand: controls.hand.flatMap((g) => g.controls), body: controls.body.flatMap((g) => g.controls) };
+export const parameters = {
+  hand: controls.hand.flatMap((g) => g.controls),
+  body: controls.body.flatMap((g) => g.controls),
+};
 function curl(values: number[], spread: number[] = [4, 0, -4, -8]): Values {
   const o: Values = {};
   fingers.slice(1).forEach((name, i) => {
@@ -120,7 +129,7 @@ function curl(values: number[], spread: number[] = [4, 0, -4, -8]): Values {
   });
   return o;
 }
-type Preset = { title: string; joints: Values; angle?: number; pitch?: number };
+type Preset = { title: string; joints: Values; angle?: number; pitch?: number; perspective?: number };
 export const presets: Record<Figure, Preset[]> = {
   hand: [
     { title: "Open palm", joints: curl([0.06, 0.08, 0.11, 0.15], [11, 2, -6, -15]), angle: -16, pitch: -6 },
@@ -138,7 +147,14 @@ export const presets: Record<Figure, Preset[]> = {
     },
     {
       title: "Point",
-      joints: { ...curl([0, 0.95, 0.98, 1]), thumbBase: 44, thumbSpread: 18, thumbBend: 42, thumbTip: 29, wristSide: 12 },
+      joints: {
+        ...curl([0, 0.95, 0.98, 1]),
+        thumbBase: 44,
+        thumbSpread: 18,
+        thumbBend: 42,
+        thumbTip: 29,
+        wristSide: 12,
+      },
       angle: 25,
     },
     {
@@ -224,8 +240,174 @@ export const presets: Record<Figure, Preset[]> = {
     },
     {
       title: "Stretch",
-      joints: { rightArmLift: 162, leftArmLift: 166, spineLean: 15, headTilt: 8, leftLegSpread: 11, rightLegSpread: 16 },
+      joints: {
+        rightArmLift: 162,
+        leftArmLift: 166,
+        spineLean: 15,
+        headTilt: 8,
+        leftLegSpread: 11,
+        rightLegSpread: 16,
+      },
       angle: 12,
+    },
+    {
+      title: "Sitting at a desk",
+      angle: -45,
+      pitch: -10,
+      joints: {
+        spineBend: -11,
+        headNod: -18,
+        headTurn: 6,
+        leftLegLift: 91,
+        rightLegLift: 87,
+        leftLegKnee: 96,
+        rightLegKnee: 93,
+        leftLegAnkle: 5,
+        rightLegAnkle: 6,
+        leftArmLift: 6,
+        rightArmLift: 9,
+        leftArmSwing: 22,
+        rightArmSwing: 24,
+        leftArmRoll: -20,
+        rightArmRoll: -19,
+        leftArmElbow: 84,
+        rightArmElbow: 87,
+        leftHandTwist: -43,
+        rightHandTwist: -49,
+        leftHandGrip: 8,
+        rightHandGrip: 9,
+      },
+    },
+    {
+      title: "Holding a phone",
+      angle: -30,
+      pitch: -7,
+      joints: {
+        headNod: -24,
+        headTurn: -14,
+        spineBend: -5,
+        rightArmLift: 6,
+        rightArmSwing: 23,
+        rightArmRoll: -34,
+        rightArmElbow: 116,
+        rightHandTwist: 60,
+        rightHandBend: 17,
+        rightHandGrip: 45,
+        leftArmLift: 10,
+        leftArmSwing: -4,
+        leftArmElbow: 18,
+      },
+    },
+    {
+      title: "Crossed arms",
+      angle: -16,
+      pitch: -6,
+      joints: {
+        spineLean: -2,
+        headTilt: 7,
+        rightArmLift: -9,
+        leftArmLift: -11,
+        rightArmSwing: 46,
+        leftArmSwing: 31,
+        rightArmRoll: -84,
+        leftArmRoll: -80,
+        rightArmElbow: 95,
+        leftArmElbow: 91,
+        rightHandTwist: 29,
+        leftHandTwist: 37,
+        rightHandBend: -9,
+        leftHandBend: -14,
+      },
+    },
+    {
+      title: "Kneeling",
+      angle: -52,
+      pitch: -8,
+      joints: {
+        spineBend: -10,
+        headNod: -6,
+        rightLegLift: 92,
+        rightLegKnee: 93,
+        rightLegAnkle: 1,
+        leftLegLift: 12,
+        leftLegKnee: 106,
+        leftLegAnkle: 20,
+        leftLegTurn: 0,
+        leftLegSpread: 3,
+        rightArmSwing: 32,
+        rightArmElbow: 66,
+        rightArmLift: 8,
+        leftArmSwing: -11,
+        leftArmElbow: 16,
+      },
+    },
+    {
+      title: "Reach toward camera",
+      angle: -10,
+      pitch: 4,
+      perspective: 92,
+      joints: {
+        spineTwist: 18,
+        spineBend: -9,
+        headTurn: -15,
+        rightArmLift: 12,
+        rightArmSwing: 83,
+        rightArmElbow: 7,
+        rightHandTwist: 46,
+        rightHandBend: 45,
+        rightHandGrip: 0,
+        leftArmSwing: -27,
+        leftLegLift: -12,
+        leftLegSpread: 12,
+        rightLegLift: 25,
+        rightLegKnee: 23,
+      },
+    },
+    {
+      title: "Surprised",
+      angle: 9,
+      joints: {
+        spineBend: 8,
+        headNod: 5,
+        headTilt: -6,
+        rightArmLift: 36,
+        leftArmLift: 29,
+        rightArmSwing: 37,
+        leftArmSwing: 42,
+        rightArmRoll: 14,
+        leftArmRoll: 12,
+        rightArmElbow: 120,
+        leftArmElbow: 125,
+        rightHandGrip: 0,
+        leftHandGrip: 0,
+        rightHandTwist: -41,
+        leftHandTwist: -36,
+        leftLegSpread: 11,
+      },
+    },
+    {
+      title: "Shy",
+      angle: -21,
+      pitch: -5,
+      joints: {
+        spineBend: -8,
+        spineLean: 5,
+        headNod: -21,
+        headTurn: 20,
+        headTilt: 14,
+        rightArmLift: -5,
+        leftArmLift: -7,
+        rightArmSwing: 10,
+        leftArmSwing: 8,
+        rightArmElbow: 33,
+        leftArmElbow: 30,
+        rightArmRoll: -55,
+        leftArmRoll: -57,
+        rightHandGrip: 27,
+        leftHandGrip: 42,
+        leftLegSpread: -4,
+        leftLegKnee: 17,
+      },
     },
   ],
 };
@@ -243,7 +425,7 @@ export function makePose(kind: Figure = "hand", index = 0): Pose {
     zoom: 100,
     panX: 0,
     panY: 0,
-    perspective: 38,
+    perspective: p.perspective ?? 38,
     detail: detailValues(),
     joints: Object.fromEntries(parameters[kind].map((j) => [j.key, p.joints[j.key] ?? j.initial])),
   };

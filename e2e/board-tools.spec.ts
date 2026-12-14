@@ -340,6 +340,7 @@ test.describe("spots and presenting", () => {
   test("Present without spots shows the whole board and a stop button", async ({ page }) => {
     await open(page, [note("a", "Only note", 900, 900)]);
     await page.locator('.btn[aria-label="Menu"]').click();
+    await page.locator(".main-menu").getByText("View & layers", { exact: true }).click();
     await page.locator(".popover .menu-item", { hasText: "Present" }).click();
     const bar = page.locator("#present-bar");
     await expect(bar.locator(".present-label")).toHaveText("Presenting · Esc to stop");
@@ -368,6 +369,7 @@ test.describe("board background", () => {
   test("pattern and paper color are saved with the board, and the export uses the paper color", async ({ page }) => {
     await open(page, [note("a", "Plot", -100, -60)]);
     await page.locator('.btn[aria-label="Menu"]').click();
+    await page.locator(".main-menu").getByText("Workspace", { exact: true }).click();
     await page.locator(".popover .menu-item", { hasText: "Board background" }).click();
     const menu = page.locator(".bg-menu");
     await menu.locator('[data-pattern="plain"]').click();

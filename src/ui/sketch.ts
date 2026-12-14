@@ -78,8 +78,10 @@ export function startLesson(d: StudioDeps, it: PoseItem) {
   root.className = "sketch-guide";
   root.setAttribute("aria-label", "Guided sketch");
   root.innerHTML = `<div class="sketch-title">${LOGO}<strong></strong><button aria-label="Minimize lesson">−</button><button aria-label="Close lesson">${ICONS.close}</button></div>
- <p aria-live="polite"></p><footer><span></span><button class="again">Show me</button><button>Back</button><button class="advance"></button></footer>`;
+ <p aria-live="polite"></p><label class="sketch-fade"><input type="checkbox">Fade as I draw</label><footer><span></span><button class="again">Show me</button><button>Back</button><button class="advance"></button></footer>`;
   const [minimize, close, again, back, next] = root.querySelectorAll("button");
+  const fade = root.querySelector("input")!;
+  fade.onchange = () => ed.fadeReference(fade.checked ? it.id : undefined);
   let index = 0;
   // The example is a temporary overlay. It never touches the board or its undo history.
   let demo: SVGSVGElement | undefined,
@@ -129,6 +131,8 @@ export function startLesson(d: StudioDeps, it: PoseItem) {
   }
   again.onclick = show;
   function describe() {
+    fade.parentElement!.hidden = index === 3;
+    if (fade.checked) ed.fadeReference(index === 3 ? undefined : it.id);
     const [title, copy] = hints[it.pose.kind][index];
     root.querySelector("strong")!.textContent = title;
     root.querySelector("p")!.textContent = copy;
@@ -145,6 +149,7 @@ export function startLesson(d: StudioDeps, it: PoseItem) {
   function finish() {
     stop();
     off();
+    if (ed.fade?.id === it.id) ed.fadeReference();
     root.remove();
     active.delete(ed);
   }

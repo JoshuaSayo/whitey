@@ -2,6 +2,13 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.33
+
+- Try Drawing Academy. Follow animated lines through 14 short lessons, from a paper plane to manhwa poses. Keep your own drawing with Add to board.
+- Find tools in the smaller menu. Search by name or browse five groups.
+- Open Drawing aids to mirror strokes, draw in perspective or follow an ellipse or curve. Let the guide fade as you draw in Guided sketch.
+- Pin wrists and feet, mirror one limb or undo a pose change. Try seven new body poses and two scenes with a pair of editable figures.
+
 ## 0.1.32
 
 - Try the new Innerscene hand and full-body models in Draw with Whitey. Bend a finger, turn the figure and follow the outline from any angle, even offline.

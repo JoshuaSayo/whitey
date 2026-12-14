@@ -20,6 +20,7 @@ import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextS
 import { BUILTIN_FONTS, CLASSIC, isFontFile, type FontEntry } from "../model/fonts";
 import type { FontStore } from "../editor/fonts";
 import { connectorMenu } from "./connector";
+import { buildMainMenu, showMenuUpdate } from "./mainMenu";
 import { isConnector } from "../model/connectors";
 import type { PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
 import { canFlip } from "../model/geometry";
@@ -88,17 +89,19 @@ export interface AppActions {
   toggleMiniMap(): void;
   openReplay(): void;
   poses(id?:string):void;
+  academy(): void;
+  guides(): void;
   comics(page:"draw"|"script"|"library"|"edit",id?:string):void;
   studio(mode: "crop" | "panel" | "reader"): void;
   togglePresent(): void;
   isPresenting(): boolean;
-  /** Menu > Preferences (Ctrl+,), optionally at one section. */
+  /** Menu > Workspace > Preferences (Ctrl+,), optionally at one section. */
   openPreferences(section?: string): void;
   /** Change her palettes or the one in use (kept in settings). */
   setPalettes(list: Palette[], active: string): void;
   /** Keep her toolbar layout (settings.toolbar). */
   setToolbar(t: ToolbarLayout): void;
-  /** Menu > New board…: the template picker; the board opens in a new tab. */
+  /** Menu > New: the template picker; the board opens in a new tab. */
   newBoard(): void;
   /** Ctrl+N: a blank board in a new tab. */
   newBlankBoard(): void;
@@ -188,7 +191,7 @@ function escapeHtml(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
-function button(icon: IconName, tip: string, key: string | null, onClick: () => void, extraClass = ""): HTMLButtonElement {
+function button(icon: IconName, tip: string, key: string | null, onClick: (event: MouseEvent) => void, extraClass = ""): HTMLButtonElement {
   const b = document.createElement("button");
   b.type = "button";
   b.className = `btn ${extraClass}`.trim();
@@ -453,7 +456,13 @@ export class WhiteyUI {
     this.layersBtn.dataset.tour = "layers";
     this.layersBtn.setAttribute("aria-pressed", "false");
     put("help", button("help", "Help: how to use Whitey", "kb:help", () => this.actions.openManual())).dataset.tour = "help";
-    this.menuBtn = put("menu", button("menu", "Menu", null, () => this.showMainMenu()));
+    this.menuBtn = put("menu", button("menu", "Menu", null, (event) => this.showMainMenu(event.detail === 0)));
+    this.menuBtn.setAttribute("aria-haspopup", "dialog");
+    this.menuBtn.setAttribute("aria-expanded", "false");
+    window.addEventListener("resize", () => {
+      const pop = this.openPopover;
+      if (pop?.classList.contains("main-menu")) this.positionPopover(this.menuBtn, pop);
+    });
     this.menuBtn.dataset.popoverOwner = "menu";
     this.menuBtn.dataset.tour = "menu";
 
@@ -563,7 +572,7 @@ export class WhiteyUI {
   // ------------------------------------------------------- customize toolbar
 
   /**
-   * Menu > Customize toolbar: the buttons wiggle; drag one to move it, tap one to
+   * Menu > Workspace > Customize toolbar: the buttons wiggle; drag one to move it, tap one to
    * hide or show it, and pick where the toolbar sits. Phones change their dock in
    * Preferences > Toolbar instead.
    */
@@ -669,7 +678,7 @@ export class WhiteyUI {
         if (!item || swallowClick) return;
         const id = item.dataset.tbItem!;
         if (!itemInfo(id)?.hideable) {
-          this.toast("The Menu always stays, so Preferences is one tap away", 2200);
+          this.toast("The Menu always stays. Find Preferences under Workspace.", 2200);
           return;
         }
         const hide = !this.layout.hidden.includes(id);
@@ -762,6 +771,7 @@ export class WhiteyUI {
       return;
     }
     // Keep the history step when one sheet replaces another.
+    if (this.openPopover?.classList.contains("main-menu")) this.menuBtn.setAttribute("aria-expanded", "false");
     this.openPopover?.remove();
     this.openPopover = null;
     if (!this.isPhone()) this.releaseBack();
@@ -1042,6 +1052,7 @@ export class WhiteyUI {
 
   setUpdateBadge(on: boolean): void {
     this.menuBtn.classList.toggle("badge-dot", on);
+    if (this.openPopover?.classList.contains("main-menu")) showMenuUpdate(this.openPopover, on);
   }
 
   // --------------------------------------------------------------- popovers
@@ -1051,10 +1062,16 @@ export class WhiteyUI {
     const p = document.createElement("div");
     p.className = "popover";
     build(p);
+    this.popLayer.append(p);
+    this.positionPopover(anchor, p);
+    this.openPopover = p;
+    this.hideTip();
+  }
+
+  private positionPopover(anchor: HTMLElement, p: HTMLElement): void {
     // Short screens (phones on their side): long menus scroll instead of running off screen.
     p.style.maxHeight = `${window.innerHeight - 16}px`;
-    p.style.overflowY = "auto";
-    this.popLayer.append(p);
+    p.style.overflowY = p.classList.contains("main-menu") ? "hidden" : "auto";
     const r = anchor.getBoundingClientRect();
     const pw = p.offsetWidth;
     const ph = p.offsetHeight;
@@ -1083,13 +1100,18 @@ export class WhiteyUI {
         if (r.right + 8 + pw <= vw - 8) left = r.right + 8;
       }
     }
+    if (p.classList.contains("main-menu")) {
+      // Align with the Menu button except when the toolbar opens to the side.
+      const side = !this.isPhone() && (this.layout.pos === "left" || this.layout.pos === "right");
+      if (!side) left = Math.max(8, Math.min(r.right - pw, vw - pw - 8));
+      p.style.maxHeight = `${vh - top - 8}px`;
+    }
     p.style.left = `${left}px`;
     p.style.top = `${top}px`;
-    this.openPopover = p;
-    this.hideTip();
   }
 
   closePopover(): void {
+    if (this.openPopover?.classList.contains("main-menu")) this.menuBtn.setAttribute("aria-expanded", "false");
     this.openPopover?.remove();
     this.openPopover = null;
     this.releaseBack();
@@ -1107,11 +1129,6 @@ export class WhiteyUI {
     this.popover(anchor, (p) => {
       for (const it of items) p.append(this.menuItem(it.icon, it.label, it.key ?? null, it.run));
     });
-  }
-
-  private updateMenuItem(): HTMLButtonElement {
-    const label = this.menuBtn.classList.contains("badge-dot") ? "Update available…" : "Check for updates";
-    return this.menuItem("update", label, null, () => this.actions.checkForUpdates(true));
   }
 
   private menuItem(icon: IconName | null, label: string, key: string | null, onClick: () => void): HTMLButtonElement {
@@ -1294,7 +1311,7 @@ export class WhiteyUI {
     this.popover(this.spotsBtn.offsetParent ? this.spotsBtn : this.menuBtn, (p) => buildSpotsMenu(p, this.editor, hooks, () => this.closePopover()));
   }
 
-  /** Menu > Board background: the paper's pattern and color. */
+  /** Menu > Workspace > Board background: the paper's pattern and color. */
   showBackgroundMenu(anchor?: HTMLElement): void {
     const ed = this.editor;
     const at = anchor && anchor.isConnected && anchor.offsetParent ? anchor : this.menuBtn;
@@ -1842,72 +1859,32 @@ export class WhiteyUI {
     }
   }
 
-  private showMainMenu(): void {
-    const a = this.actions;
-    const mobile = a.isMobile();
+  private showMainMenu(keyboard: boolean): void {
+    if (this.openPopover?.classList.contains("main-menu")) {
+      this.closePopover();
+      return;
+    }
     this.popover(this.menuBtn, (p) => {
-      const s = () => {
-        const d = document.createElement("div");
-        d.className = "menu-sep";
-        return d;
-      };
-      // Her five groups (2026-12-08 sketch): boards, saving, this board, the look, help.
-      p.classList.add("main-menu");
-      const newBoard = this.menuItem("newBoard", "New board…", "kb:newBoard", () => a.newBoard());
-      newBoard.dataset.menu = "new-board";
-      p.append(newBoard, this.menuItem("open", "Open board file…", "kb:open", () => a.openBoard()));
-      const recent = this.menuItem("recent", "Recent boards…", null, () => a.showRecent());
-      recent.dataset.menu = "recent";
-      const n = a.recentFiles().length;
-      if (n) recent.insertAdjacentHTML("beforeend", `<span class="menu-count">${n}</span>`);
-      p.append(recent);
-      const closedCount = a.recentlyClosedCount();
-      if (closedCount) {
-        const closed = this.menuItem("boards", "Recently closed tabs…", "kb:reopenTab", () => a.showRecentlyClosed());
-        closed.dataset.menu = "closed";
-        closed.querySelector("kbd")?.remove();
-        closed.insertAdjacentHTML("beforeend", `<span class="menu-count">${closedCount}</span>`);
-        p.append(closed);
-      }
-      p.append(
-        s(),
-        this.menuItem("save", "Save", "kb:save", () => a.saveNow()),
-        this.menuItem("duplicate", "Save a copy as…", "kb:saveCopy", () => a.saveCopy()),
-        this.menuItem("backup", "Restore from a backup…", null, () => a.showBackups()),
-        s(),
-        this.menuItem("search", "Find on board…", "kb:find", () => a.openFind()),
-        this.menuItem("minimap", "Mini-map", "kb:minimap", () => a.toggleMiniMap()),
-        this.menuItem("spot", "View spots (saved places)…", null, () => this.showSpotsMenu()),
-        this.menuItem("layers", "View layers", null, () => a.toggleLayers()),
-        ...(!this.editor.readOnly?[this.menuItem("pose","Draw with Whitey…",null,()=>a.poses())]:[]),
-        ...(!this.editor.readOnly?[this.menuItem("dialogue","Lettering, script & My Stuff…",null,()=>a.comics("draw"))]:[]),
-        this.menuItem("panels", "Panels & reader…", null, () => a.studio("reader")),
-        this.menuItem("movie", "Time-lapse…", null, () => a.openReplay()),
-        this.menuItem("exportImage", "Export as…", "kb:export", () => a.exportBoard()),
-        this.menuItem("present", "Present", "kb:present", () => a.togglePresent()),
-        s(),
-        ...(!this.editor.readOnly ? [this.menuItem("palette", "QuickMenu", null, () => a.quick.open(innerWidth / 2, innerHeight / 2))] : []),
-        this.menuItem("toolbar", this.isPhone() ? "Change the dock…" : "Customize toolbar…", null, () => this.startCustomize()),
-        this.menuItem("focus", "Hide the toolbar", "kb:focus", () => this.setFocusMode(true)),
-        this.menuItem("background", "Change board background…", null, () => this.showBackgroundMenu()),
-        this.menuItem("settings", "Preferences…", mobile ? null : "kb:preferences", () => a.openPreferences()),
-        s(),
-      );
-      if (!mobile || a.canCheckForUpdates()) p.append(this.updateMenuItem());
-      p.append(
-        this.menuItem("help", "How to use Whitey", "kb:help", () => a.openManual()),
-        this.menuItem("releaseNotes", "Release notes", null, () => a.showReleaseNotes()),
-        this.menuItem("info", "About Whitey", null, () => a.showAbout()),
-        this.menuItem("tour", "Replay the welcome tour", null, () => a.startTour()),
-      );
-      p.style.minWidth = "260px";
+      buildMainMenu(p, this.actions, {
+        readOnly: this.editor.readOnly,
+        phone: this.isPhone(),
+        updated: this.menuBtn.classList.contains("badge-dot"),
+        close: () => {
+          this.closePopover();
+          this.menuBtn.focus({ preventScroll: true });
+        },
+        customize: () => this.startCustomize(),
+        hideToolbar: () => this.setFocusMode(true),
+        background: () => this.showBackgroundMenu(),
+        spots: () => this.showSpotsMenu(),
+      });
     });
-    // keep the menu inside the window on the right edge (a side toolbar already opens it sideways)
     const pop = this.openPopover!;
-    const r = this.menuBtn.getBoundingClientRect();
-    const side = !this.isPhone() && (this.layout.pos === "left" || this.layout.pos === "right");
-    if (!side) pop.style.left = `${Math.max(8, Math.min(r.right - pop.offsetWidth, window.innerWidth - pop.offsetWidth - 8))}px`;
+    this.menuBtn.setAttribute("aria-expanded", "true");
+    // A tap should never bring up the software keyboard until she taps Search.
+    (keyboard ? pop.querySelector("input")! : pop).focus({ preventScroll: true });
   }
+
 
   // ------------------------------------------------------------- contextbar
 

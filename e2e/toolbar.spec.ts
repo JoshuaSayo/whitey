@@ -29,6 +29,7 @@ async function open(page: Page, { mobile = false, saved = {} as object } = {}) {
 
 async function customize(page: Page) {
   await page.click('button[aria-label="Menu"]');
+  await page.locator(".main-menu").getByText("Workspace", { exact: true }).click();
   await page.click('.menu-item:has-text("Customize toolbar")');
   await expect(page.locator("#toolbar.customizing")).toBeVisible();
   await expect(page.locator("#tb-customize")).toBeVisible();
@@ -157,6 +158,7 @@ test.describe("desktop toolbar", () => {
     await expect(page.locator("#focus-exit")).toBeHidden();
 
     await page.click('button[aria-label="Menu"]');
+    await page.locator(".main-menu").getByText("Workspace", { exact: true }).click();
     await page.click('.menu-item:has-text("Hide the toolbar")');
     await expect(page.locator("#toolbar")).toBeHidden();
     await page.click("#focus-exit");

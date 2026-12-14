@@ -50,6 +50,7 @@ async function select(p: Page, ids: string[]) {
 }
 async function reader(p: Page) {
   await btn(p, "Menu").click();
+  await p.locator(".main-menu").getByText("Comics & replay", { exact: true }).click();
   await p.locator(".menu-item").filter({ hasText: "Panels & reader" }).click();
   await expect(p.locator("dialog .reader")).toBeVisible();
 }
@@ -100,7 +101,7 @@ test("crop stays editable after reopening, and shared SVG contains only visible 
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
   await select(page, [before.id]);
   await btn(page, "Menu").click();
-  await page.locator(".menu-item").filter({ hasText: "Export as" }).click();
+  await page.locator(".menu-item").filter({ hasText: "Export" }).click();
   await page.locator('[data-value="svg"]').click();
   const svg = (await save(page, '[data-action="export"]')).toString("utf8");
   expect(svg).not.toContain(original);

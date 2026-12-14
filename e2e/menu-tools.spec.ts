@@ -131,46 +131,26 @@ test("the Background button opens the paper and pattern right under it", async (
 test("the Menu has her five groups, and Release notes shows this version first", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Menu" }).click();
-  const rows = await page.locator(".popover.main-menu > *").evaluateAll((els) =>
-    els.map((e) => (e.classList.contains("menu-sep") ? "|" : (e.querySelector("span")?.textContent ?? ""))),
-  );
-  expect(rows).toEqual([
-    "New board…",
-    "Open board file…",
-    "Recent boards…",
-    "|",
-    "Save",
-    "Save a copy as…",
-    "Restore from a backup…",
-    "|",
-    "Find on board…",
-    "Mini-map",
-    "View spots (saved places)…",
-    "View layers",
-    "Draw with Whitey…",
-    "Lettering, script & My Stuff…",
-    "Panels & reader…",
-    "Time-lapse…",
-    "Export as…",
-    "Present",
-    "|",
-    "QuickMenu",
-    "Customize toolbar…",
-    "Hide the toolbar",
-    "Change board background…",
-    "Preferences…",
-    "|",
-    "Check for updates",
-    "How to use Whitey",
-    "Release notes",
-    "About Whitey",
-    "Replay the welcome tour",
+  const menu = page.locator(".popover.main-menu");
+  const labels = menu.locator("button > span:first-of-type");
+  await expect(labels).toHaveText([
+    "New", "Open", "Save", "Export", "Draw with Whitey", "Drawing Academy", "Drawing aids",
+    "Boards & backups", "View & layers", "Comics & replay", "Workspace", "Help & updates",
   ]);
-  // The whole Menu fits a 1280 × 800 window without scrolling.
-  const m = (await page.locator(".popover.main-menu").boundingBox())!;
+  const m = (await menu.boundingBox())!;
   expect(m.y + m.height).toBeLessThanOrEqual(800);
-  expect(await page.locator(".popover.main-menu").evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
-
+  expect(await menu.locator(".command-list").evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
+  for (const [name, ...actions] of [
+    ["Boards & backups", "Recent boards", "Save a copy", "Restore a backup"],
+    ["View & layers", "Find on board", "Mini-map", "Saved places", "View layers", "Present"],
+    ["Comics & replay", "Lettering, script & My Stuff", "Panels & reader", "Time-lapse"],
+    ["Workspace", "QuickMenu", "Customize toolbar", "Hide the toolbar", "Board background", "Preferences"],
+    ["Help & updates", "How to use Whitey", "Replay the welcome tour", "Check for updates", "Release notes", "About Whitey"],
+  ]) {
+    await menu.getByText(name, { exact: true }).click();
+    await expect(labels).toHaveText([name, ...actions]);
+    if (name !== "Help & updates") await menu.getByRole("button", { name: /Back to menu/ }).click();
+  }
   await page.locator(".popover").getByText("Release notes").click();
   const dlg = page.locator(".notes-dlg");
   await expect(dlg).toContainText("What's new in Whitey");

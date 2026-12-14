@@ -1,0 +1,148 @@
+/* Main menu. Keep search fixed as results change or the on-screen keyboard opens. */
+.popover.main-menu {
+  --menu-muted: #70665e;
+  --menu-accent: #6143c4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(345px, calc(100vw - 16px));
+  padding: 13px;
+  border-radius: 19px;
+  color: var(--text);
+  font-size: 15px;
+  outline: none;
+}
+.command-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px;
+  min-height: 42px;
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+.command-search > svg { width: 19px; height: 19px; }
+.command-search input {
+  min-width: 0;
+  flex: 1;
+  user-select: text;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+.command-search input::placeholder { color: var(--menu-muted); opacity: 1; }
+.command-list {
+  padding: 3px;
+  margin: -3px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+.command-list > p { font-size: 14px; margin: 8px; color: var(--menu-muted); }
+.popover.main-menu .menu-item {
+  gap: 11px;
+  min-height: 45px;
+  padding: 7px 10px;
+  font-weight: 500;
+}
+.main-menu .menu-item > svg { flex-shrink: 0; }
+.main-menu .menu-item .command-next { margin-left: auto; width: 19px; height: 19px; opacity: .6; }
+.main-menu .menu-item:focus-visible, .command-search:focus-within {
+  outline: 2px solid var(--menu-accent);
+  outline-offset: 1px;
+}
+.main-menu kbd, .main-menu .menu-count {
+  font-size: 12px;
+  color: var(--menu-muted);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.main-menu kbd { max-width: 45%; text-align: center; }
+.command-search kbd { background: var(--surface); }
+.command-quick, .command-aids {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.command-quick { margin: 0 0 9px; }
+.main-menu .command-quick .menu-item {
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+  font-size: 13px;
+}
+.command-quick kbd { display: none; }
+.main-menu .menu-item.command-draw {
+  color: var(--menu-accent);
+  background: var(--accent-soft);
+  border-radius: 12px;
+  font-weight: 650;
+  min-height: 53px;
+}
+.main-menu .command-draw img { height: 33px; width: 33px; }
+.main-menu .command-draw:is(:hover, :focus-visible) { background: #e5dfff; }
+.command-aids { grid-template-columns: 1.18fr 1fr; margin: 3px 0; }
+.main-menu .command-aids .menu-item {
+  font-size: 13px;
+  min-height: 44px;
+  justify-content: center;
+  font-weight: 600;
+  gap: 4px;
+  padding: 4px;
+  color: var(--menu-accent);
+}
+.command-aids .menu-item svg { width: 20px; height: 20px; }
+.command-groups { border-top: 1px solid var(--line); padding-top: 4px; }
+.main-menu .menu-item.command-back {
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 650;
+  margin-bottom: 5px;
+}
+.command-back svg { width: 20px; }
+.command-update {
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #22654a;
+  background: #d6f1e1;
+  border-radius: 10px;
+}
+.main-menu:not(.has-update) .command-update { display: none; }
+
+@media (pointer: coarse), (max-width: 440px) {
+  .command-search input { font-size: 16px; }
+  .command-search kbd, .command-back kbd { display: none; }
+}
+@media (max-height: 550px), (max-width: 360px) {
+  .popover.main-menu { padding: 9px; }
+  .main-menu .menu-item.command-draw { min-height: 46px; }
+  .command-quick { margin-bottom: 5px; }
+}
+@media (max-width: 340px) {
+  .main-menu .command-aids .menu-item { font-size: 12px; }
+  .command-aids .menu-item svg { width: 17px; height: 17px; }
+}
+/* A short, wide viewport has room for the five categories beside the actions. */
+@media (max-height: 510px) and (min-width: 536px) {
+  .popover.main-menu { width: min(600px, calc(100vw - 16px)); font-size: 14px; }
+  .command-home { display: grid; grid-template-columns: 1.12fr 1fr; column-gap: 12px; }
+  .command-home > :not(.command-groups) { grid-column: 1; }
+  .command-groups {
+    grid-area: 1 / 2 / 4 / 3;
+    border: 0;
+    border-left: 1px solid var(--line);
+    padding: 0 0 0 8px;
+  }
+  .command-aids { grid-template-columns: 1fr; }
+  .main-menu .command-aids .menu-item { justify-content: start; padding-left: 14px; gap: 13px; font-size: 14px; }
+  .main-menu .menu-item { min-height: 44px; }
+  .main-menu .command-back { margin-bottom: 0; }
+  .command-update { font-size: 11px; padding: 1px 4px; }
+}

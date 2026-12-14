@@ -167,7 +167,7 @@ function switchRow(label: string, hint: string, on: boolean, change: (on: boolea
 }
 
 /**
- * Menu > Preferences: General switches, Saving (how often it saves and backs up)
+ * Menu > Workspace > Preferences: General switches, Saving (how often it saves and backs up)
  * and, on the desktop, the keyboard shortcuts editor.
  */
 export function buildPreferences(root: HTMLElement, close: () => void, hooks: PrefsHooks, start: PrefsSection = "general"): void {
@@ -1133,7 +1133,7 @@ function saving(pane: HTMLElement, hooks: PrefsHooks): void {
 
   const backups = el("div", "pref-card");
   backups.append(el("div", "pref-label", "Make a backup copy"));
-  backups.append(el("div", "pref-hint", "While the board keeps changing. Menu > Restore from a backup brings one back."));
+  backups.append(el("div", "pref-hint", "While the board keeps changing. Menu > Boards & backups > Restore a backup brings one back."));
   const seg = el("div", "pref-seg");
   seg.setAttribute("role", "radiogroup");
   seg.setAttribute("aria-label", "Make a backup copy");

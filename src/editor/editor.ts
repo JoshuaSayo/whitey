@@ -1,3 +1,4 @@
+import type { Ruler } from "../model/aids";
 import { withContents } from "../model/masks";
 import { branchIds } from "../model/mindmap";
 import { easeInOut, fitView, glideView, visibleWorldRect, zoomAt } from "./camera";
@@ -81,6 +82,7 @@ export type ChangeKind = "items" | "view" | "selection" | "tool" | "overlay" | "
 /** Things drawn on the overlay layer while an interaction is in progress. */
 export interface LiveState {
   stroke?: StrokeItem;
+  twin?: StrokeItem;
   shape?: ShapeItem;
   lasso?: number[];
   eraser?: { at: Vec; radius: number };
@@ -134,6 +136,13 @@ export class Editor {
   opacity = 1;
 
   live: LiveState = {};
+  ruler?: Ruler;
+  fade?: { id: string; initial: Set<string> };
+
+  fadeReference(id?: string): void {
+    this.fade = id ? { id, initial: new Set(this.items.filter(i => i.type === "stroke").map(i => i.id)) } : undefined;
+    this.emit("editing");
+  }
   /**
    * Find (Ctrl+F): every match (a note, a text box, or the strokes of a handwritten
    * line) gets a soft marker; `current` is the index of the one she is looking at.
@@ -180,6 +189,8 @@ export class Editor {
   /** Put a board on screen. `history` brings back its Undo steps (another tab she returns to). */
   load(items: readonly Item[], view: View, look: BoardLook = DEFAULT_LOOK, spots: readonly Spot[] = [], history?: HistoryState): void {
     this.stopGlide();
+    this.ruler = undefined;
+    this.fade = undefined;
     this.items = followTargets(items);
     this.view = view;
     this.look = { ...look };

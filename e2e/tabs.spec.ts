@@ -121,6 +121,7 @@ test.describe("boards in tabs", () => {
     await expect(page.locator(".tab")).toHaveCount(1);
     await expect(page.locator(".toast-msg").last()).toContainText("Closed “Board”");
     await page.getByRole("button", { name: "Menu" }).click();
+    await page.locator(".main-menu").getByText("Boards & backups", { exact: true }).click();
     await expect(page.locator('[data-menu="closed"] .menu-count')).toHaveText("1");
     await page.keyboard.press("Escape");
     await page.keyboard.press("Control+Shift+T");
@@ -143,6 +144,7 @@ test.describe("boards in tabs", () => {
     await page.locator('.tab[aria-selected="true"] .tab-x').click();
     await expect(page.locator(".tab")).toHaveCount(1);
     await page.getByRole("button", { name: "Menu" }).click();
+    await page.locator(".main-menu").getByText("Boards & backups", { exact: true }).click();
     await page.locator('[data-menu="closed"]').click();
     const dlg = page.locator("dialog");
     await expect(dlg).toContainText("Recently closed");

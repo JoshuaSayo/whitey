@@ -47,7 +47,7 @@ async function pose(p: Page) {
 }
 async function svg(p: Page) {
   await btn(p, "Menu").click();
-  await p.locator(".menu-item").filter({ hasText: "Export as" }).click();
+  await p.locator(".menu-item").filter({ hasText: "Export" }).click();
   await p.locator('[data-value="svg"]').click();
   return (await save(p, '[data-action="export"]')).toString("utf8");
 }
