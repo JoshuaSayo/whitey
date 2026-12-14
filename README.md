@@ -50,6 +50,46 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 >
 > 💾 **It never loses your stuff.** Autosave, a backup every 10 minutes, and a peek inside each backup before you restore it.
 
+## ✨ What will you make?
+
+Storyboards, story plans, fics, characters and mood boards. Press **+** on the tab bar, pick a template, and a ready-made board opens in a new tab. These are the real templates, straight from the app.
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <img src=".github/assets/use-webtoon.jpg" alt="The Webtoon episode template: Episode 1, a dashed 800-wide strip, a big first panel with a speech bubble and two smaller panels" width="100%">
+      <h4>🎬 Storyboard a webtoon episode</h4>
+      A long strip with panels ready to draw in, read top to bottom like on a phone. Add speech bubbles, move and resize panels.<br><sub>Start from: <b>Webtoon episode</b></sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src=".github/assets/use-story.jpg" alt="The Story planner template (Characters, World, Plot and Chapters columns of sticky notes) with the Story timeline template on top: three acts along an arrow and a note per chapter" width="100%">
+      <h4>🗺️ Plan the whole story</h4>
+      Sticky-note columns for characters, world, plot and chapters, plus a three-act timeline with one note per chapter.<br><sub>Start from: <b>Story planner + Story timeline</b></sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src=".github/assets/use-fic.jpg" alt="The Fic planner template: a dark red my fic archive bar, work page buttons, a gray tag block with Rating, Archive Warnings, Category, Fandom, Relationships, Characters and Additional Tags, and the title and summary" width="100%">
+      <h4>📖 Write your fic</h4>
+      Laid out like a fic's work page: tags, summary, notes, chapter cards with word goals, a ship map and a plot timeline.<br><sub>Start from: <b>Fic planner (archive style)</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <img src=".github/assets/use-character.jpg" alt="The Character sheet template on grid paper: a full body box, six expression boxes, an outfit box and colored notes for name, personality, likes, backstory and hair and eyes" width="100%">
+      <h4>🧑‍🎨 Bring a character to life</h4>
+      A full-body drawing, six expressions, the outfit, and notes on who they are and where they came from.<br><sub>Start from: <b>Character sheet</b></sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src=".github/assets/use-mood.jpg" alt="The Mood board template on blush paper: dashed spaces for seven pictures and notes for Feeling, Colors and Music" width="100%">
+      <h4>🌷 Catch the feeling first</h4>
+      Paste pictures, pick colors, write down the feeling and the music. A soft start for a new idea or a whole world.<br><sub>Start from: <b>Mood board</b></sub>
+    </td>
+    <td width="33%" valign="middle" align="center">
+      <h4>✏️ Or start blank</h4>
+      Every template is just a start: move, change or delete anything on it. Press <b>+</b> on the tab bar to pick one.
+    </td>
+  </tr>
+</table>
+
 ## 🎨 What she can do
 
 <table>

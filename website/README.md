@@ -32,3 +32,12 @@ node website/capture/capture.cjs       # needs ffmpeg; writes website/media/*
 python3 -m http.server -d website 8080 &
 node website/capture/og.cjs            # social preview image -> website/img/og.png
 ```
+
+The template cards in "What will you make?" (`media/use-*.jpg`) come from a separate script, with the preview server still running:
+
+```bash
+node website/capture/templates.cjs     # opens each template, saves full screenshots to a temp folder
+python3 website/capture/templates.py   # crops them to media/use-*.jpg (needs Pillow)
+```
+
+Copy the new `use-*.jpg` files to `.github/assets/` too, for the README.

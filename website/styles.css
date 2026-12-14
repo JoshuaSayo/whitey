@@ -792,6 +792,106 @@ kbd {
   color: #a3510c;
 }
 
+/* ---------- what will you make (templates) ---------- */
+.make {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 90px 24px 10px;
+}
+.make .section-head {
+  margin-bottom: 40px;
+}
+.make-lede {
+  max-width: 640px;
+  margin: 10px auto 0;
+  color: var(--text);
+}
+.uses {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px;
+}
+.use {
+  flex: 0 1 calc((100% - 56px) / 3);
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 12px 24px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.use:hover {
+  transform: translateY(-4px) rotate(-0.4deg);
+  box-shadow: var(--shadow);
+}
+.use-media {
+  margin-bottom: 18px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.use-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.use .card-tag,
+.use h3,
+.use p {
+  margin-left: 12px;
+  margin-right: 12px;
+}
+.use h3 {
+  font-size: 1.35rem;
+  margin-top: 12px;
+  margin-bottom: 8px;
+}
+.use p {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.use .use-template {
+  margin-top: 12px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.use .use-template b {
+  color: var(--purple-deep);
+  font-weight: 600;
+}
+.make-more {
+  text-align: center;
+  font-size: 1.6rem;
+  color: var(--muted);
+  margin: 36px auto 0;
+  max-width: 720px;
+}
+.tag-peach {
+  background: var(--peach-note);
+  color: #a3510c;
+}
+.tag-mint {
+  background: var(--mint-note);
+  color: #23683d;
+}
+.tag-pink {
+  background: var(--pink-note);
+  color: #a3283e;
+}
+.tag-lilac {
+  background: var(--lilac-note);
+  color: var(--purple-deep);
+}
+.tag-yellow {
+  background: var(--yellow-note);
+  color: #7a5d00;
+}
+
 /* ---------- trust + story ---------- */
 .trust {
   max-width: var(--max);
@@ -1159,6 +1259,9 @@ kbd {
   .cards {
     grid-template-columns: 1fr;
   }
+  .use {
+    flex-basis: calc((100% - 28px) / 2);
+  }
   .s2 {
     transform: rotate(1deg);
   }
@@ -1182,6 +1285,12 @@ kbd {
 @media (max-width: 560px) {
   body {
     font-size: 16px;
+  }
+  .use {
+    flex-basis: 100%;
+  }
+  .make {
+    padding-top: 64px;
   }
   .btn {
     white-space: normal;
