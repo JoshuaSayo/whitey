@@ -4,7 +4,7 @@
 // recognizer; on Android she downloads the model first, after being asked).
 
 import { inkLines, inkStrokesForRecognizer, type InkEntry, type InkLine } from "../model/ink";
-import type { StrokeItem } from "../model/types";
+import type { Item, StrokeItem } from "../model/types";
 import type { InkStatus, Platform } from "../platform/platform";
 import type { Editor } from "./editor";
 
@@ -120,6 +120,29 @@ export class InkIndex {
     }
   }
 
+  /** A lasso may contain only part of a Find result. Always read its exact strokes.
+   * Let Find and the dialog share one native recognizer without overlapping calls. */
+  private queue: Promise<void> = Promise.resolve();
+  private batch(lines: InkLine[], byId: Map<string, Item>): Promise<string[][]> {
+    const read = this.queue.then(() => this.platform.recognizeInk(lines.map(l => {
+      const strokes = l.ids.map(id => byId.get(id)).filter((s): s is StrokeItem => s?.type === "stroke");
+      return { ids: l.ids, strokes: inkStrokesForRecognizer(strokes) };
+    })));
+    this.queue = read.then(() => {}, () => {});
+    return read;
+  }
+
+  async readSelection(lines: InkLine[], live: () => boolean): Promise<string[][]> {
+    const byId = new Map(this.editor.items.map(i => [i.id, i]));
+    const result: string[][] = [];
+    for (let i = 0; i < lines.length && live(); i += BATCH) {
+      const batch = lines.slice(i, i + BATCH);
+      const readings = await this.batch(batch, byId);
+      batch.forEach((_, n) => result.push([...new Set((readings[n] ?? []).map(t => t.trim()).filter(Boolean))]));
+    }
+    return result;
+  }
+
   private async readOnce(): Promise<void> {
     const items = this.editor.items;
     this.lines = inkLines(items);
@@ -135,13 +158,9 @@ export class InkIndex {
     for (let i = 0; i < pending.length; i += BATCH) {
       if (this.again) return; // the board changed: start over with fresh lines
       const batch = pending.slice(i, i + BATCH);
-      const groups = batch.map((l) => {
-        const strokes = l.ids.map((id) => byId.get(id)).filter((s): s is StrokeItem => s?.type === "stroke");
-        return { ids: l.ids, strokes: inkStrokesForRecognizer(strokes) };
-      });
       let results: string[][];
       try {
-        results = await this.platform.recognizeInk(groups);
+        results = await this.batch(batch, byId);
       } catch (err) {
         console.warn("handwriting could not be read", err);
         this.state = "error";

@@ -1,4 +1,7 @@
 import { isIdea } from "../model/mindmap";
+import type { InkIndex } from "../editor/ink-index";
+import { canRead } from "../model/ink-text";
+import { reviewWriting } from "./ink-text";
 import { MapTools } from "./mindmap";
 import { ERASER_SIZES, HIGHLIGHTER_WIDTHS, OPACITY_STEPS, PEN_WIDTHS, type Editor, type Tool } from "../editor/editor";
 import { MAX_COLORS, NOTE_PAPERS, addColor, colorAt, describeColor, noteTint, updatePalette, type Palette } from "../model/palettes";
@@ -39,6 +42,7 @@ import {
 } from "../model/toolbar";
 
 export interface AppActions {
+  readonly ink: InkIndex;
   saveNow(): void;
   openBoard(): void;
   saveCopy(): void;
@@ -1918,6 +1922,12 @@ export class WhiteyUI {
     }
     // Group and Ungroup come first, with words, so they are easy to find.
     // Bring to front / Send to back stay as keyboard shortcuts only (Ctrl+] / Ctrl+[).
+    const writing = !ed.readOnly && sel.some(canRead);
+    bar.classList.toggle("writing-actions", writing);
+    if (writing) {
+      bar.append(labeledButton("inkText", "Make it text", null, () =>
+        reviewWriting(this, ed, this.actions.ink, this.renderer)));
+    }
     if (sel.length > 1 && !ed.selectionIsOneGroup) bar.append(labeledButton("group", "Group", "kb:group", () => ed.groupSelection()));
     if (ed.selectionIsGrouped) bar.append(labeledButton("ungroup", "Ungroup", "kb:ungroup", () => ed.ungroupSelection()));
     if (sel.length === 1 && (sel[0].type === "text" || sel[0].type === "note")) {
@@ -2007,7 +2017,7 @@ export class WhiteyUI {
     delete document.documentElement.dataset.selecting;
     bar.hidden = false;
     const { top: minTop, bottom: bottomRoom, left: minLeft, right: rightRoom } = this.chromeInsets();
-    if (topic) bar.style.maxWidth = (window.innerWidth - minLeft - rightRoom) + "px";
+    if (topic || writing) bar.style.maxWidth = (window.innerWidth - minLeft - rightRoom) + "px";
     const bw = bar.offsetWidth;
     const bh = bar.offsetHeight;
     if (topic) {

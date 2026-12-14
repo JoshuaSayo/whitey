@@ -48,6 +48,10 @@ export function strokesLink(a: BBox, b: BBox): boolean {
   if (tinySize <= 0.45 * large && large <= 15 * tinySize + 10 && width(big) <= 3 * large) {
     if (xGap <= 0.4 * large && yGap <= 0.6 * large) return true;
   }
+  // A capital T or H can have a wide horizontal stroke crossing a narrow stem.
+  // Require overlap so underlines and writing on the next row remain separate.
+  if (small < large * 0.32 && width(tiny) <= large * 1.4 && width(big) < large * 0.6 &&
+      xGap === 0 && yOverlap > 0) return true;
   if (large > 4 * small + 4) return false;
   return yOverlap >= 0.3 * small && xGap <= 0.9 * large;
 }
@@ -92,7 +96,7 @@ export function inkLines(items: readonly Item[]): InkLine[] {
     const ids = g.map((i) => strokes[i].id);
     lines.push({ key: [...ids].sort().join("|"), ids, bbox: itemsBBox(g.map((i) => strokes[i])) });
   }
-  lines.sort((a, b) => (Math.abs(a.bbox.minY - b.bbox.minY) < 24 ? a.bbox.minX - b.bbox.minX : a.bbox.minY - b.bbox.minY));
+  lines.sort((a, b) => (Math.abs(a.bbox.minY - b.bbox.minY) < 0.5 * Math.min(height(a.bbox), height(b.bbox)) ? a.bbox.minX - b.bbox.minX : a.bbox.minY - b.bbox.minY));
   return lines;
 }
 

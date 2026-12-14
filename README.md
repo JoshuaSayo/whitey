@@ -221,6 +221,16 @@ Choose **New board** to start with an editable template. Pick a project in the [
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
 - 🧭 **Never lost:** a short welcome tour the first time, and a searchable Help guide (book button or F1) with "Show me where" and "Try it".
 
+### ✍️ Handwriting to text · v0.1.25
+
+Circle your writing with the lasso and tap **Make it text**. Check the suggestions against each line, or type a correction. Choose **Text box** for editable text with line breaks. Choose **Mind map** to turn “Trip”, “Train” and “Fuji” into a main idea and two branches.
+
+![Whitey reading three handwritten ideas in the Windows app](website/media/ink-text.png)
+
+- Choose an existing topic to add every line as a branch. Select that topic with the writing to choose it automatically.
+- Check **Keep original ink** for both versions. Clear any line to leave it in ink. Undo reverses the whole conversion.
+- Whitey uses the same on-device reader as Find. Android asks before downloading its language files. You can also transcribe the lines yourself.
+
 ### 🌱 Mind maps · v0.1.24
 
 Select a sticky note and tap **Mind map**, or start fresh in **Shapes** or **+ Add**. Type the first idea, then press **Tab** for a child or **Enter** for the next idea at the same level. On a touchscreen use **Idea** and **Next**.

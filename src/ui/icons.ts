@@ -13,6 +13,7 @@ function mapIcon(path: string, dots: number[][]): string {
 
 const balanced = mapIcon("M4 5Q5 12 12 12T20 5M12 12Q19 12 20 19", [[12,12],[4,5],[20,5],[20,19]]);
 export const ICONS = {
+  inkText: svg('<path d="M2 14q5-13 6-9t-5 9q-2 6 5-2t-1 5l5-3" stroke="#7859cf" stroke-width="2"/><path d="M12 8V5h10v3M17 5v14m-3 0h6" stroke="#3b3833" stroke-width="2.2"/><path d="M2 20q5-2 9-1" stroke="#eda144" stroke-width="2"/>'),
   mindMap: balanced,
   balancedMap: balanced,
   rightMap: mapIcon("M5 12C13 12 10 4 19 4M5 12H19M5 12C13 12 10 20 19 20", [[5,12],[19,4],[19,12],[19,20]]),

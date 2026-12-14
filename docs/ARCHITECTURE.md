@@ -32,7 +32,8 @@ src/                      web layer (runs in WebView2)
     assets.ts             picture file names (content hash + extension), embedded-picture validation
     paste.ts              copy/paste payloads, fresh ids, paste offset, pasted-text cleanup
     find.ts               Find on the board: matching (case/accent-insensitive), reading order, stepping
-    ink.ts                handwriting for Find: strokes grouped into lines, scaled for the recognizer, forgiving matching
+    ink-text.ts           build a text box or map topics from reviewed lines as one immutable edit
+    ink.ts                handwriting for Find and conversion, strokes grouped into lines, scaled for the recognizer, forgiving matching
     recent.ts             Recent boards list (newest first, last 8), settings cleanup
     summary.ts            what a board/backup holds, in words; backup reasons
     export.ts             export options, regions (board/selection/screen), pixel limits, file names
@@ -60,10 +61,11 @@ src/                      web layer (runs in WebView2)
     assets.ts             AssetStore: stores pasted pictures, decodes and caches bitmaps for drawing
     fonts.ts              FontStore: loads Whitey's bundled fonts and hers (FontFace), her font list, missing fonts, fonts in copies and SVGs
   assets/fonts/           Lora, Inter, JetBrains Mono, Caveat (variable WOFF2, Latin + Latin Extended) and OFL.txt, their license
-    ink-index.ts          InkIndex: reads handwritten lines in the background (only changed ones) for Find
+    ink-index.ts          InkIndex queues background Find and explicit selection reads on the same device reader
   render/renderer.ts      two canvases: board (items) and overlay (live ink, lasso, selection, find marks)
   render/export.ts        PNG/JPG/PDF via an offscreen canvas with the same drawing code; SVG writer
   ui/                     toolbar (desktop bar on any side, phone dock, + Add / More sheets, Customize toolbar), context bar, dialogs, icons, shortcuts,
+                          ink-text.ts (review handwriting, alternatives and map destination),
                           tour.ts (first-run tour), manual.ts (Help guide), layers.ts (Layers panel, virtualized list),
                           clipboard.ts (Ctrl+C/X/V, drag-and-drop, the Picture tool's file picker),
                           find.ts (Ctrl+F bar, camera glide, found ring), export.ts (Export dialog),
@@ -85,7 +87,7 @@ src-tauri/                desktop shell (Rust)
   src/storage.rs          atomic saves per board, previous copy, backups per board, quarantine, tab list, picture and font files: unit-tested
   src/lib.rs              commands, plugins (single-instance, window-state, dialog, process, opener, updater, autostart; fs on Android)
   src/web.rs              link cards: fetch a page's head and its preview picture (http/https only, size and time limits), open links in the browser
-  src/ink.rs, src/ink/win.rs  handwriting recognition for Find: Windows Ink recognizer; on Android the Kotlin InkPlugin (ML Kit)
+  src/ink.rs, src/ink/win.rs  handwriting recognition for Find and Make it text via Windows Ink recognizer; on Android the Kotlin InkPlugin (ML Kit)
   gen/android/app/src/main/java/io/github/joshuasayo/whitey/InkPlugin.kt  ML Kit Digital Ink (English + Filipino), downloaded on request
   tauri.conf.json         window, bundle (NSIS, per-user), updater endpoint + public key
   capabilities/           default (all), desktop (pin, updater, window state, notification), mobile (fs)

@@ -120,3 +120,9 @@ The website illustrates the v0.1.22 Pictures and links tools (labeled "New in v0
 - Format 9 needs v0.1.24 or later for editing. Whitey backs up older workspaces when upgrading them.
 - Auto layout arranges the active map. It leaves unrelated board items and locked topics in place, so crowded boards can overlap. Choose Free to keep manual placement.
 - An import accepts up to 500 topics, 32 levels and 100,000 characters per paste. Copy as list uses one line per topic and includes folded branches. A webview that denies clipboard access offers selectable text for manual copying.
+
+## Handwriting conversion (v0.1.25)
+
+- This reads pen strokes on the board. Pictures of writing, highlighter, hidden or locked layers are excluded. Recognition and line breaks depend on spacing, handwriting and the installed language. Separated words can appear on different lines. Review the suggestions before applying.
+- Select up to 50 lines per review. The reader skips clusters over 300 strokes and rejects selections above 6,000 pen strokes. Try a smaller selection. Missing models or a failed read still allow manual transcription.
+- Windows uses its installed handwriting languages. Android requires a one-time, optional download for automatic reading. A simulated phone exercises the interface. Hardware pen input and Android recognition quality still need device testing.

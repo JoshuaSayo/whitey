@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Whitey — Free infinite whiteboard for Windows and Android</title>
-    <meta name="description" content="Draw, organize notes, search handwriting, and present ideas on Whitey’s offline whiteboard. Try the drawing tools, preview templates, and download for free." />
+    <meta name="description" content="Draw, turn handwriting into text or mind maps, and present ideas on Whitey’s offline whiteboard. Try the drawing tools, preview templates, and download for free." />
     <meta name="theme-color" content="#fffefa" />
     <script>
       (() => {
@@ -925,6 +925,7 @@
         <article id="organize" class="feature">
           <div>
             <h3>Keep every piece in reach.</h3>
+            <p><b>Make it text.</b> Circle handwriting, check the words and turn them into editable text or mind map branches. Keep the ink too if you like.</p>
             <p><b>Mind maps.</b> Grow a sticky note into a story tree. Paste an outline, fold a branch to focus, then copy the map back to a Markdown list.</p>
             <p><b>Sticky connectors.</b> Map a story, a family tree or a workflow. Label the arrows and move things around. The lines follow along.</p>
             <p><b>Selection & layers.</b> Draw a lasso or drag a rectangle. Group, duplicate, rotate, recolor, and snap items into alignment. Hide, lock, or reorder layers and filter to overlaps.</p>
@@ -934,6 +935,7 @@
           <div class="reel">
             <div class="screen">
               <a href="/media/mind-map.jpg" class="still"><img src="/media/mind-map.jpg" loading="lazy" alt="Last train home, a Whitey mind map branching into cast, places, mystery and ending" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
+              <a href="/media/ink-text.png" class="still"><img src="/media/ink-text.png" loading="lazy" alt="Whitey suggests Trip, Train and Fuji beside the original pen strokes in Make it text" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
               <a href="/media/connectors.jpg" class="still"><img src="/media/connectors.jpg" loading="lazy" alt="Whitey’s last train home, a story map with labeled sticky connectors" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
               <video preload="none" controls muted playsinline poster="/media/layers-poster.jpg" aria-label="Layers demo, silent">
                 <source src="/media/layers.webm" type="video/webm" />
@@ -947,6 +949,7 @@
             </div>
             <div class="clips" role="group" aria-label="Organize previews" hidden>
               <button type="button" aria-pressed="true">Mind maps</button>
+              <button type="button" aria-pressed="false">Make it text</button>
               <button type="button" aria-pressed="false">Connectors</button>
               <button type="button" aria-pressed="false">Layers</button>
               <button type="button" aria-pressed="false">Board tabs</button>
@@ -1210,6 +1213,9 @@
           </details>
           <details><summary>Can I use my drawing tablet?</summary>
             <p>Whitey uses Windows Ink for pressure input. Check that Windows Ink is enabled in your tablet driver. A mouse draws at a consistent width. Android supports touch and styluses such as the S Pen.</p>
+          </details>
+          <details><summary>Can I turn handwriting into a mind map?</summary>
+            <p>Yes. Lasso the pen strokes and choose Make it text, then Mind map. Check the words on each line. Start a new map with the first line as its title or add every line beneath an existing topic. Leave a line empty to keep its ink.</p>
           </details>
           <details><summary>How do I search handwriting?</summary>
             <p>Open Find and enter a word. Windows uses its installed handwriting recognizer. On Android, download the English or Filipino model when prompted. Try the beginning of a word if a full match doesn’t show up.</p>
