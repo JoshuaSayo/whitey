@@ -349,3 +349,9 @@ The first visit follows the system color preference. The sun and moon switch in 
 Use two skies over one set of drawings. Color variables travel through the shared SVGs for the village, train, cherry tree, Layers demo and closing hills. During twilight, the sun and moon trade places behind a cloud. The text changes color as the background crosses half-light. At night the sample board uses chalk colors for ink that would be hard to see. A change of theme leaves undo history, scroll progress, app recordings and downloadable files intact.
 
 The Top link keeps D46's native navigation and flight cleanup. At night Whitey rides the firecracker. During the day an umbrella lifts her in a rising breeze. The canopy pivots at the paw and her scarf, tail and feet follow the changing wind. Pausing motion or requesting reduced motion skips the flights and twilight effects.
+
+## D48. Help visitors pick a project and try reference tools (2026-12-14)
+
+Group the six built-in template captures by five creative tasks. Story planner and Story timeline belong together. Let visitors cycle through three prompts per task. Keep all six direct image links available when scripting is disabled.
+
+The Pictures and links demo pairs a Fuji photo with its own tracing. Sample links use the four local example boards and the existing preview dialog. The page never reads clipboard data or requests link metadata. Label the proposed v0.1.22 tools as a preview and show the real editor screenshot alongside the illustrated demo. Leave the release download links pointed at published builds.

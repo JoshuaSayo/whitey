@@ -4,12 +4,14 @@ Release notes here are shown to her in Whitey's update dialog. Keep each entry s
 
 ## Website preview (2026-12-14)
 
+- Try flipping a Mount Fuji photo, fading it to reveal a sketch and opening sample link cards in the Pictures and links preview.
+- Pick a webtoon, story, fic, character or mood board to find a matching template and a creative prompt.
 - Switch between daylight and a lantern-lit night in Japan. Tap Top to float up with Whitey's umbrella by day or ride a firecracker after dark.
 - Scroll up to erase a finished drawing and down to draw it again at your own pace.
 - The train, mountains and village now share Whitey's marker strokes. Colored edges separate the interactive demos, app recordings, downloadable examples and built-in templates.
 
 - Whitey has a hand-drawn marker look in all five poses. The title writes more smoothly, the tour shows clear arrows between stops, and Sora keeps her smile without the pink fill inside her eyes.
-- Follow a trip in a 24-second tour, try seven illustrated demos and download editable examples from the gallery. Each comes with a starter layout and a finished board.
+- Follow a trip in a 24-second tour, try eight illustrated demos and download editable examples from the gallery. Each comes with a starter layout and a finished board.
 - Watch the train cross the valley as the heading writes itself. Use the button in the header to pause or play the illustrations.
 - Try drawing on a sample board, browse the tools by task, and preview all six templates. The website redesign is separate from the app release.
 

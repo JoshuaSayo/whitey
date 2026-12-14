@@ -50,6 +50,41 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 >
 > 💾 **It never loses your stuff.** Autosave, a backup every 10 minutes, and a peek inside each backup before you restore it.
 
+## 🗒️ What will you make?
+
+Choose **New board** to start with an editable template. Pick a project in the [website’s template gallery](https://whitey-app.vercel.app/#templates) for a writing or drawing prompt. Select a screenshot below to see the blank layout.
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="website/media/template-webtoon.jpg" alt="Webtoon episode with a vertical sequence of empty panels" width="100%">
+      <b>Storyboard a webtoon.</b> Give each beat its own panel. How long should the reader wait for the reveal?
+    </td>
+    <td width="33%" valign="top">
+      <img src="website/media/template-story.jpg" alt="Story planner columns for characters, world, plot and chapters" width="100%">
+      <b>Plan the story.</b> Keep the cast, setting and chapters together in Story planner.
+    </td>
+    <td width="33%" valign="top">
+      <img src="website/media/template-timeline.jpg" alt="Story timeline with movable chapter notes across three acts" width="100%">
+      <b>Try a different order.</b> Move chapters across three acts on the Story timeline.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="website/media/template-fic.jpg" alt="Blank Fic planner" width="100%">
+      <b>Write a fic.</b> Pin down relationships, tags and a word goal for the next chapter.
+    </td>
+    <td valign="top">
+      <img src="website/media/template-character.jpg" alt="Character sheet with space for a pose and six expressions" width="100%">
+      <b>Design a character.</b> Sketch one full-body pose and six expressions.
+    </td>
+    <td valign="top">
+      <img src="website/media/template-mood.jpg" alt="Mood board for reference pictures and colors" width="100%">
+      <b>Set the mood.</b> Collect a palette, reference pictures and a few words for the feeling you want.
+    </td>
+  </tr>
+</table>
+
 ## 🎨 What she can do
 
 <table>
@@ -185,6 +220,16 @@ Whitey started as a gift for someone special who thinks in messy bursts, writes 
 - 📱 **Android phones and tablets:** pinch to zoom, two fingers to move, palm rejection while you write with a stylus, and a slim dock of the tools you pick, with + Add and More.
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
 - 🧭 **Never lost:** a short welcome tour the first time, and a searchable Help guide (book button or F1) with "Show me where" and "Try it".
+
+### 🖼️ Pictures and links · v0.1.22 preview
+
+[Try the illustrated demo](https://whitey-app.vercel.app/#discover) or open the screenshot to see the app in development.
+
+![Moonlit Bakery board with video, pin and fic cards, a linked sticky and a flipped bakery sketch at 50% opacity](website/media/links.jpg)
+
+- **Flip and trace.** Select a picture, drawing, shape or group. Use **Shift+H** to mirror it or **Shift+V** to turn it upside down. Lower a picture’s opacity with **See-through** to trace over it.
+- **Keep the source.** Paste a YouTube, Pinterest, Spotify or AO3 link to make a card, or choose **+ Add → Link**. Use **Ctrl+K** to attach a link to a note, picture, text box or shape.
+- **Take it offline.** Whitey saves the title and preview image with the board when available. If the site blocks previews or you’re offline, the address still works as a reminder. Double-tap to open the link in your browser or app, where audio and video play.
 
 ## 📥 Install
 

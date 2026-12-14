@@ -655,10 +655,11 @@
           </svg>
         </div>
         <h2 id="d-title">Go beyond <span>the pen.</span></h2>
-        <p class="intro">Try seven interactive demos or <a href="#features">watch the tools in action</a>.</p>
+        <p class="intro">Try eight interactive demos or <a href="#features">watch the tools in action</a>.</p>
         <div class="lab">
           <div class="experiments" role="group" aria-label="Interactive demos">
-            <button aria-pressed="true" aria-controls="demo-zoom">Infinite canvas</button>
+            <button aria-pressed="true" aria-controls="demo-references">Pictures &amp; links</button>
+            <button aria-pressed="false" aria-controls="demo-zoom">Infinite canvas</button>
             <button aria-pressed="false" aria-controls="demo-find">Handwriting search</button>
             <button aria-pressed="false" aria-controls="demo-straight">Shape recognition</button>
             <button aria-pressed="false" aria-controls="demo-spots">Present with Spots</button>
@@ -667,7 +668,70 @@
             <button aria-pressed="false" aria-controls="demo-restore">Autosave & recovery</button>
           </div>
           <div class="scenes">
-            <article id="demo-zoom" aria-label="Infinite canvas sample">
+            <article id="demo-references" aria-label="Pictures & links sample">
+              <div class="frame desk">
+                <figure class="print">
+                  <div class="photo">
+                    <svg viewBox="0 0 768 512" aria-hidden="true" stroke-width="5.5" stroke="#38325b">
+                      <!-- The tracing and photo share the original 768 by 512 coordinates. -->
+                      <defs><g id="sakura-sprig" style="--petal:#ffd5df" stroke-width="2.5">
+                        <use href="#blossom" transform="translate(-15 -20) scale(1.7)"/>
+                        <use href="#blossom" transform="translate(23 -8) rotate(46) scale(1.25)"/>
+                        <use href="#blossom" transform="translate(-22 29) rotate(-90)"/>
+                      </g></defs>
+                      <path fill="#d4d2fc" d="M-8 278Q126 246 241 186L278 169l41-3q118 70 202 88l91 88H-5Z"/>
+                      <path fill="white" d="M106 247q88-35 172-78l40-3q88 53 169 79l-87-12 19 9-70-11-51 16 10-16-53 23-13-24-67 23 20-16-85 21 27-16Z"/>
+                      <path d="M284 181l-65 45 29-27m47-8-23 31m44-34 29 23-12-17 42 30m-185 26-52 24m116-11-20 26m127-33 56 33M28 304l221 3m31 0q115-4 182-1" stroke="#8378c9" stroke-width="6"/>
+                      <path fill="#cae8d3" d="M-8 333q39-21 61-4 41-28 79 3c81-26 211 1 287-7l20-27 9 11 11-16 11 11 19-14 14 17 18-21 17 25 46-18v230H-8Z"/>
+                      <path fill="#fff3dc" d="M613 139l174 17v372H602l7-153Z"/>
+                      <path d="M624 147l-12 337m43-329-10 344m91-343 7 357" stroke="#e76d59" stroke-width="13"/>
+                      <path d="M671 9l2 127m-6-110h8m-10 10h13m-13 11h14m-14 12 15-1m-17 12 19-1m-20 12 21-1m-21 12 22-1m-23 12h23m-29 26 34-1" stroke-width="8"/>
+                      <g id="eaves">
+                        <path fill="#e87d62" d="M536 182l-4 18q45-3 83-28l167 11v-25l-166-19Z"/>
+                        <path fill="#566489" d="M529 180q38 0 85-47 50 10 170 14l-1 18q-123-4-167-18-42 37-87 33Z"/>
+                        <path d="M592 209l198 8m-199 3 196 7m-183-16v10m36-9v10m42-10v11m39-8v10m37-9v9" stroke-width="4.5"/>
+                      </g>
+                      <use href="#eaves" transform="translate(-11 64) scale(1.01 1.12)"/>
+                      <use href="#eaves" transform="translate(-89 150) scale(1.13 1.24)"/>
+                      <use href="#eaves" transform="translate(-163 238) scale(1.24 1.32)"/>
+                      <path d="M-5 109Q170 1 295-3M-8 114q52-33 125-70 89 20 191 18M10 101l125 31 71 1M-5 497q117-66 191-61t141-40m-198 50-61-64m129 51 174 43 85-10" stroke-width="10"/>
+                      <g transform="scale(1.7)">
+                        <use href="#sakura-sprig" x="18" y="17"/><use href="#sakura-sprig" x="66" y="10"/><use href="#sakura-sprig" x="104" y="35"/>
+                        <use href="#sakura-sprig" x="173" y="38"/><use href="#sakura-sprig" x="199" y="18"/><use href="#sakura-sprig" x="248" y="12"/>
+                        <use href="#sakura-sprig" x="29" y="80"/><use href="#sakura-sprig" x="83" y="78"/><use href="#sakura-sprig" x="8" y="117"/>
+                        <use href="#sakura-sprig" x="24" y="241"/><use href="#sakura-sprig" x="49" y="207"/><use href="#sakura-sprig" x="67" y="253"/>
+                        <use href="#sakura-sprig" x="110" y="231"/><use href="#sakura-sprig" x="136" y="261"/><use href="#sakura-sprig" x="172" y="244"/>
+                        <use href="#sakura-sprig" x="201" y="278"/><use href="#sakura-sprig" x="251" y="268"/><use href="#sakura-sprig" x="293" y="288"/>
+                        <use href="#sakura-sprig" x="96" y="288"/><use href="#sakura-sprig" x="329" y="288"/><use href="#sakura-sprig" x="402" y="298"/>
+                      </g>
+                    </svg>
+                    <img src="/img/fuji.jpg" alt="Mount Fuji framed by cherry blossoms and a pagoda, over a matching sketch" width="768" height="512" />
+                  </div>
+                  <figcaption>Spring at Fuji</figcaption>
+                </figure>
+                <span class="margin-note">My references</span>
+                <svg class="desk-arrow" viewBox="0 0 124 73" aria-hidden="true">
+                  <path d="M8 9c29 47 84 25 60 6C42-2 38 65 115 53m-17-13 18 13-15 15" stroke-width="5"/>
+                </svg>
+                <a class="still link-card" href="/boards/mood.webp" data-title="From dusk to dawn · Mood board">
+                  <img src="/boards/mood.webp" loading="lazy" alt="" width="900" height="540" />
+                  <span aria-live="polite">From dusk to dawn</span>
+                  <small>Whitey · Mood board</small>
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14 20 4m-8 0h8v8M8 5H4v15h15v-4"/></svg>
+                </a>
+                <svg class="desk-flower" viewBox="-10 -7 37 36" aria-hidden="true"><use href="#blossom"/></svg>
+              </div>
+              <div class="demo-actions">
+                <button data-flip="x" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M8 6 2 18h6Zm8 0 6 12h-6Z"/></svg>Flip left/right</button>
+                <button data-flip="y" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M6 8l12-6v6Zm0 8 12 6H6Z"/></svg>Flip up/down</button>
+                <label for="fade">See-through <input id="fade" type="range" min="10" max="100" step="5" value="100" aria-describedby="fade-help" /></label>
+                <output for="fade">100%</output>
+                <button class="paste-link">Paste sample link</button>
+              </div>
+              <h3>From photo to sketch.</h3>
+              <p id="fade-help"><strong>v0.1.22 preview.</strong> Fade the photo to see the sketch underneath, or flip both together. Paste a sample link, then tap the card to explore the board. <a class="still" href="/media/links.jpg" data-title="Pictures and links · v0.1.22 preview">See the app screenshot</a></p>
+            </article>
+            <article id="demo-zoom" aria-label="Infinite canvas sample" hidden>
               <div class="frame zoom"></div>
               <div class="demo-actions"><button>Zoom out</button><output></output></div>
               <h3>One idea, a whole trip.</h3><p>Zoom out from a single photo to see how the route fits together.</p>
@@ -803,13 +867,18 @@
         </article>
         <article id="collect" class="feature">
           <div>
-            <h3>Put words and pictures together.</h3>
-            <p><b>Sticky notes.</b> Drop a thought onto a colored note. Pick a classic paper or tint it with any color in your palette.</p>
-            <p><b>Text & fonts.</b> Choose from five built-in fonts, or add your own. Change size, weight, italics, alignment, and color.</p>
-            <p><b>Pictures & screenshots.</b> Paste text and images, drag files in, or use the Picture tool. Resize, rotate, or lock a reference photo while you trace it.</p>
+            <h3>Keep your references close.</h3>
+            <p><b>Notes &amp; text.</b> Tint a sticky note with any color. Pick one of five fonts or add your own. Change size, weight, italics, alignment and color.</p>
+            <p><b>Pictures.</b> Paste a screenshot, drop in a file or use the Picture tool. Resize, rotate or lock it in place.</p>
+            <div class="upcoming">
+              <b>Preview · v0.1.22</b>
+              <p><b>Flip &amp; trace.</b> Flip a picture, drawing, shape or group sideways or upside down. Set a picture’s opacity to 25% with See-through and trace over it.</p>
+              <p><b>Link cards.</b> Paste a YouTube, Pinterest, Spotify or AO3 link, or use <b>+ Add → Link</b>. Press Ctrl+K to attach a link to a note, picture, text box or shape.</p>
+            </div>
           </div>
           <div class="reel">
             <div class="screen">
+              <a href="/media/links.jpg" class="still"><img src="/media/links.jpg" loading="lazy" alt="v0.1.22 preview · Moonlit Bakery link cards and a flipped picture at 50% opacity" width="1600" height="1111" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
               <video preload="none" controls muted playsinline poster="/media/hero-poster.jpg" aria-label="Build a board demo, silent">
                 <source src="/media/hero.webm" type="video/webm" />
                 <source src="/media/hero.mp4" type="video/mp4" />
@@ -820,7 +889,8 @@
               </video>
             </div>
             <div class="clips" role="group" aria-label="Add ideas previews" hidden>
-              <button type="button" aria-pressed="true">Build a board</button>
+              <button type="button" aria-pressed="true">Pictures &amp; links · Preview</button>
+              <button type="button" aria-pressed="false">Build a board</button>
               <button type="button" aria-pressed="false">Custom fonts</button>
             </div>
           </div>
@@ -976,38 +1046,59 @@
               <path d="m174 21 12-11m-8 22 15-4" stroke="#885aea" stroke-width="4"/>
             </g>
           </svg>
-          <h2>Six built&#8209;in <span>templates.</span></h2>
-          <p class="intro">Preview a template here, then choose it under <b>New board</b> in Whitey. Every piece is editable.</p>
+          <h2 id="make">What will you <span>make?</span></h2>
+          <p class="intro"><span class="prompt-tip" hidden>Choose a project for a creative prompt. </span>Open any of these six editable templates from <b>New board</b> in Whitey.</p>
+          <div class="projects" role="group" aria-label="Choose a project" hidden>
+            <button aria-pressed="true" data-project="all">All six</button>
+            <button aria-pressed="false" data-project="webtoon">Storyboard a webtoon</button>
+            <button aria-pressed="false" data-project="story">Plan a story</button>
+            <button aria-pressed="false" data-project="fic">Write a fic</button>
+            <button aria-pressed="false" data-project="character">Design a character</button>
+            <button aria-pressed="false" data-project="mood">Make a mood board</button>
+          </div>
           <div class="gallery">
-            <a href="/media/template-story.jpg" class="template">
-              <img src="/media/template-story.jpg" loading="lazy" width="1440" height="900" alt="" />
-              <h3>Story planner <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
-              <p>Plot chapters alongside your characters and world.</p>
-            </a>
-            <a href="/media/template-webtoon.jpg" class="template">
+            <aside class="prompt" hidden>
+              <svg viewBox="0 0 140 48" aria-hidden="true">
+                <path d="M5 31q16-12 29-4c15 8 20-13 11-12-10 1-5 27 28 9" stroke-dasharray="4 6"/>
+                <path d="m73 20 59-14-26 36-10-13-10 6-1-11Z" fill="#fff9ed"/>
+                <path d="m86 35 6-11 38-17-34 22m-11-5 44-17" fill="#c4b6ff"/>
+                <path d="m118 36 8-3m-4 7 10 2" stroke="#bb5565"/>
+              </svg>
+              <div aria-live="polite" aria-atomic="true">
+                <h3></h3>
+                <p class="hand"></p>
+              </div>
+              <button><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Another idea</button>
+            </aside>
+            <a href="/media/template-webtoon.jpg" class="template" data-project="webtoon">
               <img src="/media/template-webtoon.jpg" loading="lazy" width="1440" height="900" alt="" />
               <h3>Webtoon episode <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
-              <p>Sketch scenes down a vertical strip of panels.</p>
+              <p>Frame a scene one panel at a time on a vertical strip.</p>
             </a>
-            <a href="/media/template-character.jpg" class="template">
-              <img src="/media/template-character.jpg" loading="lazy" width="1440" height="900" alt="" />
-              <h3>Character sheet <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
-              <p>Draw a full-body pose and six expressions.</p>
+            <a href="/media/template-story.jpg" class="template" data-project="story">
+              <img src="/media/template-story.jpg" loading="lazy" width="1440" height="900" alt="" />
+              <h3>Story planner <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
+              <p>Keep chapters, characters and worldbuilding side by side.</p>
             </a>
-            <a href="/media/template-mood.jpg" class="template">
-              <img src="/media/template-mood.jpg" loading="lazy" width="1440" height="900" alt="" />
-              <h3>Mood board <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
-              <p>Collect images, color swatches, and feelings.</p>
-            </a>
-            <a href="/media/template-timeline.jpg" class="template">
+            <a href="/media/template-timeline.jpg" class="template" data-project="story">
               <img src="/media/template-timeline.jpg" loading="lazy" width="1440" height="900" alt="" />
               <h3>Story timeline <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
-              <p>Arrange chapter notes across three acts.</p>
+              <p>Move chapter notes across three acts to test the pacing.</p>
             </a>
-            <a href="/media/template-fic.jpg" class="template">
+            <a href="/media/template-fic.jpg" class="template" data-project="fic">
               <img src="/media/template-fic.jpg" loading="lazy" width="1440" height="900" alt="" />
               <h3>Fic planner <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
-              <p>Track tags, relationships, and chapter word goals.</p>
+              <p>Track tags, relationships and word goals for each chapter.</p>
+            </a>
+            <a href="/media/template-character.jpg" class="template" data-project="character">
+              <img src="/media/template-character.jpg" loading="lazy" width="1440" height="900" alt="" />
+              <h3>Character sheet <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
+              <p>Draw a full-body pose and six expressions for the same character.</p>
+            </a>
+            <a href="/media/template-mood.jpg" class="template" data-project="mood">
+              <img src="/media/template-mood.jpg" loading="lazy" width="1440" height="900" alt="" />
+              <h3>Mood board <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
+              <p>Pair reference pictures with swatches and words for the feeling you want.</p>
             </a>
           </div>
           <dialog id="preview" aria-labelledby="template-name">
@@ -1075,6 +1166,9 @@
       <section class="section shell questions" id="faq">
         <h2>Questions<span>?</span></h2>
         <div>
+          <details><summary>How do link cards work offline?</summary>
+            <p>In the v0.1.22 preview, Whitey saves the title and preview picture with your board. If you’re offline or a site blocks previews, you’ll see the address and can retry later. Double-tap a card to open it in your browser or app. Videos and music play there.</p>
+          </details>
           <details><summary>Does Whitey need internet access?</summary>
             <p>Your boards work offline. You’ll need a connection for downloads, update checks, and optional handwriting language files. Whitey asks before installing updates. The release notes and searchable Help guide are available inside the app.</p>
           </details>

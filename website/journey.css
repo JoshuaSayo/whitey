@@ -458,3 +458,91 @@ body:has(.playground.expanded,dialog[open]) .back-top { display:none }
   .back-top span { font-size:17px; padding:2px 6px 2px 5px }
   .back-top span svg { width:12px }
 }
+
+/* A reference print on the same sheet as a working sample link. */
+.desk .print,.link-card {
+  position:absolute; background:#fffdf8; color:#2e2941; box-shadow:0 .7cqw 2.6cqw #241e4729,0 0 0 1px #36224616;
+}
+.desk .print { width:56%; left:5%; top:11%; rotate:-4deg; padding:1.45cqw; border-radius:.5cqw }
+.desk .print::before {
+  content:""; position:absolute; width:32%; height:9%; top:-4%; left:33%; rotate:7deg; z-index:1;
+  background:repeating-linear-gradient(53deg,#fff2aa66 0 .85cqw,transparent .85cqw 1.7cqw),#ffd76dbb;
+  clip-path:polygon(2% 0,100% 3%,98% 42%,100% 99%,0 100%,3% 56%);
+}
+.desk figcaption { font-size:5cqw; margin:.6cqw 0 -.25cqw }
+.photo { position:relative; background:#fff6e4; transform:perspective(1200px) rotateY(var(--rx,0deg)) rotateX(var(--ry,0deg)) }
+.photo svg { width:100% }
+.photo img { position:absolute; inset:0; width:100% }
+.photo.flip-x { --rx:180deg }
+.photo.flip-y { --ry:180deg }
+[data-motion="on"] .photo { transition:transform .48s cubic-bezier(.3,.05,.2,1) }
+.margin-note,.desk-arrow { position:absolute; color:var(--text) }
+.margin-note { top:7%; left:63%; font-size:4.9cqw; rotate:3deg }
+.desk-arrow { width:10.5%; right:13%; top:17%; rotate:26deg }
+.link-card { width:31%; left:64%; top:33%; rotate:4deg; text-align:left; border-radius:1.55cqw; overflow:hidden }
+.link-card img { width:100%; aspect-ratio:1.6; object-fit:cover; border-bottom:1px solid #ddd8ea }
+.link-card span,.link-card small { display:block; margin:1.3cqw 1cqw 1cqw 1.5cqw; letter-spacing:-.03em; font:690 2.44cqw/1.2 Inter,sans-serif }
+.link-card small { font-size:1.95cqw; color:#635981; font-weight:550; margin-top:1cqw; margin-bottom:1.7cqw }
+.link-card::before { content:""; position:absolute; inset:0 auto 0 0; width:.6cqw; background:#7655dd }
+.link-card svg { position:absolute; right:1cqw; top:1cqw; width:4.9cqw; padding:.95cqw; background:#6440d4; color:#fff; border-radius:50% }
+.link-card:hover { outline:3px solid var(--accent) }
+.desk-flower { width:7%; position:absolute; bottom:6%; left:62%; rotate:-12deg; pointer-events:none; --petal:#ffb9cf }
+[data-theme=night] .desk-arrow { color:#ffd880 }
+#demo-references .demo-actions { display:grid; grid-template-columns:auto auto minmax(140px,1fr) 44px auto }
+#demo-references button { gap:6px; padding-inline:11px; background:var(--page); color:var(--text); border-color:var(--edge) }
+#demo-references :is(.paste-link,[aria-pressed=true]) { background:var(--text); color:var(--page) }
+#demo-references button:hover { background:var(--plum); color:var(--page) }
+#demo-references label { white-space:nowrap; padding-left:6px }
+#demo-references output { padding:0; margin:0; font-variant-numeric:tabular-nums }
+#fade { width:100%; min-width:0; margin:0; height:44px; cursor:pointer }
+#demo-references { container-type:inline-size }
+@container (max-width:760px) {
+  #demo-references .demo-actions { grid-template-columns:auto auto 1fr 44px }
+  #demo-references label { grid-area:2/1/3/4; padding:0 }
+  #demo-references .paste-link { grid-area:1/3/2/5; justify-self:end }
+}
+@container (max-width:510px) {
+  #demo-references .demo-actions { grid-template-columns:1fr calc(50% - 55px) 46px; gap:6px }
+  #demo-references button { padding-inline:6px; font-size:14px }
+  #demo-references [data-flip=y] { grid-column:2/4 }
+  #demo-references label { grid-area:2/1/3/3 }
+  #demo-references .paste-link { grid-area:3/1/4/4; justify-self:stretch }
+  #demo-references .icon { width:18px }
+}
+#fade-help .still { display:inline; color:var(--plum); text-decoration:underline; text-underline-offset:3px }
+.upcoming { border-left:3px solid var(--accent); padding-left:16px; margin-top:20px }
+.upcoming > b { color:var(--plum); font-size:15px }
+.upcoming p { margin-top:7px }
+#collect .still img { aspect-ratio:1600/1111 }
+
+/* Project choices narrow the existing template gallery. */
+#make { scroll-margin-top:80px }
+.projects { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin:-10px auto 42px }
+.projects button,.prompt button { font-size:15px; line-height:1.3; font-weight:600; padding:11px 14px; min-height:44px; border-radius:12px; letter-spacing:-.02em }
+.projects button { box-shadow:inset 0 0 0 1px var(--edge); background:var(--page) }
+.projects button:hover { background:var(--wash) }
+.projects button[aria-pressed=true] { background:var(--text); color:var(--page); box-shadow:none }
+.projects:has([aria-pressed=true]:not([data-project=all],[data-project=story])) + .gallery {
+  grid-template-columns:minmax(0,2fr) minmax(0,3fr); margin:auto; max-width:920px; gap:48px;
+}
+.prompt {
+  text-align:center; align-self:start; background:#fff0b7; color:#332641; border-radius:1px 3px 10px 3px; padding:16px clamp(18px,2vw,28px) 22px;
+  rotate:-2deg; box-shadow:0 10px 15px -6px #33285736; position:relative;
+}
+.prompt > svg { width:115px; margin:0 auto 10px }
+.prompt h3 { font-size:18px; letter-spacing:-.03em }
+.prompt p { margin:12px auto 18px; font-size:clamp(24px,2vw,29px); line-height:1.12; text-wrap:balance }
+.prompt button { display:flex; align-items:center; gap:8px; background:#fff9e3; color:#49347b; margin:auto; border:1px solid currentColor }
+.prompt button:hover { background:#fff }
+.prompt button:focus-visible { outline-color:#6445ae }
+[data-motion="on"] .prompt { animation:arrive .34s ease-out }
+@media(max-width:900px) {
+  .projects:has([aria-pressed=true]:not([data-project=all])) + .gallery { grid-template-columns:1fr 1fr; gap:36px 22px }
+  .projects:has([data-project=story][aria-pressed=true]) + .gallery .prompt { grid-column:1/-1; width:min(95%,530px); justify-self:center }
+}
+@media(max-width:650px) {
+  .projects { gap:6px; margin-bottom:32px }
+  .projects button { font-size:14px; padding:8px 10px }
+  .projects:has([aria-pressed=true]:not([data-project=all])) + .gallery { grid-template-columns:100%; gap:36px }
+  .prompt { margin:auto; width:94%; rotate:-1deg }
+}

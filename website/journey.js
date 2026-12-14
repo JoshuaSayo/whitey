@@ -31,6 +31,47 @@
       }
     };
   });
+  // Only the picture fades. Both layers turn around the same axis.
+  const desk = $("#demo-references");
+  const fade = $("#fade",desk);
+  fade.oninput = () => {
+    $(".photo img",desk).style.opacity = fade.valueAsNumber / 100;
+    $("output",desk).value = fade.value+"%";
+    fade.setAttribute("aria-valuetext",fade.value+"% opacity");
+  };
+  fade.oninput();
+  for (const flip of all("[data-flip]",desk)) {
+    flip.onclick = () => {
+      const on = $(".photo",desk).classList.toggle("flip-"+flip.dataset.flip);
+      flip.setAttribute("aria-pressed",String(on));
+    };
+  }
+  // Cycle local examples without reading the clipboard or contacting a provider.
+  const links = [
+    ["mood","From dusk to dawn"],
+    ["comic","The last delivery"],
+    ["travel","Postcards from Fuji"],
+    ["character","Sora, sky courier"]
+  ];
+  const linkCard = $(".link-card",desk);
+  let linkIndex = 0;
+  $(".paste-link",desk).onclick = () => {
+    linkIndex = (linkIndex+1) % links.length;
+    const [board,title] = links[linkIndex];
+    const example = $('.picker [data-board="'+board+'"]');
+    const type = example.textContent.trim();
+    linkCard.href = example.href;
+    $("img",linkCard).src = example.href;
+    $("small",linkCard).textContent = "Whitey · "+type;
+    $("span",linkCard).textContent = title;
+    linkCard.dataset.title = title+" · "+type;
+    if (active()) linkCard.animate([
+      {transform:"translateY(-12%) rotate(5deg)",opacity:.3},
+      {transform:"translateY(2%) rotate(-1deg)",offset:.74},
+      {transform:"none",opacity:1}
+    ],{duration:360,easing:"ease-out"});
+  };
+
   function experiment(key) {
     const scene = $("#demo-" + key);
     return {scene, frame:$(".frame",scene), buttons:all("button",scene), status:$("output",scene)};
@@ -115,6 +156,39 @@
   compare.onclick = () => { previewing = !previewing; updateBackup(); };
   restore.onclick = () => { restored = !restored; previewing = false; updateBackup(); };
   updateBackup();
+
+  const prompts = {
+    webtoon: ["Three panels", "A train pulls in. The doors open. A cat in a conductor’s cap checks your ticket.", "Show the same platform in spring, in winter and a hundred years from now.", "A paper plane lands on the sill. Show who sent it without using a single word."],
+    story: ["A story in three acts", "A letter arrives a year early. Who opens it, what changes, and what happens on the day it was due?", "Each night a different station vanishes. Who notices first? What happens when only one is left?", "A baker trades in memories. Plan the first sale, the one they regret and the one that puts it right."],
+    fic: ["A scene to write", "Two rivals miss the last train. Write the moment one offers to share an umbrella.", "Retell the big reunion through the eyes of the only person who wanted it to go wrong.", "Give two characters a day off. Which one tries to turn it into an adventure?"],
+    character: ["A character to draw", "Sketch the keeper of a lantern shop. How does their face change when a flame starts to talk?", "Give a shy courier a new uniform. Draw six reactions to the first parcel of the day.", "Design a mountain guide who’s afraid of heights. What do they carry for courage?"],
+    mood: ["A palette to collect", "Build a rainy station at dusk from three colors, two textures and one warm light.", "Collect the colors of a bakery just before sunrise. What would the air smell like?", "Show the same garden in summer and winter. Keep one color in both."]
+  };
+  const projects = $(".projects");
+  const prompt = $(".prompt");
+  const showIdea = () => {
+    const key = $("[aria-pressed=true]",projects).dataset.project;
+    const [heading,...ideas] = prompts[key];
+    const line = $("p",prompt);
+    $("h3",prompt).textContent = heading;
+    line.textContent = ideas[(ideas.indexOf(line.textContent)+1) % ideas.length];
+  };
+  $("button",prompt).onclick = showIdea;
+  const filters = all("button",projects);
+  for (const filter of filters) {
+    filter.onclick = () => {
+      if (filter.getAttribute("aria-pressed") === "true") return;
+      const key = filter.dataset.project;
+      for (const item of filters) item.setAttribute("aria-pressed",String(item === filter));
+      for (const template of all(".template")) {
+        template.hidden = key !== "all" && template.dataset.project !== key;
+      }
+      prompt.hidden = key === "all";
+      if (!prompt.hidden) showIdea();
+    };
+  }
+  projects.hidden = false;
+  $(".prompt-tip").hidden = false;
 
   const choices = all(".picker a");
   const versions = all(".switch button");

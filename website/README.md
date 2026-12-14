@@ -49,7 +49,11 @@ The tour and Spots demo visit Tokyo, Mt. Fuji, Kyoto and Osaka in order. Leave o
 
 ## Interactive examples and board files
 
-`journey.js` controls the illustrated trip, the seven demos and the example picker. The tour, infinite canvas and Spots demos share the `#atlas` layout. `journey.css` controls the layout and transitions. Decorative motion follows the header setting. The tour also has a scrubber, steps and its own playback controls. Reduced motion opens a still first chapter.
+`journey.js` controls the illustrated trip, the eight demos, the project prompts and the example picker. The tour, infinite canvas and Spots demos share the `#atlas` layout. `journey.css` controls the layout and transitions. Decorative motion follows the header setting. The tour also has a scrubber, steps and its own playback controls. Reduced motion opens a still first chapter.
+
+The first demo layers a photo over a drawing of Fuji. The slider matches the proposed picture opacity control (10–100% in steps of five). Both layers flip together. Sample cards cycle through four local gallery previews and never read the clipboard or request external metadata. The app screenshot in `media/links.jpg` comes from PR #38 at `715b04d`. Keep the preview labels until the version that ships these features is confirmed. The site's capture scripts target the released editor, so preserve this image until then.
+
+The Templates link opens `#templates`. The heading also accepts `#make`. Five project choices filter six real editor previews, with the planner and timeline together under Story. Each choice has three rotating prompts. Without JavaScript all six template links and the app screenshot remain available.
 
 The example boards are additional downloads. The app's six built-in templates are unchanged. A gallery entry uses matching `name.webp`, `name.whitey`, `name-start.webp` and `name-start.whitey` files. Keep all four together when editing an example.
 

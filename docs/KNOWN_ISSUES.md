@@ -98,3 +98,7 @@ The marker and eraser follow viewport position, so large scroll jumps can skip s
 ## Website appearance (2026-12-14)
 
 Theme selection is local to the browser. Blocking storage resets the site to the system preference on the next load. The header switch overrides future system color changes until that browser preference is cleared. The original screenshots, videos and example boards retain their own colors.
+
+## Website preview of pictures and links (2026-12-14)
+
+The website illustrates PR #38 while v0.1.21 remains the current release. The demo reveals an existing drawing under a photo. It does not generate a tracing. Paste sample link cycles through local boards. The app may only have an address to show when offline or when a site blocks metadata. Review the preview labels and app capture against the release before announcing availability.

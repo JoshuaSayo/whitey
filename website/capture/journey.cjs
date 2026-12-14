@@ -70,6 +70,54 @@ const evidence = process.env.REVIEW_DIR;
       };
       const status = ()=>sample.locator("output").innerText();
       const detail = ()=>sample.locator(".postcard").boundingBox();
+      await pick("Pictures & links");
+      const slider = sample.getByRole("slider");
+      await slider.press("Home");
+      assert.equal(await status(),"10%");
+      assert.equal(await sample.locator(".photo img").evaluate(el=>getComputedStyle(el).opacity),"0.1");
+      await slider.press("ArrowRight");
+      assert.equal(await status(),"15%");
+      await shot("tracing-"+width,sample);
+      await slider.press("End");
+      assert.equal(await status(),"100%");
+      await sample.getByRole("link",{name:"See the app screenshot"}).tap();
+      await locate("#preview img").evaluate(img=>img.decode());
+      assert.equal(await locate("#preview img").getAttribute("src"),site+"media/links.jpg");
+      await page.keyboard.press("Escape");
+      for (const [axis,name] of [["x","Flip left/right"],["y","Flip up/down"]]) {
+        await action(name);
+        assert.equal(await button(name,sample).getAttribute("aria-pressed"),"true");
+        assert.equal(await sample.locator(".photo").evaluate((el,a)=>{
+          const matrix = new DOMMatrix(getComputedStyle(el).transform);
+          return a==="x" ? matrix.m11 : matrix.m22;
+        },axis),-1);
+        await action(name);
+      }
+      for (const board of ["comic","travel","character","mood"]) {
+        await action("Paste sample link");
+        const link = sample.locator(".link-card");
+        await link.tap();
+        const preview = locate("#preview img");
+        await preview.evaluate(img=>img.decode());
+        assert.equal(await preview.getAttribute("src"),site+"boards/"+board+".webp");
+        await page.keyboard.press("Escape");
+      }
+      for (const [name,files] of [
+        ["Storyboard a webtoon",["webtoon"]], ["Plan a story",["story","timeline"]],
+        ["Write a fic",["fic"]], ["Design a character",["character"]], ["Make a mood board",["mood"]]
+      ]) {
+        await button(name,locate(".projects")).tap();
+        assert.deepEqual(await locate(".template:visible").evaluateAll(items=>items.map(a=>a.getAttribute("href"))),
+          files.map(id=>"/media/template-"+id+".jpg"));
+        const line = locate(".prompt p");
+        const first = await line.innerText();
+        await button("Another idea").tap();
+        assert.notEqual(await line.innerText(),first);
+        assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+      }
+      await button("All six").tap();
+      assert.equal(await locate(".template:visible").count(),6);
+      assert.equal(await locate(".prompt").isVisible(),false);
       await pick("Infinite canvas");
       const before = await detail();
       await action("Zoom out");
@@ -137,7 +185,7 @@ const evidence = process.env.REVIEW_DIR;
       assert.match(await status(),/Latest/);
       assert.equal(await sample.locator(".saved img").evaluate(el=>getComputedStyle(el).opacity),"0");
       assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
-      console.log("7 interactive scenes passed at",width);
+      console.log("8 interactive scenes and 5 creative projects passed at",width);
     }
     for (const example of await locate(".picker a").all()) {
       await example.tap();
