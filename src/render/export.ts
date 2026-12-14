@@ -6,6 +6,7 @@ import type { AssetStore } from "../editor/assets";
 import type { FontStore } from "../editor/fonts";
 import { assetMime, referencedAssets } from "../model/assets";
 import { FORMAT_INFO, supportsTransparency, type ExportBackground, type ExportFormat } from "../model/export";
+import { connectorPath } from "../model/connector-path";
 import { buildPdf, pdfPageSize } from "../model/pdf";
 import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TextItem } from "../model/types";
 import { HIGHLIGHT_ALPHA, NOTE_FONT, NOTE_PAD, PAPER, TEXT_FONT, TEXT_LINE, clampLines, noteFill, noteLines, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
@@ -137,6 +138,24 @@ function shapeSvg(s: ShapeItem): string {
     `stroke="${esc(s.color)}" stroke-width="${num(s.width)}" stroke-linecap="round" stroke-linejoin="round"` +
     (dash.length ? ` stroke-dasharray="${dash.map(num).join(" ")}"` : "") +
     see;
+  if (s.connector) {
+    const path = connectorPath(s);
+    const parts = [`<path d="${path.d}" fill="none" ${line}/>`];
+    for (const head of path.heads) {
+      const points = head.map(p => num(p.x) + "," + num(p.y)).join(" ");
+      parts.push(`<polyline points="${points}" fill="none" stroke="${esc(s.color)}" stroke-width="${num(s.width)}" stroke-linecap="round" stroke-linejoin="round"${see}/>`);
+    }
+    const b = path.label;
+    if (b && s.connector.label) {
+      const w = b.maxX - b.minX, h = b.maxY - b.minY;
+      const ctx = measureCtx();
+      ctx.font = "600 " + path.fontSize + "px sans-serif";
+      const len = Math.min(w - path.fontSize, ctx.measureText(s.connector.label).width);
+      parts.push(`<g${see}><rect x="${num(b.minX)}" y="${num(b.minY)}" width="${num(w)}" height="${num(h)}" rx="${num(h/2)}" fill="#fffdf8" stroke="${esc(s.color)}" stroke-width="1.3"/>` +
+        `<text x="${num(b.minX + w/2)}" y="${num(b.minY + h/2)}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="${num(path.fontSize)}" font-weight="600" fill="#302c46" textLength="${num(len)}" lengthAdjust="spacingAndGlyphs">${esc(s.connector.label)}</text></g>`);
+    }
+    return parts.join("");
+  }
   if (s.kind === "rect") {
     const r = Math.max(0, Math.min(10, w / 6, h / 6));
     return `<rect x="${num(minX)}" y="${num(minY)}" width="${num(w)}" height="${num(h)}" rx="${num(r)}" ${fill} ${line}/>`;

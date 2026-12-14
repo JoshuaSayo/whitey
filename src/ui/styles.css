@@ -180,6 +180,20 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
   padding: 6px;
   min-width: 120px;
 }
+/* Connector editor. Ink and dash controls stay on the selection bar. */
+.popover.connector-menu { width: min(320px, calc(100vw - 16px)); display: grid; gap: 10px; padding: 14px; }
+.connector-menu strong { color: var(--text); font-size: 15px; }
+.connector-menu > span { font-size: 12px; color: var(--muted); margin-top: -7px; }
+.connector-menu > div { display: flex; gap: 5px; }
+.connector-menu button {
+  flex: 1; min-width: 0; display: grid; justify-items: center; align-content: center;
+  padding: 6px 2px; min-height: 42px; border: 1px solid var(--line);
+  background: var(--surface); border-radius: 10px; cursor: pointer; color: var(--text); font: 600 12px system-ui;
+}
+.connector-menu button:hover, .connector-menu button[aria-pressed=true] { color: #5941ce; background: var(--accent-soft); border-color: var(--accent); }
+.connector-menu button.primary { background: #634fd7; color: white; }
+.connector-menu input { min-width: 0; width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: 15px system-ui; color: var(--text); }
+.connector-menu :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .popover .row { display: flex; gap: 2px; align-items: center; flex-wrap: wrap; }
 .popover .label { font-size: 12px; color: var(--muted); padding: 6px 8px 2px; }
 .menu-item {

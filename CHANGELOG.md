@@ -2,8 +2,12 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
-## Unreleased
+## 0.1.23
 
+- Sticky connectors follow your ideas. Choose Connector in Shapes or + Add, or press C. Drag between two items, then move either one. Drag a dot to reconnect it.
+- Select a connector to pick a straight, curved or elbow line, set arrowheads and add a label. Find searches your labels too.
+- Draw an arrow between items with the pen and hold still to connect them.
+- Look for Whitey the cat on the new app icon.
 - On a phone, select a picture to see Rotate, Flip and See-through together. The percentage sits beside the icon so the label stays easy to read.
 
 ## 0.1.22

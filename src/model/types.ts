@@ -42,10 +42,23 @@ export interface StrokeItem extends BaseItem {
 
 export type ShapeKind = "rect" | "ellipse" | "line" | "arrow";
 
+/** A connector stores target item IDs and keeps the last endpoints if a target goes away. */
+export interface Connector {
+  from?: string;
+  to?: string;
+  route: "straight" | "curved" | "elbow";
+  /** Recomputed from target centers, before shortening the line to their outlines. */
+  elbowAxis?: "x" | "y";
+  heads: "none" | "start" | "end" | "both";
+  label?: string;
+}
+
 /** Geometric organizer. Rect/ellipse use the two corners; line/arrow go from (x1,y1) to (x2,y2). */
 export interface ShapeItem extends BaseItem {
   type: "shape";
   kind: ShapeKind;
+  /** Only lines and arrows can be sticky (format 8). */
+  connector?: Connector;
   x1: number;
   y1: number;
   x2: number;
@@ -190,8 +203,9 @@ export const DOC_FORMAT = "whitey";
  * 5 added dashed lines and opacity for ink and shapes, and any color for sticky notes (v0.1.14).
  * 6 added fonts for text boxes, and font files inside board copies (v0.1.18).
  * 7 added link cards, links on notes, text, pictures and shapes, flipped pictures and see-through pictures (v0.1.22).
+ * 8 added sticky connectors and labels (v0.1.23).
  */
-export const DOC_VERSION = 7;
+export const DOC_VERSION = 8;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

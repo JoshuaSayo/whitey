@@ -1,6 +1,7 @@
 // Pure helpers for copy and paste of board items. No DOM.
 
 import { sanitizeItem } from "./document";
+import { remapConnections } from "./connectors";
 import { itemBBox, translateItem } from "./geometry";
 import { newId } from "./ids";
 import type { BBox, Item } from "./types";
@@ -33,7 +34,7 @@ export function parseClip(json: string): Item[] | null {
 /** Copies with fresh ids; items that shared a group share a new group. */
 export function withNewIds(items: readonly Item[]): Item[] {
   const groups = new Map<string, string>();
-  return items.map((it) => {
+  const copies = items.map((it) => {
     const copy: Item = { ...it, id: newId(it.type[0]) };
     if (it.groupId) {
       if (!groups.has(it.groupId)) groups.set(it.groupId, newId("g"));
@@ -41,6 +42,7 @@ export function withNewIds(items: readonly Item[]): Item[] {
     } else delete copy.groupId;
     return copy;
   });
+  return remapConnections(items, copies);
 }
 
 export function translateAll(items: readonly Item[], dx: number, dy: number): Item[] {

@@ -13,7 +13,7 @@ import type { AppActions, WhiteyUI } from "./ui";
 export function installShortcuts(editor: Editor, input: InputController, ui: WhiteyUI, actions: AppActions): void {
   const stage = document.getElementById("stage")!;
 
-  const shape = (kind: ShapeKind) => {
+  const shape = (kind: ShapeKind | "connector") => {
     editor.shapeKind = kind;
     editor.setTool("shape");
     editor.emit("tool");
@@ -34,6 +34,7 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
     ellipse: () => shape("ellipse"),
     line: () => shape("line"),
     arrow: () => shape("arrow"),
+    connector: () => shape("connector"),
     note: () => editor.setTool("note"),
     text: () => editor.setTool("text"),
     picture: () => editor.setTool("picture"),

@@ -102,7 +102,7 @@ export function itemLabel(it: Item): string {
     case "stroke":
       return it.highlight ? "Highlight" : "Drawing";
     case "shape":
-      return SHAPE_NAMES[it.kind];
+      return it.connector ? (it.connector.label ? "Connector · " + it.connector.label : "Connector") : SHAPE_NAMES[it.kind];
     case "note": {
       const text = it.text.trim().replace(/\s+/g, " ");
       if (!text) return "Empty note";

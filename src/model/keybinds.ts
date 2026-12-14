@@ -47,6 +47,7 @@ export const KEY_ACTIONS: readonly KeyActionDef[] = [
   { id: "rect", label: "Rectangle", group: "tools", defaults: ["R"] },
   { id: "ellipse", label: "Ellipse", group: "tools", defaults: ["O"] },
   { id: "line", label: "Line", group: "tools", defaults: ["I"] },
+  { id: "connector", label: "Connector", group: "tools", defaults: ["C"] },
   { id: "arrow", label: "Arrow", group: "tools", defaults: ["A"] },
   { id: "note", label: "Sticky note", group: "tools", defaults: ["N"] },
   { id: "text", label: "Text box", group: "tools", defaults: ["T"] },

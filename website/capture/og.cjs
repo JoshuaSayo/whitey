@@ -24,6 +24,9 @@ const path = require("node:path");
     });
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: path.resolve(__dirname, "../img/og.png") });
+    const ridge = await page.locator(".ridge").first().boundingBox();
+    await page.screenshot({ path: path.resolve(__dirname, "../../.github/assets/banner.png"),
+      clip: { x:0, y:0, width:1200, height:Math.round(ridge.y+ridge.height) } });
   } finally {
     await browser.close();
   }

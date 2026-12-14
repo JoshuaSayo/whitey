@@ -11,7 +11,7 @@ export interface FindMatch {
   /** The note or text box id, or "ink:" + the line's first stroke id. */
   id: string;
   /** "ink" is handwriting, matched against the recognizer's best guesses. */
-  kind: "note" | "text" | "link" | "ink";
+  kind: "note" | "text" | "link" | "ink" | "connector";
   /** The items to highlight and fly to (one note or text box, or the strokes of a written line). */
   ids: string[];
   bbox: BBox;
@@ -56,7 +56,11 @@ export function findMatches(items: readonly Item[], query: string, ink: readonly
   if (!q) return [];
   const hits: FindMatch[] = [];
   for (const it of items) {
-    if (it.hidden || !searchable(it)) continue;
+    if (it.hidden) continue;
+    if (it.type === "shape" && it.connector?.label && normalizeForFind(it.connector.label).includes(q)) {
+      hits.push({ id: it.id, kind: "connector", ids: [it.id], bbox: itemBBox(it), snippet: snippetAround(it.connector.label, query) });
+    }
+    if (!searchable(it)) continue;
     const text = findText(it);
     if (!normalizeForFind(text).includes(q)) continue;
     const snippet = it.type === "link" && !normalizeForFind(it.title).includes(q) ? snippetAround(it.url, query) : snippetAround(it.type === "link" ? it.title : text, query);

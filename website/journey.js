@@ -31,6 +31,72 @@
       }
     };
   });
+  // Work in the SVG's coordinate system so dragging stays accurate at any zoom.
+  const story = $("#demo-connectors");
+  const paper = $(".story-notes", story);
+  const nodes = all(".story-note", paper);
+  const lines = all(".map-ink > g", paper);
+  const controls = all(".demo-actions button", story);
+  const original = [[164,223],[613,111],[618,336]];
+  let centers, mode;
+  function redraw() {
+    nodes.forEach((node, i) => {
+      node.style.left = centers[i][0] / 8 + "%";
+      node.style.top = centers[i][1] / 4.5 + "%";
+    });
+    lines.forEach((group,i) => {
+      const [x,y] = centers[0], [u,v] = centers[i+1];
+      const dx = u-x, dy = v-y;
+      const side = Math.abs(dx) >= Math.abs(dy);
+      const t = 1 / Math.max(Math.abs(dx)/104,Math.abs(dy)/84,1);
+      const ox = mode !== 2 ? dx*t : side ? Math.sign(dx)*104 : 0;
+      const oy = mode !== 2 ? dy*t : side ? 0 : Math.sign(dy)*84;
+      const a = x+ox, b = y+oy, c = u-ox, d = v-oy;
+      const mx = (x+u)/2, my = (y+v)/2;
+      const bend = (i ? 1 : -1) * Math.min(86,Math.hypot(c-a,d-b)*.34);
+      const bx = side ? 0 : bend, by = side ? bend : 0;
+      const middle = ["", " Q"+(mx+bx)+" "+(my+by),
+        side ? " H"+mx+" V"+d : " V"+my+" H"+c][mode];
+      $("path",group).setAttribute("d","M"+a+" "+b+middle+(mode === 1 ? " " : " L")+c+" "+d);
+      $("g",group).setAttribute("transform","translate("+(mx+(mode===1 ? bx/2 : 0))+" "+(my+(mode===1 ? by/2 : 0))+")");
+    });
+  }
+  function route(index) {
+    if (index === 3) {
+      centers = original.map(p => p.slice());
+      index = 1;
+    }
+    mode = index;
+    controls.slice(0,3).forEach((el,i) => el.setAttribute("aria-pressed",String(mode===i)));
+    redraw();
+  }
+  controls.forEach((el,i) => el.onclick = () => route(i));
+  nodes.forEach((node,i) => {
+    const move = (x,y) => {
+      const cx = Math.max(115,Math.min(685,x)), cy = Math.max(96,Math.min(354,y));
+      // Leave enough room for a tip, even if two notes are dragged together.
+      if (centers.some(([u,v],j) => j!==i && Math.abs(u-cx)<236 && Math.abs(v-cy)<191)) return;
+      centers[i] = [cx,cy];
+      redraw();
+    };
+    node.onpointerdown = event => {
+      if (!event.isPrimary || event.button!==0) return;
+      const [x,y] = centers[i];
+      const unit = 800/paper.clientWidth;
+      node.setPointerCapture(event.pointerId);
+      node.onpointermove = e => {
+        if (e.pointerId === event.pointerId) move(x+(e.clientX-event.clientX)*unit,y+(e.clientY-event.clientY)*unit);
+      };
+    };
+    node.onlostpointercapture = () => node.onpointermove = null;
+    node.onkeydown = e => {
+      const dir = { ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1] }[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      move(centers[i][0]+dir[0]*16,centers[i][1]+dir[1]*16);
+    };
+  });
+  route(3);
   // Only the picture fades. Both layers turn around the same axis.
   const desk = $("#demo-references");
   const fade = $("#fade",desk);

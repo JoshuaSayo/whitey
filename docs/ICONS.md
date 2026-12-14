@@ -1,5 +1,13 @@
 # Icons and licensing
 
+## Whitey and her pencil
+
+The v0.1.23 app mark uses Whitey’s original pen strokes from the website, including her dark right ear, cheek hatching, eyes and paws. She holds a yellow pencil above a short white stroke. The violet tile keeps her white silhouette visible on light and dark backgrounds.
+
+Edit [the master SVG](../scripts/app-icon.svg) and run `npm run icons` with Chrome available. The generator updates the site SVG, desktop launchers and five densities of Android icons. Adaptive launchers use a transparent foreground centered over the purple background in `res/values/ic_launcher_background.xml`. The status bar, About dialog and app favicon load the source SVG. Check the small Windows sizes and the round and adaptive Android crops before committing.
+
+## Toolbar icons
+
 She likes Xournal's icons, so they were the reference. The toolbar screenshot she shared shows the **Xournal++** color icon theme.
 
 ## Licensing check

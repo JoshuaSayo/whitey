@@ -49,7 +49,7 @@ export interface Topic {
 }
 
 const tool = (t: Tool): TopicAction["run"] => (e) => e.setTool(t);
-const shape = (k: ShapeKind): TopicAction["run"] => (e) => {
+const shape = (k: ShapeKind | "connector"): TopicAction["run"] => (e) => {
   e.shapeKind = k;
   e.setTool("shape");
   e.emit("tool");
@@ -377,6 +377,19 @@ export const TOPICS: Topic[] = [
       "The title and picture are saved with your board, so the card still looks right when you're offline. No internet? The card shows the address, and the link button can get the title and picture again later.",
     ],
     actions: [{ label: "Add a link", run: (_e, h) => h.addLink(), close: true }],
+  },
+  {
+    id: "connectors",
+    icon: "connector",
+    title: "Sticky connectors",
+    keywords: "connector attach route elbow curved branch relationship label",
+    steps: [
+      "Choose Connector from Shapes or + Add, or press C. Drag between two notes, pictures, shapes, text boxes, link cards or groups.",
+      "Filled dots follow the items when you move them. Drag a dot to a different item or into empty space to free that end.",
+      "Tap Connector on the selection bar. Choose Straight, Curved or Elbow, pick the arrowheads, type a label and tap Apply. The label appears in Layers and Find.",
+      "You can also draw a line or arrow between two items with the pen and hold still to straighten it. Use the color and dash controls to change the line.",
+    ],
+    actions: [{ label: "Draw a connector", run: shape("connector"), close: true }],
   },
   {
     id: "shapes",

@@ -106,9 +106,9 @@ function board(id, done, images) {
 }
 
 // Never load a user's profile or read their boards. Serve dist from an intercepted test origin.
-async function makePictures(page) {
+async function makePictures(page, source = art) {
   const images = {};
-  for (const [key,svg] of Object.entries(art)) {
+  for (const [key,svg] of Object.entries(source)) {
     const data = await page.evaluate(async svg=>{
       const img = new Image();
       img.src = "data:image/svg+xml," + encodeURIComponent(svg);
@@ -124,8 +124,55 @@ async function makePictures(page) {
   }
   return images;
 }
+// A complete story map in the actual editor. Keep the older example files
+// compatible with the public release until it understands version 8.
+async function connectorBoard(browser) {
+  const site = fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+  const defs = site.slice(site.indexOf('<g id="whitey-head">'),site.indexOf("</svg>",site.indexOf('<g id="whitey-head">')));
+  const start = site.indexOf('<use href="#whitey-sitting"/>',site.indexOf('class="pointer-cat"'));
+  const cat = '<svg xmlns="http://www.w3.org/2000/svg" width="540" height="483" viewBox="0 0 180 161" fill="none" color="#292638" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><defs>'+
+    defs+'</defs>'+site.slice(start,site.indexOf("</svg>",start))+'</svg>';
+  const ramen = fs.readFileSync(path.join(__dirname,"../img/ramen.svg"),"utf8")
+    .replace("<svg ",'<svg width="548" height="416" ');
+  const pictures = await makePictures(await browser.newPage(),{cat,ramen,dawn:art.dawn,dusk:art.dusk,envelope:art.envelope});
+  const items = [], assets = {};
+  const title = (x,y,w,text,fontSize,color=dark) => items.push({type:"text",id:"text"+items.length,x,y,w,h:fontSize*1.4,
+    text,fontSize,color,font:"caveat",bold:true,align:"center"});
+  const note = (id,x,y,w,h,text,color,rot) => items.push({id,type:"note",x,y,w,h,text,color,fontSize:28,rot});
+  const picture = (id,x,y,w,h,rot=0,groupId) => {
+    const {src,data} = pictures[id];
+    assets[src] = data;
+    items.push({id,type:"image",x,y,w,h,src,rot,groupId});
+  };
+  const link = (from,to,route,label,color,heads="end") => items.push({id:from+"-"+to,type:"shape",kind:"arrow",
+    x1:0,y1:0,x2:1,y2:1,fill:false,color,width:6,connector:{from,to,route,heads,label}});
+  items.push({id:"highlight",type:"stroke",width:34,color:gold,pressure:false,highlight:true,points:[492,210,1,820,217,1,1100,203,1]});
+  title(270,132,1060,"Whitey’s last train home",68);
+  title(350,233,900,"A tiny adventure through Japan",34,grape);
+  picture("cat",668,459,266,238);
+  title(627,699,346,"Whitey",47,grape);
+  picture("dawn",102,278,366,244,-.04);
+  title(75,536,420,"Lake Kawaguchi",39,teal);
+  note("lunch",115,707,342,250,"One last bowl of miso ramen!",gold,-.045);
+  items.at(-1).groupId = "food";
+  picture("ramen",194,790,184,140,.04,"food");
+  note("letter",1163,275,320,253,"A postcard for Mum",rose,.034);
+  items.at(-1).groupId = "mail";
+  picture("envelope",1228,342,192,140,-.07,"mail");
+  picture("dusk",1127,676,366,244,.048);
+  title(1110,938,400,"The 8:15 to Tokyo",39,coral);
+  link("dawn","cat","curved","starts here",teal);
+  link("cat","lunch","curved","craves",coral);
+  link("cat","letter","elbow","sends",grape);
+  link("cat","dusk","straight","catches",teal);
+  const stamp = "2026-12-14T00:00:00.000Z";
+  return {format:"whitey",version:8,items,assets,meta:{app:"0.1.23",created:stamp,modified:stamp},
+    view:{x:0,y:0,zoom:1},look:{paper:"cream",pattern:"dots"}};
+}
+
 async function capture(browser, name, doc) {
-  const page = await browser.newPage({viewport:{width:1200,height:675},reducedMotion:"reduce"});
+  const viewport = name === "connectors" ? {width:1600,height:1060} : {width:1200,height:675};
+  const page = await browser.newPage({viewport,reducedMotion:"reduce"});
   page.setDefaultTimeout(10000);
   page.on("pageerror", err=>{ throw err; });
   await page.route("**/*",route=>{
@@ -153,6 +200,15 @@ async function capture(browser, name, doc) {
   await page.locator(".tab-new").waitFor();
   await page.waitForFunction(n=>window.painted.size>=n,Object.keys(doc.assets).length);
   await page.evaluate(()=>document.fonts.ready);
+  if (name === "connectors") {
+    await page.waitForFunction(()=>document.querySelector(".save-state")?.textContent.trim()==="Saved");
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const active = await page.evaluate(()=>window.whitey.editor.items.filter(it=>it.connector?.from && it.connector?.to));
+    if (active.length !== 4) throw Error("Story map lost an attachment");
+    await page.screenshot({path:path.join(out,"../media/connectors.jpg"),quality:94});
+    console.log("Captured four connectors in the editor");
+    return;
+  }
   const data = await page.locator("#board").evaluate(async c=>{
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     return c.toDataURL("image/webp",.94).split(",")[1];
@@ -168,6 +224,10 @@ function sizeLabel(data) { return Math.round(data.length*.75/1024)+" KiB"; }
   fs.mkdirSync(out,{recursive:true});
   const browser = await chromium.launch({channel:process.env.PW_CHANNEL});
   try {
+    if (process.argv.includes("--connectors")) {
+      await capture(browser,"connectors",await connectorBoard(browser));
+      return;
+    }
     const pictures = await makePictures(await browser.newPage());
     for (const id of ["character","comic","study","novel","travel","system","mood"]) {
       for (const done of [true,false]) await capture(browser,id+(done?"":"-start"),board(id,done,pictures));

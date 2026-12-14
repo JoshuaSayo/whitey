@@ -655,10 +655,11 @@
           </svg>
         </div>
         <h2 id="d-title">Go beyond <span>the pen.</span></h2>
-        <p class="intro">Try eight interactive demos or <a href="#features">watch the tools in action</a>.</p>
+        <p class="intro">Try nine interactive demos or <a href="#features">watch the tools in action</a>.</p>
         <div class="lab">
           <div class="experiments" role="group" aria-label="Interactive demos">
-            <button aria-pressed="true" aria-controls="demo-references">Pictures &amp; links</button>
+            <button aria-pressed="true" aria-controls="demo-connectors">Sticky connectors</button>
+            <button aria-pressed="false" aria-controls="demo-references">Pictures &amp; links</button>
             <button aria-pressed="false" aria-controls="demo-zoom">Infinite canvas</button>
             <button aria-pressed="false" aria-controls="demo-find">Handwriting search</button>
             <button aria-pressed="false" aria-controls="demo-straight">Shape recognition</button>
@@ -668,7 +669,33 @@
             <button aria-pressed="false" aria-controls="demo-restore">Autosave & recovery</button>
           </div>
           <div class="scenes">
-            <article id="demo-references" aria-label="Pictures & links sample">
+            <article id="demo-connectors" aria-label="Sticky connectors sample">
+              <div class="frame story-notes" role="group" aria-label="Whitey’s evening plans" aria-describedby="connector-help">
+                <svg class="map-ink" viewBox="0 0 800 450" aria-hidden="true">
+                  <defs><marker id="map-tip" viewBox="0 0 24 24" refX="21" refY="12" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                    <path d="M4 3 21 12 4 21" fill="none" stroke="currentColor" stroke-width="4"/>
+                  </marker></defs>
+                  <g><path marker-end="url(#map-tip)"/><g><rect x="-58" y="-19" width="116" height="38" rx="19"/><text y="9">craves</text></g></g>
+                  <g><path marker-end="url(#map-tip)"/><g><rect x="-58" y="-19" width="116" height="38" rx="19"/><text y="9">catches</text></g></g>
+                </svg>
+                <button class="story-note" aria-label="Move Whitey">
+                  <svg viewBox="-5 -3 150 105" aria-hidden="true"><use href="#whitey-alert"/></svg>Whitey
+                </button>
+                <button class="story-note" aria-label="Move ramen">
+                  <img alt="" src="/img/ramen.svg" draggable="false"/>Miso ramen
+                </button>
+                <button class="story-note" aria-label="Move train">
+                  <svg viewBox="-15 -13 191 75" aria-hidden="true"><use href="#cab"/><use href="#coach" x="24"/><use href="#cab" transform="translate(161 0) scale(-1 1)"/><path d="M-9 47h180m-163 6H153" stroke="#676098"/></svg>Last train
+                </button>
+              </div>
+              <div class="demo-actions" role="group" aria-label="Connector routing">
+                <button aria-pressed="false">Straight</button><button aria-pressed="true">Curved</button><button aria-pressed="false">Elbow</button>
+                <button>Reset</button>
+              </div>
+              <h3>Move an idea. Keep the connection.</h3>
+              <p id="connector-help"><strong>v0.1.23 preview.</strong> Drag a note or use the arrow keys to move it. Try a different line shape. In Whitey, press C to connect two items, then add a label or change the arrowheads.</p>
+            </article>
+            <article id="demo-references" aria-label="Pictures & links sample" hidden>
               <div class="frame desk">
                 <figure class="print">
                   <div class="photo">
@@ -898,12 +925,14 @@
         <article id="organize" class="feature">
           <div>
             <h3>Keep every piece in reach.</h3>
+            <p><b>Sticky connectors · v0.1.23 preview.</b> Map a story, a family tree or a workflow. Label the arrows and move things around. The lines follow along.</p>
             <p><b>Selection & layers.</b> Draw a lasso or drag a rectangle. Group, duplicate, rotate, recolor, and snap items into alignment. Hide, lock, or reorder layers and filter to overlaps.</p>
             <p><b>Tabs & history.</b> Keep up to 30 boards open with separate undo histories. Reopen closed tabs for 30 days or pick from eight recent file previews.</p>
             <p><b>Find handwriting.</b> Search typed notes and text with Ctrl+F. With recognition enabled, Find also reads handwriting on your device. Results depend on your language and penmanship.</p>
           </div>
           <div class="reel">
             <div class="screen">
+              <a href="/media/connectors.jpg" class="still"><img src="/media/connectors.jpg" loading="lazy" alt="Whitey’s last train home, a story map with labeled sticky connectors" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
               <video preload="none" controls muted playsinline poster="/media/layers-poster.jpg" aria-label="Layers demo, silent">
                 <source src="/media/layers.webm" type="video/webm" />
                 <source src="/media/layers.mp4" type="video/mp4" />
@@ -915,7 +944,8 @@
               <a href="/media/find.jpg" class="still"><img src="/media/find.jpg" loading="lazy" alt="Find highlighting matching chapter notes" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
             </div>
             <div class="clips" role="group" aria-label="Organize previews" hidden>
-              <button type="button" aria-pressed="true">Layers</button>
+              <button type="button" aria-pressed="true">Connectors</button>
+              <button type="button" aria-pressed="false">Layers</button>
               <button type="button" aria-pressed="false">Board tabs</button>
               <button type="button" aria-pressed="false">Find</button>
             </div>
