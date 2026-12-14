@@ -17,6 +17,7 @@ export interface ManualHooks {
   showSpots(): void;
   toggleMiniMap(): void;
   openReplay(): void;
+  openReader(): void;
   present(): void;
   showBackground(): void;
   showPens(): void;
@@ -613,6 +614,20 @@ export const TOPICS: Topic[] = [
       "The corners button fits the whole board. The map hides while presenting or hiding the toolbar.",
     ],
     actions: [{ label: "Toggle mini-map", run: (_e, h) => h.toggleMiniMap(), close: true }],
+  },
+  {
+    id: "panels",
+    icon: "panels",
+    title: "Crop pictures and draw in panels",
+    keywords: "crop clip mask panel border split diagonal reader webtoon episode scroll export strip slice zip",
+    steps: [
+      "Select a picture with the lasso and choose Crop. Choose a box, a circle or a freehand outline. Drag inside to move the window, use a corner or Zoom to resize, then apply. Restore original undoes the crop at any time.",
+      "Start a Webtoon episode or select a rectangle or ellipse and choose Panel. Select it with artwork and choose Clip to use the shape as a mask. Start a stroke inside to contain it. Select the border to move all its contents.",
+      "In Panel, drag across the preview to cut at any angle. Hold Shift to snap. Adjust the gap or cut one side again. Change Space above row to move that row and the panels below it together. Select artwork and choose Panel > Allow overflow to cross a border. Detach artwork or release the mask to keep the art on its own.",
+      "Open Panels & reader to scroll, choose a phone ratio and tap a panel to return to it. Only panel contents and attached overflow appear. Choose a single panel, an entire strip, or a slice height to download numbered PNGs together.",
+      "Editable Whitey files contain the original pictures. Share a rendered export to keep the cropped areas out. Check the time-lapse before sharing earlier edits.",
+    ],
+    actions: [{ label: "Panels & reader", run: (_e, h) => h.openReader(), close: true }],
   },
   {
     id: "replay",

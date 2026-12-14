@@ -1,3 +1,4 @@
+import { withContents } from "./masks";
 import { branchIds } from "./mindmap";
 import { isHidden } from "./types";
 // Export options and the arithmetic behind them (what to include, how big the
@@ -7,8 +8,9 @@ import { bboxIntersects, inflate, itemBBox, itemsBBox, isEmptyBBox } from "./geo
 import type { BBox, Item } from "./types";
 
 export type ReplayFormat = "gif" | "mp4" | "webm";
-export type FileFormat = ExportFormat | ReplayFormat;
+export type FileFormat = ExportFormat | ReplayFormat | "zip";
 export function fileInfo(format: FileFormat) {
+  if (format === "zip") return { label: "ZIP", ext: "zip", mime: "application/zip" };
   if (format === "gif" || format === "mp4" || format === "webm") {
     return { label: format.toUpperCase(), ext: format, mime: format === "gif" ? "image/gif" : "video/" + format };
   }
@@ -61,7 +63,7 @@ export function exportRegion(
     const inView = items.filter((it) => bboxIntersects(itemBBox(it), screen));
     return { items: inView, bbox: screen };
   }
-  if (area === "selection") selection = branchIds(items, selection);
+  if (area === "selection") selection = withContents(items, branchIds(items, selection));
   const chosen = area === "selection" ? items.filter((it) => selection.has(it.id)) : [...items];
   if (chosen.length === 0) return null;
   const b = itemsBBox(chosen);

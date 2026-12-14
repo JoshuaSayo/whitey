@@ -1,3 +1,4 @@
+import { isPanel, withinMask } from "./masks";
 import { itemBBox, inflate, bboxContainsPoint, hitTest, isPickable } from "./geometry";
 import { newId } from "./ids";
 import type { Item, StrokeItem, Vec } from "./types";
@@ -94,7 +95,7 @@ export function eraseAt(items: readonly Item[], c: Vec, r: number, mode: EraserM
   let changed = false;
   const out: Item[] = [];
   for (const it of items) {
-    if (!isPickable(it)) {
+    if (!isPickable(it) || isPanel(it) || !withinMask(it, c)) {
       // Hidden and locked layers are safe from the eraser.
       out.push(it);
     } else if (it.type === "stroke") {

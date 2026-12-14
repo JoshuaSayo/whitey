@@ -43,6 +43,8 @@ export interface ExportDeps {
   remember(o: ExportOptions): void;
 }
 
+export type StudioDeps = Omit<ExportDeps, "saved" | "remember">;
+
 function segmented<T extends string>(
   label: string,
   choices: { value: T; text: string; disabled?: boolean; tip?: string }[],
@@ -180,7 +182,8 @@ export function openExportDialog(d: ExportDeps): void {
       }
       previewBox.append(previewCanvas(d.renderer, r.items, 440, 200, backgroundColor(opts.background, opts.format, paperColor(ed.look)), r.bbox));
       const size = exportPixelSize(r.bbox, opts.scale, limits);
-      if (opts.format === "svg") info.textContent = "Vector file: stays sharp at any size.";
+      if (opts.format === "svg") info.textContent = r.items.some(i => i.panelId || (i.type === "image" && i.crop))
+        ? "Cropped and clipped artwork is flattened to keep hidden pixels private." : "Vector file: stays sharp at any size.";
       else {
         info.textContent = `${fmtPx(size.w)} × ${fmtPx(size.h)} pixels`;
         if (size.reduced) info.textContent += ` · this board is very big, so it was made a little smaller to fit (${size.scale.toFixed(1)}×)`;

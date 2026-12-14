@@ -1,3 +1,4 @@
+import { studio } from "./ui/panels";
 import { Recording } from "./editor/recording";
 import { MiniMap } from "./ui/minimap";
 import { recordBadge, showReplay } from "./ui/replay";
@@ -261,6 +262,7 @@ export class WhiteyApp implements AppActions {
       exportBoard: () => this.exportBoard(),
       showSpots: () => this.ui.showSpotsMenu(),
       openReplay: () => this.openReplay(),
+      openReader: () => this.studio("reader"),
       toggleMiniMap: () => this.toggleMiniMap(),
       addLink: () => void this.ui.askForLink(),
       present: () => this.presenter.start(),
@@ -748,6 +750,7 @@ export class WhiteyApp implements AppActions {
    */
   private async loadBoard(id: string, session?: BoardSession): Promise<void> {
     this.recording.pause();
+    this.assets.retain([]);
     const first = !this.visited.has(id);
     this.visited.add(id);
     this.ui.showBanner(null);
@@ -843,6 +846,7 @@ export class WhiteyApp implements AppActions {
 
   private adopt(doc: WhiteyDocument, history?: HistoryState): void {
     this.doc = doc;
+    this.assets.retain(referencedAssets(doc.items));
     this.editor.load(doc.items, doc.view, doc.look, doc.spots, history);
     void this.noticeMissingFonts();
   }
@@ -1044,6 +1048,13 @@ export class WhiteyApp implements AppActions {
   }
 
   // ------------------------------------------------------------------ export
+
+  studio(mode: "crop" | "panel" | "reader") {
+    this.ui.closePopover();
+    this.ui.commitNoteEdit();
+    studio({ ui: this.ui, editor: this.editor, renderer: this.renderer, platform: this.platform,
+      assets: this.assets, fonts: this.fonts }, mode);
+  }
 
   exportBoard(): void {
     this.ui.closePopover();

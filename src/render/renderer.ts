@@ -1,3 +1,6 @@
+import { frameState } from "../model/types";
+import { isPanel } from "../model/masks";
+import { clipPanel, cropPath, panelPath } from "./masks";
 import { branchInk, mapLinks } from "../model/mindmap";
 import { branchState } from "../model/types";
 import { isHidden } from "../model/types";
@@ -360,6 +363,17 @@ export class Renderer {
   }
 
   drawItem(ctx: CanvasRenderingContext2D, it: Item, hideText = false): void {
+    if (!it.panelId) return this.drawUnmasked(ctx, it, hideText);
+    const panel = it[frameState];
+    if (!panel || isHidden(panel)) return;
+    ctx.save();
+    try {
+      if (!it.bleed) clipPanel(ctx, panel);
+      this.drawUnmasked(ctx, it, hideText);
+    } finally { ctx.restore(); }
+  }
+
+  private drawUnmasked(ctx: CanvasRenderingContext2D, it: Item, hideText: boolean) {
     const rot = itemRotation(it);
     if (rot && it.type !== "stroke") {
       // Turned boxes: draw them upright in a turned frame around their middle.
@@ -369,7 +383,7 @@ export class Renderer {
       ctx.translate(cx, cy);
       ctx.rotate(rot);
       ctx.translate(-cx, -cy);
-      this.drawItem(ctx, upright as Item, hideText);
+      this.drawUnmasked(ctx, upright as Item, hideText);
       ctx.restore();
       return;
     }
@@ -410,7 +424,11 @@ export class Renderer {
         ctx.scale(im.flipX ? -1 : 1, im.flipY ? -1 : 1);
         ctx.translate(-cx, -cy);
       }
-      ctx.drawImage(bmp, im.x, im.y, im.w, im.h);
+      if (im.crop) {
+        const crop = im.crop;
+        ctx.clip(cropPath(crop, im.x, im.y, im.w, im.h), "evenodd");
+        ctx.drawImage(bmp, crop.x * bmp.width, crop.y * bmp.height, crop.w * bmp.width, crop.h * bmp.height, im.x, im.y, im.w, im.h);
+      } else ctx.drawImage(bmp, im.x, im.y, im.w, im.h);
       ctx.restore();
       return;
     }
@@ -631,7 +649,10 @@ export class Renderer {
     this.applyView(ctx, e.view);
     const live = e.live;
     if (live.shape) this.drawItem(ctx, live.shape);
-    if (live.stroke) drawStroke(ctx, live.stroke, strokePath(live.stroke, false));
+    if (live.stroke) {
+      if (live.stroke.panelId) this.drawItem(ctx, live.stroke);
+      else drawStroke(ctx, live.stroke, strokePath(live.stroke, false));
+    }
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     if (live.lasso && live.lasso.length >= 4) {
@@ -985,6 +1006,18 @@ export function shapeDash(s: ShapeItem): number[] {
 }
 
 export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
+  if (isPanel(s)) {
+    if (s.width <= 0) return;
+    ctx.save();
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.width;
+    ctx.globalAlpha *= s.opacity ?? 1;
+    ctx.lineJoin = "round";
+    ctx.setLineDash(shapeDash(s));
+    ctx.stroke(panelPath(s));
+    ctx.restore();
+    return;
+  }
   if (s.connector) {
     const path = connectorPath(s);
     ctx.save();

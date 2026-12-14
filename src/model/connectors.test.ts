@@ -119,7 +119,7 @@ describe("sticky connectors", () => {
   it("loads format 7 unchanged and round-trips connectors in the current format", () => {
     const old = parseDocument(JSON.stringify({...createDocument(),version:7,items:[a,b,arrow]}));
     expect(old.migratedFrom).toBe(7);
-    expect(old.doc.version).toBe(9);
+    expect(old.doc.version).toBe(10);
     expect(old.doc.items).toEqual([a,b,arrow]);
     const saved = serializeDocument({...createDocument(),items:[a,b,edge]});
     expect(parseDocument(saved).doc.items[2]).toEqual(edge);

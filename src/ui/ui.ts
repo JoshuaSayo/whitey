@@ -1,3 +1,4 @@
+import { captureInPanel, isPanel } from "../model/masks";
 import { isIdea } from "../model/mindmap";
 import type { InkIndex } from "../editor/ink-index";
 import { canRead } from "../model/ink-text";
@@ -86,6 +87,7 @@ export interface AppActions {
   /** Hide everything but the board (and step through Spots, if there are any). */
   toggleMiniMap(): void;
   openReplay(): void;
+  studio(mode: "crop" | "panel" | "reader"): void;
   togglePresent(): void;
   isPresenting(): boolean;
   /** Menu > Preferences (Ctrl+,), optionally at one section. */
@@ -847,7 +849,7 @@ export class WhiteyUI {
     const w = 220 / ed.view.zoom;
     const h = 160 / ed.view.zoom;
     const note: NoteItem = { id: newId("n"), type: "note", x: at.x - w / 2, y: at.y - h / 2, w, h, text: "", color: ed.noteColor, fontSize: 20 / ed.view.zoom };
-    ed.commit([...ed.items, note], "Add note");
+    ed.commit([...ed.items, captureInPanel(ed.items, note, at)], "Add note");
     this.editNote(note.id);
   }
 
@@ -1875,6 +1877,7 @@ export class WhiteyUI {
         this.menuItem("minimap", "Mini-map", "kb:minimap", () => a.toggleMiniMap()),
         this.menuItem("spot", "View spots (saved places)…", null, () => this.showSpotsMenu()),
         this.menuItem("layers", "View layers", null, () => a.toggleLayers()),
+        this.menuItem("panels", "Panels & reader…", null, () => a.studio("reader")),
         this.menuItem("movie", "Time-lapse…", null, () => a.openReplay()),
         this.menuItem("exportImage", "Export as…", "kb:export", () => a.exportBoard()),
         this.menuItem("present", "Present", "kb:present", () => a.togglePresent()),
@@ -1950,6 +1953,16 @@ export class WhiteyUI {
       const grow = labeledButton("mindMap", "Mind map", null, () => this.maps.grow(note));
       grow.dataset.tip = "Grow a mind map from this note";
       bar.append(grow);
+    }
+    if (!ed.readOnly) {
+      const picture = sel.length === 1 && sel[0].type === "image";
+      const frame = sel.find(isPanel);
+      const mask = sel.find(i => i.type === "shape" && (i.kind === "rect" || i.kind === "ellipse"));
+      if (picture) bar.append(labeledButton("crop", "Crop", null, () => this.actions.studio("crop")));
+      if (frame || mask || sel.some(i => i.panelId)) {
+        const title = sel.length > 1 && (frame || mask) ? "Clip" : "Panel";
+        bar.append(labeledButton("panels", title, null, () => this.actions.studio("panel")));
+      }
     }
     // Group and Ungroup come first, with words, so they are easy to find.
     // Bring to front / Send to back stay as keyboard shortcuts only (Ctrl+] / Ctrl+[).
@@ -2478,7 +2491,7 @@ export class WhiteyUI {
       ...this.actions.fonts.newTextFont(),
     };
     ed.setTool("lasso");
-    ed.commit([...ed.items, item], "Add text", [item.id]);
+    ed.commit([...ed.items, captureInPanel(ed.items, item, at)], "Add text", [item.id]);
     this.editNote(item.id);
   }
 

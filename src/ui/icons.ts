@@ -237,6 +237,8 @@ export const ICONS = {
   minimap: svg(`<path fill="#b3ebcd" stroke="${O}" stroke-width="1.6" d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2Z"/>
     <path stroke="#558671" stroke-width="1.4" d="M9 4v13m6-10v13"/>
     <path fill="#ff9d86" stroke="${O}" stroke-width="1.5" d="M12 16s-4-4-4-7a4 4 0 1 1 8 0c0 3-4 7-4 7Z"/><circle cx="12" cy="9" r="1.6" fill="white"/>`),
+  crop: svg(`<rect x="5" y="5" width="14" height="14" rx="3" fill="#d4c7ff"/><path d="M6 2v16h16M2 6h16v16M10 14l4-4" stroke="${O}" stroke-width="2"/>`),
+  panels: svg(`<g stroke="${O}" stroke-width="1.6"><rect x="2" y="3" width="20" height="18" rx="3" fill="#fff"/><path d="M3 4h10L3 16Z" fill="#cabaff"/><path d="M21 20H6L21 4Z" fill="#ffcf73"/></g>`),
   movie: svg(`<path fill="#ffcf73" stroke="${O}" stroke-width="1.6" d="m15 10 6-3v12l-6-3Z"/><rect fill="#c8bafa" stroke="${O}" stroke-width="1.6" x="2" y="6" width="14" height="14" rx="4"/><circle fill="#fff" stroke="${O}" stroke-width="1.5" cx="9" cy="13" r="3.4"/><path d="M5 3h6" stroke="${O}" stroke-width="2"/>`),
   spot: svg(
     `<path d="M7 3.8h10a1 1 0 0 1 1 1v15.4l-6-4-6 4V4.8a1 1 0 0 1 1-1z" fill="#c9bff7" stroke="${O}" stroke-width="1.4"/>` +

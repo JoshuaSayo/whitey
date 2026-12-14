@@ -393,7 +393,7 @@ test.describe("pictures and text", () => {
     // the board file only refers to the picture; its pixels are stored separately
     await expect(page.locator(".save-state")).toHaveText("Saved", { timeout: 8000 });
     const saved = await savedDoc(page);
-    expect(saved.version).toBe(9);
+    expect(saved.version).toBe(10);
     expect(saved.items[0].src).toBe(pic.src);
     expect(JSON.stringify(saved).length).toBeLessThan(2000);
 
@@ -717,7 +717,7 @@ test.describe("text boxes", () => {
     await page.reload();
     await expect(page.locator(".save-state")).toHaveText("Saved");
     expect(await one()).toMatchObject({ text: "Big idea", fontSize: 48, bold: true, italic: true, align: "center", color: "#d9435a" });
-    expect((await savedDoc(page)).version).toBe(9);
+    expect((await savedDoc(page)).version).toBe(10);
   });
 
   test("using the bar while typing keeps the text open", async ({ page }) => {
@@ -1088,7 +1088,9 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(39); // Includes QuickMenu, handwriting conversion, mind maps, startup and shortcuts.
+    await expect(manual.locator(".manual-topic")).toHaveCount(40);
+    await manual.locator(".manual-search").fill("webtoon");
+    await expect(manual.locator('[data-topic="panels"]')).toBeVisible();
 
     await manual.locator(".manual-search").fill("rub");
     await expect(manual.locator(".manual-topic:visible")).toHaveCount(1);

@@ -30,6 +30,17 @@ type Entry = { state: "loading"; done: Promise<void> } | { state: "ready"; bitma
  */
 export class AssetStore {
   private entries = new Map<string, Entry>();
+  private active = 0;
+  private waiting: (() => void)[] = [];
+
+  /** Release discarded boards' decoded RGBA buffers. Undo can reload the asset. */
+  retain(names: readonly string[]) {
+    const keep = new Set(names);
+    for (const [name, entry] of this.entries) if (!keep.has(name)) {
+      if (entry.state === "ready") entry.bitmap.close();
+      this.entries.delete(name);
+    }
+  }
   private listeners = new Set<(name: string) => void>();
 
   constructor(private readonly platform: Platform) {}
@@ -63,20 +74,30 @@ export class AssetStore {
 
   private load(name: string): Promise<void> {
     // decode() starts with an await, so this entry is in place before it finishes.
-    const done = this.decode(name);
-    this.entries.set(name, { state: "loading", done });
-    return done;
+    const entry: Entry = { state: "loading", done: Promise.resolve() };
+    this.entries.set(name, entry);
+    entry.done = this.decode(name, entry);
+    return entry.done;
   }
 
-  private async decode(name: string): Promise<void> {
-    await Promise.resolve();
+  private async decode(name: string, entry: Entry): Promise<void> {
+    // Keep only two mobile or four desktop decodes in flight, including thumbnails.
+    if (this.active >= (this.platform.mobile ? 2 : 4)) await new Promise<void>(resume => this.waiting.push(resume));
+    else this.active++;
     try {
+      if (this.entries.get(name) !== entry) return;
       const bytes = await this.platform.readAsset(name);
       const bitmap = await createImageBitmap(new Blob([bytes as BlobPart], { type: assetMime(name) }));
+      if (this.entries.get(name) !== entry) { bitmap.close(); return; }
       this.entries.set(name, { state: "ready", bitmap });
     } catch (err) {
+      if (this.entries.get(name) !== entry) return;
       console.warn("picture could not be loaded", name, err);
       this.entries.set(name, { state: "missing" });
+    } finally {
+      const next = this.waiting.shift();
+      if (next) next();
+      else this.active--;
     }
     for (const l of this.listeners) l(name);
   }

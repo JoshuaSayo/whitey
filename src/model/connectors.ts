@@ -1,3 +1,4 @@
+import { resolvePanels } from "./masks";
 import { isHidden } from "./types";
 import { isIdea, reconcileMap } from "./mindmap";
 import { bboxContainsPoint, hitTest, inflate, itemBBox, itemRotation, localBox, rotatePoint, unionBBox } from "./geometry";
@@ -85,7 +86,7 @@ function resolve(s: Connected, index: ReturnType<typeof indexTargets>): Connecte
 
 /** Reflow before recording history. Deletion frees just the orphaned end. */
 export function followTargets(items: readonly Item[]): readonly Item[] {
-  items = reconcileMap(items);
+  items = resolvePanels(reconcileMap(items));
   if (!items.some(isConnector)) return items;
   const index = indexTargets(items);
   let changed = false;
@@ -133,9 +134,10 @@ export function dragEnd(s: Connected, end: "from" | "to", p: Vec, items: readonl
 
 /** A copied endpoint may only bind to an object in the same copy. */
 export function remapConnections(originals: readonly Item[], copies: Item[]): Item[] {
-  if (!copies.some(i => isConnector(i) || isIdea(i))) return copies;
+  if (!copies.some(i => isConnector(i) || isIdea(i) || i.panelId)) return copies;
   const ids = new Map(originals.map((it, i) => [it.id, copies[i].id]));
   return copies.map(it => {
+    if (it.panelId && ids.has(it.panelId)) return { ...it, panelId: ids.get(it.panelId) };
     if (isIdea(it) && it.topic.parent) {
       return { ...it, topic: { ...it.topic, parent: ids.get(it.topic.parent) } };
     }

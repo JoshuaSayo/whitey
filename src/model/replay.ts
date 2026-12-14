@@ -1,6 +1,7 @@
+import { recrop, resolvePanels } from "./masks";
 import { sanitizeItem } from "./document";
 import { emptyBBox, itemBBox, unionBBox } from "./geometry";
-import { isHidden, type Item } from "./types";
+import { isHidden, type ImageItem, type Item } from "./types";
 
 // A recording is a local companion file. Store changed immutable items once per
 // commit. Most frames contain only one new stroke, even on a very large board.
@@ -82,14 +83,30 @@ export function visibleItems(items: readonly Item[]): Item[] {
 
 export class Timeline {
   private state = new Map<string, Item>();
+  private protectedPictures = new Map<string, ImageItem>();
   private index = 0;
   readonly length: number;
   readonly art: Item[];
   readonly bounds;
-  constructor(readonly tape: Tape, private exclude = new Set<string>(), private omitPictures = false) {
+  constructor(readonly tape: Tape, private exclude = new Set<string>(), private omitPictures = false, current: readonly Item[] = []) {
+    // A new crop must also protect earlier, untrimmed frames on export.
+    for (const frame of tape.frames) for (const it of frame.put) {
+      if (it.type === "image" && (it.crop || it.panelId)) this.protectedPictures.set(it.id, it);
+    }
+    for (const it of current) {
+      if (it.type === "image" && (it.crop || it.panelId || this.protectedPictures.has(it.id))) this.protectedPictures.set(it.id, it);
+    }
     this.length = Math.max(1800, (tape.frames.at(-1)?.at ?? 0) + 900);
-    this.art = tape.frames.flatMap(f => f.put).filter(i => this.include(i));
+    this.art = tape.frames.flatMap(f => f.put).map(i => this.protect(i)).filter(i => this.include(i));
     this.bounds = this.art.reduce((b, i) => unionBBox(b, itemBBox(i)), emptyBBox());
+  }
+  private protect(i: Item): Item {
+    if (i.type !== "image") return i;
+    const latest = this.protectedPictures.get(i.id);
+    // Preserve motion when the only restriction is a source-space crop.
+    if (!latest || latest === i) return i;
+    if (i.panelId || latest.panelId || i.src !== latest.src) return latest;
+    return recrop(i, latest.crop);
   }
   private include(i: Item) {
     return !isHidden(i) && !this.exclude.has(i.id) && (!this.omitPictures || (i.type !== "image" && i.type !== "link"));
@@ -112,6 +129,6 @@ export class Timeline {
         list.push({ ...stroke, points: stroke.points.slice(0, n * 3) });
       }
     }
-    return list;
+    return [...resolvePanels(list.map(i => this.protect(i)))];
   }
 }
