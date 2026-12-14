@@ -406,3 +406,9 @@ The selection filter is temporary. A filtered lasso can pick just the requested 
 Time-lapse is off by default. Record visible item changes, including the result of a completed gesture, undo or redo. Keep the current composition as the starting point. Avoid capturing UI, audio, the desktop and uncommitted gestures. Keep the recording separate from the 200-step undo stack, board copies and backups. Pause on board switches and open saved recordings paused. The board remains usable if a recording cannot be loaded or saved.
 
 Rebuild the drawing from changes in layer order. Reveal new strokes progressively and replay other edits at commit time. Layer replay on existing boards is explicitly an estimate. Omit currently hidden layers throughout playback and optionally omit pictures and link cards. Current paper and available local assets are used. Encode video frames with fixed timestamps where supported to prevent frame loss under load. Show a clean GIF option regardless of video support.
+
+## D57. Render video at the selected resolution (2026-12-14)
+
+Query the device encoder with the actual dimensions, frame rate and target bitrate. Use the system's default acceleration policy and allow software encoding. Offer 720p, 1080p, 1440p and 4K on compatible engines. Keep the initial compact preset, including the original 960 pixel square. Label square outputs by side length. Changing layout or format can change available sizes, so show the new dimensions and warn if a choice becomes unavailable. A failed encode never silently retries at a smaller size.
+
+Use the original board renderer for each frame. Keep the preview small, bound the video buffer at 96 MB and release the canvas after export or cancellation. The GIF path stays at 480 pixels on the long edge. A legacy recorder that only reports container support cannot establish UHD capability.

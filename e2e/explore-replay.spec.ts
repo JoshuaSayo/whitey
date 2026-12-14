@@ -163,6 +163,63 @@ test("GIF has a real animation and video exports have the correct container and 
   await expect(page.locator(".replay-status")).toContainText("cancelled");
 });
 
+test("video presets render a full HD file, keep previews small and leave GIF independent", async ({ page }) => {
+  await open(page);
+  await draw(page);
+  await menu(page);
+  const format = page.getByLabel("Format", { exact: true });
+  const size = page.getByLabel("Resolution");
+  await expect(format).toBeEnabled();
+  await format.selectOption("webm");
+  await size.selectOption("2160");
+  await expect(page.locator(".replay-pixels")).toHaveText("3840 × 2160");
+  await expect(page.locator(".replay-preview canvas")).toHaveAttribute("width", "1280");
+  await page.getByLabel("Layout", { exact: true }).selectOption("portrait");
+  await expect(page.locator(".replay-pixels")).toHaveText("2160 × 3840");
+  await size.selectOption("1440");
+  await expect(page.locator(".replay-pixels")).toHaveText("1440 × 2560");
+  await format.selectOption("gif");
+  await expect(size).toBeDisabled();
+  await expect(page.locator(".replay-pixels")).toHaveText("270 × 480");
+  await format.selectOption("webm");
+  await expect(size).toHaveValue("1440");
+  await size.selectOption("1080");
+  const download = page.waitForEvent("download");
+  await page.locator(".save-replay").click();
+  const bytes = await readFile(await (await download).path());
+  const dimensions = await page.evaluate(async base64 => {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.src = "data:video/webm;base64," + base64;
+    await video.play();
+    video.pause();
+    return [video.videoWidth, video.videoHeight];
+  }, bytes.toString("base64"));
+  expect(dimensions).toEqual([1080, 1920]);
+});
+
+test("unsupported sizes are disabled per layout and cannot silently replace a selection", async ({ page }) => {
+  await page.addInitScript(() => {
+    const support = VideoEncoder.isConfigSupported.bind(VideoEncoder);
+    VideoEncoder.isConfigSupported = config => config.height > 1500
+      ? Promise.resolve({ supported: false, config }) : support(config);
+  });
+  await open(page);
+  await draw(page);
+  await menu(page);
+  await page.getByLabel("Format", { exact: true }).selectOption("webm");
+  const size = page.getByLabel("Resolution");
+  await expect(size.locator('[value="2160"]')).toBeDisabled();
+  await size.selectOption("1440");
+  await page.getByLabel("Layout", { exact: true }).selectOption("portrait");
+  await expect(size).toHaveValue("720");
+  await expect(size.locator('[value="1440"]')).toBeDisabled();
+  await expect(page.locator(".replay-status")).toContainText("720p");
+  await page.getByLabel("Layout", { exact: true }).selectOption("landscape");
+  await expect(size).toHaveValue("1440");
+  await expect(page.locator(".replay-status")).toBeEmpty();
+});
+
 test.describe("touch layouts", () => {
   test.use({hasTouch:true, isMobile:true});
   for (const [width, height] of [[320,600],[640,360]]) {
