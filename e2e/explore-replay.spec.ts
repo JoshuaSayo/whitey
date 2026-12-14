@@ -12,6 +12,8 @@ async function open(page: Page, phone = false) {
 
 async function menu(page: Page, item = "Time-lapse") {
   await page.locator('button[aria-label="Menu"]').click();
+  const group = item === "Time-lapse" ? "Comics & replay" : item === "Mini-map" ? "View & layers" : "Workspace";
+  await page.locator(".main-menu").getByText(group).click();
   await page.locator(".menu-item").filter({ hasText: item }).click();
 }
 async function draw(page: Page, y = 300) {

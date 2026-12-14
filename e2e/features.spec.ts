@@ -209,6 +209,7 @@ test.describe("recent boards", () => {
     await page.keyboard.press("Delete");
     expect(await itemIds(page)).toEqual([]);
     await page.getByRole("button", { name: "Menu" }).click();
+    await page.locator(".main-menu").getByText("Boards & backups", { exact: true }).click();
     await expect(page.locator('[data-menu="recent"] .menu-count')).toHaveText("1");
     await page.locator('[data-menu="recent"]').click();
     const row = page.locator(".recent-row");
@@ -393,7 +394,7 @@ for (const size of [
       await expect(bar).toBeHidden();
 
       await page.getByRole("button", { name: "Menu" }).tap();
-      await page.locator(".popover").getByText("Export as…").tap();
+      await page.locator(".popover").getByText("Export").tap();
       const dlg = page.locator("dialog");
       await expect(dlg.getByRole("button", { name: "Export PNG" })).toBeVisible();
       const d = (await dlg.boundingBox())!;
@@ -405,7 +406,8 @@ for (const size of [
       expect((await lastExport(page)).format).toBe("png");
 
       await page.getByRole("button", { name: "Menu" }).tap();
-      await page.locator(".popover").getByText("Restore from a backup…").tap();
+      await page.locator(".main-menu").getByText("Boards & backups", { exact: true }).tap();
+      await page.locator(".popover").getByText("Restore a backup").tap();
       await page.locator(".backup-list button").first().tap();
       await expect(dlg.locator(".warn-box")).toBeVisible();
       const restore = dlg.getByRole("button", { name: "Restore this backup" });

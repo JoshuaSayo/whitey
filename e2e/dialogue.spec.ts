@@ -30,6 +30,7 @@ async function select(p: Page, ids: string[]) {
 }
 async function reader(p: Page) {
   await btn(p, "Menu").click();
+  await p.locator(".main-menu").getByText("Comics & replay", { exact: true }).click();
   await p.locator(".menu-item").filter({ hasText: "Panels & reader" }).click();
   await expect(p.locator("dialog .reader")).toBeVisible();
 }
@@ -48,6 +49,7 @@ async function save(p: Page, selector: string) {
 
 async function tools(p: Page) {
   await btn(p, "Menu").click();
+  await p.locator(".main-menu").getByText("Comics & replay", { exact: true }).click();
   await p.locator(".menu-item").filter({ hasText: "Lettering, script" }).click();
   await expect(p.locator(".comic-shelf")).toBeVisible();
 }
@@ -179,7 +181,7 @@ test("effect controls, library copies, favorites, filters and SVG", async ({ pag
   await btn(p, "Close comic tools").click();
   await select(p, [both[1].id]);
   await btn(p, "Menu").click();
-  await p.locator(".menu-item").filter({ hasText: "Export as" }).click();
+  await p.locator(".menu-item").filter({ hasText: "Export" }).click();
   await p.locator('[data-value="svg"]').click();
   const svg = (await save(p, '[data-action="export"]')).toString("utf8");
   expect(svg).toContain("data:image/png;base64");

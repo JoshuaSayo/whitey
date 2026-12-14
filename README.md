@@ -128,7 +128,7 @@ Choose **New board** to start with an editable template. Pick a project in the [
     <td width="50%" valign="top">
       <img src=".github/assets/keys.gif" alt="Preferences, Keyboard shortcuts: the Pen's key cap wiggles while it waits, E is pressed, a bubble says E is already Eraser's key, Swap them trades the keys with a sparkle, and K is added as a second key for sticky notes" width="100%">
       <h4>⌨️ Your keys, your way</h4>
-      Menu &gt; Preferences (Ctrl + ,) makes every shortcut yours: click a key, press the new one, and it pops into place. If the key is taken, Whitey asks whether to swap, use it here, or cancel. Choose how often your board saves, too.
+      Menu &gt; Workspace &gt; Preferences (Ctrl + ,) makes every shortcut yours: click a key, press the new one, and it pops into place. If the key is taken, Whitey asks whether to swap, use it here, or cancel. Choose how often your board saves, too.
     </td>
     <td width="50%" valign="top">
       <img src=".github/assets/colors.gif" alt="Preferences, Colors: a new Pastel palette is added and a color is changed on the color wheel. Back on the board, a dashed pink wave and a bold half see-through purple wave are drawn, then the eyedropper picks up the red of the Chapter 5 title and the pen circles it" width="100%">
@@ -140,7 +140,7 @@ Choose **New board** to start with an editable template. Pick a project in the [
     <td width="50%" valign="top">
       <img src=".github/assets/toolbar.gif" alt="The toolbar: the Background button turns the paper into a white grid, a rectangle is dragged around a note to select it, then Customize toolbar: the buttons wiggle, the pin and Spots buttons are tapped and fade out, the sticky note button is dragged to the front, the toolbar moves to the left side, then the whole toolbar hides for a clean board and comes back" width="100%">
       <h4>🧰 A toolbar that fits your hand</h4>
-      Menu &gt; Customize toolbar: drag buttons into the order you like, tap the ones you never use to hide them, and put the toolbar at the top, at the bottom or down either side. The Background and Picture buttons sit right on it, the lasso can drag a rectangle (S) too, and Hide the toolbar (Ctrl + \) clears it away when you just want to draw.
+      Menu &gt; Workspace &gt; Customize toolbar: drag buttons into the order you like, tap the ones you never use to hide them, and put the toolbar at the top, at the bottom or down either side. The Background and Picture buttons sit right on it, the lasso can drag a rectangle (S) too, and Hide the toolbar (Ctrl + \) clears it away when you just want to draw.
     </td>
     <td width="50%" valign="top" align="center">
       <img src=".github/assets/android-add.png" alt="Whitey on an Android phone with the + Add sheet open: big buttons for a sticky note, text, a picture, a rectangle, an ellipse, a line and an arrow, above a slim dock of tools" width="200">
@@ -212,21 +212,29 @@ Choose **New board** to start with an editable template. Pick a project in the [
 - 🌅 **Opens with Windows** if you want it to (Preferences > General > Open Whitey when Windows starts; off by default).
 - 🔍 **Find** an idea you wrote (Ctrl+F): matching notes, text and even handwriting light up and Whitey glides to each one.
 - ⌨️ **Preferences (Ctrl + ,):** change any keyboard shortcut by pressing the new keys (with a friendly warning when a key is taken), make the mouse wheel scroll or zoom (Ctrl + wheel does the other), give your mouse's side buttons a shortcut, and choose how often Whitey saves and backs up.
-- 🧰 **Your own toolbar:** Menu > Customize toolbar to reorder and hide buttons and put the toolbar on any side, plus Hide the toolbar (Ctrl + \\) for a clean board.
+- 🧰 **Your own toolbar:** Menu > Workspace > Customize toolbar to reorder and hide buttons and put the toolbar on any side, plus Hide the toolbar (Ctrl + \\) for a clean board.
 - 🌈 **Your own colors:** palettes of up to 8 colors with a color wheel and hex codes, dashed lines (D), see-through ink, an eyedropper (K, or Alt+click), Saturation and Brightness sliders for a whole palette, recolor anything from your palette, and pick the color new notes and the highlighter start with.
 - 🗂️ **More than one board:** tabs like a web browser (Ctrl + N, Ctrl + Tab, Ctrl + W, Ctrl + Shift + T), templates to start from (now with a fic planner), a friendly "save first?" question, and Recently closed tabs for 30 days. On phones, the Boards button.
-- 💾 **Autosave and backups** at every start and every 10 minutes (or as often as you choose). Menu > Restore from a backup shows a preview of each one and warns before replacing your board. Save a copy or open a `.whitey` file, pictures and fonts included, and get back to it from Recent boards.
+- 💾 **Autosave and backups** at every start and every 10 minutes (or as often as you choose). Menu > Boards & backups > Restore a backup shows a preview of each one and warns before replacing your board. Save a copy or open a `.whitey` file, pictures and fonts included, and get back to it from Recent boards.
 - 📤 **Export** the whole board, a selection or what's on screen as PNG, JPG, SVG or PDF, with a white, paper or see-through background.
 - 📱 **Android phones and tablets:** pinch to zoom, two fingers to move, palm rejection while you write with a stylus, and a slim dock of the tools you pick, with + Add and More.
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
 - 🧭 **Never lost:** a short welcome tour the first time, and a searchable Help guide (book button or F1) with "Show me where" and "Try it".
 
-### ✍️ Draw with Whitey · v0.1.32
+### ✍️ Draw with Whitey · v0.1.33
+
+**Never drawn before?** Open **Menu → Drawing Academy** and try the paper plane. Watch one stroke, draw it on the practice pad, then hide the guide and try from memory. Fourteen lessons cover first lines, solid shapes, faces, hands, proportions and manhwa poses. Progress stays on this device. Choose **Add to board** before leaving to keep your own marks.
+
+![Drawing Academy with a step-by-step lesson and practice pad](website/media/academy.png)
+
+Open **Menu → Drawing aids** to steady your pen, draw both sides of a butterfly at once or aim street edges at one or two vanishing points. Tap **Adjust ruler** to change an ellipse or curve. Start close to trace it, or turn off **Snap** to practice freehand. Close the panel to remove the guide.
+
+The menu keeps **New**, **Open**, **Save** and **Export** at the top. Type a command name or browse five groups. Try searching for “ruler” or “backup”.
 
 [Try a quick sketch in your browser](https://whitey-app.vercel.app/#practice) or start a blank board and choose **Draw with Whitey → Open palm → Guided sketch**.
 
 1. Tap **Show me** and try a box for the palm. Add the thumb first. One wobbly line is a good start.
-2. Choose **Next** to add simple shapes, then try tracing one outside edge.
+2. Choose **Next** to add simple shapes, then try tracing one outside edge. Turn on **Fade as I draw** for a little less help after each line.
 3. Choose **Hide guide** to see your own marks. Use **Back** to compare and **Finish** when you’re ready.
 
 ![Whitey hand editor with joint controls, grip slider, starter poses and Guided sketch](website/media/poses.png)
@@ -234,6 +242,8 @@ Choose **New board** to start with an editable template. Pick a project in the [
 - New hand and body guides use [Innerscene’s CC0 models](docs/ARTWORK.md) offline. To update an older guide, open **Trace → Use anatomical model**. Turn it back off to restore the original outline beneath your drawing.
 - Pick a pose and drag the background to turn it. Try **Slide** for a simple bend or **Ring** to rotate a joint. Adjust the whole grip, shape individual fingers and nails, and move the light.
 - Choose **Full body → Hands** to pose the fingers up close. Attach them to one or both wrists. Try a new body pose and the hands follow.
+- Pin a wrist or foot while adjusting the rest of the figure. **Plant feet** levels both feet and pins them. Select one limb to mirror it. **Undo pose** and **Redo pose** stay inside the editor.
+- Try **Holding a phone**, **Kneeling** or **Shy**. **High five** and **Conversation** place two figures together. You can edit each one separately.
 - Save poses in **My Stuff**. In **Trace**, fade or lock a guide. Rendered exports omit it by default. Open **Menu → Draw with Whitey → On this board** to edit or unhide it.
 
 Editable boards now use **format 13**. Update your other devices before sharing a newly saved board.
@@ -267,9 +277,9 @@ Update your other devices before opening a board saved in format 10. Editable co
 
 ### 🎬 Explore & Replay · v0.1.28
 
-Open **Menu > Mini-map** or press **Shift+M**. Drag the purple frame, tap anywhere to travel or choose a dot to jump to a saved Spot.
+Open **Menu > View & layers > Mini-map** or press **Shift+M**. Drag the purple frame, tap anywhere to travel or choose a dot to jump to a saved Spot.
 
-Open **Menu > Time-lapse** and choose **Record**. Tap Whitey’s camera to pause and review your drawing. Scrub, change the playback speed or export a full clip or a 15, 30 or 60 second version. Choose landscape, square or portrait. GIF is available offline. For MP4 or WebM, choose **Resolution** to export at 720p, 1080p, 1440p or 4K on compatible devices. Whitey renders directly from the artwork. The preview shows the exact output dimensions for each layout. [Watch a 4K sample](website/media/replay-4k.mp4).
+Open **Menu > Comics & replay > Time-lapse** and choose **Record**. Tap Whitey’s camera to pause and review your drawing. Scrub, change the playback speed or export a full clip or a 15, 30 or 60 second version. Choose landscape, square or portrait. GIF is available offline. For MP4 or WebM, choose **Resolution** to export at 720p, 1080p, 1440p or 4K on compatible devices. Whitey renders directly from the artwork. The preview shows the exact output dimensions for each layout. [Watch a 4K sample](website/media/replay-4k.mp4).
 
 [![Whitey’s time-lapse player with a drawing of Mount Fuji](website/media/replay.png)](website/media/replay.mp4)
 
@@ -338,7 +348,7 @@ Test builds from pull requests are attached to each CI run as the `whitey-window
 
 ### 🗂️ Can I have more than one board?
 
-Yes, up to 30 open at once. Press the **+** at the end of the tabs or Menu > New board…, and start from a blank board or a template (Ctrl + N makes a blank one straight away). Each board opens in its own tab and is saved as its own file (your first board stays `workspace.whitey`; new ones go in `Documents\Whitey\boards`). If the board you're on has unsaved changes, Whitey asks first (switch that off in Preferences > Saving). Closing a tab never deletes the board: Ctrl + Shift + T or Menu > Recently closed tabs brings it back. On phones, tap the Boards button at the top.
+Yes, up to 30 open at once. Press the **+** at the end of the tabs or Menu > New, and start from a blank board or a template (Ctrl + N makes a blank one straight away). Each board opens in its own tab and is saved as its own file (your first board stays `workspace.whitey`; new ones go in `Documents\Whitey\boards`). If the board you're on has unsaved changes, Whitey asks first (switch that off in Preferences > Saving). Closing a tab never deletes the board: Ctrl + Shift + T or Menu > Boards & backups > Recently closed tabs brings it back. On phones, tap the Boards button at the top.
 
 ### 🛡️ Is it safe? Check it yourself
 

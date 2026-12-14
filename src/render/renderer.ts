@@ -1,3 +1,4 @@
+import { fadeStrength } from "../model/aids";
 import { drawPose } from "./pose";
 import { lettered, insideWidth, letterHeight } from "../model/lettering";
 import { paintLetter } from "./lettering";
@@ -307,7 +308,14 @@ export class Renderer {
     let linked = false;
     for (const it of e.items) {
       if (isHidden(it) || !bboxIntersects(itemBBox(it), visible)) continue;
-      this.drawItem(ctx, it, it.id === e.editingNoteId);
+      const fade = e.fade;
+      if (fade && fade.id === it.id) {
+        const marks = e.items.reduce((n, item) => n + Number(item.type === "stroke" && !fade.initial.has(item.id)), 0);
+        ctx.save();
+        ctx.globalAlpha *= fadeStrength(marks);
+        this.drawItem(ctx, it);
+        ctx.restore();
+      } else this.drawItem(ctx, it, it.id === e.editingNoteId);
       if (it.type !== "stroke" && (it.type === "link" || it.link)) linked = true;
     }
     // Small "open link" buttons on top of everything, the same size at any zoom.
@@ -656,9 +664,10 @@ export class Renderer {
     this.applyView(ctx, e.view);
     const live = e.live;
     if (live.shape) this.drawItem(ctx, live.shape);
-    if (live.stroke) {
-      if (live.stroke.panelId) this.drawItem(ctx, live.stroke);
-      else drawStroke(ctx, live.stroke, strokePath(live.stroke, false));
+    for (const ink of [live.stroke, live.twin]) {
+      if (!ink) continue;
+      if (ink.panelId) this.drawItem(ctx, ink);
+      else drawStroke(ctx, ink, strokePath(ink, false));
     }
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);

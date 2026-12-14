@@ -1,4 +1,5 @@
-import { captureInPanel, withContents } from "../model/masks";
+import { aidProjector, mirrorInk, type Ruler } from "../model/aids";
+import { bindPanel, captureInPanel, withContents } from "../model/masks";
 import { matchesFilter, penButton, pressure, type QuickAction } from "../model/pen-controls";
 import { branchIds } from "../model/mindmap";
 import { panBy, pinchView, screenToWorld, visibleWorldRect, zoomAt } from "./camera";
@@ -48,6 +49,9 @@ type Gesture =
   | {
       kind: "draw";
       stroke: StrokeItem;
+      project?: (p: Vec) => Vec;
+      mirror?: Ruler;
+      twinBase?: StrokeItem;
       lastSX: number;
       lastSY: number;
       lastPressure: number;
@@ -272,6 +276,11 @@ export class InputController {
     if (e.button !== 0 && !wantsPan && !isPenEraser) return;
     e.preventDefault();
 
+    // Pointer capture suppresses the usual focus transfer. Hand keyboard shortcuts
+    // back to the canvas after using a slider or a tracing checkbox.
+    const focused = document.activeElement;
+    if (focused instanceof HTMLInputElement && (focused.type === "checkbox" || focused.type === "range")) focused.blur();
+
     // The eyedropper takes the next tap (a pan with the middle button or Space still pans).
     const pick = this.picker ?? (e.altKey && ["pen", "highlighter", "shape"].includes(ed.tool) ? this.cb.pickColor : null);
     if (pick && e.button === 0 && !this.spaceHeld && !isPenEraser && !ed.presenting && !ed.editingNoteId) {
@@ -354,18 +363,24 @@ export class InputController {
       case "pen":
       case "highlighter": {
         const hl = ed.tool === "highlighter";
+        const project = ed.ruler && aidProjector(ed.ruler, p, ed.view.zoom);
+        const start = project ? project(p) : p;
         const rawStroke: StrokeItem = {
           id: newId("s"),
           type: "stroke",
           color: hl ? ed.hlColor : ed.color,
           width: hl ? ed.highlighterWorldWidth() : ed.penWorldWidth(),
           pressure: !hl && e.pointerType === "pen",
-          points: [p.x, p.y, hl ? 0.5 : this.pressureOf(e)],
+          points: [start.x, start.y, hl ? 0.5 : this.pressureOf(e)],
           ...(hl ? { highlight: true as const } : inkStyle(ed)),
         };
-        const stroke = captureInPanel(ed.items, rawStroke, p);
-        ed.setLive({ stroke });
+        const stroke = captureInPanel(ed.items, rawStroke, start);
         const g: Gesture & { kind: "draw" } = { kind: "draw", stroke, lastSX: sx, lastSY: sy, lastPressure: stroke.points[2], hold: { sx, sy, timer: null } };
+        g.project = project;
+        if (ed.ruler?.kind === "symmetry") {
+          g.mirror = ed.ruler;
+        }
+        ed.setLive({ stroke, twin: this.twin(g, stroke) });
         const level = hl ? ed.hlSteady : ed.steady;
         if (level > 0) {
           g.steady = new Steadier(level, sx, sy, stroke.points[2], e.timeStamp);
@@ -503,7 +518,20 @@ export class InputController {
   }
 
   /** (Re)start the hold-to-straighten timer from this spot. */
+  private twin(g: Gesture & { kind: "draw" }, ink: StrokeItem): StrokeItem | undefined {
+    if (!g.mirror) return;
+    const points = mirrorInk(g.mirror, ink.points, this.editor.view.zoom);
+    if (!points) return;
+    // The reflected stroke may start in a different panel, or outside all panels.
+    if (!g.twinBase) {
+      const other = bindPanel({ ...ink, id: newId("s"), points });
+      g.twinBase = captureInPanel(this.editor.items, other, { x: points[0], y: points[1] });
+    }
+    return { ...g.twinBase, points };
+  }
+
   private armHold(g: Gesture & { kind: "draw" }, sx: number, sy: number): void {
+    if (g.project || g.mirror) return;
     if (g.hold.timer) clearTimeout(g.hold.timer);
     g.hold.sx = sx;
     g.hold.sy = sy;
@@ -516,14 +544,15 @@ export class InputController {
     if (add.length > 0) {
       const pts = g.stroke.points.slice();
       for (const a of add) {
-        const w = screenToWorld(ed.view, a.x, a.y);
+        const raw = screenToWorld(ed.view, a.x, a.y);
+        const w = g.project ? g.project(raw) : raw;
         pts.push(w.x, w.y, a.p);
       }
       g.stroke = { ...g.stroke, points: pts };
     }
     if (g.snapped) return;
-    const pull = this.pullLine(g);
-    if (add.length > 0 || !!pull !== !!ed.live.pull || pull) ed.setLive(pull ? { stroke: g.stroke, pull } : { stroke: g.stroke });
+    const pull = g.project ? undefined : this.pullLine(g);
+    if (add.length > 0 || !!pull !== !!ed.live.pull || pull) ed.setLive({ stroke: g.stroke, twin: this.twin(g, g.stroke), pull });
   }
 
   /** The line from the ink's end to the pointer, once the ink trails by more than a few pixels. */
@@ -550,7 +579,8 @@ export class InputController {
     if (!g.steady) return g.stroke.points;
     const pts = g.stroke.points.slice();
     for (const a of g.steady.clone().finish()) {
-      const w = screenToWorld(this.editor.view, a.x, a.y);
+      const raw = screenToWorld(this.editor.view, a.x, a.y);
+      const w = g.project ? g.project(raw) : raw;
       pts.push(w.x, w.y, a.p);
     }
     return pts;
@@ -895,7 +925,11 @@ export class InputController {
             const it = g.snapped.item;
             const result = it.type === "shape" ? connectShape(it, ed.items, 14 / ed.view.zoom) : it;
             ed.commit([...ed.items, captureInPanel(ed.items, result, { x: g.stroke.points[0], y: g.stroke.points[1] })], isConnector(result) ? "Connect" : "Straighten");
-          } else ed.commit([...ed.items, { ...g.stroke, points: this.finishedPoints(g) }], "Draw");
+          } else {
+            const stroke = { ...g.stroke, points: this.finishedPoints(g) };
+            const twin = this.twin(g, stroke);
+            ed.commit(twin ? [...ed.items, stroke, twin] : [...ed.items, stroke], twin ? "Draw with symmetry" : "Draw");
+          }
         }
         ed.setLive({});
         break;

@@ -32,6 +32,7 @@ const caps = (page: Page, action: string) => page.locator(`.key-row[data-action=
 test("Menu opens Preferences, and Esc closes it", async ({ page }) => {
   await open(page);
   await page.click('button[aria-label="Menu"]');
+  await page.locator(".main-menu").getByText("Workspace", { exact: true }).click();
   await page.click('.menu-item:has-text("Preferences")');
   await expect(page.locator(".prefs-dlg")).toBeVisible();
   await expect(page.locator(".prefs-nav button")).toHaveText(["General", "Pen and buttons", "Colors", "Fonts", "Toolbar", "Saving", "Keyboard shortcuts"]);
@@ -190,6 +191,7 @@ test("on Android, Preferences has no keyboard section", async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 915 });
   await open(page, { mobile: true });
   await page.click('button[aria-label="Menu"]');
+  await page.locator(".main-menu").getByText("Workspace", { exact: true }).click();
   await page.click('.menu-item:has-text("Preferences")');
   await expect(page.locator(".prefs-nav button")).toHaveText(["General", "Pen and buttons", "Colors", "Fonts", "Toolbar", "Saving"]);
   await expect(page.locator('[data-pref="finger"]')).toBeVisible();

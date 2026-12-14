@@ -220,8 +220,37 @@ function lines(ctx: CanvasRenderingContext2D, m: Rig, c: Camera, p: Pose, n: num
     for (const path of m.guides.slice(2)) trace(path, "#5d496e88", 0.0018);
   }
 }
-export function paintPose(canvas: HTMLCanvasElement, p: Pose, n: number, fast = false, fixed?: Camera, focus?: string) {
-  const model = rig(p),
+interface Preview {
+  pose: Pose;
+  model: Rig;
+}
+// The preview retains only its latest surface. Camera gestures can reuse it,
+// while an edit to any immutable input invalidates it immediately.
+export function previewRig(p: Pose, previous?: Preview): Preview {
+  const old = previous?.pose;
+  if (
+    previous &&
+    old &&
+    p.kind === old.kind &&
+    p.left === old.left &&
+    p.anatomical === old.anatomical &&
+    p.joints === old.joints &&
+    p.detail === old.detail &&
+    p.hands === old.hands
+  )
+    return previous;
+  return { pose: p, model: rig(p) };
+}
+export function paintPose(
+  canvas: HTMLCanvasElement,
+  p: Pose,
+  n: number,
+  fast = false,
+  fixed?: Camera,
+  focus?: string,
+  previous?: Preview,
+) {
+  const { model } = previewRig(p, previous),
     cam = fixed ?? camera(model, p);
   if (canvas.width !== n || canvas.height !== n) {
     canvas.width = canvas.height = n;
@@ -230,7 +259,7 @@ export function paintPose(canvas: HTMLCanvasElement, p: Pose, n: number, fast = 
   ctx.clearRect(0, 0, n, n);
   if (p.finish !== "gesture") mesh(ctx, model, cam, p, n, fast, focus);
   lines(ctx, model, cam, p, n);
-  return { model, cam };
+  return { model, cam, pose: p };
 }
 // Bound the derived bitmaps independently of undo and replay history.
 const cache = new Map<Pose, HTMLCanvasElement>();

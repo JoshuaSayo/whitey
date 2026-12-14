@@ -864,8 +864,9 @@ test("pin toggle is remembered between sessions", async ({ page }) => {
 test("Preferences > General > Window: Open when Windows starts and Keep on top", async ({ page }) => {
   const openPrefs = async () => {
     await page.getByRole("button", { name: "Menu" }).click();
+    await page.locator(".main-menu").getByText("Workspace", { exact: true }).click();
     await expect(page.locator(".popover")).not.toContainText("Windows starts");
-    await page.locator(".popover").getByText("Preferences…").click();
+    await page.locator(".popover").getByText("Preferences").click();
   };
   const win = page.locator('[data-pref-card="window"]');
   const autostart = win.locator('[data-pref="autostart"]');
@@ -1088,7 +1089,7 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(42);
+    await expect(manual.locator(".manual-topic")).toHaveCount(44);
     await manual.locator(".manual-search").fill("webtoon");
     await expect(manual.locator('[data-topic="panels"]')).toBeVisible();
 
@@ -1120,6 +1121,7 @@ test.describe("help guide", () => {
 
   test("is reachable from the menu, with the shortcuts list", async ({ page }) => {
     await page.locator('[aria-label="Menu"]').click();
+    await page.locator(".main-menu").getByText("Help & updates", { exact: true }).click();
     await page.getByRole("button", { name: /How to use Whitey/ }).click();
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();

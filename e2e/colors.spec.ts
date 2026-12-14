@@ -300,6 +300,7 @@ test.describe("Android", () => {
   test("Colors is in Preferences, and the colors button holds dashes, opacity and the eyedropper", async ({ page }) => {
     await open(page, { mobile: true });
     await page.click('button[aria-label="Menu"]');
+    await page.locator(".main-menu").getByText("Workspace", { exact: true }).click();
     await page.click('.menu-item:has-text("Preferences")');
     await expect(page.locator(".prefs-nav button")).toHaveText(["General", "Pen and buttons", "Colors", "Fonts", "Toolbar", "Saving"]);
     await page.click('.prefs-nav [data-section="colors"]');

@@ -1,5 +1,6 @@
 import { handStyles, shapeGroups, lampControls, type Side } from "../model/hand";
 import { clamp, makePose, gripAmount, gripPose, attachHand, type Joint, type Pose } from "../model/pose";
+import { curlHand } from "../model/posing";
 import type { PoseItem } from "../model/types";
 
 interface Panel {
@@ -40,7 +41,7 @@ function detailSliders(ui: Panel, controls: Joint[]) {
 export function gripControl(ui: Panel) {
   const n = gripAmount(ui.pose());
   ui.slider({ key: "grip", title: "Close hand", min: 0, max: 100, initial: 0 }, n, "%", (v) =>
-    ui.set(gripPose(ui.pose(), v)),
+    ui.set(curlHand(ui.pose(), v)),
   );
 }
 export function handSettings(ui: Panel, selected: string, select: (name: string) => void) {
@@ -106,7 +107,11 @@ export function lampSettings(ui: Panel) {
       y = (e.clientY - rect.top) / rect.height - 0.5;
     const scale = 100 / Math.max(0.46, Math.hypot(x, y));
     const p = pose();
-    set({ ...p, finish: "clay", detail: { ...p.detail, lightX: Math.round(x * scale), lightY: Math.round(y * scale) } });
+    set({
+      ...p,
+      finish: "clay",
+      detail: { ...p.detail, lightX: Math.round(x * scale), lightY: Math.round(y * scale) },
+    });
     refresh();
   };
   sphere.onpointerdown = (e) => {
@@ -140,7 +145,12 @@ export function bodySettings(
   const { options, pose, set } = ui;
   const r = row(options);
   for (const side of ["left", "right", "both"] as const)
-    action(r, side === "left" ? "Left hand" : side === "right" ? "Right hand" : "Both", () => select(side), target === side);
+    action(
+      r,
+      side === "left" ? "Left hand" : side === "right" ? "Right hand" : "Both",
+      () => select(side),
+      target === side,
+    );
   const active = (["left", "right"] as const).filter((side) => pose().hands?.[side]);
   note(
     options,

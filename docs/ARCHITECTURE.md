@@ -145,3 +145,10 @@ Drawing, document state, persistence, OS integration and updating are separate m
 ### Anatomical references
 
 `src/model/anatomy.ts` maps the angle controls to the bind spaces of two Innerscene rigs. It transfers the same finger transforms to the full figure through the wrist. The inverse kinematics loop calculates hand landmarks or body handles without skinning the mesh. `skin.ts` reads immutable bundled buffers on demand, blends weighted transforms and rebuilds normals for each posed surface. The regular drawing path in `src/render/pose.ts` uses the same depth buffer for preview, board, replay and export. Source files and the offline converter are documented in [ARTWORK.md](ARTWORK.md).
+
+## Drawing and practice
+
+- `src/ui/mainMenu.ts` generates grouped commands and search results from the same actions. The app routes menu and Help actions to the same tools.
+- `src/model/academy*.ts` defines lesson paths, progress validation and transfer to ordinary ink. `src/platform/academy.ts` keeps device-local progress. The Academy dialog owns its temporary ink and demonstrations.
+- `src/model/aids.ts` projects pressure samples and reflects strokes in board space. The input controller snapshots the ruler at pen down. `src/ui/aids.ts` projects the handles through the current camera. The board renderer applies guided fading only in its interactive pass.
+- `src/model/posing.ts` solves endpoint constraints, suggests posture adjustments and builds paired scenes. The pose dialog owns session pins and its own history. Placed items use the existing pose and stroke types.

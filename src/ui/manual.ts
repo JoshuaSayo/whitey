@@ -20,12 +20,14 @@ export interface ManualHooks {
   openReader(): void;
   openComics(): void;
   openPoses():void;
+  openAcademy(): void;
+  openAids(): void;
   present(): void;
   showBackground(): void;
   showPens(): void;
-  /** Menu > Preferences, optionally at one section ("general", "colors", "fonts", "toolbar", "saving", "keys"). */
+  /** Menu > Workspace > Preferences, optionally at one section ("general", "colors", "fonts", "toolbar", "saving", "keys"). */
   openPreferences(section?: string): void;
-  /** Menu > Customize toolbar (on phones: Preferences > Toolbar). */
+  /** Menu > Workspace > Customize toolbar (on phones: Preferences > Toolbar). */
   customizeToolbar(): void;
   /** Hide or show the tools (focus mode). */
   toggleFocus(): void;
@@ -102,7 +104,7 @@ export const TOPICS: Topic[] = [
       "color colour palette palettes theme pastel earthy bright gray wheel hex custom saturation brightness vivid delete remove eyedropper picker pick sample dashed dash dotted line opacity transparent transparency see-through fade note paper default canva",
     steps: [
       "Tap a color on the toolbar. The little arrow next to the colors switches between your palettes.",
-      "Menu > Preferences > Colors: make palettes of up to 8 colors. “Add new color palette” starts from a copy, a theme (Pastel, Earthy, Bright, Grays) or just one color.",
+      "Use Menu > Workspace > Preferences > Colors to make palettes of up to 8 colors. “Add new color palette” starts from a copy, a theme (Pastel, Earthy, Bright, Grays) or just one color.",
       "Tap a color in a palette to change it on the color wheel: around the wheel is the shade, the middle is softer, and the slider makes it brighter or darker. You can type a hex code like #7466e8 too.",
       "Under “The whole palette”, Saturation makes every color grayer or more vivid at once, and Brightness makes them darker or lighter. “Reset colors to how they were” puts them back.",
       "The trash on a palette's card deletes that palette (tap it twice). Whitey's own palette always stays.",
@@ -223,7 +225,7 @@ export const TOPICS: Topic[] = [
     title: "Layers",
     keywords: "layers list stack order front back top behind above below arrange reorder canva overlapping find select hidden drawing strokes duplicate delete",
     steps: [
-      "Tap the Layers button (the stack of sheets, next to Help) to see everything on your board as a list, like in Canva. The top of the list is on top of the board.",
+      "Tap the Layers button or choose Menu > View & layers > View layers for a list of everything on your board. The top of the list is on top of the board.",
       "Tap a layer to select it. Whitey slides the board over if it's out of sight. Ctrl + tap picks more than one.",
       "Drag a layer up or down to put it in front of or behind other things.",
       "A group is one layer. Tap its little arrow to see what's inside, then tap one item to pick just that one. Ungroup on that item takes it out of the group.",
@@ -255,7 +257,7 @@ export const TOPICS: Topic[] = [
     title: "Spots: saved places on the board",
     keywords: "spot spots bookmark bookmarks place saved chapter character page jump fly go to navigate slides outline",
     steps: [
-      "Go to a part of your board, like a chapter or a character page, and tap the Spots button (the bookmark at the top).",
+      "Go to a place on your board and tap the Spots bookmark. You can also use Menu > View & layers > Saved places.",
       "Tap “Save this spot” and type a name, like “Chapter 3”. Press Enter.",
       "Tap a spot in the list to fly back to it, at the same zoom.",
       "The small buttons on a spot rename it, move it up the list, or remove it (removing a spot never changes the board).",
@@ -270,7 +272,7 @@ export const TOPICS: Topic[] = [
     title: "Presenting your board",
     keywords: "laser pointer spotlight fading ink hidden present presentation show slides slideshow full screen fullscreen pitch share meeting f5",
     steps: [
-      "Menu > Present (F5), or “Present spots” in the Spots list.",
+      "Menu > View & layers > Present (F5), or “Present spots” in the Spots list.",
       "Move board pans. Use the bottom menu for Laser, Spotlight, Hidden or Fading ink. Draw a temporary highlight and it fades in two seconds. These effects stay out of the saved board.",
       "If you saved spots, Whitey shows them in order: press the arrow keys (or Next and Back at the bottom) to glide from one to the next.",
       "Press Esc (or Exit) to stop. You're back where you were.",
@@ -283,7 +285,7 @@ export const TOPICS: Topic[] = [
     title: "Board background",
     keywords: "background paper pattern grid dots lines ruled plain blank color colour white cream pink blue green",
     steps: [
-      "Tap the Background button at the start of the toolbar (the little grid), or Menu > Change board background….",
+      "Tap the Background button at the start of the toolbar (the little grid), or Menu > Workspace > Board background.",
       "Pick a pattern: dots, grid, lines (like a notebook) or plain.",
       "Pick a paper color: cream, white, blush, mint or sky.",
       "It's saved with the board. When you export with the Paper background, the export uses this paper color (the pattern isn't exported).",
@@ -331,7 +333,7 @@ export const TOPICS: Topic[] = [
     steps: [
       "Select a text box, then tap the font name at the start of its bar. Each font shows in its own letters: Whitey's five first, then yours.",
       "Whitey's fonts work the same on your computer and your phone: Classic (the usual one), Lora (book-like), Inter (plain), JetBrains Mono (even letters, for lists) and Caveat (handwritten).",
-      "Add your own: pick Add a font file… at the bottom of that list, or in Menu > Preferences > Fonts, and choose a .ttf or .otf file. You can also drop font files onto the board.",
+      "To use your own font, pick Add a font file… at the bottom of that list, or in Menu > Workspace > Preferences > Fonts, and choose a .ttf or .otf file. You can also drop font files onto the board.",
       "Preferences > Fonts shows every font with a sample line, picks the font new text boxes start in, and removes fonts of yours you don't want in the list (text that already uses one keeps it).",
       "Save a copy as… takes your fonts along, so the board looks the same on another computer. If a board uses a font this device doesn't have, its text shows in Classic until you add that font.",
       "Sticky notes keep their own handwriting font.",
@@ -437,7 +439,7 @@ export const TOPICS: Topic[] = [
       "Scroll with the mouse wheel to move up and down (Shift+wheel for sideways).",
       "Hold Space and drag, or use the hand (H), to slide the board around.",
       "Hold Ctrl and scroll to zoom in and out.",
-      "Rather zoom with the wheel? Menu > Preferences > Keyboard shortcuts > Mouse wheel: pick Zoom in and out. Then Ctrl+wheel scrolls.",
+      "Rather zoom with the wheel? Pick Zoom in and out in Menu > Workspace > Preferences > Keyboard shortcuts > Mouse wheel. Then Ctrl+wheel scrolls.",
       "Lost? The corners button (Shift+1) fits everything back into view. Click the % to go back to 100%.",
     ],
     showMe: ".zoom-box",
@@ -453,7 +455,7 @@ export const TOPICS: Topic[] = [
       "Make the window smaller and put it at the side of the screen as a notepad.",
       "Click the pin again to make it a normal window.",
       "Whitey remembers the pin, its size and its place on the screen for next time.",
-      "The same switch is in Menu > Preferences > General, under Window.",
+      "The same switch is in Menu > Workspace > Preferences > General, under Window.",
     ],
     showMe: ".pin-btn",
     actions: [{ label: "Pin or unpin now", run: (_e, h) => h.togglePin() }],
@@ -465,7 +467,7 @@ export const TOPICS: Topic[] = [
     keywords: "startup start up boot turn on computer pc windows login sign in open automatically autostart launch",
     steps: [
       "Whitey doesn't open by itself unless you want it to.",
-      "Menu > Preferences > General: under Window, switch on “Open Whitey when Windows starts”. Switch it off the same way.",
+      "Under Window in Menu > Workspace > Preferences > General, switch on “Open Whitey when Windows starts”. Switch it off the same way.",
       "When it's on, Whitey opens a moment after you sign in to Windows, just as you left it: same board, same window size and place, pinned if you pinned it.",
     ],
     actions: [{ label: "Open the switch", run: (_e, h) => h.openPreferences("general"), close: true }],
@@ -477,11 +479,11 @@ export const TOPICS: Topic[] = [
     keywords: "save saved autosave backup restore lost file open copy folder documents",
     steps: [
       "Everything is saved by itself as you work. The bottom-left corner shows “Saved”.",
-      "Menu > Preferences > Saving picks how often: right away (the usual), every 30 seconds, every minute, every 5 minutes, or only when you press Save. Whitey always saves when it closes.",
+      "In Menu > Workspace > Preferences > Saving you can choose to save right away (the default), every 30 seconds, every minute, every 5 minutes or only when you press Save. Whitey always saves when it closes.",
       "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw (Preferences > Saving can make that 5 or 30).",
-      "Menu > Restore from a backup lists them. Tap one to see a picture of it, what's in it and how it compares with your board now, before you restore it (and you can undo that).",
-      "Menu > Save a copy as… keeps a separate file; Open a board file… opens one.",
-      "Menu > Recent boards… shows the last 8 board files you opened or saved, with a little picture of each.",
+      "Open Menu > Boards & backups > Restore a backup to see them. Tap one to see a picture of it, what's in it and how it compares with your board now, before you restore it (and you can undo that).",
+      "Choose Menu > Boards & backups > Save a copy to keep a separate file. To load the file, choose Menu > Open.",
+      "Menu > Boards & backups > Recent boards shows the last 8 board files you opened or saved, with a little picture of each.",
       "Your board lives in Documents > Whitey.",
     ],
     actions: [
@@ -496,7 +498,7 @@ export const TOPICS: Topic[] = [
     title: "Your own keys and settings (Preferences)",
     keywords: "preferences settings options customize custom keyboard shortcuts keybinds hotkeys keys rebind change reset autosave interval mouse wheel scroll zoom side button buttons back forward macro gaming",
     steps: [
-      "Menu > Preferences (or Ctrl + comma) opens your settings.",
+      "Menu > Workspace > Preferences (or Ctrl + comma) opens your settings.",
       "Keyboard shortcuts: click a key, then press the new keys. Esc cancels. The + gives an action a second key, and the little × on a key removes it.",
       "If the keys already belong to something else, Whitey asks: swap them, use them here, or cancel. Nothing ends up with two jobs.",
       "Side buttons on your mouse (back and forward) can be shortcuts too: click a key cap or the +, then press the side button. Hold Ctrl, Alt or Shift with it for more. A mouse with even more buttons needs its own app to make those buttons press keys, and then you set those keys here.",
@@ -512,14 +514,17 @@ export const TOPICS: Topic[] = [
   {
     id: "toolbar",
     icon: "toolbar",
-    title: "Moving and hiding toolbar buttons",
-    keywords: "toolbar customize customise buttons move reorder hide show position top bottom left right side dock focus hide ui clean tools rearrange",
+    title: "Menu and toolbar buttons",
+    keywords: "menu command search toolbar customize customise buttons move reorder hide show position top bottom left right side dock focus hide ui clean tools rearrange",
     steps: [
-      "Menu > Customize toolbar… makes the buttons wiggle. Drag one to move it, or click it to hide it (it gets an eye with a line). Click it again to bring it back.",
+      "Open Menu for New, Open, Save and Export. Choose a category for more commands. Use the back arrow to return.",
+      "Press / in the menu to search by name or shortcut. Try “layers” or “PDF”. Use the up and down arrows to move through results and Enter to choose one.",
+      "Esc clears a search or takes you back from a category. Press Esc on the main list to close the menu.",
+      "Menu > Workspace > Customize toolbar makes the buttons wiggle. Drag one to move it, or click it to hide it (it gets an eye with a line). Click it again to bring it back.",
       "“Where it sits” puts the toolbar at the top, at the bottom, or down the left or right side.",
       "Hidden tools still work from their keys, and things like Layers, Find and Help are always in the Menu. The Menu itself can't be hidden.",
       "Press Done (or Esc) when it looks right. Reset puts every button back where it started.",
-      "Want the whole board to yourself? Menu > Hide the toolbar (Ctrl + \\) clears it away. Press it again, Esc, or “Show the toolbar” to bring it back.",
+      "Want the whole board to yourself? Menu > Workspace > Hide the toolbar (Ctrl + \\) clears it away. Press it again, Esc, or “Show the toolbar” to bring it back.",
       "Preferences > Toolbar has the same choices as a list, if you'd rather tick boxes.",
     ],
     showMe: '[data-tour="menu"]',
@@ -535,11 +540,11 @@ export const TOPICS: Topic[] = [
     keywords: "tabs tab boards board new blank template templates story planner webtoon episode character sheet mood timeline fic fanfic fanfiction planner archive ao3 ship chapters word count kudos another second switch close reopen rename move ctrl+n ctrl+w ctrl+tab recently closed",
     steps: [
       "Each board has its own tab along the top, like a web browser. Click a tab to switch boards. Your first board is called “My board”.",
-      "The + at the end of the tabs (or Menu > New board…) starts a new board. Pick a blank one or a template: Story planner, Webtoon episode, Character sheet, Mood board, Story timeline or Fic planner (archive style), which is laid out like a fic's work page with tags, a chapter index, a ship map and word goals. Ctrl + N starts a blank one straight away.",
+      "The + at the end of the tabs (or Menu > New) starts a new board. You can start blank or choose a template such as Story planner, Webtoon episode, Character sheet, Mood board, Story timeline or Fic planner (archive style). Fic planner has space for tags, a chapter index, a ship map and word goals. Ctrl + N starts a blank one straight away.",
       "Double-click a tab to rename it. Drag a tab sideways to move it.",
-      "The × on a tab (or Ctrl + W) closes it. Closing never deletes the board: Menu > Recently closed tabs… brings it back for 30 days, and Ctrl + Shift + T reopens the last one.",
+      "The × on a tab (or Ctrl + W) closes it. Closing keeps the board. To bring it back within 30 days, choose Menu > Boards & backups > Recently closed tabs. Ctrl + Shift + T reopens the last one.",
       "Ctrl + Tab and Ctrl + Shift + Tab go to the next and previous tab. Each board keeps its own Undo while Whitey is open.",
-      "Open a board file… and Recent boards open the file in a new tab, so nothing on your other boards changes.",
+      "Menu > Open and Menu > Boards & backups > Recent boards open the file in a new tab. Your other boards stay as they are.",
       "If you save only when you press Save, Whitey asks “Save your progress first?” before a new board. Preferences > Saving can make it ask every time.",
     ],
     showMe: '[data-tour="new-board"]',
@@ -583,7 +588,7 @@ export const TOPICS: Topic[] = [
     title: "Exporting a picture or PDF",
     keywords: "export download png jpg jpeg svg pdf picture image share print post transparent background selection",
     steps: [
-      "Menu > Export as picture or PDF… (Ctrl+Shift+E).",
+      "Choose Menu > Export or press Ctrl+Shift+E.",
       "Choose what: the whole board, just what you selected with the lasso, or what's on screen now.",
       "Choose the format: PNG for sharing, JPG for a smaller file, SVG to stay sharp at any size (opens in Canva), PDF for printing.",
       "Pick a size (2× is sharp on most screens) and a background: white, paper, or see-through (PNG and SVG).",
@@ -601,7 +606,7 @@ export const TOPICS: Topic[] = [
       "Choose “Update now” (your board is saved first and Whitey reopens by itself) or “Update later”.",
       "Later? The green “Update ready” label at the bottom stays until you update, and Whitey asks again next time it starts.",
       "Nothing is installed unless you say so. Whitey works fine offline.",
-      "Menu > Release notes shows what every version brought, newest first.",
+      "Choose Menu > Help & updates > Check for updates to check now. Release notes lists the changes, newest first.",
     ],
     actions: [{ label: "Check for updates", run: (_e, h) => h.checkForUpdates(), close: true }],
   },
@@ -611,11 +616,38 @@ export const TOPICS: Topic[] = [
     title: "Explore the mini-map",
     keywords: "map minimap overview navigate lost spot jump viewport corners",
     steps: [
-      "Open Menu > Mini-map. On the desktop you can also press Shift+M or move the button in Customize toolbar.",
+      "Open Menu > View & layers > Mini-map. On the desktop you can also press Shift+M or move the button in Customize toolbar.",
       "Tap anywhere to glide there. Drag the purple frame to pan. A pink dot jumps to a saved Spot at its original zoom.",
       "The corners button fits the whole board. The map hides while presenting or hiding the toolbar.",
     ],
     actions: [{ label: "Toggle mini-map", run: (_e, h) => h.toggleMiniMap(), close: true }],
+  },
+  {
+    id: "academy",
+    icon: "tour",
+    title: "Drawing Academy",
+    keywords: "learn practice lesson beginner plane gesture manhwa first strokes simple faces shapes hands proportions",
+    steps: [
+      "Start in Menu > Drawing Academy. Try Paper plane, then move from shapes to faces, hands and figures. Pick any lesson. On a phone, tap All lessons.",
+      "Watch the purple strokes, then try them on the pad. Replay the step as often as you like. Slide Guide to zero and see if you can draw it from memory.",
+      "Undo removes a line. Retry clears your practice drawing. You can undo Retry too.",
+      "Finish lesson remembers your progress on this device. Use Add to board before closing to keep your drawing as editable pen strokes. The example stays on the pad.",
+    ],
+    actions: [{ label: "Start practicing", run: (_e, h) => h.openAcademy(), close: true }],
+  },
+  {
+    id: "aids",
+    icon: "straighten",
+    title: "Drawing aids and rulers",
+    keywords: "ellipse oval perspective vanishing points mirror symmetry bend curve ruler steady snap",
+    steps: [
+      "Choose Menu > Drawing aids. Set Steady lines for the pen or highlighter. Pick a ruler and use Adjust ruler to move its dots. Recenter puts the guide back in view.",
+      "Try Symmetry for a butterfly. Move the center dot or turn the line with either end. Undo removes both halves together.",
+      "For a street, choose Perspective and aim toward either dot. Switch to one point to draw a room. Vertical edges work in both modes.",
+      "Start near an Ellipse or Curve to follow its edge. Start farther away for a free line. Turn Snap off to practice by eye.",
+      "Minimize keeps the ruler active. Close turns it off. Finished lines stay on the board, and rulers stay out of exports.",
+    ],
+    actions: [{ label: "Try drawing aids", run: (_e, h) => h.openAids(), close: true }],
   },
   {
     id: "poses",
@@ -626,6 +658,9 @@ export const TOPICS: Topic[] = [
       "Pick a hand or full body and try Guided sketch. Start with the big shapes. Draw over the guide, then tap Next when you feel ready. Hide the guide to see your own lines.",
       "Drag a dot to pose the figure or pick a joint for precise angles. Drag the empty space to turn it. Camera has front, back and side views, perspective and zoom.",
       "Show me demonstrates the first line. Each step leaves your pen marks in place. Skip ahead, go back or close the lesson whenever you like.",
+      "Turn on Fade as I draw to lighten the reference with each new stroke. The guide comes back at the start of the next step.",
+      "In Full body, pin a wrist or foot under Hold in place. Plant feet levels both feet. Choose an arm or leg to mirror it to the other side. Release a pin if you need more reach.",
+      "Undo pose and Redo pose let you experiment without changing the board. Try High five or Conversation to place two figures, then edit each separately.",
       "Use Close hand for a quick grip. Drag moves a joint. Slide bends it as you move sideways. In Ring, select a dot, choose the angle and turn the ring. Reset joint starts that part over.",
       "Use Shape to blend hand types and adjust each finger, the palm, wrist or nails. Turn the hand around to see the nails. Drag the sphere in Light to study shadows.",
       "For a figure, choose Hands and pick one or both wrists. Use a hand on this board or pose fingers up close. Apply to figure keeps the fingers linked when the body moves.",
@@ -641,7 +676,7 @@ export const TOPICS: Topic[] = [
     title: "Letter a comic or reuse artwork",
     keywords: "balloon bubble tail speech dialogue thought script sound effects sfx lettering library favorites My Stuff",
     steps: [
-      "Choose Lettering, script & My Stuff in the menu. Pick a balloon style and type your line. Drag the purple handle to point the tail, or connect it to a second balloon in the same panel. Double-tap the words to edit them.",
+      "Choose Menu > Comics & replay > Lettering, script & My Stuff. Pick a balloon style and type your line. Drag the purple handle to point the tail, or connect it to a second balloon in the same panel. Double-tap the words to edit them.",
       "Try Sound effect for curved words, a gradient, speed lines or a burst. Select the lettering and choose Panel to let it overflow a border.",
       "In Script, paste one line per balloon. Try Yuna (thought): Is that him? or SFX: THUD. Set character colors and fonts before placing. Drag each line onto a panel. Tap a checked line to find it again.",
       "Select artwork and choose My Stuff. Name the selection, choose a folder and save. Tap or drag a saved design to place a new editable copy on any board.",
@@ -658,7 +693,7 @@ export const TOPICS: Topic[] = [
       "Select a picture with the lasso and choose Crop. Choose a box, a circle or a freehand outline. Drag inside to move the window, use a corner or Zoom to resize, then apply. Restore original undoes the crop at any time.",
       "Start a Webtoon episode or select a rectangle or ellipse and choose Panel. Select it with artwork and choose Clip to use the shape as a mask. Start a stroke inside to contain it. Select the border to move all its contents.",
       "In Panel, drag across the preview to cut at any angle. Hold Shift to snap. Adjust the gap or cut one side again. Change Space above row to move that row and the panels below it together. Select artwork and choose Panel > Allow overflow to cross a border. Detach artwork or release the mask to keep the art on its own.",
-      "Open Panels & reader to scroll, choose a phone ratio and tap a panel to return to it. Only panel contents and attached overflow appear. Choose a single panel, an entire strip, or a slice height to download numbered PNGs together.",
+      "Open Menu > Comics & replay > Panels & reader to scroll, choose a phone ratio and tap a panel to return to it. Only panel contents and attached overflow appear. Choose a single panel, an entire strip, or a slice height to download numbered PNGs together.",
       "Name panels in the panel editor. Use Panel navigator to jump by thumbnail. When exporting slices, open Preview slices & adjust cuts to review each file. Move the cut if a line crosses a balloon.",
       "Editable Whitey files contain the original pictures. Share a rendered export to keep the cropped areas out. Check the time-lapse before sharing earlier edits.",
     ],
@@ -670,7 +705,7 @@ export const TOPICS: Topic[] = [
     title: "Record a time-lapse",
     keywords: "replay recording video movie animation export gif webm mp4 speed resolution 1080p 1440p 4k uhd",
     steps: [
-      "Open Menu > Time-lapse and choose Record. Tap Whitey’s camera to pause and review. Switching boards pauses recording too.",
+      "Open Menu > Comics & replay > Time-lapse and choose Record. Tap Whitey’s camera to pause and review. Switching boards pauses recording too.",
       "The replay keeps edits including erased marks in a separate local file, up to 16 MB per board. After a restart, open Time-lapse and choose Resume recording.",
       "Drag the slider, set the speed or choose a clip length and layout. Layers currently hidden stay out of the export. Leave out pictures to keep references private.",
       "Choose MP4 or WebM and pick a resolution. The preview shows the exported dimensions. Compatible devices offer 720p, 1080p, 1440p and 4K. GIF uses 480 pixels on the long edge.",
@@ -685,7 +720,7 @@ export const TOPICS: Topic[] = [
     title: "QuickMenu and pen controls",
     keywords: "quickmenu radial wheel paw color favorite size button xp pen stylus tablet pressure feel hover",
     steps: [
-      "Right-click the board, tap the pen side button or tap with three fingers to open QuickMenu. Menu > QuickMenu opens it in the center. Drag with the right button to pan.",
+      "Right-click the board, tap the pen side button or tap with three fingers to open QuickMenu. Menu > Workspace > QuickMenu opens it in the center. Drag with the right button to pan.",
       "Tap a tool or a saved pen. Tap the paw for palette colors. Tap outside the wheel to close it.",
       "The settings button opens Pen and buttons. Assign the eight slots clockwise from the top and choose what the pen side button and eraser end do.",
       "Draw on the test pad to check buttons and pressure. Soft needs a lighter touch than Firm. Hover shows the pen size and color when your device supports it.",
@@ -710,7 +745,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   colors: {
     steps: [
       "Tap the colors button in the dock for your palette, sizes, dashed lines, opacity and the eyedropper. The names at the top switch palettes.",
-      "Menu > Preferences > Colors: make palettes of up to 8 colors. “Add new color palette” starts from a copy, a theme (Pastel, Earthy, Bright, Grays) or just one color.",
+      "Use Menu > Workspace > Preferences > Colors to make palettes of up to 8 colors. “Add new color palette” starts from a copy, a theme (Pastel, Earthy, Bright, Grays) or just one color.",
       "Tap a color in a palette to change it on the color wheel, with the brightness slider or a hex code like #7466e8.",
       "Under “The whole palette”, Saturation makes every color grayer or more vivid at once, and Brightness makes them darker or lighter. “Reset colors to how they were” puts them back.",
       "The trash on a palette's card deletes that palette (tap it twice). Whitey's own palette always stays.",
@@ -730,7 +765,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   preferences: {
     title: "Your settings (Preferences)",
     steps: [
-      "Menu > Preferences opens your settings.",
+      "Menu > Workspace > Preferences opens your settings.",
       "General: Draw with finger, Hold to straighten and Steady lines.",
       "Colors: your palettes, and the start colors for sticky notes and the highlighter.",
       "Fonts: your fonts, and the one new text starts in.",
@@ -745,19 +780,20 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "Tap a board to switch to it. Tap New board for a blank board or a template: Story planner, Webtoon episode, Character sheet, Mood board, Story timeline or Fic planner (archive style).",
       "Press and hold a board to rename it or close it. Closing never deletes it: Recently closed at the bottom brings it back for 30 days.",
       "Android's back button closes the list of boards.",
-      "Each board keeps its own Undo while Whitey is open. Open a board file… opens the file as a new board.",
+      "Each board keeps its own Undo while Whitey is open. To load a file as a new board, tap Menu > Open.",
     ],
     showMe: '[data-tour="boards"]',
   },
   toolbar: {
     title: "Your dock: the tools at the bottom",
-    keywords: "dock toolbar tools bottom more add plus customize change pick favorite hide ui focus fade options",
+    keywords: "menu command search dock toolbar tools bottom more add plus customize change pick favorite hide ui focus fade options",
     steps: [
+      "Tap Menu for New, Open, Save and Export. Open a category and tap the back arrow to return. Tap Search commands to find a tool by name, like “layers”.",
       "The dock at the bottom holds up to 5 tools you pick, plus colors and More.",
       "Tap a tool once to use it. Tap it again for its options (sizes, colors, dashed lines, My pens).",
       "+ Add puts in a sticky note, a text box, a picture or a shape, like Canva's Add button.",
       "More has every tool that isn't in your dock, plus Board background, Hide the toolbar and Change the dock.",
-      "Menu > Change the dock… (or Preferences > Toolbar) picks which tools sit in the dock.",
+      "Menu > Workspace > Change the dock (or Preferences > Toolbar) picks which tools sit in the dock.",
       "While you draw, the dock fades so it isn't in the way. You can turn that off in Preferences > Toolbar.",
       "When something is selected, the dock turns into its options (Color, Rotate, Delete…). Tap Done to go back.",
     ],
@@ -770,17 +806,17 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   saving: {
     steps: [
       "Everything is saved by itself as you work, and again whenever you leave the app. The bottom-left corner shows “Saved”.",
-      "Menu > Preferences > Saving picks how often: right away (the usual), every 30 seconds, every minute, every 5 minutes, or only when you tap Menu > Save.",
+      "In Menu > Workspace > Preferences > Saving you can choose to save right away (the default), every 30 seconds, every minute, every 5 minutes or only when you tap Menu > Save.",
       "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw (Preferences > Saving can make that 5 or 30).",
-      "Menu > Restore from a backup lists them. Tap one to see what's in it before you restore it (and you can undo that).",
-      "Menu > Save a copy as… saves a file anywhere on your phone or tablet; Open a board file… opens one.",
-      "Menu > Recent boards… shows the last 8 board files you opened or saved.",
+      "Open Menu > Boards & backups > Restore a backup to see them. Tap one to see what's in it before you restore it (and you can undo that).",
+      "Choose Menu > Boards & backups > Save a copy to save a file on your phone or tablet. Use Menu > Open to read it.",
+      "Menu > Boards & backups > Recent boards shows the last 8 board files you opened or saved.",
       "Your board lives inside the Whitey app. Installing a new version keeps it, but uninstalling Whitey deletes it, so save a copy first.",
     ],
   },
   find: {
     steps: [
-      "Tap the magnifier at the top (or Menu > Find on board…) and type a word.",
+      "Tap the magnifier at the top (or Menu > View & layers > Find on board) and type a word.",
       "Every note, text box and handwritten line with that word gets a yellow mark, and Whitey glides to the first one with a little ring around it.",
       "Tap the arrows (or Search on the keyboard) to go to the next one. The bar shows “2 of 5”.",
       "Handwriting can be found too. The first time, Find asks to download Google's handwriting reader (English and Filipino, about 40 MB, once). After that it works with no internet.",
@@ -789,7 +825,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   },
   export: {
     steps: [
-      "Menu > Export as picture or PDF…",
+      "Tap Menu > Export.",
       "Choose what: the whole board, what you selected, or what's on screen now.",
       "PNG for sharing, JPG for a smaller file, SVG to stay sharp (opens in Canva), PDF for printing.",
       "Pick a size and a background (white, paper, or see-through), then tap Export and choose where to save it.",
@@ -803,7 +839,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "The first time, Android asks you to let Whitey install apps. Turn on “Allow from this source”, come back, and tap Update now again.",
       "Whitey closes for a moment while it updates. Open it again and your board is right where you left it.",
       "Later? The green “Update ready” label at the bottom stays until you update. Nothing is installed unless you say so.",
-      "Menu > Release notes shows what every version brought, newest first.",
+      "Choose Menu > Help & updates > Check for updates to check now. Release notes lists the changes, newest first.",
     ],
   },
   draw: {
@@ -861,7 +897,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   },
   present: {
     steps: [
-      "Menu > Present, or “Present spots” in the Spots list.",
+      "Menu > View & layers > Present, or “Present spots” in the Spots list.",
       "Use the bottom menu for Laser, Spotlight, Hidden or Fading ink. The ink fades in two seconds. Move board pans with one finger. Two fingers still move and zoom.",
       "If you saved spots, tap Next and Back at the bottom to glide from one to the next.",
       "Tap Exit to stop. You're back where you were.",
@@ -873,7 +909,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
     steps: [
       "One finger draws with the tool you picked. Two fingers always zoom and move the board.",
       "Using a stylus like the S Pen? Press harder for thicker lines. Your palm can rest on the screen while the pen is near.",
-      "After a pen is used, one finger moves the board instead of drawing. Change this with Menu > Preferences > General > Draw with finger.",
+      "After a pen is used, one finger moves the board instead of drawing. Change this with Menu > Workspace > Preferences > General > Draw with finger.",
     ],
   },
 };
@@ -1021,7 +1057,7 @@ export class Manual {
     keymap.onChange(fill);
     const tip = document.createElement("p");
     tip.className = "manual-note";
-    tip.textContent = "Change any of these in Menu > Preferences > Keyboard shortcuts, where the side buttons on your mouse can take a shortcut too.";
+    tip.textContent = "Change any of these in Menu > Workspace > Preferences > Keyboard shortcuts, where the side buttons on your mouse can take a shortcut too.";
     d.append(grid, tip);
     return d;
   }

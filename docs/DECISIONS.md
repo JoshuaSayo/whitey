@@ -440,3 +440,11 @@ The format 12 migration preserves previous items. Store the pose in editable boa
 A new guide starts with Innerscene’s CC0 hand or 53-bone body. Format 13 records this choice on the pose. Unmarked references keep their previous geometry during migration, including those in My Stuff. The Trace switch is reversible. A changed silhouette can move relative to existing ink.
 
 Use Three.js for skeletal transforms and keep the software renderer for predictable offline previews and exports. One local model serves either side of the body. Store angles, proportions and camera settings in a board. Meshes ship with the app and remain outside board files and undo history.
+
+## D62. Keep practice separate from board edits (2026-12-15)
+
+A searchable menu puts common file and drawing actions first. Categories replace its contents in place, including on touch screens. Retain shortcut labels and older command names in search.
+
+The Academy stores only progress on this device. Drafts live in the dialog. Add to board transfers ordinary strokes as one undo step. Rulers act on sampled input, after steadying, and disappear when switching boards. Mirrored strokes capture panels independently. The optional sketch fade affects the board view alone.
+
+Pose constraints use model coordinates, so camera changes do not move pins. One drag is one change in the pose editor's own history. Save only the resulting pose. Paired references become two independent items in one board transaction. These choices keep format 13 and allow v0.1.32 to open the same boards.

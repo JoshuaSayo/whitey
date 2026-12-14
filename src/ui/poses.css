@@ -1,15 +1,9 @@
-@media (pointer: fine) {
-  body .popover.main-menu .menu-item {
-    min-height: 26px;
-    padding-block: 2px;
-  }
-}
 dialog:has(.pose-editor) {
   width: min(942px, calc(100vw - 32px));
   max-height: calc(100dvh - 22px);
   overflow: auto;
 }
-.pose-editor {
+.dlg.pose-editor {
   --lav: #eee9ff;
   --purple: #5e40bd;
   --rim: #dcd3e9;
@@ -377,7 +371,7 @@ body:has(dialog[open], .tour-card:not([hidden])) .start-sketch {
     height: calc(100dvh - 12px);
     max-height: calc(100dvh - 12px);
   }
-  .pose-editor {
+  .dlg.pose-editor {
     padding: 10px;
     gap: 8px;
     height: 100%;
@@ -724,5 +718,164 @@ body:has(.popover:not([hidden])) :is(.start-sketch, .sketch-guide, .first-line) 
   }
   .pose-editor .pose-right {
     padding-right: 3px;
+  }
+}
+/* Pose navigation stays in one row as the preset library grows. */
+.pose-strip {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  gap: 4px;
+  align-items: center;
+}
+.pose-strip > button {
+  font-size: 22px;
+  padding: 3px;
+  min-height: 48px;
+  color: var(--purple);
+}
+.pose-strip .pose-presets {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  padding-bottom: 3px;
+}
+.pose-strip .pose-presets button {
+  flex: 0 0 calc((100% - 25px) / 6);
+  min-width: 68px;
+  min-height: 44px;
+  scroll-snap-align: start;
+  font-size: 12px;
+  line-height: 1.2;
+  align-content: center;
+}
+.pose-presets button[data-pair] {
+  border-style: dashed;
+  border-color: #917abb;
+}
+.pose-pair {
+  background: var(--lav);
+  border-radius: 14px;
+  padding: 16px;
+  line-height: 1.5;
+}
+.pose-pair p {
+  margin: 8px 0 14px;
+}
+.pose-editor .pose-top :is(.pose-undo, .pose-redo) {
+  padding: 4px;
+  min-width: 36px;
+  display: grid;
+  place-items: center;
+}
+.pose-top button:disabled {
+  opacity: 0.44;
+  cursor: default;
+}
+.pose-top svg {
+  width: 21px;
+  height: 21px;
+}
+.pose-hold {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.pose-hold strong {
+  align-self: center;
+  font-size: 13px;
+}
+.pose-hold button[aria-pressed="true"] {
+  border-color: #288272;
+  color: #175445;
+  background: #dff7ee;
+}
+.pins i.pinned {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: #16826e;
+  box-shadow: 0 0 0 2px #16826e44;
+}
+.pose-warning {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff0d0;
+  color: #703d10;
+  font-size: 13px;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .pose-editor :is(button, select, .trace-toggle, .pose-slider input, .keep-pose summary),
+  .pose-editor .view-actions button {
+    min-height: 42px;
+  }
+  .pose-editor .view-actions button {
+    min-width: 42px;
+  }
+  .pose-editor .pose-top,
+  .pose-editor .pose-kind {
+    gap: 4px;
+  }
+  .pose-editor .pose-top :is(.pose-undo, .pose-redo) {
+    min-width: 40px;
+  }
+  .pose-editor .pose-presets button {
+    min-width: 72px;
+    font-size: 12px;
+  }
+  .pose-editor .pose-stage {
+    width: min(100%, clamp(144px, calc(100dvh - 525px), 307px));
+  }
+  .pose-editor .view-actions {
+    transform: none;
+  }
+}
+@media (max-width: 380px) {
+  .pose-editor .pose-top button {
+    padding-inline: 4px;
+  }
+  .pose-editor .mirror::before {
+    display: none;
+  }
+  .pose-editor .pose-top,
+  .pose-editor .pose-kind {
+    gap: 2px;
+  }
+  .pose-editor .pose-top .mirror {
+    margin-left: 2px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .pose-editor .pose-stage {
+    width: min(100%, 225px);
+  }
+}
+/* Keep the footer outside the scrolling controls, including when the board
+   picker consumes a second header row or production CSS loads out of order. */
+
+@media (min-width: 761px) and (min-height: 701px) {
+  .pose-editor .pose-right {
+    max-height: min(75dvh, 690px);
+  }
+}
+@media (max-width: 760px) {
+  .dlg.pose-editor > header,
+  .dlg.pose-editor > footer {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 760px) and (max-height: 710px) {
+  .pose-editor .pose-layout {
+    overflow-y: auto;
+  }
+  .pose-editor .pose-right {
+    flex: none;
+    overflow: visible;
+  }
+  .pose-editor .pose-right nav {
+    position: static;
   }
 }

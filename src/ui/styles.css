@@ -214,10 +214,6 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
 .menu-item:hover, .menu-item:focus-visible { background: var(--surface-2); outline: none; }
 .menu-item kbd, .tip kbd { margin-left: auto; }
 .menu-sep { height: 1px; background: var(--line); margin: 4px 6px; }
-/* With a mouse, the long Menu packs a little tighter so all five groups fit a laptop screen without scrolling. */
-@media (pointer: fine) {
-  .popover.main-menu .menu-item { min-height: 29px; padding-block: 3px; }
-}
 
 kbd {
   font-family: inherit;
@@ -1162,7 +1158,7 @@ dialog { overflow-y: auto; }
   :root { --btn: 40px; }
 }
 
-/* ---------- preferences (Menu > Preferences) ---------- */
+/* ---------- preferences (Menu > Workspace > Preferences) ---------- */
 dialog:has(.prefs-dlg) { width: min(820px, calc(100vw - 24px)); height: min(640px, calc(100vh - 48px)); overflow: hidden; }
 .dlg.prefs-dlg { padding: 0; gap: 0; height: 100%; }
 .prefs-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 12px 22px; border-bottom: 1px solid var(--line); }
@@ -1503,7 +1499,7 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
 .pal-card-del.armed { opacity: 1; background: #fbd3da; box-shadow: inset 0 0 0 1.5px var(--danger); animation: key-wiggle 0.5s ease-in-out 2; }
 @media (hover: none) { .pal-card-del { opacity: 0.9; } }
 
-/* Menu > Release notes */
+/* Menu > Help & updates > Release notes */
 .notes-dlg h2 { display: flex; align-items: center; gap: 8px; }
 .notes-dlg h2 svg { width: 26px; height: 26px; }
 .notes-list { max-height: min(60vh, 520px); overflow: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 6px; margin: 4px 0 8px; }

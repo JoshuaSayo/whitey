@@ -152,13 +152,18 @@ for (const [name, size] of Object.entries(SIZES)) {
       }
       await page.getByRole("button", { name: "Menu" }).tap();
       await inView(".popover");
-      // Her five groups; switches like Draw with finger live in Preferences now.
-      await expect(page.locator(".popover")).toContainText(/Change the dock|Customize toolbar/);
-      await expect(page.locator(".popover")).toContainText("Check for updates");
-      await expect(page.locator(".popover")).toContainText("Release notes");
-      await expect(page.locator(".popover")).not.toContainText("Draw with finger");
-      await expect(page.locator(".popover")).not.toContainText("Keyboard shortcuts");
-      await expect(page.locator(".popover")).not.toContainText("Windows starts");
+      const menu = page.locator(".main-menu");
+      await menu.getByText("Workspace").tap();
+      await expect(menu).toContainText(/Change the dock|Customize toolbar/);
+      await expect(menu).not.toContainText("Draw with finger");
+      await expect(menu).not.toContainText("Windows starts");
+      await menu.getByRole("button", { name: /Back to menu/ }).tap();
+      await menu.getByText("Help & updates").tap();
+      await expect(menu).toContainText("Check for updates");
+      await expect(menu).toContainText("Release notes");
+      await expect(menu).not.toContainText("Keyboard shortcuts");
+      await menu.getByRole("button", { name: /Back to menu/ }).tap();
+      await menu.getByText("View & layers").tap();
       await page.locator(".popover").getByText("View layers").tap();
       await inView("#layers");
       await page.locator('[data-tour="help"]').tap();
@@ -242,6 +247,7 @@ test.describe("touch input", () => {
 
     // Preferences > General > Draw with finger turns finger drawing back on.
     await page.getByRole("button", { name: "Menu" }).tap();
+    await page.locator(".main-menu").getByText("Workspace", { exact: true }).tap();
     await page.locator(".popover").getByText("Preferences").tap();
     const finger = page.locator('[data-pref="finger"]');
     await expect(finger).toHaveAttribute("aria-checked", "false");
@@ -323,6 +329,7 @@ test.describe("updates inside the app", () => {
     await newVersion(page);
     await page.evaluate(() => ((window as any).e2eInstallAnswer = "permission"));
     await page.getByRole("button", { name: "Menu" }).tap();
+    await page.locator(".main-menu").getByText("Help & updates", { exact: true }).tap();
     await page.locator(".popover").getByText("Check for updates").tap();
     const dlg = page.locator("#dialog");
     await expect(dlg).toBeVisible();
@@ -341,6 +348,7 @@ test.describe("updates inside the app", () => {
   test("says so when the download isn't there, and when Whitey is up to date", async ({ page }) => {
     await open(page);
     await page.getByRole("button", { name: "Menu" }).tap();
+    await page.locator(".main-menu").getByText("Help & updates", { exact: true }).tap();
     await page.locator(".popover").getByText("Check for updates").tap();
     await expect(page.locator("#toast")).toContainText("Whitey is up to date");
 
