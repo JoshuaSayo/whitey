@@ -86,3 +86,14 @@ Phones on 0.1.6 to 0.1.8 have no updater: install 0.1.9 from the releases page o
 - No Play Store build (`.aab`) or listing.
 - No background update check or Android notification: the check runs while Whitey is open.
 - Only Android: iOS would need a Mac to build and an Apple developer account.
+
+## Checking startup on a release build
+
+The Android build script checks the public WorkDatabase_Impl() constructor with the Android SDK's apkanalyzer in both optimized APKs. AndroidX Startup needs it before the first activity can run. The v0.1.33 release is a negative test case. The class name alone was present in that release.
+
+Test the signed update over an existing install on a test device. Keep app data. Check a cold launch, the first usable board or tour, background and resume, and a second cold launch. Inspect Android's exit history for new crashes and hangs. The browser tests do not exercise native initialization.
+
+```sh
+adb shell am start -W -n io.github.joshuasayo.whitey/.MainActivity
+adb shell dumpsys activity exit-info io.github.joshuasayo.whitey
+```

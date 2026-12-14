@@ -2,6 +2,12 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.34
+
+- Fixed a crash that closed Whitey on Android before the board appeared.
+- If Whitey won’t open, get the Android APK from the Whitey release page. Choose the standard APK for most phones or the 32-bit APK for older 32-bit devices.
+- Install it over your current app to keep your boards. Do not uninstall Whitey or clear app storage.
+
 ## 0.1.33
 
 - Try Drawing Academy. Follow animated lines through 14 short lessons, from a paper plane to manhwa poses. Keep your own drawing with Add to board.

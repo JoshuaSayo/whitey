@@ -28,4 +28,15 @@ pick() {
 }
 pick arm64 "Whitey_${version}_android.apk"
 pick arm "Whitey_${version}_android-32bit.apk"
+# Room reflectively constructs this class during AndroidX Startup. Inspect the
+# finished, optimized DEX in each APK, since debug builds skip shrinking.
+analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+for apk in "$out/Whitey_${version}_android.apk" "$out/Whitey_${version}_android-32bit.apk"; do
+  code=$("$analyzer" dex code --class androidx.work.impl.WorkDatabase_Impl "$apk")
+  if ! grep -Eq '^[[:space:]]*\.method public (constructor )?<init>\(\)V' <<< "$code"; then
+    echo "::error::$apk is missing the public WorkDatabase_Impl() constructor needed at startup"
+    exit 1
+  fi
+  echo "Verified WorkDatabase_Impl() in $apk"
+done
 ls -l "$out"

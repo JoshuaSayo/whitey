@@ -448,3 +448,7 @@ A searchable menu puts common file and drawing actions first. Categories replace
 The Academy stores only progress on this device. Drafts live in the dialog. Add to board transfers ordinary strokes as one undo step. Rulers act on sampled input, after steadying, and disappear when switching boards. Mirrored strokes capture panels independently. The optional sketch fade affects the board view alone.
 
 Pose constraints use model coordinates, so camera changes do not move pins. One drag is one change in the pose editor's own history. Save only the resulting pose. Paired references become two independent items in one board transaction. These choices keep format 13 and allow v0.1.32 to open the same boards.
+
+## D63. Preserve the Android startup database constructor (2026-12-15)
+
+On Android 16, v0.1.33 died in WorkManagerInitializer before MainActivity. Room loads WorkDatabase_Impl by name. Both optimized APKs contained the class without its public zero-argument constructor. Keep the database name and the generated implementation with that constructor, and verify the compiled code in both APKs before upload. This follows the [R8 guidance on reflective construction](https://developer.android.com/topic/performance/app-optimization/full-mode). Keep shrinking enabled and let WorkManager initialize normally. No change to board storage or format 13.

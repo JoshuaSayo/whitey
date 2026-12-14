@@ -238,3 +238,10 @@ Record results here with the date, Windows version, XP-Pen model and driver vers
 - Rehearsed updates from v0.1.32 with the browser stand-in and three Android layouts. Verified an unchanged backup, 22 strokes, settings and a new mind map topic. Compared identical rendered pixels for older hand and body guides, ink, a shape and a transformed picture.
 - Website layout, tour, drawing animations and practice checks passed. All 16 example views loaded and decoded. Physical pen, phone and tablet behavior, native Android bridge, system file dialogs and an in-place installation on a user device remain untested.
 - The first hosted run caught horizontal overflow on the 360 px Academy page. Reproduced at 320 px locally and at 360 px with wider type. Let the lesson grid shrink and the footer wrap. Added narrow-screen assertions for the drawing surface, slider and lesson actions. The three earlier timing-sensitive browser cases passed nine additional runs locally.
+
+## v0.1.34 Android startup (2026-12-15)
+
+- Android 16 reported five v0.1.33 startup exceptions in AndroidX Startup. The last trace ended at WorkManagerInitializer creating WorkDatabase. Both shipped APKs contained WorkDatabase_Impl with no constructor in their DEX method tables.
+- The release build script now checks the optimized code of each APK. A local shell fixture accepted a public no-argument constructor and rejected each ABI in turn when given only a constructor with an argument.
+- Typecheck, 382 unit tests, Rust formatting, Clippy with warnings denied, 20 Rust tests and the separate live fetch passed. See the [Android launch checklist](ANDROID.md#checking-startup-on-a-release-build) for signed hardware testing.
+- 235 Chrome scenarios passed across the main run and one rerun. The first run caught a single release-note bullet. The revised notes cover the fix, APK choice and safe in-place installation.
