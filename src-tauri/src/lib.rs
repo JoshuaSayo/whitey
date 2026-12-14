@@ -3,6 +3,7 @@
 
 mod ink;
 mod storage;
+mod web;
 
 use std::path::PathBuf;
 use storage::{atomic_write, BackupInfo, BoardFileInfo, Storage, WorkspaceFiles, MAIN_BOARD};
@@ -269,6 +270,8 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
+        // Link cards' Open button: the browser on Windows, the app Android picks.
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let root = data_dir(app);
             app.manage(Storage::new(root));
@@ -303,6 +306,9 @@ pub fn run() {
             ink::ink_status,
             ink::ink_download,
             ink::ink_recognize,
+            web::fetch_page,
+            web::fetch_picture,
+            web::open_url,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Whitey");

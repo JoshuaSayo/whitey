@@ -4,6 +4,7 @@ import { screenToWorld, visibleWorldRect } from "../editor/camera";
 import { PEN_COLORS, type Editor } from "../editor/editor";
 import { bboxIntersects, itemsBBox } from "../model/geometry";
 import { newId } from "../model/ids";
+import { pastedUrl } from "../model/links";
 import {
   CLIP_MIME,
   cleanPastedText,
@@ -27,6 +28,8 @@ export interface ClipboardHooks {
   newTextFont(): { font?: string; fontName?: string };
   /** Font files dropped on the board: add them to her fonts. */
   addFontFiles(files: File[]): void;
+  /** A pasted or dropped web address: make a link card for it. */
+  pasteLink(url: string, at: Vec | null): void;
 }
 
 /** Pasted text starts at this on-screen size. */
@@ -131,7 +134,10 @@ export class ClipboardController {
       return;
     }
     if (text) {
-      this.pasteText(text, at);
+      // A web address on its own becomes a link card (title, site and preview picture).
+      const url = pastedUrl(text) ?? (images.length === 0 ? pastedUrl(dt.getData("text/uri-list")?.split("\n")[0] ?? "") : null);
+      if (url) this.hooks.pasteLink(url, at);
+      else this.pasteText(text, at);
       return;
     }
     const files = [...(dt.files ?? [])];

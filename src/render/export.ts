@@ -7,9 +7,10 @@ import type { FontStore } from "../editor/fonts";
 import { assetMime, referencedAssets } from "../model/assets";
 import { FORMAT_INFO, supportsTransparency, type ExportBackground, type ExportFormat } from "../model/export";
 import { buildPdf, pdfPageSize } from "../model/pdf";
-import type { BBox, ImageItem, Item, NoteItem, ShapeItem, StrokeItem, TextItem } from "../model/types";
-import { HIGHLIGHT_ALPHA, NOTE_FONT, NOTE_PAD, PAPER, TEXT_LINE, noteFill, noteLines, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
+import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TextItem } from "../model/types";
+import { HIGHLIGHT_ALPHA, NOTE_FONT, NOTE_PAD, PAPER, TEXT_FONT, TEXT_LINE, clampLines, noteFill, noteLines, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
 import { itemRotation, localBox } from "../model/geometry";
+import { CARD_TEXT_H, CARD_W, siteName } from "../model/links";
 
 /** The export's background: none, white, or the board's own paper color. */
 export function backgroundColor(bg: ExportBackground, format: ExportFormat, paper: string = PAPER): string | null {
@@ -120,7 +121,7 @@ function strokeSvg(s: StrokeItem): string {
 function turned(it: Item, svg: string): string {
   const rot = itemRotation(it);
   if (!rot || !svg || it.type === "stroke") return svg;
-  const { cx, cy } = localBox(it as NoteItem | ImageItem | TextItem | ShapeItem);
+  const { cx, cy } = localBox(it as NoteItem | ImageItem | TextItem | LinkItem | ShapeItem);
   return `<g transform="rotate(${num((rot * 180) / Math.PI)} ${num(cx)} ${num(cy)})">${svg}</g>`;
 }
 
@@ -192,7 +193,44 @@ function imageSvg(im: ImageItem, assets: Record<string, string>): string {
   if (!b64) {
     return `<rect x="${num(im.x)}" y="${num(im.y)}" width="${num(im.w)}" height="${num(im.h)}" fill="#d9435a" fill-opacity="0.06" stroke="#d9435a" stroke-opacity="0.5"/>`;
   }
-  return `<image x="${num(im.x)}" y="${num(im.y)}" width="${num(im.w)}" height="${num(im.h)}" preserveAspectRatio="none" href="data:${assetMime(im.src)};base64,${b64}"/>`;
+  const see = im.opacity !== undefined && im.opacity < 1 ? ` opacity="${num(im.opacity)}"` : "";
+  const cx = im.x + im.w / 2;
+  const cy = im.y + im.h / 2;
+  const flip = im.flipX || im.flipY ? ` transform="translate(${num(cx)} ${num(cy)}) scale(${im.flipX ? -1 : 1} ${im.flipY ? -1 : 1}) translate(${num(-cx)} ${num(-cy)})"` : "";
+  return `<image x="${num(im.x)}" y="${num(im.y)}" width="${num(im.w)}" height="${num(im.h)}" preserveAspectRatio="none"${flip}${see} href="data:${assetMime(im.src)};base64,${b64}"/>`;
+}
+
+/** A link card as SVG: the preview picture cropped to fill its strip, the title and the site, and a real link. */
+function linkSvg(c: LinkItem, assets: Record<string, string>, clipId: string): string {
+  const s = c.w / CARD_W;
+  const r = Math.min(12 * s, c.w / 4, c.h / 4);
+  const textH = Math.min(c.h, CARD_TEXT_H * s);
+  const ph = c.preview ? c.h - textH : 0;
+  const b64 = c.preview ? assets[c.preview] : undefined;
+  const pad = 14 * s;
+  const titleSize = 15 * s;
+  const metaSize = 12 * s;
+  const ctx = measureCtx();
+  ctx.font = `600 ${titleSize}px ${TEXT_FONT}`;
+  const title = clampLines(ctx, c.title, c.w - pad * 2, 2)
+    .map((line, i) => `<text x="${num(c.x + pad)}" y="${num(c.y + ph + pad * 0.85 + i * titleSize * 1.25)}" dominant-baseline="text-before-edge" xml:space="preserve">${esc(line)}</text>`)
+    .join("");
+  ctx.font = `${metaSize}px ${TEXT_FONT}`;
+  const meta = clampLines(ctx, c.by ? `${siteName(c.url)} · ${c.by}` : siteName(c.url), c.w - pad * 2, 1)[0] ?? "";
+  const picture =
+    ph > 0
+      ? b64
+        ? `<image x="${num(c.x)}" y="${num(c.y)}" width="${num(c.w)}" height="${num(ph)}" preserveAspectRatio="xMidYMid slice" href="data:${assetMime(c.preview!)};base64,${b64}"/>`
+        : `<rect x="${num(c.x)}" y="${num(c.y)}" width="${num(c.w)}" height="${num(ph)}" fill="#ece6dc"/>`
+      : "";
+  return (
+    `<a href="${esc(c.url)}"><g><clipPath id="${clipId}"><rect x="${num(c.x)}" y="${num(c.y)}" width="${num(c.w)}" height="${num(c.h)}" rx="${num(r)}"/></clipPath>` +
+    `<rect x="${num(c.x)}" y="${num(c.y)}" width="${num(c.w)}" height="${num(c.h)}" rx="${num(r)}" fill="#ffffff" filter="url(#note-shadow)"/>` +
+    `<g clip-path="url(#${clipId})">${picture}` +
+    `<g fill="#26262e" font-family="${esc(TEXT_FONT)}" font-size="${num(titleSize)}" font-weight="600">${title}</g>` +
+    `<text x="${num(c.x + pad)}" y="${num(c.y + c.h - pad * 0.8 - metaSize)}" dominant-baseline="text-before-edge" fill="#8a7f74" font-family="${esc(TEXT_FONT)}" font-size="${num(metaSize)}" xml:space="preserve">${esc(meta)}</text></g>` +
+    `<rect x="${num(c.x)}" y="${num(c.y)}" width="${num(c.w)}" height="${num(c.h)}" rx="${num(r)}" fill="none" stroke="#3c2d1e" stroke-opacity="0.14" stroke-width="${num(Math.max(0.5 * s, 0.5))}"/></g></a>`
+  );
 }
 
 /**
@@ -206,11 +244,15 @@ export function buildSvg(items: readonly Item[], bbox: BBox, background: string 
   let clip = 0;
   for (const it of items) {
     if (it.hidden) continue;
+    const before = parts.length;
     if (it.type === "stroke") parts.push(strokeSvg(it));
     else if (it.type === "shape") parts.push(turned(it, shapeSvg(it)));
     else if (it.type === "note") parts.push(turned(it, noteSvg(it, `note-clip-${clip++}`)));
     else if (it.type === "text") parts.push(turned(it, textSvg(it)));
+    else if (it.type === "link") parts.push(turned(it, linkSvg(it, assets, `link-clip-${clip++}`)));
     else parts.push(turned(it, imageSvg(it, assets)));
+    // A note, text box, picture or shape with a link stays clickable in the SVG.
+    if (it.type !== "stroke" && it.type !== "link" && it.link && parts.length > before && parts[before]) parts[before] = `<a href="${esc(it.link)}">${parts[before]}</a>`;
   }
   const bg = background ? `<rect x="${num(bbox.minX)}" y="${num(bbox.minY)}" width="${num(w)}" height="${num(h)}" fill="${background}"/>` : "";
   return (

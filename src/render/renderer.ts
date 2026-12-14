@@ -5,8 +5,9 @@ import { dashPattern, dashRuns } from "../model/dash";
 import { noteColorValue } from "../model/document";
 import { CLASSIC_STACK, fontStack } from "../model/fonts";
 import { visibleWorldRect, worldToScreen } from "../editor/camera";
-import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox, localBox } from "../model/geometry";
-import type { BBox, BoardLook, ImageItem, Item, NoteItem, PaperColor, Pattern, ShapeItem, StrokeItem, TextItem, View } from "../model/types";
+import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox, linkBadgeCenter, localBox } from "../model/geometry";
+import { CARD_TEXT_H, CARD_W, linkKind, siteName } from "../model/links";
+import type { BBox, BoardLook, ImageItem, Item, LinkItem, NoteItem, PaperColor, Pattern, ShapeItem, StrokeItem, TextItem, View } from "../model/types";
 
 export const PAPER = "#f8f5ef";
 /** Paper colors for Menu > Board background. Cream is the paper Whitey always had. */
@@ -291,9 +292,19 @@ export class Renderer {
 
     this.applyView(ctx, v);
     const visible = inflate(visibleWorldRect(v, w, h), 4 / v.zoom);
+    let linked = false;
     for (const it of e.items) {
       if (it.hidden || !bboxIntersects(itemBBox(it), visible)) continue;
       this.drawItem(ctx, it, it.id === e.editingNoteId);
+      if (it.type !== "stroke" && (it.type === "link" || it.link)) linked = true;
+    }
+    // Small "open link" buttons on top of everything, the same size at any zoom.
+    if (linked) {
+      for (const it of e.items) {
+        if (it.hidden || !bboxIntersects(itemBBox(it), visible)) continue;
+        const c = linkBadgeCenter(it, LINK_BADGE_INSET / v.zoom);
+        if (c) drawLinkBadge(ctx, c.x, c.y, LINK_BADGE_PX / v.zoom);
+      }
     }
   }
 
@@ -346,8 +357,8 @@ export class Renderer {
     const rot = itemRotation(it);
     if (rot && it.type !== "stroke") {
       // Turned boxes: draw them upright in a turned frame around their middle.
-      const { cx, cy } = localBox(it as NoteItem | ImageItem | TextItem | ShapeItem);
-      const { rot: _r, ...upright } = it as NoteItem | ImageItem | TextItem | ShapeItem;
+      const { cx, cy } = localBox(it as NoteItem | ImageItem | TextItem | LinkItem | ShapeItem);
+      const { rot: _r, ...upright } = it as NoteItem | ImageItem | TextItem | LinkItem | ShapeItem;
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(rot);
@@ -369,6 +380,9 @@ export class Renderer {
       case "image":
         this.drawImage(ctx, it);
         break;
+      case "link":
+        this.drawLink(ctx, it);
+        break;
       case "text":
         if (!hideText) drawText(ctx, it);
         break;
@@ -381,6 +395,15 @@ export class Renderer {
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
+      if (im.opacity !== undefined) ctx.globalAlpha *= im.opacity;
+      if (im.flipX || im.flipY) {
+        // Mirror around the picture's middle (inside its turn, which drawItem already applied).
+        const cx = im.x + im.w / 2;
+        const cy = im.y + im.h / 2;
+        ctx.translate(cx, cy);
+        ctx.scale(im.flipX ? -1 : 1, im.flipY ? -1 : 1);
+        ctx.translate(-cx, -cy);
+      }
       ctx.drawImage(bmp, im.x, im.y, im.w, im.h);
       ctx.restore();
       return;
@@ -401,6 +424,93 @@ export class Renderer {
       ctx.textBaseline = "middle";
       ctx.fillText("Picture not found", im.x + im.w / 2, im.y + im.h / 2, im.w * 0.9);
     }
+    ctx.restore();
+  }
+
+  /**
+   * A link card: the preview picture on top (cropped to fill), then the title in up
+   * to two lines and the site's name. Everything scales with the card's width.
+   */
+  private drawLink(ctx: CanvasRenderingContext2D, c: LinkItem): void {
+    const k = this.pixelScale();
+    const s = c.w / CARD_W;
+    const r = Math.min(12 * s, c.w / 4, c.h / 4);
+    ctx.save();
+    ctx.shadowColor = "rgba(70, 50, 20, 0.16)";
+    ctx.shadowBlur = 10 * k * s;
+    ctx.shadowOffsetY = 3 * k * s;
+    ctx.fillStyle = "#ffffff";
+    roundRect(ctx, c.x, c.y, c.w, c.h, r);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    roundRect(ctx, c.x, c.y, c.w, c.h, r);
+    ctx.clip();
+    const textH = Math.min(c.h, CARD_TEXT_H * s);
+    const ph = c.preview ? c.h - textH : 0;
+    const kind = linkKind(c.url);
+    if (ph > 0) {
+      const bmp = c.preview ? this.assets.bitmap(c.preview) : null;
+      if (bmp) {
+        // Fill the strip, cropping the picture's edges rather than squashing it.
+        const scale = Math.max(c.w / bmp.width, ph / bmp.height);
+        const sw = c.w / scale;
+        const sh = ph / scale;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, c.x, c.y, c.w, ph);
+      } else {
+        ctx.fillStyle = "#ece6dc";
+        ctx.fillRect(c.x, c.y, c.w, ph);
+      }
+      if (kind === "video" || kind === "music") {
+        // A play button says "this opens a video or a song" (it plays in the browser, not here).
+        const rr = Math.min(28 * s, ph / 3);
+        const cx = c.x + c.w / 2;
+        const cy = c.y + ph / 2;
+        ctx.fillStyle = "rgba(20, 16, 12, 0.62)";
+        ctx.beginPath();
+        ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.moveTo(cx - rr * 0.32, cy - rr * 0.45);
+        ctx.lineTo(cx + rr * 0.5, cy);
+        ctx.lineTo(cx - rr * 0.32, cy + rr * 0.45);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    const pad = 14 * s;
+    const top = c.y + ph;
+    // A thin colored edge on the left tells the kinds apart at a glance.
+    ctx.fillStyle = LINK_KIND_COLOR[kind];
+    ctx.fillRect(c.x, top, 4 * s, c.h - ph);
+    const titleSize = 15 * s;
+    ctx.fillStyle = "#26262e";
+    ctx.font = `600 ${titleSize}px ${TEXT_FONT}`;
+    ctx.textBaseline = "top";
+    const lines = clampLines(ctx, c.title, c.w - pad * 2, 2);
+    let y = top + pad * 0.85;
+    for (const line of lines) {
+      if (y + titleSize > c.y + c.h) break;
+      ctx.fillText(line, c.x + pad, y);
+      y += titleSize * 1.25;
+    }
+    const metaSize = 12 * s;
+    const metaY = c.y + c.h - pad * 0.8 - metaSize;
+    if (metaY > top + pad * 0.5) {
+      ctx.font = `${metaSize}px ${TEXT_FONT}`;
+      ctx.fillStyle = "#8a7f74";
+      const meta = c.by ? `${siteName(c.url)} · ${c.by}` : siteName(c.url);
+      ctx.fillText(clampLines(ctx, meta, c.w - pad * 2, 1)[0] ?? "", c.x + pad, metaY);
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.lineWidth = Math.max(0.5 * s, 1 / Math.max(k, 0.01));
+    ctx.strokeStyle = "rgba(60, 45, 30, 0.14)";
+    roundRect(ctx, c.x, c.y, c.w, c.h, r);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -845,4 +955,61 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   }
   ctx.stroke();
   if (see || s.dash) ctx.restore();
+}
+
+/** On-screen radius of the round "open link" button, in CSS pixels. */
+export const LINK_BADGE_PX = 11;
+/** How far inside an item's corner the button sits, in CSS pixels (clear of the resize handles). */
+export const LINK_BADGE_INSET = 20;
+
+/** The edge color of each kind of link card. */
+const LINK_KIND_COLOR: Record<ReturnType<typeof linkKind>, string> = {
+  video: "#d9435a",
+  music: "#3b9a5e",
+  pin: "#c8325b",
+  story: "#7b5bd5",
+  page: "#2e7bd6",
+};
+
+/** The round "open link" button: an arrow out of a box, on the accent color. */
+export function drawLinkBadge(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = ACCENT;
+  ctx.shadowColor = "rgba(40, 30, 80, 0.25)";
+  ctx.shadowBlur = r * 0.5;
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = r * 0.16;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const a = r * 0.42;
+  ctx.beginPath();
+  // the arrow, pointing up and right
+  ctx.moveTo(x - a * 0.55, y + a * 0.55);
+  ctx.lineTo(x + a * 0.8, y - a * 0.8);
+  ctx.moveTo(x + a * 0.05, y - a * 0.8);
+  ctx.lineTo(x + a * 0.8, y - a * 0.8);
+  ctx.lineTo(x + a * 0.8, y - a * 0.05);
+  // the box it leaves
+  ctx.moveTo(x - a * 0.05, y - a * 0.75);
+  ctx.lineTo(x - a * 0.8, y - a * 0.75);
+  ctx.lineTo(x - a * 0.8, y + a * 0.8);
+  ctx.lineTo(x + a * 0.75, y + a * 0.8);
+  ctx.lineTo(x + a * 0.75, y + a * 0.05);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Wrap `text` to `maxW` and keep at most `max` lines, ending the last with … when cut. */
+export function clampLines(ctx: CanvasRenderingContext2D, text: string, maxW: number, max: number): string[] {
+  const lines = wrapLines(ctx, text.replace(/\s+/g, " ").trim(), maxW);
+  if (lines.length <= max) return lines;
+  const out = lines.slice(0, max);
+  let last = out[max - 1];
+  while (last && ctx.measureText(`${last}…`).width > maxW) last = last.slice(0, -1);
+  out[max - 1] = `${last.trimEnd()}…`;
+  return out;
 }

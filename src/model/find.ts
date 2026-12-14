@@ -5,13 +5,13 @@
 
 import { itemBBox, itemsBBox, isEmptyBBox } from "./geometry";
 import { inkTextMatches, type InkEntry } from "./ink";
-import type { BBox, Item, NoteItem, TextItem } from "./types";
+import type { BBox, Item, LinkItem, NoteItem, TextItem } from "./types";
 
 export interface FindMatch {
   /** The note or text box id, or "ink:" + the line's first stroke id. */
   id: string;
   /** "ink" is handwriting, matched against the recognizer's best guesses. */
-  kind: "note" | "text" | "ink";
+  kind: "note" | "text" | "link" | "ink";
   /** The items to highlight and fly to (one note or text box, or the strokes of a written line). */
   ids: string[];
   bbox: BBox;
@@ -28,8 +28,13 @@ export function normalizeForFind(s: string): string {
     .replace(/\s+/g, " ");
 }
 
-function searchable(it: Item): it is NoteItem | TextItem {
-  return it.type === "note" || it.type === "text";
+function searchable(it: Item): it is NoteItem | TextItem | LinkItem {
+  return it.type === "note" || it.type === "text" || it.type === "link";
+}
+
+/** The words Find looks in: a note's or text box's text, a link card's title, who made it and its address. */
+function findText(it: NoteItem | TextItem | LinkItem): string {
+  return it.type === "link" ? [it.title, it.by ?? "", it.url].join("\n") : it.text;
 }
 
 /** Text around the first hit, at most ~`span` characters, with … where it was cut. */
@@ -51,8 +56,11 @@ export function findMatches(items: readonly Item[], query: string, ink: readonly
   if (!q) return [];
   const hits: FindMatch[] = [];
   for (const it of items) {
-    if (it.hidden || !searchable(it) || !normalizeForFind(it.text).includes(q)) continue;
-    hits.push({ id: it.id, kind: it.type, ids: [it.id], bbox: itemBBox(it), snippet: snippetAround(it.text, query) });
+    if (it.hidden || !searchable(it)) continue;
+    const text = findText(it);
+    if (!normalizeForFind(text).includes(q)) continue;
+    const snippet = it.type === "link" && !normalizeForFind(it.title).includes(q) ? snippetAround(it.url, query) : snippetAround(it.type === "link" ? it.title : text, query);
+    hits.push({ id: it.id, kind: it.type, ids: [it.id], bbox: itemBBox(it), snippet });
   }
   if (ink.length) {
     const byId = new Map(items.map((i) => [i.id, i]));

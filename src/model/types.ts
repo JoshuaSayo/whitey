@@ -60,6 +60,8 @@ export interface ShapeItem extends BaseItem {
   dash?: true;
   /** How solid the shape is, 0.1 to 0.99; left out when fully solid. */
   opacity?: number;
+  /** A web address the shape opens (format 7). */
+  link?: string;
 }
 
 export interface NoteItem extends BaseItem {
@@ -74,6 +76,8 @@ export interface NoteItem extends BaseItem {
   fontSize: number;
   /** Turn in radians around the center. */
   rot?: number;
+  /** A web address the note opens (format 7). */
+  link?: string;
 }
 
 /**
@@ -87,6 +91,35 @@ export interface ImageItem extends BaseItem {
   w: number;
   h: number;
   src: string;
+  /** Turn in radians around the center. */
+  rot?: number;
+  /** Mirrored left to right / upside down (format 7). Applied before the turn. */
+  flipX?: true;
+  flipY?: true;
+  /** How solid the picture is, 0.1 to 0.99; left out when fully solid (format 7). */
+  opacity?: number;
+  /** A web address the picture opens (format 7). */
+  link?: string;
+}
+
+/**
+ * A link card (format 7): a web address shown as a card with its title, the site's
+ * name and a preview picture. Open shows it in the browser; nothing plays on the board.
+ */
+export interface LinkItem extends BaseItem {
+  type: "link";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** The http(s) address. */
+  url: string;
+  /** The page's title (the address itself until a title is found). */
+  title: string;
+  /** Who made it (a channel or artist), when the site says. */
+  by?: string;
+  /** The preview picture, a file in the board's asset store like a picture's `src`. */
+  preview?: string;
   /** Turn in radians around the center. */
   rot?: number;
 }
@@ -116,9 +149,11 @@ export interface TextItem extends BaseItem {
   fontName?: string;
   /** Turn in radians around the center. */
   rot?: number;
+  /** A web address the text opens (format 7). */
+  link?: string;
 }
 
-export type Item = StrokeItem | ShapeItem | NoteItem | ImageItem | TextItem;
+export type Item = StrokeItem | ShapeItem | NoteItem | ImageItem | TextItem | LinkItem;
 
 /** Camera: (x, y) is the world point at the top-left of the viewport. */
 export interface View {
@@ -154,8 +189,9 @@ export const DOC_FORMAT = "whitey";
  * 4 added highlighter ink, hidden/locked layers, turned items, the board background and Spots (v0.1.12).
  * 5 added dashed lines and opacity for ink and shapes, and any color for sticky notes (v0.1.14).
  * 6 added fonts for text boxes, and font files inside board copies (v0.1.18).
+ * 7 added link cards, links on notes, text, pictures and shapes, flipped pictures and see-through pictures (v0.1.22).
  */
-export const DOC_VERSION = 6;
+export const DOC_VERSION = 7;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

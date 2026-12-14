@@ -2,9 +2,17 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.22
+
+- Flip: select a picture, a drawing, a shape or a group and tap Flip, then Flip left to right or Flip upside down (Shift + H, Shift + V). Notes and text never turn backwards.
+- See-through pictures: tap See-through on a selected picture to fade it, great for tracing over a reference. The pen, lines and shapes have the same slider.
+- Link cards: copy a link from your browser (a YouTube video, a Pinterest pin, a fic, a song) and press Ctrl + V. It becomes a card with the title, the site and a preview picture. Or tap + Add, then Link.
+- Tap Open, the round button on the card's corner, or double-tap the card to see it in your browser. Videos and songs play there, not on the board.
+- Notes, text boxes, pictures and shapes can have a link too: select one and tap the link button (Ctrl + K).
+
 ## Website preview (2026-12-14)
 
-- Try flipping a Mount Fuji photo, fading it to reveal a sketch and opening sample link cards in the Pictures and links preview.
+- Try flipping a Mount Fuji photo, fading it to reveal a sketch and opening sample link cards in the Pictures and links demo.
 - Pick a webtoon, story, fic, character or mood board to find a matching template and a creative prompt.
 - Switch between daylight and a lantern-lit night in Japan. Tap Top to float up with Whitey's umbrella by day or ride a firecracker after dark.
 - Scroll up to erase a finished drawing and down to draw it again at your own pace.

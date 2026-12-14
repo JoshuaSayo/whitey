@@ -127,6 +127,15 @@ export interface UpdateInfo {
   install(onProgress: (downloaded: number, total: number | null) => void): Promise<InstallOutcome>;
 }
 
+/** A web page (or oEmbed answer) fetched for a link card. */
+export interface FetchedPage {
+  /** Where it ended up after redirects. */
+  url: string;
+  contentType: string;
+  /** The start of the body as text (pages are cut at about 1.5 MB). */
+  text: string;
+}
+
 export interface Platform {
   readonly kind: "tauri" | "browser";
   /**
@@ -197,6 +206,13 @@ export interface Platform {
   downloadInkModel(): Promise<void>;
   /** Read each group of strokes; returns the recognizer's guesses per group, most likely first. */
   recognizeInk(groups: InkGroup[]): Promise<string[][]>;
+
+  /** Fetch a web page for a link card's title and preview. Rejects when offline or the site refuses. */
+  fetchPage(url: string): Promise<FetchedPage>;
+  /** Fetch a link card's preview picture (up to about 10 MB). */
+  fetchPicture(url: string): Promise<Blob>;
+  /** Open a web address in her browser (only http and https). */
+  openUrl(url: string): Promise<void>;
 
   /** Whether Whitey can open by itself when the computer starts (Windows yes, Android no). */
   canAutostart(): boolean;

@@ -1,6 +1,6 @@
 [package]
 name = "whitey"
-version = "0.1.21"
+version = "0.1.22"
 description = "Whitey: a personal infinite whiteboard"
 license = "MIT"
 edition = "2021"
@@ -21,6 +21,11 @@ tauri-plugin-process = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+# Link cards: fetch a page's title and preview picture (same HTTP stack as the updater),
+# and open links in her browser.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "gzip"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tauri-plugin-opener = "2"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-autostart = "2"
@@ -38,6 +43,9 @@ windows-collections = "0.3"
 # which only the fs plugin can read and write.
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
 tauri-plugin-fs = "2"
+# Android has no system certificate check that Rust can call without Java set-up,
+# so link previews there trust the Mozilla root list.
+webpki-roots = "1"
 
 [dev-dependencies]
 tempfile = "3"

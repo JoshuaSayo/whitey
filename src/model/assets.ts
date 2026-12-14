@@ -42,9 +42,13 @@ export function hexOf(bytes: ArrayBuffer | Uint8Array): string {
 }
 
 /** Collect the asset names that a list of items refers to. */
-export function referencedAssets(items: readonly { type: string; src?: string }[]): string[] {
+export function referencedAssets(items: readonly { type: string; src?: string; preview?: string }[]): string[] {
   const out = new Set<string>();
-  for (const it of items) if (it.type === "image" && it.src && isAssetName(it.src)) out.add(it.src);
+  for (const it of items) {
+    if (it.type === "image" && it.src && isAssetName(it.src)) out.add(it.src);
+    // A link card's preview picture is stored the same way.
+    if (it.type === "link" && it.preview && isAssetName(it.preview)) out.add(it.preview);
+  }
   return [...out];
 }
 

@@ -253,6 +253,29 @@ export const ICONS = {
     `<rect x="5.5" y="10.5" width="13" height="9.5" rx="2" fill="#f1eee9" stroke="#9a948b" stroke-width="1.4"/>` +
       `<path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.8-1.2" stroke="#9a948b" stroke-width="1.5"/>`,
   ),
+  flip: svg(
+    `<path d="M12 3v18" stroke="#7466e8" stroke-width="1.5" stroke-dasharray="2 2"/>` +
+      `<path d="M9.5 6.5L3.5 17.5h6z" fill="#a9c9f3" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M14.5 6.5l6 11h-6z" fill="#fffdf8" stroke="${O}" stroke-width="1.4"/>`,
+  ),
+  flipX: svg(
+    `<path d="M12 3v18" stroke="#7466e8" stroke-width="1.5" stroke-dasharray="2 2"/>` +
+      `<path d="M9.5 6.5L3.5 17.5h6z" fill="#a9c9f3" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M14.5 6.5l6 11h-6z" fill="#fffdf8" stroke="${O}" stroke-width="1.4"/>`,
+  ),
+  flipY: svg(
+    `<path d="M3 12h18" stroke="#7466e8" stroke-width="1.5" stroke-dasharray="2 2"/>` +
+      `<path d="M6.5 9.5L17.5 3.5v6z" fill="#a9c9f3" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M6.5 14.5l11 6v-6z" fill="#fffdf8" stroke="${O}" stroke-width="1.4"/>`,
+  ),
+  link: svg(
+    `<path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l3.3-3.3a3.6 3.6 0 0 0-5.1-5.1l-1.2 1.2" stroke="#2e7bd6" stroke-width="1.8"/>` +
+      `<path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-3.3 3.3a3.6 3.6 0 0 0 5.1 5.1l1.2-1.2" stroke="${O}" stroke-width="1.8"/>`,
+  ),
+  openLink: svg(
+    `<path d="M11 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V13" stroke="${O}" stroke-width="1.6"/>` +
+      `<path d="M10.5 13.5L19 5M14 5h5v5" stroke="#7466e8" stroke-width="1.8"/>`,
+  ),
   rotate: svg(
     `<path d="M18.5 12a6.5 6.5 0 1 1-2-4.7" stroke="${O}" stroke-width="1.7"/>` +
       `<path d="M17.4 3.6l-.6 4.2-4.1-.7" stroke="#7466e8" stroke-width="1.7"/>` +

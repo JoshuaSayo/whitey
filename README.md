@@ -221,9 +221,9 @@ Choose **New board** to start with an editable template. Pick a project in the [
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
 - 🧭 **Never lost:** a short welcome tour the first time, and a searchable Help guide (book button or F1) with "Show me where" and "Try it".
 
-### 🖼️ Pictures and links · v0.1.22 preview
+### 🖼️ Pictures and links · new in v0.1.22
 
-[Try the illustrated demo](https://whitey-app.vercel.app/#discover) or open the screenshot to see the app in development.
+[Try the illustrated demo](https://whitey-app.vercel.app/#discover) or open the screenshot to see it in the app.
 
 ![Moonlit Bakery board with video, pin and fic cards, a linked sticky and a flipped bakery sketch at 50% opacity](website/media/links.jpg)
 

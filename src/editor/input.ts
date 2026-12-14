@@ -6,6 +6,8 @@ import {
   itemInLasso,
   itemRotation,
   itemsBBox,
+  linkBadgeAt,
+  linkOf,
   normalizeAngle,
   rotateItem,
   scaleItem,
@@ -18,7 +20,7 @@ import { snapArea, snapBox, snapTargets } from "../model/snap";
 import { Steadier, type SteadyPoint } from "../model/steady";
 import { straighten, straightenedItem, type Straightened } from "../model/straighten";
 import type { BBox, Item, NoteItem, ShapeItem, StrokeItem, Vec, View } from "../model/types";
-import { rotateHandle, selectionHandles, type HandleId, type Renderer } from "../render/renderer";
+import { LINK_BADGE_INSET, LINK_BADGE_PX, rotateHandle, selectionHandles, type HandleId, type Renderer } from "../render/renderer";
 
 /** Holding the pen still this long at the end of a stroke straightens it. */
 export const HOLD_MS = 600;
@@ -90,6 +92,8 @@ export interface InputCallbacks {
   penSeen?(): void;
   /** Alt+click with the pen, highlighter or a shape tool: pick up the color there (board and screen points). */
   pickColor?(at: Vec, sx: number, sy: number): void;
+  /** The round link button on a card, note, text, picture or shape was tapped. */
+  openLink?(url: string): void;
 }
 
 /** Dashes and opacity for new pen ink and shapes, left out when they are off. */
@@ -238,6 +242,21 @@ export class InputController {
       return;
     }
 
+    // The round link button opens the link (with Select, the hand, or while presenting).
+    if (e.button === 0 && !isPenEraser && !this.spaceHeld && !ed.editingNoteId && (ed.tool === "lasso" || ed.tool === "hand" || ed.presenting)) {
+      const reach = (e.pointerType === "touch" ? LINK_BADGE_PX + 8 : LINK_BADGE_PX + 3) / ed.view.zoom;
+      // The selection's resize and turn handles come first.
+      const box = ed.tool === "lasso" ? this.renderer.selectionScreenBox() : null;
+      const handleReach = e.pointerType === "touch" ? HANDLE_HIT_TOUCH : HANDLE_HIT;
+      const onHandle = !!box && [...selectionHandles(box), rotateHandle(box)].some((h) => Math.hypot(h.x - sx, h.y - sy) <= handleReach);
+      const linked = onHandle ? undefined : linkBadgeAt(ed.items, this.world(e), reach, LINK_BADGE_INSET / ed.view.zoom);
+      const url = linked && linkOf(linked);
+      if (url && this.cb.openLink) {
+        this.cb.openLink(url);
+        return;
+      }
+    }
+
     if (ed.editingNoteId && !wantsPan) {
       // The first tap outside an open note just closes it, so it never
       // accidentally creates a new note or a stray mark.
@@ -358,6 +377,12 @@ export class InputController {
         this.cb.editNote(hit.id);
         return { kind: "pan", lastX: sx, lastY: sy, inert: true }; // nothing until release
       }
+      // Double-tap a link card to open it.
+      if (hit && hit.type === "link" && this.cb.openLink) {
+        this.lastTap.time = -Infinity;
+        this.cb.openLink(hit.url);
+        return { kind: "pan", lastX: sx, lastY: sy, inert: true };
+      }
     }
 
     if (box) {
@@ -401,7 +426,7 @@ export class InputController {
     for (const it of sel) base.set(it.id, it);
     ed.beginTransient();
     const one = sel.length === 1 ? sel[0] : null;
-    const boxLike = one && (one.type === "note" || one.type === "image" || one.type === "text" || (one.type === "shape" && (one.kind === "rect" || one.kind === "ellipse")));
+    const boxLike = one && (one.type === "note" || one.type === "image" || one.type === "link" || one.type === "text" || (one.type === "shape" && (one.kind === "rect" || one.kind === "ellipse")));
     return {
       kind: "rotate",
       pivot,
@@ -498,7 +523,7 @@ export class InputController {
       box,
       base,
       reflow: one?.type === "note" || (one?.type === "text" && side),
-      keepRatio: one?.type === "image" || (one?.type === "text" && !side),
+      keepRatio: one?.type === "image" || one?.type === "link" || (one?.type === "text" && !side),
     };
   }
 

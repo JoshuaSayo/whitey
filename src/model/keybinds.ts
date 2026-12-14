@@ -68,6 +68,9 @@ export const KEY_ACTIONS: readonly KeyActionDef[] = [
   { id: "ungroup", label: "Ungroup", group: "edit", defaults: ["Ctrl+Shift+G"] },
   { id: "front", label: "Bring to front", group: "edit", defaults: ["Ctrl+]"] },
   { id: "back", label: "Send to back", group: "edit", defaults: ["Ctrl+["] },
+  { id: "flipX", label: "Flip left to right", group: "edit", defaults: ["Shift+H"] },
+  { id: "flipY", label: "Flip upside down", group: "edit", defaults: ["Shift+V"] },
+  { id: "link", label: "Add or change a link", group: "edit", defaults: ["Ctrl+K"] },
 
   { id: "zoomIn", label: "Zoom in", group: "view", defaults: ["Ctrl+=", "Ctrl++"] },
   { id: "zoomOut", label: "Zoom out", group: "view", defaults: ["Ctrl+-"] },

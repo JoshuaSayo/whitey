@@ -176,10 +176,10 @@ describe("fonts", () => {
 describe("format 6", () => {
   it("upgrades a format 5 board without touching its text", () => {
     const v5 = { format: "whitey", version: 5, items: [text()], view: { x: 0, y: 0, zoom: 1 }, meta: {} };
-    const up = migrate(structuredClone(v5));
+    const up = migrate(structuredClone(v5), undefined, 6);
     expect(up.version).toBe(6);
     expect(up.items).toEqual(v5.items);
-    expect(DOC_VERSION).toBe(6);
+    expect(DOC_VERSION).toBeGreaterThanOrEqual(6);
     const res = parseDocument(JSON.stringify(v5));
     expect(res.migratedFrom).toBe(5);
     expect("font" in res.doc.items[0]).toBe(false);

@@ -75,11 +75,10 @@ export function pasteOffset(pasted: readonly Item[], existing: readonly Item[], 
   return 50 * step;
 }
 
-/** The plain text inside items (notes and text layers), for pasting into other apps. */
+/** The plain text inside items (notes and text layers, and link cards' addresses), for pasting into other apps. */
 export function plainTextOf(items: readonly Item[]): string {
   return items
-    .filter((it): it is Extract<Item, { text: string }> => it.type === "note" || it.type === "text")
-    .map((it) => it.text.trim())
+    .map((it) => (it.type === "note" || it.type === "text" ? it.text.trim() : it.type === "link" ? it.url : ""))
     .filter(Boolean)
     .join("\n\n");
 }

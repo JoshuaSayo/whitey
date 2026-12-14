@@ -305,6 +305,7 @@ export function colorAt(items: readonly Item[], p: Vec, tol: number): string | "
     const it = items[i];
     if (it.hidden || !hitTest(it, p, tol)) continue;
     if (it.type === "image") return "picture";
+    if (it.type === "link") return "#ffffff";
     return normalizeHex(it.color) ?? null;
   }
   return null;

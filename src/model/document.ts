@@ -1,5 +1,6 @@
 import { isAssetName, sanitizeAssets, sanitizeEmbeds } from "./assets";
 import { cleanFontName, isFontFile, isFontRef } from "./fonts";
+import { cleanUrl, placeholderTitle } from "./links";
 import { DEFAULT_NOTE_COLOR, NOTE_PAPERS, normalizeHex } from "./palettes";
 import {
   DOC_FORMAT,
@@ -55,6 +56,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   }),
   // 5 → 6 only added fonts for text boxes (font, fontName) and embedded font files; existing text keeps Classic.
   5: (doc) => ({ ...doc, version: 6 }),
+  // 6 → 7 only added link cards and optional fields (link, flipX, flipY, a picture's opacity); existing items are unchanged.
+  6: (doc) => ({ ...doc, version: 7 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -120,6 +123,12 @@ function ink(raw: any): { dash?: true; opacity?: number } {
   return { ...(raw.dash === true ? { dash: true as const } : {}), ...(opacity !== undefined ? { opacity } : {}) };
 }
 
+/** A link on a note, text box, picture or shape: kept only when it is a clean web address. */
+function link(raw: any): { link?: string } {
+  const url = cleanUrl(raw.link);
+  return url ? { link: url } : {};
+}
+
 /** A text box's font, left out for Classic or anything unknown; her fonts keep their name. */
 function textFont(raw: any): { font?: string; fontName?: string } {
   if (!isFontRef(raw.font)) return {};
@@ -169,6 +178,7 @@ export function sanitizeItem(raw: any): Item | null {
         fill: !!raw.fill,
         ...(raw.kind === "rect" || raw.kind === "ellipse" ? rot : {}),
         ...ink(raw),
+        ...link(raw),
       };
     }
     case "note": {
@@ -185,11 +195,45 @@ export function sanitizeItem(raw: any): Item | null {
         color,
         fontSize: isNum(raw.fontSize) ? raw.fontSize : 20,
         ...rot,
+        ...link(raw),
       };
     }
     case "image": {
       if (![raw.x, raw.y, raw.w, raw.h].every(isNum) || raw.w <= 0 || raw.h <= 0 || !isAssetName(raw.src)) return null;
-      return { ...base, type: "image", x: raw.x, y: raw.y, w: raw.w, h: raw.h, src: raw.src, ...rot };
+      const opacity = sanitizeOpacity(raw.opacity);
+      return {
+        ...base,
+        type: "image",
+        x: raw.x,
+        y: raw.y,
+        w: raw.w,
+        h: raw.h,
+        src: raw.src,
+        ...rot,
+        ...(raw.flipX === true ? { flipX: true as const } : {}),
+        ...(raw.flipY === true ? { flipY: true as const } : {}),
+        ...(opacity !== undefined ? { opacity } : {}),
+        ...link(raw),
+      };
+    }
+    case "link": {
+      const url = cleanUrl(raw.url);
+      if (!url || ![raw.x, raw.y, raw.w, raw.h].every(isNum) || raw.w <= 0 || raw.h <= 0) return null;
+      const title = typeof raw.title === "string" && raw.title.trim() ? raw.title.trim().slice(0, 300) : placeholderTitle(url);
+      const by = typeof raw.by === "string" && raw.by.trim() ? raw.by.trim().slice(0, 120) : "";
+      return {
+        ...base,
+        type: "link",
+        x: raw.x,
+        y: raw.y,
+        w: raw.w,
+        h: raw.h,
+        url,
+        title,
+        ...(by ? { by } : {}),
+        ...(isAssetName(raw.preview) ? { preview: raw.preview as string } : {}),
+        ...rot,
+      };
     }
     case "text": {
       if (![raw.x, raw.y, raw.w, raw.h].every(isNum) || typeof raw.text !== "string") return null;
@@ -208,6 +252,7 @@ export function sanitizeItem(raw: any): Item | null {
         ...(raw.align === "center" || raw.align === "right" ? { align: raw.align as "center" | "right" } : {}),
         ...textFont(raw),
         ...rot,
+        ...link(raw),
       };
     }
     default:

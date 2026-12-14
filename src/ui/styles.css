@@ -2062,3 +2062,24 @@ dialog:has(.template-dlg) { width: min(720px, calc(100vw - 24px)); }
   .steady-prefs .steady-row .steady-name { grid-column: 1 / -1; }
   .steady-prefs .steady-row .steady-ends { grid-column: 1; }
 }
+
+/* Links (v0.1.22): the link box for a selected item or link card. */
+.link-menu .link-input {
+  display: block;
+  width: calc(100% - 20px);
+  margin: 4px 10px 8px;
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  user-select: text;
+  -webkit-user-select: text;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+}
+.link-menu .link-input:focus { outline: 2px solid var(--accent-ring); border-color: var(--accent); }
+.link-menu .link-input[aria-invalid="true"] { border-color: #d9435a; }
+.link-actions { gap: 6px; padding: 0 10px 6px; justify-content: flex-end; flex-wrap: wrap; }
+.link-actions .btn.wide { height: 34px; padding: 0 12px; font-weight: 600; font-size: 13px; }
+.link-actions .btn.primary { background: var(--accent); color: #fff; }

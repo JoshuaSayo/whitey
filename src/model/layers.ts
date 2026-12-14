@@ -110,6 +110,10 @@ export function itemLabel(it: Item): string {
     }
     case "image":
       return "Image";
+    case "link": {
+      const title = it.title.trim().replace(/\s+/g, " ");
+      return `Link: ${title.length > 28 ? `${title.slice(0, 27)}…` : title}`;
+    }
     case "text": {
       const text = it.text.trim().replace(/\s+/g, " ");
       if (!text) return "Empty text";

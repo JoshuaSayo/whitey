@@ -302,6 +302,39 @@ export class BrowserPlatform implements Platform {
       return text ? [text, text.toUpperCase()] : ["~"];
     });
   }
+  /**
+   * A plain browser tab can't read other sites (CORS), so UI tests set up pretend
+   * pages with localStorage "whitey.e2e.links" = {"<url>": {"text": "<html>", "contentType"?: "..."}}.
+   * Picture addresses there may be data: URLs. Opened links are recorded in window.whiteyOpened.
+   */
+  async fetchPage(url: string) {
+    const fakes = this.fakeLinks();
+    if (fakes) {
+      const hit = fakes[url];
+      if (!hit) throw new Error("offline (pretend)");
+      return { url: hit.url ?? url, contentType: hit.contentType ?? "text/html", text: hit.text };
+    }
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return { url: res.url || url, contentType: res.headers.get("content-type") ?? "", text: (await res.text()).slice(0, 1_500_000) };
+  }
+  async fetchPicture(url: string) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.blob();
+  }
+  async openUrl(url: string) {
+    const w = window as unknown as { whiteyOpened?: string[] };
+    (w.whiteyOpened ??= []).push(url);
+    if (!this.fakeLinks() && !/HeadlessChrome/.test(navigator.userAgent)) window.open(url, "_blank", "noopener");
+  }
+  private fakeLinks(): Record<string, { text: string; contentType?: string; url?: string }> | null {
+    try {
+      return JSON.parse(localStorage.getItem("whitey.e2e.links") ?? "null");
+    } catch {
+      return null;
+    }
+  }
   canAutostart() {
     return !this.mobile;
   }

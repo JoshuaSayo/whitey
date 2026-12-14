@@ -1,6 +1,6 @@
 import { easeInOut, fitView, glideView, visibleWorldRect, zoomAt } from "./camera";
 import { moveLayer } from "../model/layers";
-import { isPickable, itemsBBox, isEmptyBBox, rotateItem, visibleItems } from "../model/geometry";
+import { canFlip, flipItems, isPickable, itemsBBox, isEmptyBBox, rotateItem, visibleItems, type FlipAxis } from "../model/geometry";
 import { DEFAULT_FAVORITES, type PenPreset } from "../model/pens";
 import { sanitizeSteady } from "../model/steady";
 import { History, type HistoryState } from "../model/history";
@@ -17,7 +17,7 @@ import {
 import type { EraserMode } from "../model/erase";
 import type { Guide } from "../model/snap";
 import { DEFAULT_HIGHLIGHTER_COLOR, DEFAULT_NOTE_COLOR, WHITEY_COLORS, noteTint } from "../model/palettes";
-import { DEFAULT_LOOK, type BoardLook, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type Vec, type View } from "../model/types";
+import { DEFAULT_LOOK, type BoardLook, type ImageItem, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type Vec, type View } from "../model/types";
 
 export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text" | "picture";
 
@@ -38,13 +38,18 @@ export function isInk(it: Item): it is StrokeItem | ShapeItem {
   return (it.type === "stroke" && !it.highlight) || it.type === "shape";
 }
 
-/** Set or clear an item's dashes or opacity, leaving the field out when it is off. */
-function withInkStyle<T extends StrokeItem | ShapeItem>(it: T, patch: { dash?: boolean; opacity?: number }): T {
+/** Things the See-through slider changes: pen ink, shapes and pictures. */
+export function isSeeThrough(it: Item): it is StrokeItem | ShapeItem | ImageItem {
+  return isInk(it) || it.type === "image";
+}
+
+/** Set or clear an item's dashes or opacity, leaving the field out when it is off. Pictures take only opacity. */
+function withInkStyle<T extends StrokeItem | ShapeItem | ImageItem>(it: T, patch: { dash?: boolean; opacity?: number }): T {
   let out: T = it;
-  if (patch.dash !== undefined && !!it.dash !== patch.dash) {
+  if (it.type !== "image" && patch.dash !== undefined && !!it.dash !== patch.dash) {
     if (patch.dash) out = { ...out, dash: true as const };
     else {
-      const { dash: _d, ...rest } = out;
+      const { dash: _d, ...rest } = out as StrokeItem | ShapeItem;
       out = rest as T;
     }
   }
@@ -383,6 +388,62 @@ export class Editor {
   }
 
   /**
+   * Flip the selection left to right (axis "x") or upside down ("y") as one piece.
+   * Pictures, drawings and shapes mirror; notes, text and link cards keep their words
+   * readable and only move to the mirrored place. Returns false when nothing could change.
+   */
+  flipSelection(axis: FlipAxis): boolean {
+    const sel = this.selectedItems();
+    if (!canFlip(sel)) return false;
+    const next = flipItems(this.items, this.selection, axis);
+    if (next === this.items) return false;
+    this.commit(next, axis === "x" ? "Flip left to right" : "Flip upside down");
+    return true;
+  }
+
+  /**
+   * Put a web link on items (notes, text, pictures and shapes), or take it off with
+   * null. A link card's own address changes too. Drawings never carry links.
+   */
+  setLink(ids: Iterable<string>, url: string | null): void {
+    const want = new Set(ids);
+    const next = this.items.map((it) => {
+      if (!want.has(it.id) || it.type === "stroke") return it;
+      if (it.type === "link") return url && url !== it.url ? { ...it, url } : it;
+      if ((it.link ?? null) === url) return it;
+      if (url) return { ...it, link: url };
+      const { link: _gone, ...rest } = it;
+      return rest as Item;
+    });
+    if (next.some((it, i) => it !== this.items[i])) this.commit(next, url ? "Add link" : "Remove link");
+  }
+
+  /**
+   * Change one item in place of the old one. When the last undo step is `foldInto`
+   * and it added this very item (a link card whose title and picture just arrived),
+   * the change joins that step, so one Undo takes the whole card away.
+   */
+  patchItem(id: string, patch: (it: Item) => Item, label: string, foldInto?: string): boolean {
+    if (this.readOnly || this.inTransient) return false;
+    const at = this.items.findIndex((i) => i.id === id);
+    if (at < 0) return false;
+    const changed = patch(this.items[at]);
+    if (changed === this.items[at]) return false;
+    const next = this.items.slice();
+    next[at] = changed;
+    const last = this.history.peek();
+    if (foldInto && last && last.label === foldInto && last.after === this.items && !last.before.some((i) => i.id === id)) {
+      this.history.dropLast();
+      this.history.push({ ...last, after: next });
+      this.items = next;
+      this.emit("items", "history");
+      return true;
+    }
+    this.commit(next, label);
+    return true;
+  }
+
+  /**
    * Hide or show layers (the eye in Layers). Hidden things are not drawn, picked,
    * erased or exported, and they leave the selection.
    */
@@ -434,8 +495,13 @@ export class Editor {
     return this.items.filter((it): it is StrokeItem | ShapeItem => this.selection.has(it.id) && isInk(it));
   }
 
+  /** Selected ink, shapes and pictures: what the See-through slider changes. */
+  selectedSeeThrough(): (StrokeItem | ShapeItem | ImageItem)[] {
+    return this.items.filter((it): it is StrokeItem | ShapeItem | ImageItem => this.selection.has(it.id) && isSeeThrough(it));
+  }
+
   private styleSelectedInk(patch: { dash?: boolean; opacity?: number }, label: string): boolean {
-    const next = this.items.map((it) => (this.selection.has(it.id) && isInk(it) ? withInkStyle(it, patch) : it));
+    const next = this.items.map((it) => (this.selection.has(it.id) && isSeeThrough(it) ? withInkStyle(it, patch) : it));
     if (!next.some((it, i) => it !== this.items[i])) return false;
     this.commit(next, label);
     return true;
@@ -457,10 +523,10 @@ export class Editor {
     return this.dash;
   }
 
-  /** Opacity of the selected ink and shapes, or of new ones when nothing is selected. */
+  /** Opacity of the selected ink, shapes and pictures, or of new ink and shapes when nothing is selected. */
   setOpacity(value: number): void {
     const v = Math.max(0.1, Math.min(1, value));
-    if (this.tool === "lasso" && this.selectedInk().length) {
+    if (this.tool === "lasso" && this.selectedSeeThrough().length) {
       this.styleSelectedInk({ opacity: v }, "Opacity");
       return;
     }

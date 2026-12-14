@@ -26,6 +26,8 @@ export interface ManualHooks {
   toggleFocus(): void;
   /** New board…: the template picker (the board opens in a new tab). */
   newBoard(): void;
+  /** + Add > Link: ask for a web address and make a link card. */
+  addLink(): void;
 }
 
 interface TopicAction {
@@ -346,6 +348,35 @@ export const TOPICS: Topic[] = [
     ],
     showMe: '[data-tour="picture"]',
     actions: [{ label: "Try the Picture tool", run: tool("picture"), close: true }],
+  },
+  {
+    id: "flip",
+    icon: "flip",
+    title: "Flip and see-through pictures",
+    keywords: "flip mirror reverse backwards left right upside down opacity see-through transparent transparency fade faded ghost trace tracing picture image drawing shape",
+    steps: [
+      "Select a picture, a drawing, a shape or a group, and tap Flip in the little bar. Choose Flip left to right or Flip upside down (or press Shift + H or Shift + V).",
+      "A group flips as one piece. Sticky notes, text and link cards in it move to the mirrored place, but their words never turn backwards.",
+      "Tap See-through on a selected picture to fade it (25%, 50%, 75% or the slider). It's handy for tracing over a reference picture. The pen, lines and shapes have the same slider.",
+      "Undo (Ctrl + Z) takes back a flip or a fade like anything else.",
+    ],
+    showMe: '[data-tour="lasso"]',
+    actions: [{ label: "Try the lasso", run: tool("lasso"), close: true }],
+  },
+  {
+    id: "links",
+    icon: "link",
+    title: "Links: videos, pins, fics and songs",
+    keywords:
+      "link links url web address website youtube video pinterest pin fic fanfic ao3 wattpad spotify song music playlist embed card open browser ctrl+k paste",
+    steps: [
+      "Copy a link in your browser (a YouTube video, a Pinterest pin, a fic, a song) and press Ctrl + V on the board. It becomes a link card with the title, the site and a preview picture.",
+      "Or tap + Add, then Link, and paste the address there.",
+      "Tap Open in the little bar, the round button on the card's corner, or double-tap the card to see it in your browser. Videos and songs play there, not on the board.",
+      "Any sticky note, text box, picture or shape can carry a link too: select it and tap the link button (or press Ctrl + K), then paste the address. A round button shows on its corner.",
+      "The title and picture are saved with your board, so the card still looks right when you're offline. No internet? The card shows the address, and the link button can get the title and picture again later.",
+    ],
+    actions: [{ label: "Add a link", run: (_e, h) => h.addLink(), close: true }],
   },
   {
     id: "shapes",

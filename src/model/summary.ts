@@ -9,12 +9,13 @@ export interface BoardSummary {
   notes: number;
   texts: number;
   pictures: number;
+  links: number;
   /** The first few note and text box contents, in reading order, shortened. */
   writing: string[];
 }
 
 export function summarizeItems(items: readonly Item[], maxWriting = 4): BoardSummary {
-  const s: BoardSummary = { drawings: 0, shapes: 0, notes: 0, texts: 0, pictures: 0, writing: [] };
+  const s: BoardSummary = { drawings: 0, shapes: 0, notes: 0, texts: 0, pictures: 0, links: 0, writing: [] };
   const written: { text: string; x: number; y: number }[] = [];
   for (const it of items) {
     switch (it.type) {
@@ -26,6 +27,9 @@ export function summarizeItems(items: readonly Item[], maxWriting = 4): BoardSum
         break;
       case "image":
         s.pictures++;
+        break;
+      case "link":
+        s.links++;
         break;
       case "note":
       case "text": {
@@ -52,11 +56,12 @@ export function describeSummary(s: BoardSummary): string {
   if (s.notes) parts.push(plural(s.notes, "note", "notes"));
   if (s.texts) parts.push(plural(s.texts, "text box", "text boxes"));
   if (s.pictures) parts.push(plural(s.pictures, "picture", "pictures"));
+  if (s.links) parts.push(plural(s.links, "link", "links"));
   return parts.length ? parts.join(" · ") : "An empty board";
 }
 
 export function totalItems(s: BoardSummary): number {
-  return s.drawings + s.shapes + s.notes + s.texts + s.pictures;
+  return s.drawings + s.shapes + s.notes + s.texts + s.pictures + s.links;
 }
 
 /**

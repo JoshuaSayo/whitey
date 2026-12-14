@@ -101,4 +101,10 @@ Theme selection is local to the browser. Blocking storage resets the site to the
 
 ## Website preview of pictures and links (2026-12-14)
 
-The website illustrates PR #38 while v0.1.21 remains the current release. The demo reveals an existing drawing under a photo. It does not generate a tracing. Paste sample link cycles through local boards. The app may only have an address to show when offline or when a site blocks metadata. Review the preview labels and app capture against the release before announcing availability.
+The website illustrates the v0.1.22 Pictures and links tools (labeled "New in v0.1.22"). The demo reveals an existing drawing under a photo. It does not generate a tracing. Paste sample link cycles through local boards. The app may only have an address to show when offline or when a site blocks metadata. The download links point at the latest published release, so the site can show v0.1.22 tools for a short time before the v0.1.22 release is published.
+
+- **Some sites don't give a link card its title or picture.** Sites that need a sign-in (Instagram, private Pinterest boards) or block apps (some news sites) answer with a generic page; the card then shows the site's own title or the address. Tap the link button, then "Get title and picture again" to retry. Previews were tested with pretend pages, not live sites, before the release.
+- **Link cards keep the title and picture they got when they were pasted.** A video renamed later keeps its old title until she refreshes the card.
+- **Links open in the default browser** (on Android, the app Android picks, like YouTube). Whitey can't open them inside the board.
+- **Pictures can't be cropped yet.** Flip and see-through came first; cropping is on the backlog.
+

@@ -50,11 +50,12 @@ import {
 import { colors } from "./ui/colors";
 import { addRecent, folderOf, removeRecent, sanitizeRecent, timeAgo, RECENT_LIMIT, type RecentFile } from "./model/recent";
 import { backupReason, compareSummaries, describeSummary, summarizeItems } from "./model/summary";
-import { DEFAULT_LOOK, type BBox, type Item, type View, type WhiteyDocument } from "./model/types";
+import { DEFAULT_LOOK, type BBox, type Item, type Vec, type View, type WhiteyDocument } from "./model/types";
 import { sanitizeFavorites } from "./model/pens";
 import { sanitizeSteady } from "./model/steady";
 import type { BoardFileRef, Platform, Settings, UpdateInfo } from "./platform/platform";
 import { Renderer, setTextFamilies } from "./render/renderer";
+import { LinkController } from "./ui/links";
 import { ClipboardController } from "./ui/clipboard";
 import { openExportDialog } from "./ui/export";
 import { FindBar } from "./ui/find";
@@ -167,6 +168,8 @@ export class WhiteyApp implements AppActions {
   readonly assets: AssetStore;
   readonly fonts: FontStore;
   readonly clipboard: ClipboardController;
+  /** Link cards: titles and pictures from the web, and opening links. */
+  readonly links: LinkController;
   readonly find: FindBar;
   /** Reads handwriting in the background so Find can search it. */
   readonly ink: InkIndex;
@@ -180,6 +183,10 @@ export class WhiteyApp implements AppActions {
     // Text boxes draw in their font once it has loaded (Classic until then, or when it is missing).
     setTextFamilies((t) => this.fonts.stackFor(t));
     this.renderer = new Renderer(this.editor, board, overlay, this.assets);
+    this.links = new LinkController(this.editor, this.assets, platform, {
+      toast: (text, ms) => this.ui.toast(text, ms),
+      onToolChanged: () => this.onToolPrefsChanged(),
+    });
     this.ui = new WhiteyUI(this.editor, this.renderer, this);
     this.input = new InputController(this.editor, this.renderer, document.getElementById("stage")!, {
       editNote: (id) => this.ui.editNote(id),
@@ -190,6 +197,7 @@ export class WhiteyApp implements AppActions {
       },
       penSeen: () => this.onPenSeen(),
       pickColor: (at, sx, sy) => this.ui.altPick(at, sx, sy),
+      openLink: (url) => void this.links.open(url),
     });
     this.ui.input = this.input;
     this.tabStrip = new TabStrip(this.ui, {
@@ -231,6 +239,7 @@ export class WhiteyApp implements AppActions {
       showRecent: () => this.showRecent(),
       exportBoard: () => this.exportBoard(),
       showSpots: () => this.ui.showSpotsMenu(),
+      addLink: () => void this.ui.askForLink(),
       present: () => this.presenter.start(),
       showBackground: () => this.ui.showBackgroundMenu(),
       showPens: () => this.ui.showPenMenu(),
@@ -306,6 +315,7 @@ export class WhiteyApp implements AppActions {
       onToolChanged: () => this.onToolPrefsChanged(),
       newTextFont: () => this.fonts.newTextFont(),
       addFontFiles: (files) => void addFontFiles(this.fonts, files, (t, ms) => this.ui.toast(t, ms)),
+      pasteLink: (url, at) => void this.links.addCard(url, at),
     });
   }
 
@@ -1189,6 +1199,19 @@ export class WhiteyApp implements AppActions {
     this.ui.closePopover();
     if (!this.manual.open) this.layers.close();
     this.manual.toggle(topic);
+  }
+
+  addLinkCard(url: string, at: Vec | null = null): void {
+    this.ui.closePopover();
+    this.links.addCard(url, at);
+  }
+
+  openLink(url: string): void {
+    void this.links.open(url);
+  }
+
+  refreshLink(id: string): void {
+    this.links.refresh(id);
   }
 
   insertPicture(): void {

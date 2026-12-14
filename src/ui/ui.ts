@@ -11,7 +11,9 @@ import { newId } from "../model/ids";
 import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextStylePatch } from "../model/text";
 import { BUILTIN_FONTS, CLASSIC, isFontFile, type FontEntry } from "../model/fonts";
 import type { FontStore } from "../editor/fonts";
-import type { ImageItem, Item, NoteItem, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
+import type { ImageItem, Item, LinkItem, NoteItem, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
+import { canFlip } from "../model/geometry";
+import { typedUrl } from "../model/links";
 import type { Renderer } from "../render/renderer";
 import { NOTE_PAD, TEXT_LINE } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
@@ -46,6 +48,12 @@ export interface AppActions {
   toggleLayers(): void;
   /** Choose picture files and add them to the board. */
   insertPicture(): void;
+  /** A link card for this address, in the middle of the screen (or at `at`). */
+  addLinkCard(url: string, at?: Vec | null): void;
+  /** Open a web link in her browser. */
+  openLink(url: string): void;
+  /** Get a link card's title and picture again. */
+  refreshLink(id: string): void;
   startTour(): void;
   /** Close the tour or the help guide if one is open. Returns true if it did. */
   dismissOverlays(): boolean;
@@ -801,6 +809,7 @@ export class WhiteyUI {
           this.tile("note", "Sticky note", () => this.addNoteAt(this.screenCenter())),
           this.tile("text", "Text", () => this.addText(this.screenCenter())),
           this.tile("picture", "Picture", () => this.actions.insertPicture()),
+          this.tile("link", "Link", () => void this.askForLink()),
           shape("rect"),
           shape("ellipse"),
           shape("line"),
@@ -1417,13 +1426,14 @@ export class WhiteyUI {
   /** Opacity for the pen, lines and shapes (or the selected ones): a slider and quick choices. */
   private showOpacityMenu(anchor: HTMLElement): void {
     const ed = this.editor;
-    const ink = ed.tool === "lasso" ? ed.selectedInk() : [];
+    const ink = ed.tool === "lasso" ? ed.selectedSeeThrough() : [];
     const current = ink.length ? (ink[0].opacity ?? 1) : ed.opacity;
+    const pictures = ink.some((i) => i.type === "image");
     this.popover(anchor, (p) => {
       p.classList.add("opacity-menu");
       const title = document.createElement("div");
       title.className = "menu-title";
-      title.textContent = ink.length ? "Opacity of the selection" : "Opacity";
+      title.textContent = ink.length ? (pictures ? "See-through (opacity) of the selection" : "Opacity of the selection") : "Opacity";
       const row = document.createElement("div");
       row.className = "opacity-row";
       const range = document.createElement("input");
@@ -1433,7 +1443,8 @@ export class WhiteyUI {
       range.step = "5";
       range.value = String(Math.round(current * 100));
       range.setAttribute("aria-label", "Opacity");
-      range.style.setProperty("--c", ink.length ? ink[0].color : ed.color);
+      const first = ink[0];
+      range.style.setProperty("--c", first ? (first.type === "image" ? "#7a6f64" : first.color) : ed.color);
       const value = document.createElement("output");
       value.className = "opacity-value";
       const show = () => {
@@ -1466,10 +1477,158 @@ export class WhiteyUI {
       }
       const hint = document.createElement("p");
       hint.className = "menu-hint";
-      hint.textContent = "Lower is more see-through. Works for the pen, lines, arrows and shapes.";
+      hint.textContent = "Lower is more see-through. Works for pictures, the pen, lines, arrows and shapes.";
       p.append(title, row, quick, hint);
       p.style.width = "280px";
       show();
+    });
+  }
+
+  /** Flip: left to right, or upside down. */
+  private showFlipMenu(anchor: HTMLElement): void {
+    this.showMenu(anchor, [
+      { icon: "flipX", label: "Flip left to right", key: "kb:flipX", run: () => this.flip("x") },
+      { icon: "flipY", label: "Flip upside down", key: "kb:flipY", run: () => this.flip("y") },
+    ]);
+  }
+
+  /** Mirror the selection (Shift+H, Shift+V). Notes, text and link cards on their own stay as they are. */
+  flip(axis: "x" | "y"): void {
+    const ed = this.editor;
+    if (ed.selection.size === 0) {
+      this.toast("Select a picture, drawing or shape first, then flip it.", 2200);
+      return;
+    }
+    if (!ed.flipSelection(axis)) this.toast("Notes, text and link cards don't flip, so their words stay readable.", 2600);
+  }
+
+  /** Open, add or change the link of the one selected item. */
+  private linkControls(bar: HTMLElement, it: Exclude<Item, { type: "stroke" }>): void {
+    const url = it.type === "link" ? it.url : it.link;
+    if (url) {
+      const open = labeledButton("openLink", it.type === "link" ? "Open" : "Open link", null, () => this.actions.openLink(url));
+      open.dataset.tip = `Open in your browser: ${url.length > 60 ? `${url.slice(0, 59)}…` : url}`;
+      open.classList.add("open-link");
+      bar.append(open);
+    }
+    const label = it.type === "link" ? "Change the link" : url ? "Change or remove the link" : "Add a link";
+    const edit = button("link", label, "kb:link", () => this.showLinkMenu(edit, it.id), "link-btn");
+    edit.dataset.popoverOwner = "link";
+    bar.append(edit);
+  }
+
+  /** Ctrl+K: the link of the one selected item, or a new link card when nothing is selected. */
+  editLink(): void {
+    const ed = this.editor;
+    if (ed.readOnly) return;
+    const sel = ed.selectedItems();
+    if (ed.tool === "lasso" && sel.length === 1 && sel[0].type !== "stroke") {
+      const btn = this.contextbar.querySelector<HTMLElement>(".link-btn");
+      if (btn && !this.contextbar.hidden) {
+        this.showLinkMenu(btn, sel[0].id);
+        return;
+      }
+    }
+    if (sel.length > 0 && ed.tool === "lasso") {
+      this.toast("Select one note, text box, picture or shape to give it a link.", 2600);
+      return;
+    }
+    void this.askForLink();
+  }
+
+  /** + Add > Link: ask for a web address and make a link card for it. */
+  async askForLink(): Promise<void> {
+    const raw = await this.askText("Add a link", "Paste a web address (a video, a pin, a fic, a song…)", "", "Add link", 2048);
+    if (raw === null) return;
+    const url = typedUrl(raw);
+    if (!url) {
+      this.toast("That doesn't look like a web address. Try copying it from your browser's address bar.", 3500);
+      return;
+    }
+    this.actions.addLinkCard(url);
+  }
+
+  /** The link box for one item: type or paste an address, Save, Remove, and for cards, Refresh. */
+  private showLinkMenu(anchor: HTMLElement, id: string): void {
+    const ed = this.editor;
+    const it = ed.items.find((i) => i.id === id);
+    if (!it || it.type === "stroke") return;
+    const card = it.type === "link";
+    const current = card ? it.url : (it.link ?? "");
+    this.popover(anchor, (p) => {
+      p.classList.add("link-menu");
+      const title = document.createElement("div");
+      title.className = "menu-title";
+      title.textContent = card ? "Link card" : current ? "Link" : `Add a link to this ${it.type === "image" ? "picture" : it.type === "shape" ? "shape" : it.type === "note" ? "note" : "text"}`;
+      const input = document.createElement("input");
+      input.type = "url";
+      input.className = "link-input";
+      input.placeholder = "Paste a web address";
+      input.value = current;
+      input.maxLength = 2048;
+      input.setAttribute("aria-label", "Web address");
+      input.spellcheck = false;
+      const save = () => {
+        const url = typedUrl(input.value);
+        if (!url) {
+          if (!input.value.trim() && current && !card) {
+            this.closePopover();
+            ed.setLink([id], null);
+            return;
+          }
+          input.setAttribute("aria-invalid", "true");
+          this.toast("That doesn't look like a web address.", 2400);
+          return;
+        }
+        this.closePopover();
+        if (url === current) return;
+        ed.setLink([id], url);
+        if (card) this.actions.refreshLink(id);
+      };
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          save();
+        }
+      });
+      const row = document.createElement("div");
+      row.className = "row link-actions";
+      const mk = (text: string, cls: string, run: () => void) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `btn wide ${cls}`;
+        b.textContent = text;
+        b.addEventListener("click", run);
+        return b;
+      };
+      if (current && !card) {
+        row.append(
+          mk("Remove link", "link-remove", () => {
+            this.closePopover();
+            ed.setLink([id], null);
+          }),
+        );
+      }
+      if (card) {
+        row.append(
+          mk("Get title and picture again", "link-refresh", () => {
+            this.closePopover();
+            this.actions.refreshLink(id);
+          }),
+        );
+      }
+      row.append(mk(card ? "Save" : current ? "Save" : "Add link", "primary link-save", save));
+      const hint = document.createElement("p");
+      hint.className = "menu-hint";
+      hint.textContent = card
+        ? "Tap Open (or the round button on the card) to see it in your browser. Videos and songs play there, not on the board."
+        : "The round button on its corner opens the link in your browser.";
+      p.append(title, input, row, hint);
+      p.style.width = "320px";
+      setTimeout(() => {
+        input.focus();
+        input.select();
+      }, 0);
     });
   }
 
@@ -1726,8 +1885,16 @@ export class WhiteyUI {
     const rotate = labeledButton("rotate", "Rotate", null, () => ed.rotateSelection(Math.PI / 2));
     rotate.dataset.tip = "Turn a quarter. Or drag the round handle under the box to turn it any way.";
     bar.append(rotate);
+    if (canFlip(sel)) {
+      const flip = labeledButton("flip", "Flip", null, () => this.showFlipMenu(flip));
+      flip.dataset.tip = sel.some((i) => i.type === "note" || i.type === "text" || i.type === "link")
+        ? "Mirror left to right or upside down (notes and text keep reading the right way)"
+        : "Mirror left to right or upside down";
+      flip.dataset.popoverOwner = "flip";
+      bar.append(flip);
+    }
     // One Color button for everything that has a color (text on its own has the text bar's A instead).
-    const colorable = texts.length === sel.length ? [] : sel.filter((i): i is Exclude<Item, ImageItem> => i.type !== "image");
+    const colorable = texts.length === sel.length ? [] : sel.filter((i): i is Exclude<Item, ImageItem | LinkItem> => i.type !== "image" && i.type !== "link");
     if (colorable.length) {
       const set = new Set(colorable.map((i) => i.color));
       const one = set.size === 1 ? [...set][0] : null;
@@ -1744,12 +1911,22 @@ export class WhiteyUI {
       const dashed = ink.every((i) => i.dash);
       const dash = button("dashed", dashed ? "Dashed: tap for solid lines" : "Make the lines dashed", "kb:dashed", () => this.toggleDash(), "dash-btn");
       dash.setAttribute("aria-pressed", String(dashed));
-      const op = Math.round((ink.every((i) => (i.opacity ?? 1) === (ink[0].opacity ?? 1)) ? (ink[0].opacity ?? 1) : 1) * 100);
-      const opacity = button("opacity", `Opacity: ${op}%`, null, () => this.showOpacityMenu(opacity), "opacity-btn");
+      bar.append(dash);
+    }
+    const see = ed.selectedSeeThrough();
+    if (see.length) {
+      const op = Math.round((see.every((i) => (i.opacity ?? 1) === (see[0].opacity ?? 1)) ? (see[0].opacity ?? 1) : 1) * 100);
+      // Pictures get the word on the button, so it is easy to find (her ask).
+      const opacity = see.some((i) => i.type === "image")
+        ? labeledButton("opacity", "See-through", null, () => this.showOpacityMenu(opacity))
+        : button("opacity", `Opacity: ${op}%`, null, () => this.showOpacityMenu(opacity), "opacity-btn");
+      opacity.classList.add("opacity-btn");
+      opacity.dataset.tip = `See-through: ${op}%`;
       opacity.dataset.popoverOwner = "opacity";
       opacity.dataset.badge = op < 100 ? String(op) : "";
-      bar.append(dash, opacity);
+      bar.append(opacity);
     }
+    if (sel.length === 1 && sel[0].type !== "stroke") this.linkControls(bar, sel[0]);
     bar.append(button("duplicate", "Duplicate", "kb:duplicate", () => ed.duplicateSelection()));
     bar.append(sep(), button("trash", "Delete", "Delete", () => ed.deleteSelection()));
     bar.classList.toggle("as-dock", asDock);

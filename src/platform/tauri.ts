@@ -9,7 +9,7 @@ import { readTextFile, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
 import { FORMAT_INFO, type ExportFormat } from "../model/export";
 import { androidBridge, checkAndroidUpdate } from "./android-update";
-import { defaultSettings, type InkGroup, type InkStatus, type BackupInfo, type BoardFileInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
+import { defaultSettings, type FetchedPage, type InkGroup, type InkStatus, type BackupInfo, type BoardFileInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
 const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
 
@@ -200,6 +200,16 @@ export class TauriPlatform implements Platform {
   recognizeInk(groups: InkGroup[]) {
     // Only the strokes cross the bridge; ids are for the browser stand-in.
     return invoke<string[][]>("ink_recognize", { groups: groups.map((g) => g.strokes) });
+  }
+  fetchPage(url: string) {
+    return invoke<FetchedPage>("fetch_page", { url });
+  }
+  async fetchPicture(url: string) {
+    const buf = await invoke<ArrayBuffer | number[]>("fetch_picture", { url });
+    return new Blob([buf instanceof ArrayBuffer ? new Uint8Array(buf) : Uint8Array.from(buf)]);
+  }
+  openUrl(url: string) {
+    return invoke<void>("open_url", { url });
   }
   canAutostart() {
     return !this.mobile;

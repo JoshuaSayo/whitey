@@ -1,7 +1,7 @@
-import type { BBox, ImageItem, Item, NoteItem, ShapeItem, StrokeItem, TextItem, Vec } from "./types";
+import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TextItem, Vec } from "./types";
 
-/** Items that are a plain box: notes, pictures and text layers. */
-type BoxItem = NoteItem | ImageItem | TextItem;
+/** Items that are a plain box: notes, pictures, text layers and link cards. */
+export type BoxItem = NoteItem | ImageItem | TextItem | LinkItem;
 
 export const emptyBBox = (): BBox => ({
   minX: Infinity,
@@ -112,6 +112,7 @@ export function rotateItem(item: Item, px: number, py: number, a: number): Item 
     }
     case "note":
     case "image":
+    case "link":
     case "text": {
       const c = rotatePoint(item.x + item.w / 2, item.y + item.h / 2, px, py, a);
       return withRot({ ...item, x: c.x - item.w / 2, y: c.y - item.h / 2 }, itemRotation(item) + a);
@@ -178,6 +179,7 @@ export function itemBBox(item: Item): BBox {
     }
     case "note":
     case "image":
+    case "link":
     case "text": {
       const rot = itemRotation(item);
       b = rot
@@ -268,6 +270,7 @@ export function samplePoints(item: Item): Vec[] {
     }
     case "note":
     case "image":
+    case "link":
     case "text":
       return [
         { x: item.x, y: item.y },
@@ -352,6 +355,7 @@ export function hitTest(item: Item, p: Vec, tol: number): boolean {
       return shapeHit(item, p, tol);
     case "note":
     case "image":
+    case "link":
     case "text":
       return boxHit(item, p, tol);
   }
@@ -392,6 +396,7 @@ export function translateItem(item: Item, dx: number, dy: number): Item {
       return { ...item, x1: item.x1 + dx, y1: item.y1 + dy, x2: item.x2 + dx, y2: item.y2 + dy };
     case "note":
     case "image":
+    case "link":
     case "text":
       return { ...item, x: item.x + dx, y: item.y + dy };
   }
@@ -440,7 +445,8 @@ export function scaleItem(item: Item, ax: number, ay: number, sx: number, sy: nu
         fontSize: reflow ? item.fontSize : Math.max(4, item.fontSize * k),
       };
     }
-    case "image": {
+    case "image":
+    case "link": {
       const r = scaleBox(item, tx, ty, 4);
       return { ...item, ...r };
     }
@@ -504,7 +510,8 @@ function scaleTurned(
         nrot,
       );
     }
-    case "image": {
+    case "image":
+    case "link": {
       const nw = Math.max(4, w * fw);
       const nh = Math.max(4, h * fh);
       return withRot({ ...item, x: ncx - nw / 2, y: ncy - nh / 2, w: nw, h: nh }, nrot);
@@ -518,4 +525,102 @@ function scaleTurned(
       );
     }
   }
+}
+
+// ----- flipping (mirroring) -------------------------------------------------
+
+export type FlipAxis = "x" | "y";
+
+/**
+ * Mirror an item across the line x = `at` (axis "x": left to right) or y = `at`
+ * (axis "y": upside down). Ink, lines and shapes mirror their points; pictures mirror
+ * their pixels (flipX / flipY); notes, text and link cards only move to the mirrored
+ * place and mirror their tilt, so their words never read backwards.
+ */
+export function flipItem(item: Item, axis: FlipAxis, at: number): Item {
+  const m = (v: number) => 2 * at - v;
+  const mx = axis === "x" ? m : (v: number) => v;
+  const my = axis === "y" ? m : (v: number) => v;
+  switch (item.type) {
+    case "stroke": {
+      const pts = item.points.slice();
+      const off = axis === "x" ? 0 : 1;
+      for (let i = off; i < pts.length; i += 3) pts[i] = m(pts[i]);
+      return { ...item, points: pts };
+    }
+    case "shape": {
+      const moved = { ...item, x1: mx(item.x1), y1: my(item.y1), x2: mx(item.x2), y2: my(item.y2) };
+      return item.kind === "line" || item.kind === "arrow" ? moved : withRot(moved, -itemRotation(item));
+    }
+    case "image": {
+      const key = axis === "x" ? "flipX" : "flipY";
+      const { [key]: was, ...rest } = item;
+      const flipped = (was ? rest : { ...rest, [key]: true as const }) as ImageItem;
+      return withRot(boxMirrored(flipped, mx, my), -itemRotation(item));
+    }
+    case "note":
+    case "text":
+    case "link":
+      return withRot(boxMirrored(item, mx, my), -itemRotation(item));
+  }
+}
+
+function boxMirrored<T extends BoxItem>(item: T, mx: (v: number) => number, my: (v: number) => number): T {
+  const cx = mx(item.x + item.w / 2);
+  const cy = my(item.y + item.h / 2);
+  return { ...item, x: cx - item.w / 2, y: cy - item.h / 2 };
+}
+
+/** Can flipping change how this looks? Notes, text and link cards on their own only stay as they are. */
+export function canFlip(items: readonly Item[]): boolean {
+  if (items.length > 1) return true;
+  const one = items[0];
+  return !!one && one.type !== "note" && one.type !== "text" && one.type !== "link";
+}
+
+/** Mirror a set of items together across the middle of their bounds (a group flips as one). */
+export function flipItems(items: readonly Item[], ids: ReadonlySet<string>, axis: FlipAxis): readonly Item[] {
+  const b = itemsBBox(items.filter((it) => ids.has(it.id)));
+  if (isEmptyBBox(b)) return items;
+  const at = axis === "x" ? (b.minX + b.maxX) / 2 : (b.minY + b.maxY) / 2;
+  return items.map((it) => (ids.has(it.id) ? flipItem(it, axis, at) : it));
+}
+
+// ----- links -------------------------------------------------------------------
+
+/** The web address an item opens: a link card's own, or the link put on a note, text, picture or shape. */
+export function linkOf(item: Item): string | undefined {
+  if (item.type === "link") return item.url;
+  if (item.type === "stroke") return undefined;
+  return item.link;
+}
+
+/**
+ * Where the small "open link" button sits on an item with a link: just inside the
+ * top-right corner of its box (turned with it), or just before the end of a line or
+ * arrow. `inset` (board units) keeps it clear of the selection's resize handles.
+ */
+export function linkBadgeCenter(item: Item, inset = 0): Vec | null {
+  if (!linkOf(item)) return null;
+  if (item.type === "stroke") return null;
+  if (item.type === "shape" && (item.kind === "line" || item.kind === "arrow")) {
+    const len = Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
+    const t = len > 0 ? Math.min(0.5, (inset * 1.4) / len) : 0;
+    return { x: item.x2 + (item.x1 - item.x2) * t, y: item.y2 + (item.y1 - item.y2) * t };
+  }
+  const { cx, cy, w, h } = localBox(item as BoxItem | ShapeItem);
+  const dx = Math.min(inset, w / 2);
+  const dy = Math.min(inset, h / 2);
+  return rotatePoint(cx + w / 2 - dx, cy - h / 2 + dy, cx, cy, itemRotation(item));
+}
+
+/** The topmost visible item whose "open link" button is within `radius` of `p`. */
+export function linkBadgeAt(items: readonly Item[], p: Vec, radius: number, inset = 0): Item | undefined {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.hidden) continue;
+    const c = linkBadgeCenter(it, inset);
+    if (c && Math.hypot(c.x - p.x, c.y - p.y) <= radius) return it;
+  }
+  return undefined;
 }

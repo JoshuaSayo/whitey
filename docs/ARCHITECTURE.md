@@ -21,8 +21,8 @@ Why Tauri wins here: the riskiest needs (pinning, remembered window state, a sin
 ```
 src/                      web layer (runs in WebView2)
   model/                  pure document logic, no DOM: unit-tested
-    types.ts              Item = Stroke | Shape | Note | Image | Text, View, WhiteyDocument
-    geometry.ts           bounds, hit tests, lasso test, translate/scale/rotate (turned boxes keep `rot`), pickable (not hidden or locked)
+    types.ts              Item = Stroke | Shape | Note | Image | Text | Link, View, WhiteyDocument
+    geometry.ts           bounds, hit tests, lasso test, translate/scale/rotate (turned boxes keep `rot`), flip, pickable (not hidden or locked), link buttons
     erase.ts              precise (cut) and whole-stroke erasing
     operations.ts         group/ungroup, z-order, delete, duplicate
     layers.ts             layer list for the Layers panel (groups and runs of strokes as one layer), drag-restack, overlap filter
@@ -51,6 +51,7 @@ src/                      web layer (runs in WebView2)
     templates.ts          New board templates (story planner, webtoon episode, character sheet, mood board, timeline, fic planner in archive style)
     changelog.ts          Menu > Release notes: reads the CHANGELOG.md bundled with the app into versions and bullets
     fonts.ts              fonts for text boxes: Whitey's five, her font files (names, checks, the font's own name), CSS font stacks
+    links.ts              web links: clean http(s) addresses, site names and kinds, oEmbed addresses, reading a page's title and preview picture, link card sizes
   editor/
     editor.ts             editor state (items, selection, tool, view) + commands
     input.ts              pointer/wheel gestures -> editor operations
@@ -72,7 +73,8 @@ src/                      web layer (runs in WebView2)
                           colors.ts (the palettes in effect), color-wheel.ts (hue/strength wheel, brightness, hex),
                           tabs.ts (tab strip, phone Boards sheet, New board picker, Recently closed),
                           fonts.ts (font file picker, adding fonts with friendly messages); the text bar's Font list is in ui.ts,
-                          steady.ts (Steady lines slider and the try-it pad in Preferences)
+                          steady.ts (Steady lines slider and the try-it pad in Preferences),
+                          links.ts (link cards: adding one, fetching its title and preview picture, opening links)
   platform/               the only code that touches the OS
     platform.ts           interface
     tauri.ts              desktop and Android implementation (IPC to Rust, plugins; Android uses the fs plugin for picked files)
@@ -81,7 +83,8 @@ src/                      web layer (runs in WebView2)
   app.ts                  wires everything; tabs (switching, new board, closing), load/recovery per board, pin, updates
 src-tauri/                desktop shell (Rust)
   src/storage.rs          atomic saves per board, previous copy, backups per board, quarantine, tab list, picture and font files: unit-tested
-  src/lib.rs              commands, plugins (single-instance, window-state, dialog, process, updater, autostart; fs on Android)
+  src/lib.rs              commands, plugins (single-instance, window-state, dialog, process, opener, updater, autostart; fs on Android)
+  src/web.rs              link cards: fetch a page's head and its preview picture (http/https only, size and time limits), open links in the browser
   src/ink.rs, src/ink/win.rs  handwriting recognition for Find: Windows Ink recognizer; on Android the Kotlin InkPlugin (ML Kit)
   gen/android/app/src/main/java/io/github/joshuasayo/whitey/InkPlugin.kt  ML Kit Digital Ink (English + Filipino), downloaded on request
   tauri.conf.json         window, bundle (NSIS, per-user), updater endpoint + public key
@@ -104,8 +107,8 @@ Drawing, document state, persistence, OS integration and updating are separate m
 
 - Location: `Documents\Whitey\` (separate from the per-user install in `%LOCALAPPDATA%\Whitey`, so updates and reinstalls never touch it). Settings (pin, tool, color) are in `%APPDATA%\io.github.joshuasayo.whitey\settings.json`; window size/position are stored by the window-state plugin in the same folder.
 - **Boards (v0.1.16, D31):** tab 1 ("My board", id `main`) is `workspace.whitey`; every other board is `boards\<id>.whitey` with its own `.previous.whitey`. `tabs.json` lists the open tabs (id, name, a small JPEG), the one on screen and Recently closed (30 days). Board files are never deleted when a tab closes.
-- `workspace.whitey` (and each board file): JSON, `{ "format": "whitey", "version": 6, "items": [...], "view": {...}, "meta": {...}, "look"?: {...}, "spots"?: [...] }`. Coordinates are rounded to 0.01 world units. Version 2 (v0.1.3) added `image` and `text` items; version 3 (v0.1.5) added optional `bold`, `italic` and `align` on text items; version 4 (v0.1.12) added optional `hidden`, `locked`, `highlight` (strokes) and `rot` (turned boxes) on items, and the board's `look` (background pattern and paper color, left out when default) and `spots` (saved places). Version 5 (v0.1.14) added `dash` and `opacity` and made note colors real colors (D29); version 6 (v0.1.18) added `font` and `fontName` on text items (D34). The migrations change nothing else.
-- `assets\<sha256>.<png|jpg|gif|webp>`: pasted and dropped pictures. An image item stores only this name (`src`), so the board file, autosaves and the 60 backups stay small. Names are the SHA-256 of the bytes, so the same picture is stored once, and both TypeScript (`ASSET_NAME_RE`) and Rust (`valid_asset_name`) accept nothing but `hex.ext`, so a name can never leave the folder. Bytes cross the IPC bridge raw (Tauri `InvokeBody::Raw` / `ipc::Response`), not as base64. Pictures over 4096 px on a side are scaled down on paste; other types (BMP and the like) are converted to PNG. Picture files are never deleted, because undo, backups and copies of the board may still point at them.
+- `workspace.whitey` (and each board file): JSON, `{ "format": "whitey", "version": 7, "items": [...], "view": {...}, "meta": {...}, "look"?: {...}, "spots"?: [...] }`. Coordinates are rounded to 0.01 world units. Version 2 (v0.1.3) added `image` and `text` items; version 3 (v0.1.5) added optional `bold`, `italic` and `align` on text items; version 4 (v0.1.12) added optional `hidden`, `locked`, `highlight` (strokes) and `rot` (turned boxes) on items, and the board's `look` (background pattern and paper color, left out when default) and `spots` (saved places). Version 5 (v0.1.14) added `dash` and `opacity` and made note colors real colors (D29); version 6 (v0.1.18) added `font` and `fontName` on text items (D34); version 7 (v0.1.22) added `link` items (link cards: `url`, `title`, `by`, `preview`), `link` on notes, text, pictures and shapes, and `flipX`, `flipY` and `opacity` on pictures (D49). The migrations change nothing else.
+- `assets\<sha256>.<png|jpg|gif|webp>`: pasted and dropped pictures, and link cards' preview pictures (`preview`). An image item stores only this name (`src`), so the board file, autosaves and the 60 backups stay small. Names are the SHA-256 of the bytes, so the same picture is stored once, and both TypeScript (`ASSET_NAME_RE`) and Rust (`valid_asset_name`) accept nothing but `hex.ext`, so a name can never leave the folder. Bytes cross the IPC bridge raw (Tauri `InvokeBody::Raw` / `ipc::Response`), not as base64. Pictures over 4096 px on a side are scaled down on paste; other types (BMP and the like) are converted to PNG. Picture files are never deleted, because undo, backups and copies of the board may still point at them.
 - `fonts\<sha256>.<ttf|otf|woff|woff2>` (v0.1.18, D33): font files she added, named and kept like pictures (`FONT_FILE_RE` / `valid_font_name`). A text item stores `font` (a built-in id or this name) and, for her fonts, `fontName`. Her font list and the font new text starts in are in `settings.json` (`fonts`, `textFont`). Whitey's own four fonts ship inside the app.
 - **Recent boards** (last 8 files opened or saved, with a tiny JPEG preview) and the last export choices live in `settings.json`, not in the board.
 - "Save a copy as…" embeds the board's pictures as base64 in an `assets` map, and her fonts the text uses in a `fonts` map, so the copy opens complete on another computer; "Open a board file…" stores each embedded picture or font only if its bytes match its hash name, and adds the fonts to her list.
