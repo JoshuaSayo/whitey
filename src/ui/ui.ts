@@ -21,7 +21,7 @@ import { BUILTIN_FONTS, CLASSIC, isFontFile, type FontEntry } from "../model/fon
 import type { FontStore } from "../editor/fonts";
 import { connectorMenu } from "./connector";
 import { isConnector } from "../model/connectors";
-import type { ImageItem, Item, LinkItem, NoteItem, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
+import type { PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
 import { canFlip } from "../model/geometry";
 import { typedUrl } from "../model/links";
 import type { Renderer } from "../render/renderer";
@@ -87,6 +87,7 @@ export interface AppActions {
   /** Hide everything but the board (and step through Spots, if there are any). */
   toggleMiniMap(): void;
   openReplay(): void;
+  poses(id?:string):void;
   comics(page:"draw"|"script"|"library"|"edit",id?:string):void;
   studio(mode: "crop" | "panel" | "reader"): void;
   togglePresent(): void;
@@ -1572,7 +1573,7 @@ export class WhiteyUI {
     const ed = this.editor;
     if (ed.readOnly) return;
     const sel = ed.selectedItems();
-    if (ed.tool === "lasso" && sel.length === 1 && sel[0].type !== "stroke") {
+    if (ed.tool === "lasso" && sel.length === 1 && sel[0].type !== "stroke" && sel[0].type !== "pose") {
       const btn = this.contextbar.querySelector<HTMLElement>(".link-btn");
       if (btn && !this.contextbar.hidden) {
         this.showLinkMenu(btn, sel[0].id);
@@ -1878,6 +1879,7 @@ export class WhiteyUI {
         this.menuItem("minimap", "Mini-map", "kb:minimap", () => a.toggleMiniMap()),
         this.menuItem("spot", "View spots (saved places)…", null, () => this.showSpotsMenu()),
         this.menuItem("layers", "View layers", null, () => a.toggleLayers()),
+        ...(!this.editor.readOnly?[this.menuItem("pose","Draw with Whitey…",null,()=>a.poses())]:[]),
         ...(!this.editor.readOnly?[this.menuItem("dialogue","Lettering, script & My Stuff…",null,()=>a.comics("draw"))]:[]),
         this.menuItem("panels", "Panels & reader…", null, () => a.studio("reader")),
         this.menuItem("movie", "Time-lapse…", null, () => a.openReplay()),
@@ -1957,6 +1959,7 @@ export class WhiteyUI {
       bar.append(grow);
     }
     if (!ed.readOnly) {
+      if(sel.length===1&&sel[0].type==="pose")bar.append(labeledButton("pose","Edit pose",null,()=>this.actions.poses(sel[0].id)));
       if(sel.length===1&&sel[0].type==="text")bar.append(labeledButton("dialogue","Lettering",null,()=>this.actions.comics("edit",sel[0].id)));
       const picture = sel.length === 1 && sel[0].type === "image";
       const frame = sel.find(isPanel);
@@ -2007,7 +2010,7 @@ export class WhiteyUI {
       bar.append(flip);
     }
     // One Color button for everything that has a color (text on its own has the text bar's A instead).
-    const colorable = texts.length === sel.length ? [] : sel.filter((i): i is Exclude<Item, ImageItem | LinkItem> => i.type !== "image" && i.type !== "link");
+    const colorable = texts.length === sel.length ? [] : sel.filter((i): i is Exclude<Item, ImageItem | LinkItem | PoseItem> => i.type !== "pose" && i.type !== "image" && i.type !== "link");
     if (colorable.length) {
       const set = new Set(colorable.map((i) => i.color));
       const one = set.size === 1 ? [...set][0] : null;
@@ -2039,7 +2042,7 @@ export class WhiteyUI {
       opacity.dataset.badge = op < 100 ? String(op) : "";
       bar.append(opacity);
     }
-    if (sel.length === 1 && sel[0].type !== "stroke") this.linkControls(bar, sel[0]);
+    if (sel.length === 1 && sel[0].type !== "stroke" && sel[0].type !== "pose") this.linkControls(bar, sel[0]);
     if(!ed.readOnly)bar.append(labeledButton("boards","My Stuff",null,()=>this.actions.comics("library")));
     bar.append(button("duplicate", "Duplicate", "kb:duplicate", () => ed.duplicateSelection()));
     bar.append(sep(), button("trash", "Delete", "Delete", () => ed.deleteSelection()));

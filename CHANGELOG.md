@@ -2,6 +2,15 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.31
+
+- Open Draw with Whitey to start a guided sketch. Build a hand or a figure from simple shapes, then hide the guide to see your own lines.
+- Close the whole hand, drag a fingertip or turn a joint with the ring. Shape the palm, fingers, wrist and nails, then move the light to study shadows.
+- Attach your hand to either wrist or both on a full-body mannequin. Drag the joints and turn the camera for a new angle.
+- Fade or lock a reference while you trace. Guides stay out of rendered exports unless you choose to include them.
+- Save favorite poses to My Stuff and reuse them on other boards.
+- Boards now use format 12. Update your other devices before opening newly saved boards.
+
 ## 0.1.30
 
 - Open Lettering, script & My Stuff to add speech bubbles, thoughts, whispers and captions. Drag a tail or connect it to another bubble.

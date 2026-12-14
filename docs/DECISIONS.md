@@ -426,3 +426,11 @@ Give a text item optional lettering so search, transforms, revision history and 
 Use local IndexedDB for the script and library. A board stores a placement identifier for each placed line. Reordering intact lines preserves those identifiers. Copies receive fresh item IDs and lose the association with the draft. Library entries refer to the same on-device asset files as boards.
 
 Choose slice boundaries in the output coordinate system. Prefer a gap between panels, then a row clear of text, then the height limit. Show conflicts and allow manual correction. Index visible artwork in vertical bands, preserve stacking order and keep an outlier list for very tall elements. Keep both preview and file export within the existing memory limits.
+
+## D60. Make practice guides editable and keep demonstrations separate from artwork (2026-12-14)
+
+Use original local hand and figure rigs. The model computes forward transforms, bounded screen-space joint adjustments and camera projection. Separate hand proportions from articulation so changing a gesture keeps its shape. Normalize mix weights over 100%. Attaching one hand to both wrists copies its setup to each side. Subsequent edits can target either wrist independently.
+
+Render the derived mesh with a software depth buffer and cache the resulting canvas at bounded resolutions. No external meshes, runtime downloads or GPU feature checks are required. Temporary overlays, handles, instructional text and the first-stroke animation never enter board history. A lesson step is an undoable change to a locked reference.
+
+The format 12 migration preserves previous items. Store the pose in editable boards and reusable clips. Use the shared output filter for stills, panels and replay. A current opt-out suppresses earlier included frames of that same guide. The website practice pad uses rendered examples with session-only ink.

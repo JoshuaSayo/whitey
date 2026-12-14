@@ -43,7 +43,7 @@ describe("editable lettering", () => {
   it("does not turn legacy drawings or text into balloons", () => {
     const { letter, ...plain } = bubble();
     const { doc } = parseDocument(JSON.stringify({ ...createDocument(), version: 10, items: [panel, plain] }));
-    expect(doc.version).toBe(11);
+    expect(doc.version).toBe(12);
     expect(doc.items[1]).not.toHaveProperty("letter");
     expect(doc.items[0]).toMatchObject({ panel: { radius: 3 } });
     expect(readLetter({ ...letter, kind: "constructor" })).toBeUndefined();

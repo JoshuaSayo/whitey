@@ -143,3 +143,10 @@ The website illustrates the v0.1.22 Pictures and links tools (labeled "New in v0
 - Scripts are local to a board tab and My Stuff belongs to the installation. Keep a copy of important scripts and save reusable artwork in an editable board before moving devices or clearing app data. Changing a draft line creates a new placement. It leaves the previous balloon intact.
 - If no gap fits the height limit, a slice may still cross text. Check the warning and preview, then adjust the cut or increase the height. Manual cuts apply to the current export settings. The small-text warning uses 12 screen pixels at the selected preview width as a guide.
 - Check pen handling, soft keyboard, pressure, performance and memory limits on physical phones and tablets. Verify the installed updater and file picker on the target devices.
+
+## Drawing references (v0.1.31)
+
+- The figures are stylized drawing aids. Individual joint limits help with posing, but fingers and limbs can intersect. Turn the camera to inspect a pose from a second angle. Linked fingers replace the body grip control until restored in Hands.
+- Editing a locked or hidden guide is available under Draw with Whitey → On this board. Each lesson starts from the first step. The instructional card is temporary. Marks and the edited guide survive reopening the board.
+- Export visibility applies to rendered art. Editable boards still contain guides. Use a rendered export to send only your drawing. Newly saved boards require format 12 support.
+- The browser practice pad is temporary and uses fixed example views. The app includes 3D controls and persistent boards. Physical stylus, phone and tablet behavior and low-memory rendering need device checks.

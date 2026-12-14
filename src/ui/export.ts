@@ -1,5 +1,5 @@
 import { branchIds } from "../model/mindmap";
-import { isHidden } from "../model/types";
+import { forOutput } from "../model/types";
 // The Export dialog: pick what to export (whole board, selection, or what's on
 // screen), the format (PNG, JPG, SVG, PDF), the size and the background, with a
 // live preview, like the download panel in Canva.
@@ -85,7 +85,7 @@ export function openExportDialog(d: ExportDeps): void {
   if (![1, 2, 3].includes(opts.scale)) opts.scale = 2;
   if (!["paper", "white", "transparent"].includes(opts.background)) opts.background = "white";
   // A selection usually means "export this part".
-  opts.area = ed.selection.size > 0 ? "selection" : "board";
+  opts.area = ed.items.some(i=>ed.selection.has(i.id)&&forOutput(i)) ? "selection" : "board";
   const limits = d.platform.mobile ? MOBILE_LIMITS : DESKTOP_LIMITS;
   const screen = visibleWorldRect(ed.view, ed.viewportW, ed.viewportH);
 
@@ -118,7 +118,7 @@ export function openExportDialog(d: ExportDeps): void {
       if (!supportsTransparency(opts.format) && opts.background === "transparent") opts.background = "white";
       const r = region();
       const selected = branchIds(ed.items, ed.selection);
-      const nSel = ed.items.filter(i => !isHidden(i) && selected.has(i.id)).length;
+      const nSel = ed.items.filter(i => forOutput(i) && selected.has(i.id)).length;
       controls.replaceChildren(
         segmented<ExportArea>(
           "What",
@@ -173,7 +173,7 @@ export function openExportDialog(d: ExportDeps): void {
       previewBox.classList.toggle("checker", backgroundColor(opts.background, opts.format, paperColor(ed.look)) === null);
       if (!r || r.items.length === 0) {
         const empty = document.createElement("p");
-        empty.textContent = opts.area === "screen" ? "Nothing is on screen right now." : "There is nothing on the board to export yet.";
+        empty.textContent = ed.items.some(i=>i.type==="pose"&&!i.pose.include)?"Guides stay out of exports. Add a drawing or turn on Include in exports under Draw with Whitey.":opts.area === "screen" ? "Nothing is on screen right now." : "There is nothing on the board to export yet.";
         previewBox.append(empty);
         info.textContent = "";
         go.disabled = true;
@@ -182,8 +182,8 @@ export function openExportDialog(d: ExportDeps): void {
       }
       previewBox.append(previewCanvas(d.renderer, r.items, 440, 200, backgroundColor(opts.background, opts.format, paperColor(ed.look)), r.bbox));
       const size = exportPixelSize(r.bbox, opts.scale, limits);
-      if (opts.format === "svg") info.textContent = r.items.some(i => i.panelId || (i.type === "image" && i.crop))
-        ? "Cropped and clipped artwork is flattened to keep hidden pixels private." : "Vector file: stays sharp at any size.";
+      if (opts.format === "svg") info.textContent = r.items.some(i => i.type==="pose" || i.panelId || (i.type === "image" && i.crop))
+        ? "References and masked artwork are embedded as rendered images." : "Vector file: stays sharp at any size.";
       else {
         info.textContent = `${fmtPx(size.w)} × ${fmtPx(size.h)} pixels`;
         if (size.reduced) info.textContent += ` · this board is very big, so it was made a little smaller to fit (${size.scale.toFixed(1)}×)`;

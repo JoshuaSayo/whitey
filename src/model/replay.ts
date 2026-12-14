@@ -1,7 +1,7 @@
 import { recrop, resolvePanels } from "./masks";
 import { sanitizeItem } from "./document";
 import { emptyBBox, itemBBox, unionBBox } from "./geometry";
-import { isHidden, type ImageItem, type Item } from "./types";
+import { forOutput,isHidden, type ImageItem, type Item } from "./types";
 
 // A recording is a local companion file. Store changed immutable items once per
 // commit. Most frames contain only one new stroke, even on a very large board.
@@ -71,7 +71,7 @@ export function parseTape(json: string): Tape {
 // For older boards the only truthful reconstruction is the surviving layers,
 // in stacking order. There is no way to infer deleted strokes or edit timings.
 export function sketchTape(items: readonly Item[]): Tape {
-  const frames = items.filter(i => !isHidden(i)).map((it, i) => ({
+  const frames = items.filter(forOutput).map((it, i) => ({
     at: (i + 1) * 520, put: [it], remove: [], draw: it.type === "stroke" ? it.id : undefined,
   }));
   return { version: 1, frames };
@@ -83,6 +83,7 @@ export function visibleItems(items: readonly Item[]): Item[] {
 
 export class Timeline {
   private state = new Map<string, Item>();
+  private guides = new Set<string>();
   private protectedPictures = new Map<string, ImageItem>();
   private index = 0;
   readonly length: number;
@@ -94,6 +95,7 @@ export class Timeline {
       if (it.type === "image" && (it.crop || it.panelId)) this.protectedPictures.set(it.id, it);
     }
     for (const it of current) {
+      if(it.type==="pose"&&!forOutput(it))this.guides.add(it.id);
       if (it.type === "image" && (it.crop || it.panelId || this.protectedPictures.has(it.id))) this.protectedPictures.set(it.id, it);
     }
     this.length = Math.max(1800, (tape.frames.at(-1)?.at ?? 0) + 900);
@@ -109,7 +111,7 @@ export class Timeline {
     return recrop(i, latest.crop);
   }
   private include(i: Item) {
-    return !isHidden(i) && !this.exclude.has(i.id) && (!this.omitPictures || (i.type !== "image" && i.type !== "link"));
+    return forOutput(i) && !this.guides.has(i.id) && !this.exclude.has(i.id) && (!this.omitPictures || (i.type !== "image" && i.type !== "link"));
   }
   at(ms: number): Item[] {
     const frames = this.tape.frames;

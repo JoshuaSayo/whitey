@@ -221,7 +221,21 @@ export interface TextItem extends BaseItem {
   link?: string;
 }
 
-export type Item = StrokeItem | ShapeItem | NoteItem | ImageItem | TextItem | LinkItem;
+export interface PoseItem extends BaseItem {
+  type:"pose";
+  pose: import("./pose").Pose;
+  x:number;y:number;w:number;h:number;
+  rot?:number;
+  flipX?:true;flipY?:true;
+  link?: never;
+}
+
+/** Tracing guides belong in the editable document. Rendered exports require opt-in. */
+export function forOutput(it:Item){
+  return !isHidden(it)&&(it.type!=="pose"||it.pose.include);
+}
+
+export type Item = PoseItem | StrokeItem | ShapeItem | NoteItem | ImageItem | TextItem | LinkItem;
 
 /** Camera: (x, y) is the world point at the top-left of the viewport. */
 export interface View {
@@ -263,7 +277,8 @@ export const DOC_FORMAT = "whitey";
  */
 // Format 10 adds optional source crops and panel membership.
 // Format 11 adds optional comic lettering on text layers.
-export const DOC_VERSION = 11;
+// Format 12 adds original, articulated references.
+export const DOC_VERSION = 12;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

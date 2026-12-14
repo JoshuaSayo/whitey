@@ -1,3 +1,4 @@
+import {forOutput} from "../model/types";
 import { checkedSurface } from "./capacity";
 import { branchInk, mapLinks } from "../model/mindmap";
 import { branchState, isHidden } from "../model/types";
@@ -47,7 +48,7 @@ export async function canvasBytes(canvas: HTMLCanvasElement, mime: string, quali
 }
 
 function needsBaking(i: Item) {
-  return !!i.panelId || (i.type === "text" && !!i.letter) || (i.type === "image" && !!i.crop) || (i.type === "shape" && !!i.panel);
+  return i.type==="pose" || !!i.panelId || (i.type === "text" && !!i.letter) || (i.type === "image" && !!i.crop) || (i.type === "shape" && !!i.panel);
 }
 
 // An SVG clipPath would ship the complete source photo and hidden ink.
@@ -99,6 +100,7 @@ export interface ExportJob {
 
 /** The finished file's bytes. Waits for pictures on the board to load first. */
 export async function exportBytes(job: ExportJob): Promise<Uint8Array> {
+  job={...job,items:job.items.filter(forOutput)};
   const pictures = referencedAssets(job.items);
   await job.assets.whenLoaded(pictures);
   await job.fonts?.whenReady(job.items);
@@ -305,7 +307,7 @@ export function buildSvg(items: readonly Item[], bbox: BBox, background: string 
   }
   let clip = 0;
   for (const it of items) {
-    if (isHidden(it)) continue;
+    if (!forOutput(it)) continue;
     const before = parts.length;
     if (needsBaking(it)) {
       const image = baked.get(it);
@@ -315,7 +317,7 @@ export function buildSvg(items: readonly Item[], bbox: BBox, background: string 
     else if (it.type === "note") parts.push(turned(it, noteSvg(it, `note-clip-${clip++}`)));
     else if (it.type === "text") parts.push(turned(it, textSvg(it)));
     else if (it.type === "link") parts.push(turned(it, linkSvg(it, assets, `link-clip-${clip++}`)));
-    else parts.push(turned(it, imageSvg(it, assets)));
+    else if(it.type==="image")parts.push(turned(it, imageSvg(it, assets)));
     // A note, text box, picture or shape with a link stays clickable in the SVG.
     if (it.type !== "stroke" && it.type !== "link" && it.link && parts.length > before && parts[before]) parts[before] = `<a href="${esc(it.link)}">${parts[before]}</a>`;
   }

@@ -20,7 +20,7 @@ describe("mind maps", () => {
     const old = { ...createDocument(), version: 8, items: [{ ...root, topic: undefined }] };
     const loaded = parseDocument(JSON.stringify(old));
     expect(loaded.migratedFrom).toBe(8);
-    expect(loaded.doc.version).toBe(11);
+    expect(loaded.doc.version).toBe(12);
     expect(loaded.doc.items).toEqual(old.items);
     expect(JSON.stringify(loaded.doc.items)).not.toContain("topic");
   });

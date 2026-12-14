@@ -25,6 +25,7 @@ export function summarizeItems(items: readonly Item[], maxWriting = 4): BoardSum
       case "shape":
         s.shapes++;
         break;
+      case "pose":
       case "image":
         s.pictures++;
         break;

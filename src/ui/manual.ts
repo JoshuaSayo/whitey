@@ -19,6 +19,7 @@ export interface ManualHooks {
   openReplay(): void;
   openReader(): void;
   openComics(): void;
+  openPoses():void;
   present(): void;
   showBackground(): void;
   showPens(): void;
@@ -615,6 +616,24 @@ export const TOPICS: Topic[] = [
       "The corners button fits the whole board. The map hides while presenting or hiding the toolbar.",
     ],
     actions: [{ label: "Toggle mini-map", run: (_e, h) => h.toggleMiniMap(), close: true }],
+  },
+  {
+    id: "poses",
+    icon: "pose",
+    title: "Draw with Whitey",
+    keywords: "beginner sketch learn reference anatomy poses camera perspective trace hands fingers full body mannequin practice joints grip shape light mixer proportions nails wrist linked hands",
+    steps: [
+      "Pick a hand or full body and try Guided sketch. Start with the big shapes. Draw over the guide, then tap Next when you feel ready. Hide the guide to see your own lines.",
+      "Drag a dot to pose the figure or pick a joint for precise angles. Drag the empty space to turn it. Camera has front, back and side views, perspective and zoom.",
+      "Show me demonstrates the first line. Each step leaves your pen marks in place. Skip ahead, go back or close the lesson whenever you like.",
+      "Use Close hand for a quick grip. Drag moves a joint. Slide bends it as you move sideways. In Ring, select a dot, choose the angle and turn the ring. Reset joint starts that part over.",
+      "Use Shape to blend hand types and adjust each finger, the palm, wrist or nails. Turn the hand around to see the nails. Drag the sphere in Light to study shadows.",
+      "For a figure, choose Hands and pick one or both wrists. Use a hand on this board or pose fingers up close. Apply to figure keeps the fingers linked when the body moves.",
+      "Trace lets you choose shading, outlines or construction lines. Lower opacity for tracing. Lock keeps the reference in place and out of the eraser’s way.",
+      "To change a placed guide, open Draw with Whitey and choose it from On this board, even when locked. You can also double-tap an unlocked pose with the lasso. Save poses in My Stuff to reuse on other boards.",
+      "Editable board files keep your guides. Guides stay out of rendered exports and time-lapses by default. Turn on Include in exports if the pose is part of the finished artwork.",
+    ],
+    actions:[{label:"Draw with Whitey",run:(_e,h)=>h.openPoses(),close:true}],
   },
   {
     id: "dialogue",

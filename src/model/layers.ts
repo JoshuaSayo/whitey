@@ -1,3 +1,4 @@
+import {poseName} from "./pose";
 import { isPanel } from "./masks";
 import { styles } from "./lettering";
 import { bboxIntersects, itemBBox, itemsBBox } from "./geometry";
@@ -128,6 +129,7 @@ export function itemLabel(it: Item): string {
       if (!text) return "Empty note";
       return `Note: ${text.length > 28 ? `${text.slice(0, 27)}…` : text}`;
     }
+    case "pose": return poseName(it.pose)+(it.pose.include?" · Pose":" · Guide");
     case "image":
       return "Image";
     case "link": {

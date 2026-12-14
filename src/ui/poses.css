@@ -1,0 +1,728 @@
+@media (pointer: fine) {
+  body .popover.main-menu .menu-item {
+    min-height: 26px;
+    padding-block: 2px;
+  }
+}
+dialog:has(.pose-editor) {
+  width: min(942px, calc(100vw - 32px));
+  max-height: calc(100dvh - 22px);
+  overflow: auto;
+}
+.pose-editor {
+  --lav: #eee9ff;
+  --purple: #5e40bd;
+  --rim: #dcd3e9;
+  padding: 18px;
+  gap: 15px;
+  overflow-wrap: anywhere;
+}
+.pose-editor header,
+.pose-editor footer,
+.pose-top,
+.pose-kind,
+.pose-editor nav,
+.pose-editor .guided,
+.view-actions,
+.sketch-title,
+.sketch-guide footer,
+.start-sketch,
+.start-sketch button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pose-editor header h2,
+.pose-top .pose-kind,
+.pose-editor footer .reset-pose,
+.sketch-title strong,
+.sketch-guide footer span {
+  margin-right: auto;
+}
+.pose-editor button,
+.sketch-guide button,
+.start-sketch button,
+.pose-editor select,
+.pose-editor input:not([type="range"], [type="checkbox"]) {
+  border: 1px solid var(--line);
+  padding: 7px 11px;
+  background: #fff;
+  border-radius: 11px;
+  color: inherit;
+  min-height: 36px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+  cursor: pointer;
+}
+.pose-editor button:hover,
+.pose-editor summary:hover,
+.sketch-guide button:hover,
+.start-sketch button:hover {
+  border-color: var(--accent);
+}
+.pose-editor :is(button[aria-pressed="true"], .guided) {
+  background: var(--lav);
+  color: var(--purple);
+  border-color: #ac9ae6;
+}
+.pose-editor .cancel-pose,
+.sketch-title button,
+.start-sketch button {
+  padding: 4px;
+  border: none;
+  background: transparent;
+  flex: none;
+}
+.pose-editor header select {
+  max-width: 230px;
+}
+.pose-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 311px;
+  gap: 18px;
+}
+.pose-left,
+.pose-right,
+.pose-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.pose-left {
+  align-self: start;
+  position: sticky;
+  top: 6px;
+}
+.pose-right {
+  max-height: min(65vh, 625px);
+  overflow-y: auto;
+  padding: 2px 5px 2px 0;
+  scrollbar-width: thin;
+}
+.pose-editor .mirror {
+  border-style: dashed;
+}
+.pose-editor .mirror::before {
+  content: "↔ ";
+  font-size: 15px;
+}
+.pose-scene {
+  position: relative;
+  padding-bottom: 12px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(#cabee0 0.75px, transparent 1px) center/18px 18px,
+    linear-gradient(165deg, #f9f7ff, #ebe7ff);
+  border: 1px solid #e5dff3;
+}
+.pose-stage {
+  width: min(100%, max(282px, 51dvh));
+  aspect-ratio: 1;
+  position: relative;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  overflow: hidden;
+}
+.pose-stage:active {
+  cursor: grabbing;
+}
+.pose-stage canvas,
+.pose-stage .pins {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pins i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid white;
+  background: #8462de;
+  box-shadow:
+    0 0 0 1px #6946ba58,
+    0 2px 5px #483a652b;
+  transform: translate(-50%, -50%);
+}
+.pins i.active {
+  background: #fd8257;
+  box-shadow: 0 0 0 4px #ffc89669;
+}
+.pose-editor .view-actions {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  gap: 4px;
+}
+.pose-editor .view-actions button {
+  padding: 3px 9px;
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+}
+.gesture-hint {
+  position: absolute;
+  bottom: 5px;
+  font-size: 12px;
+  text-align: center;
+  color: #645780;
+  background: #ffffffdf;
+  border-radius: 9px;
+  padding: 4px 7px;
+  pointer-events: none;
+}
+.pose-presets {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+.pose-editor .pose-presets button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  font-size: 12px;
+  padding: 3px 2px 6px;
+  gap: 1px;
+  font-weight: 500;
+}
+.pose-presets img {
+  height: clamp(36px, 6.6dvh, 66px);
+  max-width: 100%;
+  object-fit: contain;
+}
+.pose-editor .learn {
+  background: #fff2d2;
+  border-radius: 16px;
+  padding: 14px;
+  display: grid;
+  gap: 7px;
+}
+.pose-editor .learn p,
+.pose-editor .pose-options small {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #655746;
+}
+.pose-editor .guided {
+  background: #fffdf8;
+  border: 1px solid #e2c384;
+  color: #594224;
+  justify-content: center;
+}
+.pose-editor nav {
+  background: var(--surface-2);
+  border-radius: 13px;
+  gap: 2px;
+  padding: 4px;
+}
+.pose-editor nav button {
+  border: 0;
+  background: none;
+  flex: 1;
+  padding: 6px;
+}
+.pose-editor nav button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 5px #33222216;
+}
+.pose-slider {
+  display: grid;
+  grid-template-columns: 92px 1fr 40px;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.pose-slider output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--purple);
+  font-weight: 600;
+}
+.pose-editor input {
+  accent-color: var(--accent);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.pose-slider input {
+  height: 28px;
+  cursor: pointer;
+}
+.pose-options .trace-toggle {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 32px;
+}
+.pose-options .trace-toggle input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.pose-editor .camera-angles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pose-editor .camera-angles button {
+  padding: 5px;
+  flex: 1;
+  font-size: 12px;
+}
+.pose-editor .keep-pose {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.keep-pose summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 6px 0;
+  color: var(--purple);
+}
+.pose-editor .keep-pose input {
+  width: calc(100% - 100px);
+  margin: 6px 5px 5px 0;
+  cursor: text;
+  font-weight: 400;
+}
+.keep-pose small {
+  display: block;
+  color: #514684;
+}
+.pose-editor footer {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  gap: 12px;
+  background: var(--surface);
+  position: sticky;
+  bottom: -1px;
+}
+.pose-note {
+  font-size: 12px;
+  color: #726456;
+}
+.start-sketch,
+.sketch-guide {
+  position: fixed;
+  z-index: 8;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--text);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 3px 16px #45316415;
+  border-radius: 17px;
+  padding: 3px 9px;
+}
+.start-sketch[hidden],
+.pose-editor [hidden],
+.sketch-guide.small :is(p, footer),
+[data-presenting="true"] :is(.sketch-guide, .start-sketch),
+[data-focus="true"] :is(.sketch-guide, .start-sketch),
+body:has(dialog[open], .tour-card:not([hidden])) .start-sketch {
+  display: none;
+}
+.start-sketch button {
+  min-height: 31px;
+  color: #624396;
+}
+.start-sketch button:last-child svg {
+  width: 15px;
+}
+.sketch-guide {
+  width: min(445px, calc(100vw - 24px));
+  padding: 9px 16px;
+}
+.sketch-guide p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 3px 0 8px;
+}
+.sketch-guide footer span {
+  font-size: 12px;
+  color: #785e47;
+}
+.sketch-guide .advance {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.sketch-title button {
+  width: 25px;
+  font-size: 18px;
+  display: grid;
+  place-items: center;
+}
+.sketch-title button svg {
+  width: 18px;
+}
+@media (max-width: 760px) {
+  dialog:has(.pose-editor) {
+    width: calc(100vw - 12px);
+    height: calc(100dvh - 12px);
+    max-height: calc(100dvh - 12px);
+  }
+  .pose-editor {
+    padding: 10px;
+    gap: 8px;
+    height: 100%;
+    overflow: hidden;
+  }
+  .pose-editor header {
+    flex-wrap: wrap;
+  }
+  .pose-editor header h2 {
+    font-size: 15px;
+    gap: 5px;
+  }
+  .pose-editor header select {
+    width: 100%;
+    max-width: 100%;
+    order: 3;
+    min-height: 32px;
+  }
+  .pose-editor .my-poses {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  .pose-layout {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    gap: 9px;
+    flex: 1;
+    min-height: 0;
+    padding-right: 2px;
+  }
+  .pose-left,
+  .pose-right {
+    position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    gap: 7px;
+    flex: none;
+  }
+  .pose-stage {
+    width: min(100%, clamp(144px, calc(100dvh - 492px), 307px));
+  }
+  .pose-scene {
+    padding-bottom: 21px;
+  }
+  .pose-scene .gesture-hint {
+    padding: 2px 3px;
+    bottom: 3px;
+  }
+  .pose-editor .pose-presets button {
+    line-height: 1.1;
+  }
+  @media (min-height: 580px) {
+    .pose-layout {
+      overflow: hidden;
+    }
+    .pose-right {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
+  @media (max-height: 685px) {
+    .pose-editor .pose-presets img {
+      display: none;
+    }
+  }
+  .pose-editor .pose-top button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .pose-editor .pose-presets button {
+    font-size: 10px;
+  }
+  .pose-editor .pose-presets {
+    gap: 3px;
+  }
+  .pose-editor .learn {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4px;
+    padding: 9px;
+    font-size: 13px;
+  }
+  .pose-editor .learn p {
+    display: none;
+  }
+  .pose-editor footer {
+    position: static;
+    gap: 5px;
+    padding: 4px 0 0;
+  }
+  .pose-note {
+    display: none;
+  }
+  .pose-editor .view-actions {
+    left: 4px;
+    top: 4px;
+  }
+  .gesture-hint {
+    font-size: 11px;
+  }
+  .sketch-guide,
+  .start-sketch {
+    bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+  .start-sketch {
+    bottom: calc(116px + env(safe-area-inset-bottom));
+    white-space: nowrap;
+  }
+  .sketch-guide {
+    padding: 5px 11px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .pose-layout {
+    display: grid;
+    grid-template-columns: minmax(235px, 1fr) minmax(219px, 1fr);
+    align-items: start;
+  }
+  .pose-editor .pose-stage {
+    width: min(100%, 225px);
+  }
+  .pose-editor .view-actions {
+    transform: scale(0.8);
+    transform-origin: top left;
+  }
+  .pose-editor .gesture-hint {
+    display: none;
+  }
+  .pose-editor .learn {
+    display: flex;
+    flex-direction: column;
+  }
+  .pose-editor .pose-right {
+    overflow: visible;
+    max-height: none;
+  }
+  .pose-editor .pose-left {
+    position: static;
+  }
+  .pose-editor header select {
+    order: 0;
+    max-width: 145px;
+  }
+  .pose-editor .pose-scene {
+    padding-bottom: 0;
+  }
+  .sketch-guide footer button {
+    padding: 5px 7px;
+  }
+  .sketch-guide p {
+    font-size: 12px;
+  }
+  .sketch-guide {
+    bottom: 5px;
+    left: auto;
+    right: 6px;
+    transform: none;
+    width: 223px;
+  }
+  .start-sketch {
+    bottom: 12px;
+  }
+}
+
+.first-line {
+  position: fixed;
+  pointer-events: none;
+  z-index: 3;
+  color: #e95a34;
+  overflow: hidden;
+}
+.first-line path {
+  stroke: currentColor;
+  stroke-width: 3.4px;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  stroke-dasharray: 1;
+  animation: first-line 3.6s ease-in-out both;
+}
+@keyframes first-line {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  65%,
+  87% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .first-line path {
+    animation: none;
+  }
+}
+.sketch-title {
+  gap: 4px;
+}
+.sketch-title strong {
+  line-height: 1.15;
+}
+.sketch-guide .again {
+  border: 0;
+  padding: 2px 5px;
+  min-height: 25px;
+  color: #6041bb;
+  background: #eeeaff;
+  font-size: 12px;
+}
+.sketch-guide button[hidden],
+.sketch-guide.small .again {
+  display: none;
+}
+
+@media (max-width: 760px), (max-height: 580px) {
+  .pose-editor .view-actions {
+    flex-direction: column;
+  }
+  .pose-editor .view-actions button {
+    padding: 3px 5px;
+  }
+}
+@media (max-width: 370px) {
+  .pose-editor header h2 {
+    font-size: 14px;
+  }
+  .pose-editor header h2 svg {
+    display: none;
+  }
+  .pose-editor header {
+    gap: 4px;
+  }
+  .pose-editor .pose-presets button {
+    font-size: 9px;
+    padding-inline: 0;
+  }
+  .pose-editor .learn {
+    font-size: 12px;
+  }
+}
+
+body:has(.popover:not([hidden])) :is(.start-sketch, .sketch-guide, .first-line) {
+  display: none;
+}
+.pose-editor nav button {
+  padding-inline: 1px;
+  font-size: 12px;
+}
+.pose-editor nav button:nth-child(3) {
+  flex: 1.35;
+}
+.pose-editor .pose-slider input {
+  width: 100%;
+  min-width: 0;
+}
+.pose-editor .hand-zoom {
+  background: var(--lav);
+  color: var(--purple);
+}
+.pose-options .camera-angles button {
+  min-width: 62px;
+}
+.pose-options .light-ball {
+  position: relative;
+  align-self: center;
+  width: 112px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: crosshair;
+  touch-action: none;
+  box-shadow:
+    0 4px 10px #4c337734,
+    inset 0 0 5px #2b174022;
+}
+.pose-options .light-ball i {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #513474;
+  background: #fff5b5;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.pins i.picked {
+  background: #fa583c;
+  box-shadow: 0 0 0 5px #fcad719e;
+}
+.pins .joint-ring {
+  position: absolute;
+  width: clamp(56px, 22%, 98px);
+  aspect-ratio: 1;
+  border: 3px solid #e44f34;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px white,
+    inset 0 0 0 1px white;
+}
+.pins .joint-ring:after {
+  content: "";
+  position: absolute;
+  right: -7px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #cc391f;
+  border: 2px solid white;
+  transform: translateY(-50%);
+}
+@media (max-width: 380px) {
+  .pose-editor nav button {
+    font-size: 11px;
+  }
+}
+
+.pose-editor nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.pose-editor .pose-right {
+  scroll-padding-top: 49px;
+}
+.pose-editor .pose-options select {
+  width: 100%;
+}
+.pose-editor .pose-slider input:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 1px;
+}
+@media (max-width: 760px) {
+  .pose-editor .learn {
+    padding: 5px 8px;
+  }
+  .pose-editor .pose-right {
+    padding-right: 3px;
+  }
+}

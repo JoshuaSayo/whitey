@@ -103,6 +103,7 @@ export interface InputCallbacks {
   /** Alt+click with the pen, highlighter or a shape tool: pick up the color there (board and screen points). */
   pickColor?(at: Vec, sx: number, sy: number): void;
   /** The round link button on a card, note, text, picture or shape was tapped. */
+  editPose?(id:string):void;
   openLink?(url: string): void;
 }
 
@@ -431,6 +432,11 @@ export class InputController {
         this.cb.editNote(hit.id);
         return { kind: "pan", lastX: sx, lastY: sy, inert: true }; // nothing until release
       }
+      if(hit?.type==="pose"&&this.cb.editPose){
+        this.lastTap.time=-Infinity;
+        this.cb.editPose(hit.id);
+        return {kind:"pan",lastX:sx,lastY:sy,inert:true};
+      }
       // Double-tap a link card to open it.
       if (hit && hit.type === "link" && this.cb.openLink) {
         this.lastTap.time = -Infinity;
@@ -486,7 +492,7 @@ export class InputController {
     for (const it of ed.items) if (ids.has(it.id)) base.set(it.id, it);
     ed.beginTransient();
     const one = sel.length === 1 ? sel[0] : null;
-    const boxLike = one && (one.type === "note" || one.type === "image" || one.type === "link" || one.type === "text" || (one.type === "shape" && (one.kind === "rect" || one.kind === "ellipse")));
+    const boxLike = one && (one.type === "note" || one.type === "image" || one.type === "pose" || one.type === "link" || one.type === "text" || (one.type === "shape" && (one.kind === "rect" || one.kind === "ellipse")));
     return {
       kind: "rotate",
       pivot,
@@ -584,7 +590,7 @@ export class InputController {
       box,
       base,
       reflow: one?.type === "note" || (one?.type === "text" && side),
-      keepRatio: one?.type === "image" || one?.type === "link" || (one?.type === "text" && !side),
+      keepRatio: one?.type === "image" || one?.type === "pose" || one?.type === "link" || (one?.type === "text" && !side),
     };
   }
 

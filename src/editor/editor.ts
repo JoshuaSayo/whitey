@@ -428,7 +428,7 @@ export class Editor {
   setLink(ids: Iterable<string>, url: string | null): void {
     const want = new Set(ids);
     const next = this.items.map((it) => {
-      if (!want.has(it.id) || it.type === "stroke") return it;
+      if (!want.has(it.id) || it.type === "stroke" || it.type === "pose") return it;
       if (it.type === "link") return url && url !== it.url ? { ...it, url } : it;
       if ((it.link ?? null) === url) return it;
       if (url) return { ...it, link: url };

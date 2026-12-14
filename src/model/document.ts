@@ -1,3 +1,4 @@
+import { readPose } from "./pose";
 import { readLetter } from "./lettering";
 import { cleanCrop, cleanPanel } from "./masks";
 import { cleanTopic } from "./mindmap";
@@ -70,6 +71,7 @@ export const MIGRATIONS: Record<number, Migration> = {
   9: (doc) => ({ ...doc, version: 10 }),
   // Never infer lettering from a legacy combination of shapes and text.
   10: (doc) => ({ ...doc, version: 11 }),
+  11: (doc) => ({ ...doc, version: 12 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -217,6 +219,12 @@ export function sanitizeItem(raw: any): Item | null {
         ...rot,
         ...link(raw),
       };
+    }
+    case "pose": {
+      const pose=readPose(raw.pose);
+      if(!pose||![raw.x,raw.y,raw.w,raw.h].every(isNum)||raw.w<=0||raw.h<=0)return null;
+      return {...base,type:"pose",pose,x:raw.x,y:raw.y,w:raw.w,h:raw.h,...rot,
+        ...(raw.flipX===true?{flipX:true as const}:{}),...(raw.flipY===true?{flipY:true as const}:{})};
     }
     case "image": {
       if (![raw.x, raw.y, raw.w, raw.h].every(isNum) || raw.w <= 0 || raw.h <= 0 || !isAssetName(raw.src)) return null;
