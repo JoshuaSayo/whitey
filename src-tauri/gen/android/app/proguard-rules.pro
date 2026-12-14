@@ -19,3 +19,18 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Room creates WorkManager's database by name during AndroidX Startup, before
+# MainActivity. In R8 full mode retaining the class alone can strip its constructor.
+-keepnames class androidx.work.impl.WorkDatabase
+-keep class androidx.work.impl.WorkDatabase_Impl {
+    public <init>();
+}
+
+# ML Kit discovers the handwriting providers from AndroidManifest metadata.
+-keep class com.google.mlkit.common.internal.CommonComponentRegistrar {
+    public <init>();
+}
+-keep class com.google.mlkit.vision.digitalink.recognition.internal.DigitalInkRecognitionRegistrar {
+    public <init>();
+}

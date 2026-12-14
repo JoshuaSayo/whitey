@@ -1,5 +1,7 @@
 # Known issues and limitations
 
+- **Android closes on launch in v0.1.33.** Install the [v0.1.34 APK](https://github.com/JoshuaSayo/whitey/releases/tag/v0.1.34) for the same CPU over the installed app. Android stores boards in private app storage. Do not uninstall or clear storage. Whitey cannot offer its own update until it can start.
+
 - **Time-lapse stays local.** The current recording is stored separately from boards, copies and backups. A recording can include erased material and earlier versions of visible items. Hiding a layer filters the preview and export. Use the bin to remove the recording itself. Recording pauses at 16 MB per board. A sudden interruption can lose changes since the most recent completed write.
 - **Replay has limits.** Layer replay uses the remaining layers in their current order. Recorded strokes are progressively revealed from saved points. Replays use the current paper, fonts and available pictures. Save video before moving to another device. Full-length exports on older WebViews may run in real time. Video resolution depends on the device, format and layout. Older engines with only MediaRecorder offer the compact preset. Even a supported 4K export can run out of memory or encoder resources. Try a shorter clip or smaller size. Video and GIF have in-memory export limits of 96 MB and 64 MB respectively.
 

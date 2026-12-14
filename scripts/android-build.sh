@@ -28,4 +28,22 @@ pick() {
 }
 pick arm64 "Whitey_${version}_android.apk"
 pick arm "Whitey_${version}_android-32bit.apk"
+# Room and ML Kit instantiate these classes by name before MainActivity.
+# Check the finished DEX in each APK, since debug builds skip shrinking.
+analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+startup_classes=(
+  androidx.work.impl.WorkDatabase_Impl
+  com.google.mlkit.common.internal.CommonComponentRegistrar
+  com.google.mlkit.vision.digitalink.recognition.internal.DigitalInkRecognitionRegistrar
+)
+for apk in "$out/Whitey_${version}_android.apk" "$out/Whitey_${version}_android-32bit.apk"; do
+  for class in "${startup_classes[@]}"; do
+    code=$("$analyzer" dex code --class "$class" "$apk")
+    if ! grep -Eq '^[[:space:]]*\.method public (constructor )?<init>\(\)V' <<< "$code"; then
+      echo "::error::$apk is missing the public $class() constructor needed at startup"
+      exit 1
+    fi
+    echo "Verified $class() in $apk"
+  done
+done
 ls -l "$out"
