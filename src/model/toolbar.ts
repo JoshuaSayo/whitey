@@ -34,6 +34,7 @@ export const TOOLBAR_ITEMS: readonly ToolbarItemInfo[] = [
   { id: "fit", label: "Fit everything in view", section: "history", hideable: true },
   { id: "pin", label: "Keep on top", section: "app", hideable: true },
   { id: "find", label: "Find", section: "app", hideable: true },
+  { id: "minimap", label: "Mini-map", section: "app", hideable: true },
   { id: "spots", label: "Spots", section: "app", hideable: true },
   { id: "layers", label: "Layers", section: "app", hideable: true },
   { id: "help", label: "Help", section: "app", hideable: true },

@@ -64,6 +64,20 @@ fn list_boards(store: State<Storage>) -> Result<Vec<BoardFileInfo>, String> {
 }
 
 #[tauri::command]
+async fn load_replay(store: State<'_, Storage>, board: String) -> Result<Option<String>, String> {
+    store.load_replay(&board)
+}
+
+#[tauri::command]
+async fn save_replay(
+    store: State<'_, Storage>,
+    board: String,
+    json: Option<String>,
+) -> Result<(), String> {
+    store.save_replay(&board, json.as_deref())
+}
+
+#[tauri::command]
 fn load_tabs(store: State<Storage>) -> Result<Option<String>, String> {
     store.load_tabs()
 }
@@ -165,7 +179,7 @@ fn write_board_file(path: String, json: String) -> Result<(), String> {
     atomic_write(&PathBuf::from(path), json.as_bytes())
 }
 
-/// Write an exported picture or PDF where the user picked in the Save dialog. The
+/// Write an exported picture, video or PDF where the user picked in the Save dialog. The
 /// body is the raw file bytes; the `x-path` header carries the path, percent-encoded
 /// so any file name (spaces, accents, emoji) survives the trip.
 #[tauri::command]
@@ -290,6 +304,8 @@ pub fn run() {
             quarantine_workspace,
             snapshot_backup,
             list_boards,
+            load_replay,
+            save_replay,
             load_tabs,
             save_tabs,
             list_backups,

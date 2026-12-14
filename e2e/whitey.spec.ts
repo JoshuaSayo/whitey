@@ -1088,7 +1088,7 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(37); // Includes QuickMenu, handwriting conversion, mind maps, startup and shortcuts.
+    await expect(manual.locator(".manual-topic")).toHaveCount(39); // Includes QuickMenu, handwriting conversion, mind maps, startup and shortcuts.
 
     await manual.locator(".manual-search").fill("rub");
     await expect(manual.locator(".manual-topic:visible")).toHaveCount(1);

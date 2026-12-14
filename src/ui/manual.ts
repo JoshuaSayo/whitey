@@ -15,6 +15,8 @@ export interface ManualHooks {
   showRecent(): void;
   exportBoard(): void;
   showSpots(): void;
+  toggleMiniMap(): void;
+  openReplay(): void;
   present(): void;
   showBackground(): void;
   showPens(): void;
@@ -599,6 +601,32 @@ export const TOPICS: Topic[] = [
       "Menu > Release notes shows what every version brought, newest first.",
     ],
     actions: [{ label: "Check for updates", run: (_e, h) => h.checkForUpdates(), close: true }],
+  },
+  {
+    id: "explore",
+    icon: "minimap",
+    title: "Explore the mini-map",
+    keywords: "map minimap overview navigate lost spot jump viewport corners",
+    steps: [
+      "Open Menu > Mini-map. On the desktop you can also press Shift+M or move the button in Customize toolbar.",
+      "Tap anywhere to glide there. Drag the purple frame to pan. A pink dot jumps to a saved Spot at its original zoom.",
+      "The corners button fits the whole board. The map hides while presenting or hiding the toolbar.",
+    ],
+    actions: [{ label: "Toggle mini-map", run: (_e, h) => h.toggleMiniMap(), close: true }],
+  },
+  {
+    id: "replay",
+    icon: "movie",
+    title: "Record a time-lapse",
+    keywords: "replay recording video movie animation export gif webm mp4 speed",
+    steps: [
+      "Open Menu > Time-lapse and choose Record. Tap Whitey’s camera to pause and review. Switching boards pauses recording too.",
+      "The replay keeps edits including erased marks in a separate local file, up to 16 MB per board. After a restart, open Time-lapse and choose Resume recording.",
+      "Drag the slider, set the speed or choose a clip length and layout. Layers currently hidden stay out of the export. Leave out pictures to keep references private.",
+      "Export GIF or a video format offered by this device. Keep the window open during export. Delete a recording with the bin button. This leaves the drawing alone.",
+      "Without a recording, Layer replay shows the surviving layers in order. It can’t recover earlier edits.",
+    ],
+    actions: [{ label: "Time-lapse", run: (_e, h) => h.openReplay(), close: true }],
   },
   {
     id: "quick-menu",

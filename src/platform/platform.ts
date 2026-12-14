@@ -2,7 +2,7 @@
 // `tauri.ts` implements it for the desktop app; `browser.ts` is a localStorage
 // stand-in used for development in a plain browser and for automated UI tests.
 
-import type { ExportFormat, ExportOptions } from "../model/export";
+import type { FileFormat, ExportOptions } from "../model/export";
 import type { RecentFile } from "../model/recent";
 
 /** A board file she picked or saved: where it is, and its name to show. */
@@ -164,6 +164,8 @@ export interface Platform {
   /** The tab list (tabs.json), or null when there is none yet. */
   loadTabs(): Promise<string | null>;
   saveTabs(json: string): Promise<void>;
+  loadReplay(board: string): Promise<string | null>;
+  saveReplay(board: string, json: string | null): Promise<void>;
   listBackups(): Promise<BackupInfo[]>;
   readBackup(name: string): Promise<string>;
 
@@ -183,7 +185,7 @@ export interface Platform {
   /** Read a board file again from a path it was opened from or saved to (Recent boards). */
   readBoardFile(path: string): Promise<string>;
   /** Ask where to save an exported picture or PDF and write it there. Returns the file name, or null. */
-  saveExportFile(defaultName: string, bytes: Uint8Array, format: ExportFormat): Promise<string | null>;
+  saveExportFile(defaultName: string, bytes: Uint8Array, format: FileFormat): Promise<string | null>;
 
   loadSettings(): Promise<Settings>;
   saveSettings(s: Settings): Promise<void>;

@@ -6,6 +6,14 @@ import { isHidden } from "./types";
 import { bboxIntersects, inflate, itemBBox, itemsBBox, isEmptyBBox } from "./geometry";
 import type { BBox, Item } from "./types";
 
+export type ReplayFormat = "gif" | "mp4" | "webm";
+export type FileFormat = ExportFormat | ReplayFormat;
+export function fileInfo(format: FileFormat) {
+  if (format === "gif" || format === "mp4" || format === "webm") {
+    return { label: format.toUpperCase(), ext: format, mime: format === "gif" ? "image/gif" : "video/" + format };
+  }
+  return FORMAT_INFO[format];
+}
 export type ExportFormat = "png" | "jpg" | "svg" | "pdf";
 export type ExportArea = "board" | "selection" | "screen";
 export type ExportBackground = "paper" | "white" | "transparent";

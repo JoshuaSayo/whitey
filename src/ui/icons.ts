@@ -234,6 +234,10 @@ export const ICONS = {
       `<path d="M7.4 15.6L16.6 4.8a1.8 1.8 0 0 1 2.6-.1l.8.8a1.8 1.8 0 0 1-.1 2.6L10.8 17.2z" fill="#fff6b8" stroke="${O}" stroke-width="1.35"/>` +
       `<path d="M9.2 13.6l2.7 2.6" stroke="${O}" stroke-width="1.35"/>`,
   ),
+  minimap: svg(`<path fill="#b3ebcd" stroke="${O}" stroke-width="1.6" d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2Z"/>
+    <path stroke="#558671" stroke-width="1.4" d="M9 4v13m6-10v13"/>
+    <path fill="#ff9d86" stroke="${O}" stroke-width="1.5" d="M12 16s-4-4-4-7a4 4 0 1 1 8 0c0 3-4 7-4 7Z"/><circle cx="12" cy="9" r="1.6" fill="white"/>`),
+  movie: svg(`<path fill="#ffcf73" stroke="${O}" stroke-width="1.6" d="m15 10 6-3v12l-6-3Z"/><rect fill="#c8bafa" stroke="${O}" stroke-width="1.6" x="2" y="6" width="14" height="14" rx="4"/><circle fill="#fff" stroke="${O}" stroke-width="1.5" cx="9" cy="13" r="3.4"/><path d="M5 3h6" stroke="${O}" stroke-width="2"/>`),
   spot: svg(
     `<path d="M7 3.8h10a1 1 0 0 1 1 1v15.4l-6-4-6 4V4.8a1 1 0 0 1 1-1z" fill="#c9bff7" stroke="${O}" stroke-width="1.4"/>` +
       `<path d="M12 7.2l1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z" fill="#fff" stroke="#7466e8" stroke-width="1"/>`,

@@ -400,3 +400,9 @@ Compare each suggestion to a rendering of those strokes. Alternatives and correc
 Keep the right-button drag for panning and use a stationary release for QuickMenu. Prefer the pen over resting fingers. A system interruption finishes the sampled pen stroke. Escape and switching to a pinch cancel the gesture. The pen test pad is local to Preferences. Apply the pressure response when writing so existing ink keeps its appearance across devices.
 
 The selection filter is temporary. A filtered lasso can pick just the requested items inside a mixed group. Everything restores normal group selection. Present uses a disposable canvas for the pointer and short-lived marks. Clear it on mode changes, Spot navigation, blur, resize or exit. No new board fields or migration are needed.
+
+## D56. Record the artwork with consent and keep recordings separate (2026-12-14)
+
+Time-lapse is off by default. Record visible item changes, including the result of a completed gesture, undo or redo. Keep the current composition as the starting point. Avoid capturing UI, audio, the desktop and uncommitted gestures. Keep the recording separate from the 200-step undo stack, board copies and backups. Pause on board switches and open saved recordings paused. The board remains usable if a recording cannot be loaded or saved.
+
+Rebuild the drawing from changes in layer order. Reveal new strokes progressively and replay other edits at commit time. Layer replay on existing boards is explicitly an estimate. Omit currently hidden layers throughout playback and optionally omit pictures and link cards. Current paper and available local assets are used. Encode video frames with fixed timestamps where supported to prevent frame loss under load. Show a clean GIF option regardless of video support.

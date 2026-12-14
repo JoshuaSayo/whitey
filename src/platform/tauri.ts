@@ -7,7 +7,7 @@ import { isPermissionGranted, requestPermission, sendNotification } from "@tauri
 import { check } from "@tauri-apps/plugin-updater";
 import { readTextFile, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
-import { FORMAT_INFO, type ExportFormat } from "../model/export";
+import { fileInfo, type FileFormat } from "../model/export";
 import { androidBridge, checkAndroidUpdate } from "./android-update";
 import { defaultSettings, type FetchedPage, type InkGroup, type InkStatus, type BackupInfo, type BoardFileInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
@@ -94,8 +94,14 @@ export class TauriPlatform implements Platform {
   readBoardFile(path: string) {
     return this.mobile ? readTextFile(path) : invoke<string>("read_board_file", { path });
   }
-  async saveExportFile(defaultName: string, bytes: Uint8Array, format: ExportFormat) {
-    const info = FORMAT_INFO[format];
+  loadReplay(board: string) {
+    return invoke<string | null>("load_replay", { board });
+  }
+  saveReplay(board: string, json: string | null) {
+    return invoke<void>("save_replay", { board, json });
+  }
+  async saveExportFile(defaultName: string, bytes: Uint8Array, format: FileFormat) {
+    const info = fileInfo(format);
     const path = await save({ defaultPath: defaultName, filters: [{ name: `${info.label} file`, extensions: [info.ext] }] });
     if (!path) return null;
     if (this.mobile) {

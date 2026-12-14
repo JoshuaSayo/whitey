@@ -63,6 +63,7 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
     zoomOut: () => editor.zoomBy(1 / 1.25),
     zoom100: () => editor.resetZoom(),
     fit: () => editor.fitToContent(),
+    minimap: () => actions.toggleMiniMap(),
     present: () => actions.togglePresent(),
     pin: () => actions.togglePin(),
     focus: () => ui.toggleFocusMode(),

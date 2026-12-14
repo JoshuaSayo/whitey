@@ -43,6 +43,8 @@ src/                      web layer (runs in WebView2)
     snap.ts               Canva-style alignment guides: edge/middle snapping while moving
     spots.ts              Spots (saved places): names, view for a spot, reorder, which spot is on screen
     pens.ts               My pens: the three saved pen/highlighter presets
+    replay.ts             local time-lapse deltas, validation, layer replay and seeking
+    framing.ts, gif.ts    overview projection and a looping GIF writer
     pen-controls.ts       local defaults and validation, pressure response, button mapping and lasso filters
     keybinds.ts           keyboard shortcuts: actions and default keys, reading key presses and mouse side buttons, her changes, clashes, reserved keys
     prefs.ts              Preferences values with defaults: save timing, backup interval, mouse wheel (scroll or zoom)
@@ -56,6 +58,7 @@ src/                      web layer (runs in WebView2)
     links.ts              web links: clean http(s) addresses, site names and kinds, oEmbed addresses, reading a page's title and preview picture, link card sizes
   editor/
     editor.ts             editor state (items, selection, tool, view) + commands
+    recording.ts          committed steps, recording size and serialized per-board saves
     input.ts              pointer/wheel gestures -> editor operations
     camera.ts             screen <-> world transforms, zoom, fit, two-finger pinch
     autosave.ts           debounced saving + periodic backups, to the board on screen
@@ -71,6 +74,7 @@ src/                      web layer (runs in WebView2)
                           clipboard.ts (Ctrl+C/X/V, drag-and-drop, the Picture tool's file picker),
                           find.ts (Ctrl+F bar, camera glide, found ring), export.ts (Export dialog),
                           preview.ts (board pictures for backups, Recent boards, export)
+                          minimap.ts (overview and Spot navigation), replay.ts and replay-export.ts (review and encoding)
                           quick-menu.ts and pen-settings.ts (radial shortcuts and test pad)
                           pointer-effects.ts (temporary presentation canvas)
                           spots.ts (Spots list), present.ts (Present mode: full screen, spots as slides)
@@ -106,6 +110,7 @@ Drawing, document state, persistence, OS integration and updating are separate m
 - **Ink rendering.** Samples `[x, y, pressure]` include the local pressure response at drawing time; outlines are generated with `perfect-freehand` (MIT). Mouse strokes use uniform width, pen strokes use pressure. Stroke widths are chosen in screen pixels and stored in world units, so ink looks the same size on screen at whatever zoom she writes.
 - **Eraser.** "Precise" mode intersects each stroke segment with the eraser disk and splits the stroke into the remaining pieces (true vector removal, no painting over). "Whole strokes" removes any stroke it touches. Shapes are removed when the eraser touches their outline; sticky notes are never erased (delete them with the lasso) so brushing across a note can't destroy it. The eraser path is sampled every half-radius so fast motion leaves no gaps. A whole eraser drag is one undo step.
 - **Touch screens (Android).** Two fingers pinch-zoom and pan; one finger draws until a pen is used, then pans; fingers near an active pen are ignored as palms. Phones get a bottom tool bar (upright) or a left rail (sideways). See [ANDROID.md](ANDROID.md).
+- **Explore and Replay (D56).** A low-resolution overview draws visible items after navigation settles. Its viewport frame moves live and its transform stays fixed while dragging. The recorder sees committed changes before UI notifications are combined. It writes a separate version 1 file at `replays/<board id>.json` using atomic replacement. Drawings remain format 9. Replay uses the normal renderer on a separate canvas. GIF is local. Video uses Mediabunny with explicit timestamps when WebCodecs is available and a real-time MediaRecorder fallback on older engines.
 - **QuickMenu and presenting (D55).** A stationary right click or default pen side tap opens the radial menu. Dragging pans. Three resting fingers released within 350 ms open the same menu when enabled. Pen controls live in settings. The active selection filter lasts for the session. Laser, Spotlight and Fading ink draw on a separate screen-space surface owned by the presenter.
 - **Input safety.** One pointer drives a gesture at a time (extra pointers are ignored), the pointer is captured, a lost capture ends the gesture, temporary tools (Space-pan, pen eraser end) never change the selected tool, and a tap outside an open note only closes it.
 
