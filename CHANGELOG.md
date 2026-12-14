@@ -2,6 +2,14 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.29
+
+- Select a picture and choose Crop. Use a box, circle or freehand outline. Zoom, reposition or restore the original.
+- Turn a rectangle or ellipse into a panel. Draw inside it, move the art with its frame, or let a detail cross the border.
+- Drag across the panel preview to cut at any angle. Try the Webtoon episode template and add space before a big reveal.
+- Open Panels & reader to scroll through your episode, jump back to edit, and export one panel, a full strip or numbered PNG slices in a ZIP.
+- Boards now use format 10. Update Whitey on your other devices before opening a newly saved board.
+
 ## 0.1.28
 
 - Open Mini-map from the menu or press Shift+M. Tap to travel, drag the purple frame or jump to a saved Spot.

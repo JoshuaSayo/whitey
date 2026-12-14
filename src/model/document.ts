@@ -1,3 +1,4 @@
+import { cleanCrop, cleanPanel } from "./masks";
 import { cleanTopic } from "./mindmap";
 import { cleanConnector, followTargets } from "./connectors";
 import { isAssetName, sanitizeAssets, sanitizeEmbeds } from "./assets";
@@ -64,6 +65,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   7: (doc) => ({ ...doc, version: 8 }),
   // Existing notes remain ordinary stickies until explicitly grown into a map.
   8: (doc) => ({ ...doc, version: 9 }),
+  // No automatic conversion of existing rectangles or pictures.
+  9: (doc) => ({ ...doc, version: 10 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -149,6 +152,8 @@ export function sanitizeItem(raw: any): Item | null {
   const base = {
     id: raw.id as string,
     ...(groupId ? { groupId } : {}),
+    ...(typeof raw.panelId === "string" && raw.panelId && !raw.panel && raw.panelId !== raw.id
+      ? { panelId: raw.panelId as string, ...(raw.bleed === true ? { bleed: true as const } : {}) } : {}),
     ...(raw.hidden === true ? { hidden: true as const } : {}),
     ...(raw.locked === true ? { locked: true as const } : {}),
   };
@@ -169,12 +174,15 @@ export function sanitizeItem(raw: any): Item | null {
       };
     }
     case "shape": {
+      const panel = cleanPanel(raw.panel);
+      if (raw.panel && (!panel || !["rect", "ellipse"].includes(raw.kind))) return null;
       if (!["rect", "ellipse", "line", "arrow"].includes(raw.kind)) return null;
       if (![raw.x1, raw.y1, raw.x2, raw.y2, raw.width].every(isNum) || typeof raw.color !== "string") return null;
       return {
         ...base,
         type: "shape",
         kind: raw.kind,
+        ...(panel ? { panel } : {}),
         x1: raw.x1,
         y1: raw.y1,
         x2: raw.x2,
@@ -210,9 +218,12 @@ export function sanitizeItem(raw: any): Item | null {
     case "image": {
       if (![raw.x, raw.y, raw.w, raw.h].every(isNum) || raw.w <= 0 || raw.h <= 0 || !isAssetName(raw.src)) return null;
       const opacity = sanitizeOpacity(raw.opacity);
+      const crop = cleanCrop(raw.crop);
+      if (raw.crop && !crop) return null;
       return {
         ...base,
         type: "image",
+        ...(crop ? { crop } : {}),
         x: raw.x,
         y: raw.y,
         w: raw.w,

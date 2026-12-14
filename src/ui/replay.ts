@@ -95,7 +95,7 @@ export function showReplay(ui: WhiteyUI, ed: Editor, rec: Recording, renderer: R
     const meta = find("small");
     const controller = new AbortController();
     let exportJob: AbortController | null = null;
-    let timeline = new Timeline(tape, hidden);
+    let timeline = new Timeline(tape, hidden, false, ed.items);
     let pos = 1, raf = 0, ready = false;
     const duration = () => Number(length.value) * 1000 || timeline.length;
     meta.textContent = name + " · " + (recorded ? "Paused · " + Math.max(1, Math.ceil(rec.size / 1024)) + " KB" :
@@ -171,7 +171,7 @@ export function showReplay(ui: WhiteyUI, ed: Editor, rec: Recording, renderer: R
       raf = requestAnimationFrame(step);
     };
     seek.oninput = () => { stop(); show(Number(seek.value) / 1000); };
-    omit.onchange = () => { stop(); timeline = new Timeline(tape, hidden, omit.checked); updateMessage(); refresh(); };
+    omit.onchange = () => { stop(); timeline = new Timeline(tape, hidden, omit.checked, ed.items); updateMessage(); refresh(); };
     let choices: Record<VideoFormat, Resolution[]> = { mp4: [], webm: [] };
     let preferred: Resolution = 720;
     let request = 0;

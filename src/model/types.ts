@@ -17,11 +17,30 @@ export interface BBox {
  * A symbol keeps this cache off disk and separate from the Layers eye switch. */
 export const branchState = Symbol("branchState");
 
+/** Editable source window in normalized, unflipped bitmap coordinates. */
+export interface Crop {
+  kind: "box" | "circle" | "free";
+  x: number; y: number; w: number; h: number;
+  /** Alternating x and y in the unit crop rectangle. */
+  path?: number[];
+}
+export interface PanelStyle {
+  radius: number;
+  /** Clockwise convex vertices in normalized frame coordinates. */
+  outline?: Vec[];
+}
+export type Panel = ShapeItem & { panel: PanelStyle };
+/** Resolved like branchState. Never written to a board or recording. */
+export const frameState = Symbol("frameState");
+
 export function isHidden(item: Item): boolean {
-  return !!item.hidden || item[branchState] === -1;
+  return !!item.hidden || item[branchState] === -1 || !!item[frameState]?.hidden;
 }
 
 interface BaseItem {
+  panelId?: string;
+  bleed?: true;
+  [frameState]?: Panel;
   [branchState]?: number;
   id: string;
   /** Items sharing a groupId are selected and transformed together. */
@@ -64,6 +83,7 @@ export interface Connector {
 
 /** Geometric organizer. Rect/ellipse use the two corners; line/arrow go from (x1,y1) to (x2,y2). */
 export interface ShapeItem extends BaseItem {
+  panel?: PanelStyle;
   type: "shape";
   kind: ShapeKind;
   /** Only lines and arrows can be sticky (format 8). */
@@ -117,6 +137,7 @@ export interface NoteItem extends BaseItem {
  * (content-addressed, e.g. "3f9a…c1.png"); the pixels are not kept in the board file.
  */
 export interface ImageItem extends BaseItem {
+  crop?: Crop;
   type: "image";
   x: number;
   y: number;
@@ -225,7 +246,8 @@ export const DOC_FORMAT = "whitey";
  * 8 added sticky connectors and labels (v0.1.23).
  * 9 added optional mind-map membership to notes (v0.1.24).
  */
-export const DOC_VERSION = 9;
+// Format 10 adds optional source crops and panel membership.
+export const DOC_VERSION = 10;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

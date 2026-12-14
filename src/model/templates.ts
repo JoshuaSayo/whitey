@@ -1,3 +1,4 @@
+import { resolvePanels } from "./masks";
 // Ready-made boards for "New board…" (v0.1.16): a blank board, or a start for
 // planning a story, a webtoon episode, a character, a mood board or a timeline,
 // and (v0.1.21) a fic planner laid out like a fanfiction archive's work page.
@@ -30,7 +31,7 @@ export interface TemplateBoard {
 export const TEMPLATES: readonly BoardTemplate[] = [
   { id: "blank", name: "Blank board", blurb: "Plain dotted paper, nothing on it.", tabName: "Board" },
   { id: "story", name: "Story planner", blurb: "Characters, world, plot and chapters in four columns.", tabName: "Story plan" },
-  { id: "webtoon", name: "Webtoon episode", blurb: "A long 800-wide strip with panels to draw in.", tabName: "Episode" },
+  { id: "webtoon", name: "Webtoon episode", blurb: "An 800-wide manhwa strip with staggered panels and a tall reveal.", tabName: "Episode" },
   { id: "character", name: "Character sheet", blurb: "Full body, six expressions and notes about them.", tabName: "Character" },
   { id: "mood", name: "Mood board", blurb: "Spaces for pictures, colors and feelings.", tabName: "Mood board" },
   { id: "timeline", name: "Story timeline", blurb: "Three acts along an arrow, one note per chapter.", tabName: "Timeline" },
@@ -124,29 +125,36 @@ function story(): TemplateBoard {
 function webtoon(): TemplateBoard {
   const L = -400;
   const R = 400;
-  const GUTTER = 80;
-  const rows: { h: number; split?: boolean }[] = [{ h: 420 }, { h: 300, split: true }, { h: 560 }, { h: 360 }, { h: 300, split: true }, { h: 480 }];
-  const panels: Item[] = [];
-  let y = -480;
-  for (const r of rows) {
-    if (r.split) {
-      panels.push(rect(L, y, -20, y + r.h, INK, { width: 3 }), rect(20, y, R, y + r.h, INK, { width: 3 }));
-    } else panels.push(rect(L, y, R, y + r.h, INK, { width: 3 }));
-    y += r.h + GUTTER;
-  }
-  const bottom = y - GUTTER;
+  // Wide establishing shot, staggered reactions, a slanted action pair,
+  // a quiet close-up, a long pause and a full-width vertical reveal.
+  const frame=(x:number,y:number,right:number,bottom:number,edge?:number[]):ShapeItem=>({
+    ...rect(x,y,right,bottom,INK,{width:3}) as ShapeItem,
+    panel:{radius:0,...(edge?{outline:edge.map((v,i)=>({x:i===1||i===2?1:0,y:v}))}:{})},
+  });
+  const bottom=5430;
+  const frames=[
+    frame(L,-480,R,-60),
+    frame(-340,115,140,455),
+    frame(-115,575,340,935),
+    frame(L,1120,R,1720,[0,0,.68,1]),
+    frame(L,1570,R,2210,[.30,0,1,1]),
+    frame(-260,2480,260,2770),
+    frame(L,3290,R,4580),
+    frame(-315,4980,315,bottom),
+  ];
   const items: Item[] = [
     text(L - 40, -640, 600, "Episode 1", 40, INK, { bold: true }),
-    text(L - 40, -584, 900, "An 800-wide strip, read from top to bottom. Draw in the panels, or move and resize them.", 18, PEBBLE, { italic: true }),
+    text(L - 40, -584, 900, "Draw inside a frame. Select its edge to change the cut or the space before a reveal.", 18, PEBBLE, { italic: true }),
     rect(L - 40, -520, R + 40, bottom + 40, PEBBLE, { width: 2, dash: true }),
-    ...panels,
+    ...frames,
     // A speech bubble to start the first panel.
-    shape("ellipse", 60, -440, 360, -300, INK, { width: 2 }),
-    shape("line", 150, -312, 110, -250, INK, { width: 2 }),
-    text(90, -392, 240, "…!", 28, INK, { bold: true, align: "center" }),
+    ...[shape("ellipse", 60, -440, 360, -300, INK, { width: 2 }),
+      shape("line", 150, -312, 110, -250, INK, { width: 2 }),
+      text(90, -392, 240, "…!", 28, INK, { bold: true, align: "center" })]
+      .map(it => ({ ...it, panelId: frames[0].id })),
   ];
   const spots = [spot("Top of the episode", 0, -260, 1), spot("End of the episode", 0, bottom - 240, 1)];
-  return { items, look: { pattern: "plain", paper: "white" }, spots, focus: { minX: L - 60, minY: -660, maxX: R + 60, maxY: -480 + 420 + GUTTER + 300 + 20 } };
+  return { items: [...resolvePanels(items)], look: { pattern: "plain", paper: "white" }, spots, focus: { minX: L - 60, minY: -660, maxX: R + 60, maxY: 480 } };
 }
 
 function character(): TemplateBoard {

@@ -1,10 +1,11 @@
+import { checkedSurface } from "./capacity";
 import { branchInk, mapLinks } from "../model/mindmap";
 import { branchState, isHidden } from "../model/types";
 // Turns part of the board into a PNG, JPG, SVG or PDF file. Raster formats use
 // the same drawing code as the screen (Renderer.drawItemsAt), so an export
 // looks exactly like the board; SVG writes real vector shapes and text.
 
-import type { AssetStore } from "../editor/assets";
+import { toBase64, type AssetStore } from "../editor/assets";
 import type { FontStore } from "../editor/fonts";
 import { assetMime, referencedAssets } from "../model/assets";
 import { FORMAT_INFO, supportsTransparency, type ExportBackground, type ExportFormat } from "../model/export";
@@ -12,7 +13,7 @@ import { connectorPath } from "../model/connector-path";
 import { buildPdf, pdfPageSize } from "../model/pdf";
 import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TextItem } from "../model/types";
 import { HIGHLIGHT_ALPHA, NOTE_FONT, NOTE_PAD, PAPER, TEXT_FONT, TEXT_LINE, clampLines, noteFill, noteLines, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
-import { itemRotation, localBox } from "../model/geometry";
+import { itemBBox, itemRotation, localBox } from "../model/geometry";
 import { CARD_TEXT_H, CARD_W, siteName } from "../model/links";
 
 /** The export's background: none, white, or the board's own paper color. */
@@ -26,7 +27,7 @@ export function rasterize(renderer: Renderer, items: readonly Item[], bbox: BBox
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext("2d", { alpha: background === null })!;
+  const ctx = checkedSurface(canvas, background === null);
   if (background) {
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, w, h);
@@ -37,17 +38,47 @@ export function rasterize(renderer: Renderer, items: readonly Item[], bbox: BBox
   return canvas;
 }
 
-function canvasBytes(canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Uint8Array> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      async (blob) => {
-        if (!blob) return reject(new Error("The picture is too big to make. Try a smaller size."));
-        resolve(new Uint8Array(await blob.arrayBuffer()));
-      },
-      mime,
-      quality,
-    );
-  });
+export async function canvasBytes(canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Uint8Array> {
+  try {
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, mime, quality));
+    if (!blob) throw new Error("The picture is too big to make. Try a smaller size.");
+    return new Uint8Array(await blob.arrayBuffer());
+  } finally { canvas.width = canvas.height = 0; }
+}
+
+function needsBaking(i: Item) {
+  return !!i.panelId || (i.type === "image" && !!i.crop) || (i.type === "shape" && !!i.panel);
+}
+
+// An SVG clipPath would ship the complete source photo and hidden ink.
+// Embed only visible pixels for protected items, keeping other items vector.
+async function bakeMasks(job: ExportJob) {
+  const images = new Map<Item, string>();
+  let total = 0;
+  for (const it of job.items) {
+    if (!needsBaking(it) || isHidden(it)) continue;
+    const b = itemBBox(it);
+    const box = { minX: Math.max(b.minX-2, job.bbox.minX), minY: Math.max(b.minY-2, job.bbox.minY),
+      maxX: Math.min(b.maxX+2, job.bbox.maxX), maxY: Math.min(b.maxY+2, job.bbox.maxY) };
+    const w = box.maxX-box.minX, h = box.maxY-box.minY;
+    if (w <= 0 || h <= 0) continue;
+    const k = Math.min(2, 4096/Math.max(w,h), Math.sqrt(8_000_000/(w*h)));
+    // Use independent rounded dimensions here. Scaling from an integer width
+    // alone can allocate an unbounded height for a very thin vertical mark.
+    const width = Math.max(1, Math.ceil(w * k)), height = Math.max(1, Math.ceil(h * k));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = checkedSurface(canvas);
+    const sx = width / w, sy = height / h;
+    ctx.setTransform(sx, 0, 0, sy, -box.minX * sx, -box.minY * sy);
+    job.renderer.drawItemsAt(ctx, [it], k);
+    const bytes = await canvasBytes(canvas, "image/png");
+    total += bytes.length;
+    if (total > 48*1024*1024) throw Error("Try a smaller selection or PNG instead.");
+    images.set(it, `<image x="${num(box.minX)}" y="${num(box.minY)}" width="${num(w)}" height="${num(h)}" preserveAspectRatio="none" href="data:image/png;base64,${toBase64(bytes)}"/>`);
+  }
+  return images;
 }
 
 export interface ExportJob {
@@ -83,9 +114,10 @@ export async function exportBytes(job: ExportJob): Promise<Uint8Array> {
       return buildPdf({ jpeg, width: job.w, height: job.h }, page);
     }
     case "svg": {
-      const { assets } = await job.assets.exportAssets(pictures);
+      const baked = await bakeMasks(job);
+      const { assets } = await job.assets.exportAssets(referencedAssets(job.items.filter(i => !needsBaking(i))));
       const fontCss = (await job.fonts?.embedCss(job.items)) ?? "";
-      return new TextEncoder().encode(buildSvg(job.items, job.bbox, bg, assets, fontCss));
+      return new TextEncoder().encode(buildSvg(job.items, job.bbox, bg, assets, fontCss, baked));
     }
   }
 }
@@ -264,7 +296,7 @@ function linkSvg(c: LinkItem, assets: Record<string, string>, clipId: string): s
  * A standalone SVG of `items` covering `bbox`, one SVG unit per board unit. Pictures are
  * embedded, and so are the text's fonts when `fontCss` holds their @font-face rules.
  */
-export function buildSvg(items: readonly Item[], bbox: BBox, background: string | null, assets: Record<string, string>, fontCss = ""): string {
+export function buildSvg(items: readonly Item[], bbox: BBox, background: string | null, assets: Record<string, string>, fontCss = "", baked = new Map<Item, string>()): string {
   const w = Math.max(1, bbox.maxX - bbox.minX);
   const h = Math.max(1, bbox.maxY - bbox.minY);
   const parts: string[] = [];
@@ -275,7 +307,10 @@ export function buildSvg(items: readonly Item[], bbox: BBox, background: string 
   for (const it of items) {
     if (isHidden(it)) continue;
     const before = parts.length;
-    if (it.type === "stroke") parts.push(strokeSvg(it));
+    if (needsBaking(it)) {
+      const image = baked.get(it);
+      if (image) parts.push(image);
+    } else if (it.type === "stroke") parts.push(strokeSvg(it));
     else if (it.type === "shape") parts.push(turned(it, shapeSvg(it)));
     else if (it.type === "note") parts.push(turned(it, noteSvg(it, `note-clip-${clip++}`)));
     else if (it.type === "text") parts.push(turned(it, textSvg(it)));

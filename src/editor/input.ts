@@ -1,3 +1,4 @@
+import { captureInPanel, withContents } from "../model/masks";
 import { matchesFilter, penButton, pressure, type QuickAction } from "../model/pen-controls";
 import { branchIds } from "../model/mindmap";
 import { panBy, pinchView, screenToWorld, visibleWorldRect, zoomAt } from "./camera";
@@ -352,7 +353,7 @@ export class InputController {
       case "pen":
       case "highlighter": {
         const hl = ed.tool === "highlighter";
-        const stroke: StrokeItem = {
+        const rawStroke: StrokeItem = {
           id: newId("s"),
           type: "stroke",
           color: hl ? ed.hlColor : ed.color,
@@ -361,6 +362,7 @@ export class InputController {
           points: [p.x, p.y, hl ? 0.5 : this.pressureOf(e)],
           ...(hl ? { highlight: true as const } : inkStyle(ed)),
         };
+        const stroke = captureInPanel(ed.items, rawStroke, p);
         ed.setLive({ stroke });
         const g: Gesture & { kind: "draw" } = { kind: "draw", stroke, lastSX: sx, lastSY: sy, lastPressure: stroke.points[2], hold: { sx, sy, timer: null } };
         const level = hl ? ed.hlSteady : ed.steady;
@@ -385,7 +387,7 @@ export class InputController {
           fill: ed.shapeFill,
           ...inkStyle(ed),
         };
-        return { kind: "shape", start: p, shape };
+        return { kind: "shape", start: p, shape: captureInPanel(ed.items, shape, p) };
       }
       case "note":
         return { kind: "note", start: p };
@@ -466,7 +468,7 @@ export class InputController {
     if (sel.length === 1 && isConnector(sel[0]) && sel[0].connector.from && sel[0].connector.to) {
       return { kind: "pan", lastX: 0, lastY: 0, inert: true };
     }
-    const moving = branchIds(ed.items, ed.selection);
+    const moving = withContents(ed.items, branchIds(ed.items, ed.selection));
     for (const it of ed.items) if (moving.has(it.id)) base.set(it.id, it);
     ed.beginTransient();
     const area = snapArea(visibleWorldRect(ed.view, ed.viewportW, ed.viewportH), 200 / ed.view.zoom);
@@ -480,7 +482,8 @@ export class InputController {
     const b = itemsBBox(sel);
     const pivot = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
     const base = new Map<string, Item>();
-    for (const it of sel) base.set(it.id, it);
+    const ids = withContents(ed.items, ed.selection);
+    for (const it of ed.items) if (ids.has(it.id)) base.set(it.id, it);
     ed.beginTransient();
     const one = sel.length === 1 ? sel[0] : null;
     const boxLike = one && (one.type === "note" || one.type === "image" || one.type === "link" || one.type === "text" || (one.type === "shape" && (one.kind === "rect" || one.kind === "ellipse")));
@@ -569,7 +572,8 @@ export class InputController {
       y: handle.includes("n") ? box.maxY : handle.includes("s") ? box.minY : (box.minY + box.maxY) / 2,
     };
     const base = new Map<string, Item>();
-    for (const it of sel) base.set(it.id, it);
+    const ids = withContents(ed.items, ed.selection);
+    for (const it of ed.items) if (ids.has(it.id)) base.set(it.id, it);
     ed.beginTransient();
     const one = sel.length === 1 ? sel[0] : null;
     const side = handle === "e" || handle === "w";
@@ -884,7 +888,7 @@ export class InputController {
           if (g.snapped) {
             const it = g.snapped.item;
             const result = it.type === "shape" ? connectShape(it, ed.items, 14 / ed.view.zoom) : it;
-            ed.commit([...ed.items, result], isConnector(result) ? "Connect" : "Straighten");
+            ed.commit([...ed.items, captureInPanel(ed.items, result, { x: g.stroke.points[0], y: g.stroke.points[1] })], isConnector(result) ? "Connect" : "Straighten");
           } else ed.commit([...ed.items, { ...g.stroke, points: this.finishedPoints(g) }], "Draw");
         }
         ed.setLive({});
@@ -957,7 +961,7 @@ export class InputController {
           color: ed.noteColor,
           fontSize: 20 / ed.view.zoom,
         };
-        ed.commit([...ed.items, note], "Add note");
+        ed.commit([...ed.items, captureInPanel(ed.items, note, g.start)], "Add note");
         this.cb.editNote(note.id);
         break;
       }

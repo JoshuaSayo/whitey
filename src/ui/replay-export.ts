@@ -1,3 +1,4 @@
+import { checkedSurface } from "../render/capacity";
 import { frameView } from "../model/framing";
 import { GifWriter } from "../model/gif";
 import type { Timeline } from "../model/replay";
@@ -96,8 +97,7 @@ async function encode(canvas: HTMLCanvasElement, format: ReplayFormat, ratio: Ra
 
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw Error("Not enough memory for this video. Choose a smaller size.");
+  const ctx = checkedSurface(canvas);
   // Give the encoder explicit timestamps. Slow machines can take longer to
   // finish, but each frame still occupies its exact position in the clip.
   if (typeof VideoEncoder !== "undefined") {

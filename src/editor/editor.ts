@@ -1,3 +1,4 @@
+import { withContents } from "../model/masks";
 import { branchIds } from "../model/mindmap";
 import { easeInOut, fitView, glideView, visibleWorldRect, zoomAt } from "./camera";
 import { moveLayer } from "../model/layers";
@@ -347,7 +348,7 @@ export class Editor {
   }
 
   deleteSelection(): void {
-    this.commit(deleteItems(this.items, branchIds(this.items, this.selection)), "Delete", []);
+    this.commit(deleteItems(this.items, withContents(this.items, branchIds(this.items, this.selection))), "Delete", []);
   }
 
   groupSelection(): void {
@@ -388,7 +389,7 @@ export class Editor {
 
   duplicateSelection(): void {
     const off = 24 / this.view.zoom;
-    const r = duplicateItems(this.items, branchIds(this.items, this.selection), off);
+    const r = duplicateItems(this.items, withContents(this.items, branchIds(this.items, this.selection)), off);
     this.commit(r.items, "Duplicate", r.items.slice(this.items.length).filter(isPickable).map(i => i.id));
   }
 
@@ -399,8 +400,9 @@ export class Editor {
     if (isEmptyBBox(b) || angle === 0) return;
     const cx = (b.minX + b.maxX) / 2;
     const cy = (b.minY + b.maxY) / 2;
+    const ids = withContents(this.items, this.selection);
     this.commit(
-      this.items.map((it) => (this.selection.has(it.id) ? rotateItem(it, cx, cy, angle) : it)),
+      this.items.map((it) => (ids.has(it.id) ? rotateItem(it, cx, cy, angle) : it)),
       "Turn",
     );
   }
@@ -413,7 +415,7 @@ export class Editor {
   flipSelection(axis: FlipAxis): boolean {
     const sel = this.selectedItems();
     if (!canFlip(sel)) return false;
-    const next = flipItems(this.items, this.selection, axis);
+    const next = flipItems(this.items, withContents(this.items, this.selection), axis);
     if (next === this.items) return false;
     this.commit(next, axis === "x" ? "Flip left to right" : "Flip upside down");
     return true;

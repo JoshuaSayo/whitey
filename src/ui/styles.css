@@ -216,7 +216,7 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
 .menu-sep { height: 1px; background: var(--line); margin: 4px 6px; }
 /* With a mouse, the long Menu packs a little tighter so all five groups fit a laptop screen without scrolling. */
 @media (pointer: fine) {
-  .popover.main-menu .menu-item { min-height: 31px; padding-block: 3px; }
+  .popover.main-menu .menu-item { min-height: 29px; padding-block: 3px; }
 }
 
 kbd {
@@ -1727,6 +1727,11 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
   #contextbar.as-dock.picture-actions .sep + .btn { margin-left: 4px; }
   #contextbar.as-dock.picture-actions .opacity-btn::after { top: 3px; bottom: auto; right: 3px; }
   #contextbar.as-dock.picture-actions .opacity-btn[data-badge]:not([data-badge=""]) svg { margin-right: 28px; }
+}
+@media (max-width: 379px) {
+  #contextbar.as-dock.picture-actions { padding-inline: 4px; gap: 2px; }
+  #contextbar.as-dock.picture-actions .dock-scroll { gap: 0; }
+  #contextbar.as-dock.picture-actions .btn.labeled { font-size: 11px; padding-inline: 1px; }
 }
 [data-selecting="true"] .dock { visibility: hidden; }
 /* While she draws on a phone, the tools step back. */

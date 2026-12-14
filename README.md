@@ -221,7 +221,20 @@ Choose **New board** to start with an editable template. Pick a project in the [
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
 - 🧭 **Never lost:** a short welcome tour the first time, and a searchable Help guide (book button or F1) with "Show me where" and "Try it".
 
-### 🎬 Explore & Replay · v0.1.27
+### 🎞️ Crop & Panels · v0.1.29
+
+[Try a little comic in your browser](https://whitey-app.vercel.app/#episode) or open the Webtoon episode template in Whitey.
+
+- Select a picture and choose **Crop**. Try a box, a circle or your own freehand outline. Zoom, move or restore the crop at any time.
+- Turn a rectangle or ellipse into a **Panel**. Clip existing art or draw inside the border. Move the frame with its contents and let a detail peek out with **Allow overflow**.
+- Drag across the **Panel** preview to cut at any angle. Hold Shift for 45° steps. Adjust the gutter or split one side again. Use **Space above row** to delay a reveal and shift the following panels together.
+- In **Panels & reader**, choose the screen ratio, phone width and scroll speed. Tap a panel to edit it. Export one panel, the entire strip or numbered PNGs in a ZIP with your own slice height. The dashed slice guides stay out of the files.
+
+![Whitey’s phone reader and episode export preview](website/media/reader.png)
+
+Update your other devices before opening a board saved in format 10. Editable copies keep the original pictures. Share a rendered PNG when you only want someone to see the visible art.
+
+### 🎬 Explore & Replay · v0.1.28
 
 Open **Menu > Mini-map** or press **Shift+M**. Drag the purple frame, tap anywhere to travel or choose a dot to jump to a saved Spot.
 

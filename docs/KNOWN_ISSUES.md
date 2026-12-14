@@ -16,7 +16,7 @@
 - **A text box laid out before its font loaded** keeps that height until it is edited again (seen only when a font file is added after a board with that font was opened). The words always draw in the right font.
 - **Faux styles for some fonts.** Caveat has no italic, and her fonts usually come as one file per style, so Bold and Italic on those are drawn by the browser (slanted or thickened) rather than from a real bold or italic face. Fonts that are two files (Regular and Bold) show as two fonts in her list.
 - **Picture files are never cleaned up.** Deleting a picture from the board leaves its file in `Documents\Whitey\assets` (undo, backups and copied items may still use it). Pasting the same picture again reuses the file. A manual cleanup is safe only for files no board or backup refers to; there is no cleanup tool yet.
-- **Pictures cost memory.** Each picture on the board is kept decoded while Whitey runs (a 4096 × 4096 picture is about 64 MB). Pictures larger than 4096 px are scaled down when pasted. Dozens of big photos on one board have not been tested.
+- **Pictures cost memory.** Whitey queues decodes (two on mobile and four on desktop) and releases old images on board changes. A decoded 4096 × 4096 image can still cost about 64 MB, even with a small crop. Many large photos on one board may exhaust device memory.
 - **Copying out of Whitey gives text only.** Ctrl+C on Whitey items puts their notes' and text layers' words on the clipboard for other apps; pictures and drawings can only be pasted back into Whitey. Animated GIFs show their first frame. SVG files are not accepted.
 - **A stroke inside a Drawing row cannot be dragged out on its own** in Layers (open the row and select it, then use Ctrl+] / Ctrl+[ to move it to the front or back).
 - **No multiple open boards (yet), tray icon or global hotkey.** One board at a time; Recent boards switches between board files by replacing the board (backed up first).
@@ -130,3 +130,10 @@ The website illustrates the v0.1.22 Pictures and links tools (labeled "New in v0
 - This reads pen strokes on the board. Pictures of writing, highlighter, hidden or locked layers are excluded. Recognition and line breaks depend on spacing, handwriting and the installed language. Separated words can appear on different lines. Review the suggestions before applying.
 - Select up to 50 lines per review. The reader skips clusters over 300 strokes and rejects selections above 6,000 pen strokes. Try a smaller selection. Missing models or a failed read still allow manual transcription.
 - Windows uses its installed handwriting languages. Android requires a one-time, optional download for automatic reading. A simulated phone exercises the interface. Hardware pen input and Android recognition quality still need device testing.
+
+## Crops and panels (v0.1.29)
+
+- Update all devices for format 10. Editable files retain original pictures. Share a rendered PNG for just the visible artwork. Masked objects are rasterized in SVG. Other unmasked instances of the same picture can still show their own visible area.
+- The reader includes visible panels and their attached artwork, including intentional overflow. Use Clip to include existing loose artwork. You can cut an upright rectangular frame or its cut pieces again. Ellipses and rotated frames cannot be split. Space above row moves the selected row and following visible panels with their attached art. Overlapping rows or locked artwork can prevent that adjustment. Drawings spanning a divider become independent copies.
+- Recorded clips can show earlier changes. Protected pictures use the latest crop and a panel-bound picture may appear at its final position. Review the rendered clip before sharing.
+- Export size depends on memory and encoders. If a strip is too tall, choose slices. For very long episodes use a smaller width or individual panels.

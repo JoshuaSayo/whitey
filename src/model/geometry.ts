@@ -1,4 +1,5 @@
-import { isHidden } from "./types";
+import { inCrop, insidePanel, isPanel, withinMask } from "./masks";
+import { frameState, isHidden } from "./types";
 import { connectorBounds, connectorPath } from "./connector-path";
 import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TextItem, Vec } from "./types";
 
@@ -366,10 +367,14 @@ function boxHit(n: BoxItem, p: Vec, tol: number): boolean {
 
 /** Does point `p` (world) touch the item, with a tolerance in world units? */
 export function hitTest(item: Item, p: Vec, tol: number): boolean {
-  if (!bboxContainsPoint(inflate(itemBBox(item), tol), p)) return false;
+  if (!withinMask(item, p) || !bboxContainsPoint(inflate(itemBBox(item), tol), p)) return false;
+  if (isPanel(item)) {
+    const d = item.width / 2 + tol;
+    return insidePanel(item, p, d) && (item.fill || !insidePanel(item, p, -d));
+  }
   if (itemRotation(item)) {
     const u = unturned(item, p);
-    return hitTest(u.item, u.p, tol);
+    return hitTest({ ...u.item, panelId: undefined }, u.p, tol);
   }
   switch (item.type) {
     case "stroke":
@@ -380,7 +385,7 @@ export function hitTest(item: Item, p: Vec, tol: number): boolean {
     case "image":
     case "link":
     case "text":
-      return boxHit(item, p, tol);
+      return boxHit(item, p, tol) && (item.type !== "image" || inCrop(item, p));
   }
 }
 
@@ -395,7 +400,15 @@ export function isPickable(item: Item): boolean {
 
 /** Topmost item under a point that she can pick (hidden and locked layers are skipped), or undefined. */
 export function topItemAt(items: readonly Item[], p: Vec, tol: number): Item | undefined {
-  for (let i = items.length - 1; i >= 0; i--) if (isPickable(items[i]) && hitTest(items[i], p, tol)) return items[i];
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (!isPickable(it) || !hitTest(it, p, tol)) continue;
+    // Let the user grab the frame even where its own artwork covers the edge.
+    const parent = it[frameState];
+    if (parent && isPickable(parent) && !insidePanel(parent, p, -tol - parent.width/2)
+      && insidePanel(parent, p, tol + parent.width/2)) return parent;
+    return it;
+  }
   return undefined;
 }
 
@@ -452,7 +465,7 @@ export function scaleItem(item: Item, ax: number, ay: number, sx: number, sy: nu
         y1: ty(item.y1),
         x2: tx(item.x2),
         y2: ty(item.y2),
-        width: Math.max(0.5, item.width * k),
+        width: item.panel && item.width === 0 ? 0 : Math.max(0.5, item.width * k),
       };
     case "note": {
       const xA = tx(item.x);
@@ -518,10 +531,10 @@ function scaleTurned(
   const ncy = ty(cy);
   switch (item.type) {
     case "shape": {
-      const nw = w * fw;
-      const nh = h * fh;
+      const nw = w * fw * (item.panel?.outline && item.x2 < item.x1 ? -1 : 1);
+      const nh = h * fh * (item.panel?.outline && (item.y2 < item.y1) !== (sx * sy < 0) ? -1 : 1);
       return withRot(
-        { ...item, x1: ncx - nw / 2, y1: ncy - nh / 2, x2: ncx + nw / 2, y2: ncy + nh / 2, width: Math.max(0.5, item.width * k) },
+        { ...item, x1: ncx - nw / 2, y1: ncy - nh / 2, x2: ncx + nw / 2, y2: ncy + nh / 2, width: item.panel && item.width === 0 ? 0 : Math.max(0.5, item.width * k) },
         nrot,
       );
     }

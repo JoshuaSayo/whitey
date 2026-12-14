@@ -1,3 +1,4 @@
+import { captureInPanel, withContents } from "../model/masks";
 import { branchIds, reconcileMap } from "../model/mindmap";
 import { isHidden } from "../model/types";
 import { looksLikeFont } from "./fonts";
@@ -84,7 +85,7 @@ export class ClipboardController {
     const highlighted = document.getSelection();
     if (highlighted && !highlighted.isCollapsed && highlighted.toString().trim()) return;
     const ed = this.editor;
-    const ids = branchIds(ed.items, ed.selection);
+    const ids = withContents(ed.items, branchIds(ed.items, ed.selection));
     const sel = ed.items.filter(i => ids.has(i.id));
     if (sel.length === 0) return;
     e.preventDefault();
@@ -224,7 +225,8 @@ export class ClipboardController {
     const ed = this.editor;
     if (ed.readOnly || items.length === 0) return;
     const d = pasteOffset(items, ed.items, STEP_PX / ed.view.zoom);
-    const placed = translateAll(items, d, d);
+    const placed = translateAll(items, d, d).map(it =>
+      it.type === "image" || it.type === "text" ? captureInPanel(ed.items, it, { x: it.x + it.w/2, y: it.y + it.h/2 }) : it);
     if (ed.tool !== "lasso") {
       ed.setTool("lasso");
       this.hooks.onToolChanged();
