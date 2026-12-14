@@ -21,6 +21,10 @@ node website/capture/og.cjs
 
 Set `PW_CHANNEL=chrome` to use installed Chrome. In PowerShell use `$env:PW_CHANNEL = "chrome"`. Set `SITE_URL` to change the preview origin, including the trailing slash. The checks stub the GitHub response, including offline behavior. They never run an installer.
 
+### Refresh the mascot and social preview
+
+Images are cached for a week. After changing `img/icon.svg` or regenerating `img/og.png`, run `node website/capture/brand.cjs` from the repository root and include the updated `index.html` with the artwork. This stamps each URL with a short hash of its file. The site check verifies the header, footer, tour, tab icon and social preview.
+
 ## The illustrated trip
 
 The SVG in `index.html` shares the trip board's scenery. `sketchbook.css` controls the handwritten title, train, petals, flying cat, pencil and section entrances. Keep the train between the hillside and foreground shrubs. When changing the infinity loop, keep its SVG path and the pencil's CSS motion path in sync.
