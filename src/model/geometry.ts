@@ -1,3 +1,4 @@
+import { isHidden } from "./types";
 import { connectorBounds, connectorPath } from "./connector-path";
 import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TextItem, Vec } from "./types";
 
@@ -389,7 +390,7 @@ export function bboxContainsPoint(b: BBox, p: Vec): boolean {
 
 /** Can she pick (select, move, erase) this item on the board? Hidden and locked layers can't be. */
 export function isPickable(item: Item): boolean {
-  return !item.hidden && !item.locked;
+  return !isHidden(item) && !item.locked;
 }
 
 /** Topmost item under a point that she can pick (hidden and locked layers are skipped), or undefined. */
@@ -400,7 +401,7 @@ export function topItemAt(items: readonly Item[], p: Vec, tol: number): Item | u
 
 /** Items that are drawn on the board (everything but hidden layers). */
 export function visibleItems(items: readonly Item[]): readonly Item[] {
-  return items.some((i) => i.hidden) ? items.filter((i) => !i.hidden) : items;
+  return items.some((i) => isHidden(i)) ? items.filter((i) => !isHidden(i)) : items;
 }
 
 export function translateItem(item: Item, dx: number, dy: number): Item {
@@ -640,7 +641,7 @@ export function linkBadgeCenter(item: Item, inset = 0): Vec | null {
 export function linkBadgeAt(items: readonly Item[], p: Vec, radius: number, inset = 0): Item | undefined {
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
-    if (it.hidden) continue;
+    if (isHidden(it)) continue;
     const c = linkBadgeCenter(it, inset);
     if (c && Math.hypot(c.x - p.x, c.y - p.y) <= radius) return it;
   }

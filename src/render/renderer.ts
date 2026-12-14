@@ -1,3 +1,6 @@
+import { branchInk, mapLinks } from "../model/mindmap";
+import { branchState } from "../model/types";
+import { isHidden } from "../model/types";
 import { getStroke } from "perfect-freehand";
 import type { AssetStore } from "../editor/assets";
 import type { Editor } from "../editor/editor";
@@ -294,16 +297,17 @@ export class Renderer {
 
     this.applyView(ctx, v);
     const visible = inflate(visibleWorldRect(v, w, h), 4 / v.zoom);
+    this.drawBranches(ctx, e.items);
     let linked = false;
     for (const it of e.items) {
-      if (it.hidden || !bboxIntersects(itemBBox(it), visible)) continue;
+      if (isHidden(it) || !bboxIntersects(itemBBox(it), visible)) continue;
       this.drawItem(ctx, it, it.id === e.editingNoteId);
       if (it.type !== "stroke" && (it.type === "link" || it.link)) linked = true;
     }
     // Small "open link" buttons on top of everything, the same size at any zoom.
     if (linked) {
       for (const it of e.items) {
-        if (it.hidden || !bboxIntersects(itemBBox(it), visible)) continue;
+        if (isHidden(it) || !bboxIntersects(itemBBox(it), visible)) continue;
         const c = linkBadgeCenter(it, LINK_BADGE_INSET / v.zoom);
         if (c) drawLinkBadge(ctx, c.x, c.y, LINK_BADGE_PX / v.zoom);
       }
@@ -558,10 +562,21 @@ export class Renderer {
   drawItemsAt(ctx: CanvasRenderingContext2D, items: readonly Item[], pixelScale: number): void {
     this.exportScale = pixelScale;
     try {
-      for (const it of items) if (!it.hidden) this.drawItem(ctx, it);
+      this.drawBranches(ctx, items);
+      for (const it of items) if (!isHidden(it)) this.drawItem(ctx, it);
     } finally {
       this.exportScale = null;
     }
+  }
+
+  private drawBranches(ctx: CanvasRenderingContext2D, items: readonly Item[]): void {
+    ctx.save();
+    for (const { d, color, width } of mapLinks(items)) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke(new Path2D(d));
+    }
+    ctx.restore();
   }
 
   private drawNote(ctx: CanvasRenderingContext2D, n: NoteItem, hideText: boolean): void {
@@ -578,8 +593,8 @@ export class Renderer {
     ctx.save();
     roundRect(ctx, n.x, n.y, n.w, n.h, 6);
     ctx.clip();
-    ctx.fillStyle = "rgba(0,0,0,0.045)";
-    ctx.fillRect(n.x, n.y, n.w, Math.min(10, n.h * 0.12));
+    ctx.fillStyle = n.topic ? branchInk(n.color) : "rgba(0,0,0,0.045)";
+    ctx.fillRect(n.x, n.y, n.w, Math.min(n.topic ? 5 : 10, n.h * 0.12));
     if (!hideText && n.text) {
       ctx.fillStyle = "#3a342e";
       ctx.font = `${n.fontSize}px ${NOTE_FONT}`;
@@ -592,6 +607,18 @@ export class Renderer {
         ctx.fillText(line, n.x + NOTE_PAD, y);
         y += lh;
       }
+    }
+    const count = n[branchState];
+    if (count && count > 0) {
+      const r = n.fontSize * 0.55;
+      ctx.fillStyle = "#423562";
+      roundRect(ctx, n.x + n.w - 4 * r, n.y + n.h - 2 * r, 4 * r, 2 * r, r);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold " + 1.25 * r + "px sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "center";
+      ctx.fillText("+" + count, n.x + n.w - 2 * r, n.y + n.h - r, 3.5 * r);
     }
     ctx.restore();
   }
@@ -818,7 +845,7 @@ export class Renderer {
     const ox = (cssW - aw * k) / 2 - area.minX * k;
     const oy = (cssH - ah * k) / 2 - area.minY * k;
     ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy);
-    const items = this.editor.items.filter((it) => !it.hidden && bboxIntersects(itemBBox(it), area));
+    const items = this.editor.items.filter((it) => !isHidden(it) && bboxIntersects(itemBBox(it), area));
     this.drawItemsAt(ctx, items, dpr * k);
   }
 

@@ -1,3 +1,5 @@
+import { isHidden } from "./types";
+import { isIdea, reconcileMap } from "./mindmap";
 import { bboxContainsPoint, hitTest, inflate, itemBBox, itemRotation, localBox, rotatePoint, unionBBox } from "./geometry";
 import type { BBox, Connector, Item, ShapeItem, Vec } from "./types";
 
@@ -83,6 +85,7 @@ function resolve(s: Connected, index: ReturnType<typeof indexTargets>): Connecte
 
 /** Reflow before recording history. Deletion frees just the orphaned end. */
 export function followTargets(items: readonly Item[]): readonly Item[] {
+  items = reconcileMap(items);
   if (!items.some(isConnector)) return items;
   const index = indexTargets(items);
   let changed = false;
@@ -98,7 +101,7 @@ export function followTargets(items: readonly Item[]): readonly Item[] {
 function targetAt(items: readonly Item[], at: Vec, reach: number, skip?: string): Item | undefined {
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
-    if (it.id === skip || it.hidden || isConnector(it) || (it.type === "stroke" && !it.groupId)) continue;
+    if (it.id === skip || isHidden(it) || isConnector(it) || (it.type === "stroke" && !it.groupId)) continue;
     if (!bboxContainsPoint(inflate(itemBBox(it), reach), at)) continue;
     if (it.type === "shape" && (it.kind === "rect" || it.kind === "ellipse")) {
       if (hitTest({ ...it, fill: true }, at, reach)) return it;
@@ -130,9 +133,12 @@ export function dragEnd(s: Connected, end: "from" | "to", p: Vec, items: readonl
 
 /** A copied endpoint may only bind to an object in the same copy. */
 export function remapConnections(originals: readonly Item[], copies: Item[]): Item[] {
-  if (!copies.some(isConnector)) return copies;
+  if (!copies.some(i => isConnector(i) || isIdea(i))) return copies;
   const ids = new Map(originals.map((it, i) => [it.id, copies[i].id]));
   return copies.map(it => {
+    if (isIdea(it) && it.topic.parent) {
+      return { ...it, topic: { ...it.topic, parent: ids.get(it.topic.parent) } };
+    }
     if (!isConnector(it)) return it;
     const c = it.connector;
     return { ...it, connector: { ...c, from: c.from && ids.get(c.from), to: c.to && ids.get(c.to) } };

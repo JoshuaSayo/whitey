@@ -2,6 +2,13 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.24
+
+- Grow a mind map from a sticky note, or start one in Shapes or + Add. Tab adds a child and Enter adds a sibling. Tap Idea or Next with a pen or finger.
+- Branches connect and pick up colors from your palette. Drag a whole branch, fold it to focus, or tap Map to arrange your ideas.
+- Paste an indented outline to build a map. Copy as list turns a branch back into Markdown, including folded ideas.
+- Whitey keeps a backup when upgrading an older board. Update both devices before moving a newly saved board between them.
+
 ## 0.1.23
 
 - Sticky connectors follow your ideas. Choose Connector in Shapes or + Add, or press C. Drag between two items, then move either one. Drag a dot to reconnect it.

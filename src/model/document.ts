@@ -1,3 +1,4 @@
+import { cleanTopic } from "./mindmap";
 import { cleanConnector, followTargets } from "./connectors";
 import { isAssetName, sanitizeAssets, sanitizeEmbeds } from "./assets";
 import { cleanFontName, isFontFile, isFontRef } from "./fonts";
@@ -61,6 +62,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   6: (doc) => ({ ...doc, version: 7 }),
   // Existing arrows stay free. Only explicitly marked shapes follow other items.
   7: (doc) => ({ ...doc, version: 8 }),
+  // Existing notes remain ordinary stickies until explicitly grown into a map.
+  8: (doc) => ({ ...doc, version: 9 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -188,9 +191,11 @@ export function sanitizeItem(raw: any): Item | null {
     case "note": {
       if (![raw.x, raw.y, raw.w, raw.h].every(isNum)) return null;
       const color = noteColorValue(raw.color);
+      const topic = cleanTopic(raw.topic);
       return {
         ...base,
         type: "note",
+        ...(topic ? { topic } : {}),
         x: raw.x,
         y: raw.y,
         w: raw.w,

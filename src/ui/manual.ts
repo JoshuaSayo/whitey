@@ -379,6 +379,19 @@ export const TOPICS: Topic[] = [
     actions: [{ label: "Add a link", run: (_e, h) => h.addLink(), close: true }],
   },
   {
+    id: "mind-maps",
+    icon: "mindMap",
+    title: "Mind maps",
+    keywords: "topic outline branches brainstorm markdown fold expand list",
+    steps: [
+      "Select a sticky note and tap Mind map to grow from it. To start fresh choose Mind map in Shapes or + Add.",
+      "Type a topic. Tap Idea or press Tab for a child. Next or Enter adds a sibling. Shift+Enter starts a new line.",
+      "Drag a topic to move its branch. Fold hides the ideas beneath it. Expand brings them back. Delete removes the branch and Undo restores it.",
+      "Choose Map for Balanced, Right or Down. Free keeps your placement. Show whole map fits it on screen.",
+      "Paste an indented list on a topic to add branches. Map → Copy as list includes folded ideas too.",
+    ],
+  },
+  {
     id: "connectors",
     icon: "connector",
     title: "Sticky connectors",

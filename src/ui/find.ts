@@ -1,3 +1,4 @@
+import { openAncestors } from "../model/mindmap";
 // Find on the board (Ctrl+F, or the magnifier button): a small bar at the top
 // where she types a word she wrote earlier. Every matching note, text box and
 // handwritten line gets a soft highlighter mark; the camera glides to the current
@@ -311,6 +312,8 @@ export class FindBar {
     if (!id) return;
     const m = this.matches.find((x) => x.id === id);
     if (!m) return;
+    const revealed = openAncestors(this.editor.items, id);
+    if (revealed !== this.editor.items) this.editor.commit(revealed, "Reveal topic");
     this.current = id;
     this.updateCount();
     this.markMatches();

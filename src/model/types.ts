@@ -13,7 +13,16 @@ export interface BBox {
   maxY: number;
 }
 
+/** Derived during map reconciliation. Negative hides a descendant, positive counts folded topics.
+ * A symbol keeps this cache off disk and separate from the Layers eye switch. */
+export const branchState = Symbol("branchState");
+
+export function isHidden(item: Item): boolean {
+  return !!item.hidden || item[branchState] === -1;
+}
+
 interface BaseItem {
+  [branchState]?: number;
   id: string;
   /** Items sharing a groupId are selected and transformed together. */
   groupId?: string;
@@ -77,7 +86,17 @@ export interface ShapeItem extends BaseItem {
   link?: string;
 }
 
+export type MapLayout = "balanced" | "right" | "down" | "free";
+export interface Topic {
+  parent?: string;
+  order: number;
+  folded?: true;
+  layout?: MapLayout;
+}
+
 export interface NoteItem extends BaseItem {
+  /** A mind map is a tree of editable sticky notes. Only the root chooses layout. */
+  topic?: Topic;
   type: "note";
   x: number;
   y: number;
@@ -204,8 +223,9 @@ export const DOC_FORMAT = "whitey";
  * 6 added fonts for text boxes, and font files inside board copies (v0.1.18).
  * 7 added link cards, links on notes, text, pictures and shapes, flipped pictures and see-through pictures (v0.1.22).
  * 8 added sticky connectors and labels (v0.1.23).
+ * 9 added optional mind-map membership to notes (v0.1.24).
  */
-export const DOC_VERSION = 8;
+export const DOC_VERSION = 9;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

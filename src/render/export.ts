@@ -1,3 +1,5 @@
+import { branchInk, mapLinks } from "../model/mindmap";
+import { branchState, isHidden } from "../model/types";
 // Turns part of the board into a PNG, JPG, SVG or PDF file. Raster formats use
 // the same drawing code as the screen (Renderer.drawItemsAt), so an export
 // looks exactly like the board; SVG writes real vector shapes and text.
@@ -176,6 +178,12 @@ const measureCtx = () => (measure ??= document.createElement("canvas").getContex
 function noteSvg(n: NoteItem, clipId: string): string {
   const r = Math.min(6, n.w / 2, n.h / 2);
   const lines = n.text ? noteLines(measureCtx(), n) : [];
+  const count = n[branchState] ?? 0;
+  const radius = n.fontSize * 0.55;
+  const badge = count > 0
+    ? `<rect x="${num(n.x + n.w - 4 * radius)}" y="${num(n.y + n.h - 2 * radius)}" width="${num(4 * radius)}" height="${num(2 * radius)}" rx="${num(radius)}" fill="#423562"/>` +
+      `<text x="${num(n.x + n.w - 2 * radius)}" y="${num(n.y + n.h - radius)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="sans-serif" font-weight="bold" font-size="${num(1.25 * radius)}">+${count}</text>`
+    : "";
   const lh = n.fontSize * 1.3;
   let text = "";
   lines.forEach((line, i) => {
@@ -186,8 +194,8 @@ function noteSvg(n: NoteItem, clipId: string): string {
   return (
     `<g><clipPath id="${clipId}"><rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}" rx="${num(r)}"/></clipPath>` +
     `<rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}" rx="${num(r)}" fill="${noteFill(n)}" filter="url(#note-shadow)"/>` +
-    `<g clip-path="url(#${clipId})"><rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(Math.min(10, n.h * 0.12))}" fill="#000" fill-opacity="0.045"/>` +
-    `<g fill="#3a342e" font-family="${esc(NOTE_FONT)}" font-size="${num(n.fontSize)}">${text}</g></g></g>`
+    `<g clip-path="url(#${clipId})"><rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(Math.min(n.topic ? 5 : 10, n.h * 0.12))}" fill="${n.topic ? branchInk(n.color) : "#000"}" fill-opacity="${n.topic ? 1 : 0.045}"/>` +
+    `<g fill="#3a342e" font-family="${esc(NOTE_FONT)}" font-size="${num(n.fontSize)}">${text}</g>${badge}</g></g>`
   );
 }
 
@@ -260,9 +268,12 @@ export function buildSvg(items: readonly Item[], bbox: BBox, background: string 
   const w = Math.max(1, bbox.maxX - bbox.minX);
   const h = Math.max(1, bbox.maxY - bbox.minY);
   const parts: string[] = [];
+  for (const { d, color, width } of mapLinks(items)) {
+    parts.push(`<path d="${d}" stroke="${color}" stroke-width="${num(width)}" fill="none"/>`);
+  }
   let clip = 0;
   for (const it of items) {
-    if (it.hidden) continue;
+    if (isHidden(it)) continue;
     const before = parts.length;
     if (it.type === "stroke") parts.push(strokeSvg(it));
     else if (it.type === "shape") parts.push(turned(it, shapeSvg(it)));

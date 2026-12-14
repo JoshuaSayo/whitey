@@ -6,7 +6,21 @@ const O = "#3b3833"; // outline
 const svg = (body: string) =>
   `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
+function mapIcon(path: string, dots: number[][]): string {
+  return svg(`<path d="${path}" stroke="#6650b9" stroke-width="1.7"/>` +
+    dots.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i ? 2.55 : 3.25}" fill="${["#ffe184", "#ffa6ae", "#97dcc0", "#aeabff"][i]}" stroke="#473960" stroke-width="1.3"/>`).join(""));
+}
+
+const balanced = mapIcon("M4 5Q5 12 12 12T20 5M12 12Q19 12 20 19", [[12,12],[4,5],[20,5],[20,19]]);
 export const ICONS = {
+  mindMap: balanced,
+  balancedMap: balanced,
+  rightMap: mapIcon("M5 12C13 12 10 4 19 4M5 12H19M5 12C13 12 10 20 19 20", [[5,12],[19,4],[19,12],[19,20]]),
+  downMap: mapIcon("M12 5V19M4 19C4 10 12 13 12 5M20 19C20 10 12 13 12 5", [[12,5],[4,19],[12,19],[20,19]]),
+  freeMap: mapIcon("M5 7L17 4L19 15L8 20L5 7", [[5,7],[17,4],[19,15],[8,20]]),
+  listMap: svg('<path d="M9 5h12M12 12h9M9 19h12" stroke="#554196" stroke-width="2"/><path d="M4 5h.5M7 12h.5M4 19h.5" stroke="#d45e73" stroke-width="3"/>'),
+  foldMap: svg('<path d="M4 6l8 5 8-5M4 18l8-5 8 5" stroke="#6650b9" stroke-width="2"/>'),
+  expandMap: svg('<path d="M4 9l8-5 8 5M4 15l8 5 8-5" stroke="#6650b9" stroke-width="2"/>'),
   pen: svg(
     `<path d="M5 19l1.2-4.3L15.9 5a2 2 0 0 1 2.8 0l.3.3a2 2 0 0 1 0 2.8L9.3 17.8z" fill="#f5b83d" stroke="${O}" stroke-width="1.4"/>` +
       `<path d="M14.5 6.4l3.1 3.1" stroke="${O}" stroke-width="1.4"/>` +

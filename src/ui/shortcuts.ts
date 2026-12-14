@@ -100,6 +100,7 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
       return;
     }
 
+    if (!target.closest?.("button, [contenteditable=true]") && ui.maps.key(e)) return;
     if (combo === "Space") {
       if (!input.spaceHeld) {
         input.spaceHeld = true;

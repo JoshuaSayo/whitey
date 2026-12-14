@@ -1,3 +1,4 @@
+import { isHidden } from "./types";
 // Color palettes she makes (Preferences > Colors) and the color math behind them:
 // the color wheel, shifting a whole palette at once, soft sticky-note tints, and
 // friendly names for colors. Kept in settings, not the board. Pure: no DOM.
@@ -303,7 +304,7 @@ export function removeColorAt(colors: readonly string[], i: number): string[] {
 export function colorAt(items: readonly Item[], p: Vec, tol: number): string | "picture" | null {
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
-    if (it.hidden || !hitTest(it, p, tol)) continue;
+    if (isHidden(it) || !hitTest(it, p, tol)) continue;
     if (it.type === "image") return "picture";
     if (it.type === "link") return "#ffffff";
     return normalizeHex(it.color) ?? null;

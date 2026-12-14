@@ -1,3 +1,5 @@
+import { branchIds } from "./mindmap";
+import { isHidden } from "./types";
 // Export options and the arithmetic behind them (what to include, how big the
 // picture gets). Drawing the picture itself is in src/render/export.ts.
 
@@ -46,11 +48,12 @@ export function exportRegion(
   screen: BBox,
 ): { items: Item[]; bbox: BBox } | null {
   // Hidden layers stay out of exports, like in a design tool.
-  items = items.filter((it) => !it.hidden);
+  items = items.filter((it) => !isHidden(it));
   if (area === "screen") {
     const inView = items.filter((it) => bboxIntersects(itemBBox(it), screen));
     return { items: inView, bbox: screen };
   }
+  if (area === "selection") selection = branchIds(items, selection);
   const chosen = area === "selection" ? items.filter((it) => selection.has(it.id)) : [...items];
   if (chosen.length === 0) return null;
   const b = itemsBBox(chosen);

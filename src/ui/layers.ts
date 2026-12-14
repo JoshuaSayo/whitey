@@ -1,3 +1,4 @@
+import { openAncestors } from "../model/mindmap";
 import type { Editor } from "../editor/editor";
 import { itemsBBox, isEmptyBBox } from "../model/geometry";
 import { isFolder, itemLabel, layerEntries, layerLabel, overlappingEntries, type LayerEntry } from "../model/layers";
@@ -556,6 +557,10 @@ export class LayersPanel {
       if (members.every((i) => i.hidden)) return;
       ed.revealItems(ids);
       return;
+    }
+    if (ids.length === 1 && members[0]?.type === "note" && members[0].topic) {
+      const revealed = openAncestors(ed.items, ids[0]);
+      if (revealed !== ed.items) ed.commit(revealed, "Reveal topic");
     }
     if (ed.tool !== "lasso") ed.setTool("lasso");
     if (additive) {

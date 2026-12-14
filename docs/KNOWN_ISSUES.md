@@ -114,3 +114,9 @@ The website illustrates the v0.1.22 Pictures and links tools (labeled "New in v0
 - A freehand stroke needs to be in a group to serve as a target. For an ordinary line or arrow, draw across a single item or start on empty paper. Drawing between two targets attaches both ends.
 - Elbows use center-based routing. They can cross other items. A label can cover a very short line. Leave space between the targets or choose a different route.
 - Saving in format 8 requires v0.1.23 or later to edit that file. Keep the original when working across versions.
+
+## Mind maps (v0.1.24)
+
+- Format 9 needs v0.1.24 or later for editing. Whitey backs up older workspaces when upgrading them.
+- Auto layout arranges the active map. It leaves unrelated board items and locked topics in place, so crowded boards can overlap. Choose Free to keep manual placement.
+- An import accepts up to 500 topics, 32 levels and 100,000 characters per paste. Copy as list uses one line per topic and includes folded branches. A webview that denies clipboard access offers selectable text for manual copying.
