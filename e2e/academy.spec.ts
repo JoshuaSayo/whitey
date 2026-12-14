@@ -99,7 +99,18 @@ test.describe("small touch screen", () => {
     await expect(p.locator(".academy-paper")).toContainText("Your turn");
     await sheet(p).tap();
     await expect(button(p, "Add to board")).toBeEnabled();
-    expect(await p.locator("dialog").evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
+    const fits = () => p.locator("dialog").evaluate((d) => d.scrollWidth <= d.clientWidth);
+    expect(await fits()).toBe(true);
+    await p.setViewportSize({ width: 320, height: 610 });
+    await p.addStyleTag({ content: ".academy, .academy * { letter-spacing: 1.4px !important }" });
+    expect(await fits()).toBe(true);
+    const slider = p.getByRole("slider", {name:"Guide"});
+    expect((await slider.boundingBox())!.width).toBeGreaterThan(44);
+    for (const control of [sheet(p), button(p, "Add to board"), button(p, "Next step")]) {
+      const rect = (await control.boundingBox())!;
+      expect(rect.x).toBeGreaterThanOrEqual(0);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(320);
+    }
   });
 });
 
