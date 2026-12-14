@@ -382,3 +382,9 @@ Format 8 adds optional `connector` data to a line or arrow. Each end holds an op
 ## D52. Use one mascot mark on all surfaces (2026-12-14)
 
 The app, website and launchers share the hand-drawn Whitey and pencil master in `scripts/app-icon.svg`. Generate the Android foreground with extra room for platform masks. See [Icons](ICONS.md) for regeneration.
+
+## D53. Grow a mind map from a note (2026-12-14)
+
+Keep the note ID, text, paper, links and manual connectors when a writer turns a sticky into a topic. Format 9 adds an optional `topic` with a parent ID, sibling order, fold state and root layout. The 8 → 9 migration leaves existing boards intact. Missing parents become roots and the loader breaks cycles without throwing away a note.
+
+The pure layout pass measures visible subtrees bottom-up and places them from the root out. A branch line derives from two live positions, so it cannot drift or become an orphaned shape. The canvas and SVG share that path. Collapse counts and effective visibility are derived separately from the layer eye and never serialized. A copied branch gets fresh parent IDs. An exported selection includes visible descendants, while a Markdown outline includes folded text too.

@@ -1,3 +1,5 @@
+import { branchIds } from "../model/mindmap";
+import { isHidden } from "../model/types";
 // The Export dialog: pick what to export (whole board, selection, or what's on
 // screen), the format (PNG, JPG, SVG, PDF), the size and the background, with a
 // live preview, like the download panel in Canva.
@@ -113,7 +115,8 @@ export function openExportDialog(d: ExportDeps): void {
     const render = () => {
       if (!supportsTransparency(opts.format) && opts.background === "transparent") opts.background = "white";
       const r = region();
-      const nSel = ed.selection.size;
+      const selected = branchIds(ed.items, ed.selection);
+      const nSel = ed.items.filter(i => !isHidden(i) && selected.has(i.id)).length;
       controls.replaceChildren(
         segmented<ExportArea>(
           "What",

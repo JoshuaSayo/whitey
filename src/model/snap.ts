@@ -1,3 +1,4 @@
+import { isHidden } from "./types";
 // Alignment guides (like Canva's pink lines): while she drags things, their edges
 // and middle line up with the edges and middles of other things nearby, and a guide
 // shows what they line up with. Pure geometry, no DOM.
@@ -83,7 +84,7 @@ export function snapTargets(items: readonly Item[], moving: ReadonlySet<string>,
   const out: BBox[] = [];
   const groups = new Map<string, Item[]>();
   for (const it of items) {
-    if (moving.has(it.id) || it.hidden) continue;
+    if (moving.has(it.id) || isHidden(it)) continue;
     if (it.groupId) {
       const g = groups.get(it.groupId);
       if (g) g.push(it);

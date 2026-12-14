@@ -1,3 +1,4 @@
+import { branchIds } from "../model/mindmap";
 import { panBy, pinchView, screenToWorld, visibleWorldRect, zoomAt } from "./camera";
 import type { Editor } from "./editor";
 import { connectShape, dragEnd, isConnector, type Connected } from "../model/connectors";
@@ -427,10 +428,11 @@ export class InputController {
     if (sel.length === 1 && isConnector(sel[0]) && sel[0].connector.from && sel[0].connector.to) {
       return { kind: "pan", lastX: 0, lastY: 0, inert: true };
     }
-    for (const it of sel) base.set(it.id, it);
+    const moving = branchIds(ed.items, ed.selection);
+    for (const it of ed.items) if (moving.has(it.id)) base.set(it.id, it);
     ed.beginTransient();
     const area = snapArea(visibleWorldRect(ed.view, ed.viewportW, ed.viewportH), 200 / ed.view.zoom);
-    return { kind: "move", start: p, base, moved: false, box: itemsBBox(sel), targets: snapTargets(ed.items, ed.selection, area) };
+    return { kind: "move", start: p, base, moved: false, box: itemsBBox(sel), targets: snapTargets(ed.items, moving, area) };
   }
 
   /** Turn the selection around its middle with the round handle under the selection box. */

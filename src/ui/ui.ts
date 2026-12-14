@@ -1,3 +1,5 @@
+import { isIdea } from "../model/mindmap";
+import { MapTools } from "./mindmap";
 import { ERASER_SIZES, HIGHLIGHTER_WIDTHS, OPACITY_STEPS, PEN_WIDTHS, type Editor, type Tool } from "../editor/editor";
 import { MAX_COLORS, NOTE_PAPERS, addColor, colorAt, describeColor, noteTint, updatePalette, type Palette } from "../model/palettes";
 import { colors } from "./colors";
@@ -201,6 +203,7 @@ function sep(): HTMLElement {
 }
 
 export class WhiteyUI {
+  readonly maps: MapTools;
   private toolbar = $("#toolbar");
   private contextbar = $("#contextbar");
   private statusbar = $("#statusbar");
@@ -261,6 +264,7 @@ export class WhiteyUI {
     private readonly renderer: Renderer,
     private readonly actions: AppActions,
   ) {
+    this.maps = new MapTools(editor, this);
     this.buildToolbar();
     this.buildFocusExit();
     this.setupFade();
@@ -819,6 +823,7 @@ export class WhiteyUI {
           shape("line"),
           shape("arrow"),
           shape("connector"),
+          this.tile("mindMap", "Mind map", () => this.maps.start(this.screenCenter())),
         ),
       );
     });
@@ -1143,6 +1148,7 @@ export class WhiteyUI {
           }),
         );
       }
+      p.append(this.menuItem("mindMap", "Mind map", null, () => this.maps.start(this.screenCenter())));
       const sepEl = document.createElement("div");
       sepEl.className = "menu-sep";
       p.append(sepEl);
@@ -1876,7 +1882,40 @@ export class WhiteyUI {
     // Phones: the selection's actions take the dock's place, like Canva's phone app.
     const asDock = this.isPhone();
     const sel = ed.selectedItems();
+    bar.style.maxWidth = "";
     bar.replaceChildren();
+    const topic = sel.length === 1 && isIdea(sel[0]) ? sel[0] : undefined;
+    bar.classList.toggle("map-actions", !!topic);
+    if (topic) {
+      const add = labeledButton("plus", "Idea", "Tab", () => this.maps.add(false));
+      add.dataset.tip = "Add a child idea";
+      add.classList.add("map-add");
+      bar.append(add);
+      if (topic.topic.parent) {
+        const next = labeledButton("plus", "Next", "Enter", () => this.maps.add(true));
+        next.dataset.tip = "Add a sibling idea";
+        bar.append(next);
+      }
+      if (this.maps.hasChildren(topic)) {
+        bar.append(topic.topic.folded
+          ? labeledButton("expandMap", "Expand", "Ctrl+/", () => this.maps.fold())
+          : labeledButton("foldMap", "Fold", "Ctrl+/", () => this.maps.fold()));
+      }
+      const map = labeledButton("mindMap", "Map", null, () => {
+        this.commitNoteEdit();
+        const anchor = this.contextbar.querySelector<HTMLElement>("[data-popover-owner=map]") ?? map;
+        this.popover(anchor, panel => this.maps.menu(panel, () => this.closePopover()));
+      });
+      map.dataset.tip = "Arrange map, paste an outline or copy a list";
+      map.dataset.popoverOwner = "map";
+      bar.append(map);
+    }
+    if (sel.length === 1 && sel[0].type === "note" && !topic) {
+      const note = sel[0];
+      const grow = labeledButton("mindMap", "Mind map", null, () => this.maps.grow(note));
+      grow.dataset.tip = "Grow a mind map from this note";
+      bar.append(grow);
+    }
     // Group and Ungroup come first, with words, so they are easy to find.
     // Bring to front / Send to back stay as keyboard shortcuts only (Ctrl+] / Ctrl+[).
     if (sel.length > 1 && !ed.selectionIsOneGroup) bar.append(labeledButton("group", "Group", "kb:group", () => ed.groupSelection()));
@@ -1967,9 +2006,21 @@ export class WhiteyUI {
     }
     delete document.documentElement.dataset.selecting;
     bar.hidden = false;
+    const { top: minTop, bottom: bottomRoom, left: minLeft, right: rightRoom } = this.chromeInsets();
+    if (topic) bar.style.maxWidth = (window.innerWidth - minLeft - rightRoom) + "px";
     const bw = bar.offsetWidth;
     const bh = bar.offsetHeight;
-    const { top: minTop, bottom: bottomRoom, left: minLeft, right: rightRoom } = this.chromeInsets();
+    if (topic) {
+      // A bar floating directly above the root would cover its first two branches.
+      const room = window.innerWidth - minLeft - rightRoom;
+      bar.style.left = Math.max(6, minLeft + (room - bw) / 2) + "px";
+      const toolbar = this.toolbar.getBoundingClientRect();
+      const above = this.layout.pos === "top" ? Math.max(minTop, toolbar.bottom + 8) : minTop;
+      const below = Math.min(window.innerHeight - bottomRoom,
+        this.layout.pos === "bottom" ? toolbar.top - 8 : window.innerHeight) - bh;
+      bar.style.top = (box.minY >= above + bh + 10 || below < above ? above : below) + "px";
+      return;
+    }
     const maxTop = window.innerHeight - bh - bottomRoom;
     let top = box.minY - bh - 12;
     if (top < minTop) top = box.maxY + 12;
@@ -2240,8 +2291,15 @@ export class WhiteyUI {
     ta.addEventListener("input", () => {
       if (ta.dataset.mode === "text") this.positionNoteEditor();
     });
+    ta.addEventListener("paste", e => {
+      if (this.maps.paste(e.clipboardData?.getData("text/plain") ?? "", this.editingId)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    });
     ta.addEventListener("keydown", (e) => {
       e.stopPropagation();
+      if (this.maps.key(e, this.editingId)) return;
       if (e.key === "Escape") {
         e.preventDefault();
         this.commitNoteEdit();
@@ -2265,11 +2323,12 @@ export class WhiteyUI {
     if (this.editingId) this.commitNoteEdit();
     const note = this.editor.items.find((i) => i.id === id);
     if (!note || (note.type !== "note" && note.type !== "text") || this.editor.readOnly) return;
+    if (isIdea(note)) this.maps.revealForTyping(note);
     this.editingId = id;
     this.editor.setEditingNote(id);
     this.noteEditor.dataset.mode = note.type;
-    this.noteEditor.placeholder = note.type === "text" ? "Type something" : "";
-    this.noteEditor.setAttribute("aria-label", note.type === "text" ? "Text" : "Sticky note text");
+    this.noteEditor.placeholder = note.type === "text" ? "Type something" : isIdea(note) ? (note.topic.parent ? "New idea" : "Main idea") : "";
+    this.noteEditor.setAttribute("aria-label", note.type === "text" ? "Text" : isIdea(note) ? "Topic text" : "Sticky note text");
     this.noteEditor.value = note.text;
     this.noteEditor.hidden = false;
     this.positionNoteEditor();
@@ -2310,6 +2369,7 @@ export class WhiteyUI {
       return;
     }
     if (note.type !== "note" || note.text === text) return;
+    if (isIdea(note)) return this.maps.finish(note, text);
     const next = ed.items.slice();
     next[idx] = { ...note, text };
     ed.commit(next, "Edit note");

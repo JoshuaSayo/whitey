@@ -1,3 +1,4 @@
+import { branchIds } from "../model/mindmap";
 import { easeInOut, fitView, glideView, visibleWorldRect, zoomAt } from "./camera";
 import { moveLayer } from "../model/layers";
 import { canFlip, flipItems, isPickable, itemsBBox, isEmptyBBox, rotateItem, visibleItems, type FlipAxis } from "../model/geometry";
@@ -331,7 +332,7 @@ export class Editor {
   }
 
   deleteSelection(): void {
-    this.commit(deleteItems(this.items, this.selection), "Delete", []);
+    this.commit(deleteItems(this.items, branchIds(this.items, this.selection)), "Delete", []);
   }
 
   groupSelection(): void {
@@ -372,8 +373,8 @@ export class Editor {
 
   duplicateSelection(): void {
     const off = 24 / this.view.zoom;
-    const r = duplicateItems(this.items, this.selection, off);
-    this.commit(r.items, "Duplicate", r.newIds);
+    const r = duplicateItems(this.items, branchIds(this.items, this.selection), off);
+    this.commit(r.items, "Duplicate", r.items.slice(this.items.length).filter(isPickable).map(i => i.id));
   }
 
   /** Turn the selection by `angle` radians around its middle. */

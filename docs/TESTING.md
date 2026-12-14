@@ -155,3 +155,10 @@ Record results here with the date, Windows version, XP-Pen model and driver vers
 - Before publishing, try a physical stylus and a real Android phone, check the launcher and keyboard, exercise Windows pinning and reopening, and upgrade a disposable v0.1.22 installation. The browser suite simulates storage, link opening and updates. No Android device was connected and the signed release packages have not yet been tested.
 
 [Picture toolbar at 320 px](../.github/assets/phone-tools.png) · [Connector controls at 320 px](../.github/assets/phone-connectors.png) · [Story map in the editor](../website/media/connectors.jpg)
+
+## v0.1.24 · Mind maps · 2026-12-14
+
+- Type checking, 289 unit tests and 166 Chrome scenarios passed locally. Rust formatting, strict Clippy, 19 default tests and the separate live fetch passed.
+- `mindmap.test.ts` covers migration from format 8, parent repair, color inheritance, four layouts, outline limits, nested folds, clipboard remapping, selection history and connectors. `mindmap.spec.ts` covers sticky conversion, Tab and Enter, branch dragging, undo, save and reopen, SVG selection export, Markdown copy, a wrapping tablet toolbar and 320 px touch controls.
+- An isolated Windows debug build opened a synthetic format 8 board and made a byte-identical backup. Growing the linked note and adding an idea saved format 9. Restarting the build, folding and expanding the branch preserved the existing labeled arrow. Test files and WebView data stayed separate from normal profiles.
+- All three website suites passed with the editor screenshot. Reviewed map controls at 320, 375, 640, 768 and 1280 px. Touch was simulated. Physical Android, the pen and installing over a normal Windows profile were deferred.

@@ -1,3 +1,5 @@
+import { branchIds, reconcileMap } from "../model/mindmap";
+import { isHidden } from "../model/types";
 import { looksLikeFont } from "./fonts";
 import { AssetError, type AssetStore } from "../editor/assets";
 import { screenToWorld, visibleWorldRect } from "../editor/camera";
@@ -29,6 +31,7 @@ export interface ClipboardHooks {
   /** Font files dropped on the board: add them to her fonts. */
   addFontFiles(files: File[]): void;
   /** A pasted or dropped web address: make a link card for it. */
+  pasteOutline?(text: string): boolean;
   pasteLink(url: string, at: Vec | null): void;
 }
 
@@ -81,7 +84,8 @@ export class ClipboardController {
     const highlighted = document.getSelection();
     if (highlighted && !highlighted.isCollapsed && highlighted.toString().trim()) return;
     const ed = this.editor;
-    const sel = ed.selectedItems();
+    const ids = branchIds(ed.items, ed.selection);
+    const sel = ed.items.filter(i => ids.has(i.id));
     if (sel.length === 0) return;
     e.preventDefault();
     e.clipboardData.setData(CLIP_MIME, serializeClip(sel));
@@ -126,7 +130,9 @@ export class ClipboardController {
       return;
     }
     const images = imageFiles(dt);
-    const text = cleanPastedText(dt.getData("text/plain") ?? "");
+    const plain = dt.getData("text/plain") ?? "";
+    if (!at && this.hooks.pasteOutline?.(plain)) return;
+    const text = cleanPastedText(plain);
     // Office apps put a picture of the copied text on the clipboard too: when
     // there is text, the text is what she meant to paste.
     if (images.length > 0 && !text) {
@@ -223,8 +229,9 @@ export class ClipboardController {
       ed.setTool("lasso");
       this.hooks.onToolChanged();
     }
-    ed.commit([...ed.items, ...placed], label, placed.map((i) => i.id));
-    ed.revealItems(placed.map((i) => i.id));
+    const selection = reconcileMap(placed).filter(i => !isHidden(i)).map(i => i.id);
+    ed.commit([...ed.items, ...placed], label, selection);
+    ed.revealItems(selection);
   }
 
   private viewCenter(): Vec {

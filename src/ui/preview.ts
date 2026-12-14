@@ -1,3 +1,4 @@
+import { isHidden } from "../model/types";
 // Small pictures of a whole board: the backup preview, Recent boards thumbnails
 // and the export preview. Drawn with the same code as the board itself.
 
@@ -48,7 +49,7 @@ export function previewCanvas(
  */
 export function thumbnailDataUrl(renderer: Renderer, items: readonly Item[], W = 120, H = 80, paper = PAPER): string | undefined {
   try {
-    const shown = items.filter((i) => !i.hidden);
+    const shown = items.filter((i) => !isHidden(i));
     const b = inflate(itemsBBox(shown), 24);
     if (shown.length === 0 || isEmptyBBox(b)) return undefined;
     const k = Math.min(W / (b.maxX - b.minX), H / (b.maxY - b.minY));

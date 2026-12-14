@@ -315,6 +315,7 @@ export class WhiteyApp implements AppActions {
       onToolChanged: () => this.onToolPrefsChanged(),
       newTextFont: () => this.fonts.newTextFont(),
       addFontFiles: (files) => void addFontFiles(this.fonts, files, (t, ms) => this.ui.toast(t, ms)),
+      pasteOutline: text => this.ui.maps.paste(text),
       pasteLink: (url, at) => void this.links.addCard(url, at),
     });
   }

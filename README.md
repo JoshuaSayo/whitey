@@ -221,7 +221,19 @@ Choose **New board** to start with an editable template. Pick a project in the [
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
 - 🧭 **Never lost:** a short welcome tour the first time, and a searchable Help guide (book button or F1) with "Show me where" and "Try it".
 
-### 🐾 Sticky connectors · v0.1.23 preview
+### 🌱 Mind maps · v0.1.24
+
+Select a sticky note and tap **Mind map**, or start fresh in **Shapes** or **+ Add**. Type the first idea, then press **Tab** for a child or **Enter** for the next idea at the same level. On a touchscreen use **Idea** and **Next**.
+
+![Last train home with four color-coded story branches in Whitey](website/media/mind-map.jpg)
+
+- Drag a topic to move its branch. Use **Fold** to tuck away details and **Expand** to see them again.
+- Choose **Map** for Balanced, Right, Down or Free placement. **Show whole map** brings the tree into view.
+- Paste an indented list into a topic. **Map → Copy as list** includes the folded ideas in Markdown. An image export shows the visible branches.
+
+Whitey saves in format 9 and keeps a backup before upgrading an older workspace. Update both devices before moving newly saved boards between them.
+
+### 🐾 Sticky connectors · v0.1.23
 
 Press **C**, choose **Shapes → Connector** or tap **+ Add → Connector**. Drag from one item to another. A filled dot means that end is attached. Move either item and the line follows. To change where it points, drag a dot to another item or onto empty paper.
 
@@ -230,8 +242,6 @@ Press **C**, choose **Shapes → Connector** or tap **+ Add → Connector**. Dra
 - Select the line and tap **Connector** to change its route, add arrowheads or type a label. **Ctrl+F** finds your labels.
 - With **Hold to straighten** on, draw a line or arrow between items and pause before lifting the pen.
 - On small phones, select a picture to reach **Rotate**, **Flip** and **See-through** in one row.
-
-v0.1.23 reads older boards and saves in format 8. Keep a copy before sharing a board with someone on v0.1.22.
 
 ### 🖼️ Pictures and links · v0.1.22
 

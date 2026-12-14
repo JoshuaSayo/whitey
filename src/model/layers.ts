@@ -105,6 +105,7 @@ export function itemLabel(it: Item): string {
       return it.connector ? (it.connector.label ? "Connector · " + it.connector.label : "Connector") : SHAPE_NAMES[it.kind];
     case "note": {
       const text = it.text.trim().replace(/\s+/g, " ");
+      if (it.topic) return (it.topic.parent ? "Idea · " : "Mind map · ") + (text.slice(0, 28) || "Untitled");
       if (!text) return "Empty note";
       return `Note: ${text.length > 28 ? `${text.slice(0, 27)}…` : text}`;
     }
