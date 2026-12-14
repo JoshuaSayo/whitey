@@ -18,6 +18,7 @@ export interface ManualHooks {
   toggleMiniMap(): void;
   openReplay(): void;
   openReader(): void;
+  openComics(): void;
   present(): void;
   showBackground(): void;
   showPens(): void;
@@ -616,6 +617,20 @@ export const TOPICS: Topic[] = [
     actions: [{ label: "Toggle mini-map", run: (_e, h) => h.toggleMiniMap(), close: true }],
   },
   {
+    id: "dialogue",
+    icon: "dialogue",
+    title: "Letter a comic or reuse artwork",
+    keywords: "balloon bubble tail speech dialogue thought script sound effects sfx lettering library favorites My Stuff",
+    steps: [
+      "Choose Lettering, script & My Stuff in the menu. Pick a balloon style and type your line. Drag the purple handle to point the tail, or connect it to a second balloon in the same panel. Double-tap the words to edit them.",
+      "Try Sound effect for curved words, a gradient, speed lines or a burst. Select the lettering and choose Panel to let it overflow a border.",
+      "In Script, paste one line per balloon. Try Yuna (thought): Is that him? or SFX: THUD. Set character colors and fonts before placing. Drag each line onto a panel. Tap a checked line to find it again.",
+      "Select artwork and choose My Stuff. Name the selection, choose a folder and save. Tap or drag a saved design to place a new editable copy on any board.",
+      "The script draft stays with this board tab on this device. My Stuff is local too. Only artwork placed on the board travels in the Whitey file.",
+    ],
+    actions: [{ label: "Comic tools", run: (_e, h) => h.openComics(), close: true }],
+  },
+  {
     id: "panels",
     icon: "panels",
     title: "Crop pictures and draw in panels",
@@ -625,6 +640,7 @@ export const TOPICS: Topic[] = [
       "Start a Webtoon episode or select a rectangle or ellipse and choose Panel. Select it with artwork and choose Clip to use the shape as a mask. Start a stroke inside to contain it. Select the border to move all its contents.",
       "In Panel, drag across the preview to cut at any angle. Hold Shift to snap. Adjust the gap or cut one side again. Change Space above row to move that row and the panels below it together. Select artwork and choose Panel > Allow overflow to cross a border. Detach artwork or release the mask to keep the art on its own.",
       "Open Panels & reader to scroll, choose a phone ratio and tap a panel to return to it. Only panel contents and attached overflow appear. Choose a single panel, an entire strip, or a slice height to download numbered PNGs together.",
+      "Name panels in the panel editor. Use Panel navigator to jump by thumbnail. When exporting slices, open Preview slices & adjust cuts to review each file. Move the cut if a line crosses a balloon.",
       "Editable Whitey files contain the original pictures. Share a rendered export to keep the cropped areas out. Check the time-lapse before sharing earlier edits.",
     ],
     actions: [{ label: "Panels & reader", run: (_e, h) => h.openReader(), close: true }],

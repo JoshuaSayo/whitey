@@ -110,7 +110,6 @@ The website illustrates the v0.1.22 Pictures and links tools (labeled "New in v0
 - **Some sites don't give a link card its title or picture.** Sites that need a sign-in (Instagram, private Pinterest boards) or block apps (some news sites) answer with a generic page; the card then shows the site's own title or the address. Tap the link button, then "Get title and picture again" to retry. Previews were tested with pretend pages, not live sites, before the release.
 - **Link cards keep the title and picture they got when they were pasted.** A video renamed later keeps its old title until she refreshes the card.
 - **Links open in the default browser** (on Android, the app Android picks, like YouTube). Whitey can't open them inside the board.
-- **Pictures can't be cropped yet.** Flip and see-through came first; cropping is on the backlog.
 - **Picture actions on narrow phones.** In v0.1.22, swipe the selection row sideways if See-through is clipped. The v0.1.23 layout fits Rotate, Flip, See-through and Add a link at 320 px. Some later actions such as Delete can still require a swipe, especially when the picture has a link.
 
 ## Sticky connectors (v0.1.23)
@@ -133,7 +132,14 @@ The website illustrates the v0.1.22 Pictures and links tools (labeled "New in v0
 
 ## Crops and panels (v0.1.29)
 
-- Update all devices for format 10. Editable files retain original pictures. Share a rendered PNG for just the visible artwork. Masked objects are rasterized in SVG. Other unmasked instances of the same picture can still show their own visible area.
+- Update all devices for newly saved boards. Editable files retain original pictures. Share a rendered PNG for just the visible artwork. Masked objects are rasterized in SVG. Other unmasked instances of the same picture can still show their own visible area.
 - The reader includes visible panels and their attached artwork, including intentional overflow. Use Clip to include existing loose artwork. You can cut an upright rectangular frame or its cut pieces again. Ellipses and rotated frames cannot be split. Space above row moves the selected row and following visible panels with their attached art. Overlapping rows or locked artwork can prevent that adjustment. Drawings spanning a divider become independent copies.
 - Recorded clips can show earlier changes. Protected pictures use the latest crop and a panel-bound picture may appear at its final position. Review the rendered clip before sharing.
 - Export size depends on memory and encoders. If a strip is too tall, choose slices. For very long episodes use a smaller width or individual panels.
+
+## Dialogue and lettering (v0.1.30)
+
+- Update other devices to a build that reads format 11. Whitey files keep lettering editable. SVG embeds rendered pictures of lettering to preserve effects and masks.
+- Scripts are local to a board tab and My Stuff belongs to the installation. Keep a copy of important scripts and save reusable artwork in an editable board before moving devices or clearing app data. Changing a draft line creates a new placement. It leaves the previous balloon intact.
+- If no gap fits the height limit, a slice may still cross text. Check the warning and preview, then adjust the cut or increase the height. Manual cuts apply to the current export settings. The small-text warning uses 12 screen pixels at the selected preview width as a guide.
+- Check pen handling, soft keyboard, pressure, performance and memory limits on physical phones and tablets. Verify the installed updater and file picker on the target devices.

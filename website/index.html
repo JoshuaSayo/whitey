@@ -837,7 +837,16 @@
         <div class="ep-copy">
           <p class="ep-kicker">A little story from Fuji</p>
           <h2 id="episode-title">One more <span>panel.</span></h2>
-          <p>Drag the photo to frame your shot. Split the scene and let Whitey peek over the edge.</p>
+          <p>Drag the photo to frame your shot. Give Whitey a line, then try it as a thought or a shout.</p>
+          <div class="ep-letter">
+            <label>Whitey’s line <input type="text" maxlength="24" value="Is that our train?" autocomplete="off" aria-label="Whitey’s line" /></label>
+            <div class="ep-tools" role="group" aria-label="Sample lettering">
+              <button type="button" data-voice="speech" aria-pressed="true">Say it</button>
+              <button type="button" data-voice="thought" aria-pressed="false">Think it</button>
+              <button type="button" data-voice="shout" aria-pressed="false">Shout it</button>
+              <button type="button" data-voice="effect" aria-pressed="false">SFX</button>
+            </div>
+          </div>
           <div class="ep-tools" role="group" aria-label="Sample picture crop">
             <button type="button" data-frame="box" aria-pressed="true">Box</button>
             <button type="button" data-frame="circle" aria-pressed="false">Circle</button>
@@ -849,12 +858,13 @@
             <button type="button" class="ep-read" aria-pressed="false">Read the strip</button>
             <button type="button" class="ep-reset">Reset</button>
           </div>
-          <p class="ep-info">Try the manhwa-style Webtoon episode template in Whitey. Trace a freehand crop, draw inside a panel or cut it at any angle. Add space before a big reveal. Save one panel, the full strip or numbered PNGs in a ZIP. <a href="/media/reader.png">See the app’s reader</a>.</p>
+          <p class="ep-info">In Whitey, <a href="/media/lettering.png">drag lines from your script</a> into panels. Add a sound effect or reuse a favorite pose from My Stuff. The <a href="/media/reader.png">phone reader</a> helps you check the pacing and adjust each cut before exporting numbered PNGs.</p>
         </div>
         <div class="ep-page">
           <div class="ep-reel" tabindex="0" role="region" aria-label="Whitey’s trip. Use the arrow keys to move the photo.">
             <svg class="ep-scene" viewBox="0 0 560 425" aria-label="Whitey at Mount Fuji" role="img">
               <defs>
+                <linearGradient id="ep-blue" x2=".85" y2=".45"><stop stop-color="#b7eaff"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
                 <clipPath id="ep-edge"><rect x="20" y="64" width="520" height="330"/></clipPath>
                 <clipPath id="ep-matte"><path d="M20 64H540V394H20Z"/></clipPath>
                 <pattern id="ep-dots" patternUnits="userSpaceOnUse" width="8" height="8">
@@ -870,6 +880,7 @@
                 <path class="ep-outline" d="M20 64H540V394H20Z"/>
                 <path d="M17 62Q255 64 542 61L540 396Q377 392 19 395L20 63Z"/>
                 <g class="ep-cat">
+                  <g class="ep-traveler">
                   <g transform="translate(336 15) rotate(7 87 94) scale(1.06)" stroke-width="3.6">
                     <use href="#whitey-sitting"/>
                     <use href="#whitey-alert" transform="translate(12 1) rotate(-6 70 60)"/>
@@ -882,10 +893,18 @@
                     <use href="#whitey-paw" transform="translate(111 113) rotate(70) scale(.76)"/>
                   </g>
                   <path fill="#ffda64" d="M322 17l5 13 13 4-13 5-5 15-6-14-13-4 14-6ZM523 25l2 8 9 3-8 4-2 10-4-10-9-3 9-4Z"/>
+                  </g>
                 </g>
                 <path fill="#fffdfa" d="M33 321l222-7 3 56-223 7Z" stroke-width="3"/>
               </g>
               <text x="49" y="360" transform="rotate(-2 49 360)">First stop, Fuji!</text>
+              <g class="ep-voice" data-tone="speech" stroke="#282339" stroke-width="4" stroke-linejoin="round" fill="#fffefa">
+                <path class="ep-speech" d="M277 88Q277 95 269 104L352 112L255 117C201 148 21 135 22 81C23 15 280 9 277 88Z"/>
+                <path class="ep-thought" d="M39 108C9 98 14 61 43 58Q50 28 98 39Q127 9 161 33Q203 12 223 41Q273 32 272 67Q308 91 269 108Q268 143 207 132Q173 161 130 132Q98 154 73 130Q40 138 39 108Z M299 118a10 9 0 1 0 .01 0 M326 112a6 6 0 1 0 .01 0 M346 104a3 3 0 1 0 .01 0"/>
+                <path class="ep-shout" d="M44 50L32 15L93 37L111 10L153 34L195 11L201 38L265 21L253 56L301 51L270 84L351 111L258 111L275 144L212 128L193 161L148 132L91 154L94 128L25 143L42 110L6 98L34 75L9 48Z"/>
+                <path class="ep-zap" d="M7 100C37 49 185 51 267 8C177 58 43 50 7 100ZM24 76Q70 49 178 40Q83 52 24 76ZM39 155C138 119 281 127 312 47C289 133 134 120 39 155ZM195 131Q260 120 290 91Q258 128 195 131Z" fill="#fff" stroke="#324e71" stroke-width="1" stroke-opacity=".3"/>
+                <text x="151" y="86" text-anchor="middle" dominant-baseline="central" transform="rotate(-4 151 86)">Is that our train?</text>
+              </g>
             </svg>
             <div class="ep-ending" hidden>
               <p>One long hike later…</p>
@@ -1292,7 +1311,7 @@
             <p>Whitey uses Windows Ink for pressure input. Check that Windows Ink is enabled in your tablet driver. A mouse draws at a consistent width. Android supports touch and styluses such as the S Pen.</p>
           </details>
           <details><summary>Can I undo a crop after saving?</summary>
-            <p>Yes. Select the picture, choose Crop and press Restore original. An editable board keeps the original pictures. To share just the visible art, use a PNG export. Boards saved in Whitey 0.1.29 use format 10, so update your other devices before opening them.</p>
+            <p>Yes. Select the picture, choose Crop and press Restore original. An editable board keeps the original pictures. To share just the visible art, use a PNG export. My Stuff and unplaced script lines stay on your device. Boards saved in Whitey 0.1.30 use format 11, so update your other devices before opening them.</p>
           </details>
           <details><summary>How do I record my drawing?</summary>
             <p>Open Menu &gt; Time-lapse and choose Record. Tap Whitey’s camera to pause. Export the whole process or choose 15, 30 or 60 seconds. GIF works offline. Choose 720p, 1080p, 1440p or 4K for MP4 or WebM on compatible devices. Currently hidden layers stay out of the clip. Review it before sharing, since it can show earlier edits.</p>

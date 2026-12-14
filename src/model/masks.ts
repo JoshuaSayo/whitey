@@ -30,7 +30,8 @@ export function cleanCrop(raw: any): Crop | undefined {
 
 export function cleanPanel(raw: any): PanelStyle | undefined {
   if (!Number.isFinite(raw?.radius) || raw.radius < 0 || raw.radius > 10000) return;
-  if (raw.outline === undefined) return { radius: raw.radius };
+  const name=typeof raw.name==="string" && raw.name.trim() ? {name:raw.name.trim().slice(0,64)} : {};
+  if (raw.outline === undefined) return { radius: raw.radius,...name };
   const pts: Vec[] = raw.outline;
   if (
     !Array.isArray(pts) ||
@@ -50,7 +51,7 @@ export function cleanPanel(raw: any): PanelStyle | undefined {
     }
     if (area < 1e-10) return;
   }
-  return { radius: 0, outline: pts.map(({ x, y }) => ({ x, y })) };
+  return { radius: 0, ...name, outline: pts.map(({ x, y }) => ({ x, y })) };
 }
 
 /** Keep the original image fixed on the board when changing its visible region. */

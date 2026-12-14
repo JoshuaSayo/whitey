@@ -47,7 +47,7 @@ export async function canvasBytes(canvas: HTMLCanvasElement, mime: string, quali
 }
 
 function needsBaking(i: Item) {
-  return !!i.panelId || (i.type === "image" && !!i.crop) || (i.type === "shape" && !!i.panel);
+  return !!i.panelId || (i.type === "text" && !!i.letter) || (i.type === "image" && !!i.crop) || (i.type === "shape" && !!i.panel);
 }
 
 // An SVG clipPath would ship the complete source photo and hidden ink.

@@ -221,6 +221,20 @@ Choose **New board** to start with an editable template. Pick a project in the [
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
 - 🧭 **Never lost:** a short welcome tour the first time, and a searchable Help guide (book button or F1) with "Show me where" and "Try it".
 
+### 💬 Dialogue & Lettering · v0.1.30
+
+Open **Lettering, script & My Stuff** from the menu, or [try the interactive scene](https://whitey-app.vercel.app/#episode).
+
+- Choose dialogue, thought, shout, whisper, narration or impact. Drag the purple dot to aim the tail. Connect balloons in the same panel to keep a conversation together.
+- Paste one line per beat in **Script**. Try `Yuna (thought): Did I miss it?` or `SFX: whoosh`. Pick a character’s font and ink, then drag a line onto the page. Tap a checked line to find it again.
+- Use Breeze for a passing train, Heartbeat for a nervous pause or Strike for a sudden impact. Change the words, curve, tilt, stretch, colors and motion marks whenever you like.
+- Save a selection in **My Stuff**. Organize it into folders, star favorites and reuse an editable copy on another board. Your library and unplaced script drafts stay on this device.
+- Name panels, browse their thumbnails and expand them in Layers. The reader flags tiny type and tries to cut in the gaps between panels. Preview each PNG, move a cut or restore the automatic cuts.
+
+![Whitey’s script and lettering tools on a short episode](website/media/lettering.png)
+
+Update your devices before sharing editable boards saved in **format 11**. Earlier boards open without converting ordinary text or shapes into balloons.
+
 ### 🎞️ Crop & Panels · v0.1.29
 
 [Try a little comic in your browser](https://whitey-app.vercel.app/#episode) or open the Webtoon episode template in Whitey.

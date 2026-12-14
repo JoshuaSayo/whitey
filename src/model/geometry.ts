@@ -1,3 +1,4 @@
+import { lettered, hasTail, tailTip } from "./lettering";
 import { inCrop, insidePanel, isPanel, withinMask } from "./masks";
 import { frameState, isHidden } from "./types";
 import { connectorBounds, connectorPath } from "./connector-path";
@@ -194,6 +195,14 @@ export function itemBBox(item: Item): BBox {
         : { minX: item.x, minY: item.y, maxX: item.x + item.w, maxY: item.y + item.h };
       break;
     }
+  }
+  if(lettered(item)){
+    const pad=item.fontSize*(item.letter.border/200+item.letter.offset/100+(item.letter.kind==="thought"?.2:0));
+    if(hasTail(item.letter)){
+      const {x,y}=tailTip(item);
+      b=unionBBox(b,{minX:x,minY:y,maxX:x,maxY:y});
+    }
+    b=inflate(b,pad);
   }
   bboxCache.set(item, b);
   return b;
@@ -594,8 +603,10 @@ export function flipItem(item: Item, axis: FlipAxis, at: number): Item {
       const flipped = (was ? rest : { ...rest, [key]: true as const }) as ImageItem;
       return withRot(boxMirrored(flipped, mx, my), -itemRotation(item));
     }
-    case "note":
     case "text":
+      if(item.letter) return withRot({...boxMirrored(item,mx,my),letter:{...item.letter,tx:axis==="x"?1-item.letter.tx:item.letter.tx,ty:axis==="y"?1-item.letter.ty:item.letter.ty}},-itemRotation(item));
+      return withRot(boxMirrored(item,mx,my),-itemRotation(item));
+    case "note":
     case "link":
       return withRot(boxMirrored(item, mx, my), -itemRotation(item));
   }

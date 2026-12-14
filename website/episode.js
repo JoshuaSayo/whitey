@@ -10,6 +10,32 @@
     circle: "M442 229a162 162 0 1 1-324 0a162 162 0 1 1 324 0",
     split: "M20 64H385L193 394H20Z",
   };
+  const balloon = find(".ep-voice"), line = find(".ep-letter input"), words = find(".ep-voice text");
+  const voices = root.querySelectorAll("[data-voice]");
+  const samples = {speech:"Is that our train?",thought:"Did I pack snacks?",shout:"Wait for me!",effect:"whoosh"};
+  let custom = false;
+  function letter(tone) {
+    const fx = tone === "effect";
+    balloon.dataset.tone = tone;
+    voices.forEach(b => b.setAttribute("aria-pressed",String(b.dataset.voice === tone)));
+    if (!custom) line.value = samples[tone];
+    const body = line.value.trim() || samples[tone];
+    words.setAttribute("transform",fx?"rotate(-14 151 86) skewX(-7) translate(10 0)":"rotate(-4 151 86)");
+    words.textContent = tone === "shout" ? body.toUpperCase() : body;
+    words.style.fontSize = (fx ? 71 : 39) + "px";
+    const width = words.getComputedTextLength();
+    if (width > 208) words.style.fontSize = (fx ? 71 : 39) * 208 / width + "px";
+    scene.setAttribute("aria-label", "Whitey at Mount Fuji. " + tone + ". " + body);
+  }
+  voices.forEach(b => b.addEventListener("click", () => {
+    letter(b.dataset.voice);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      balloon.animate([{transform:"scale(.78)"},{transform:"scale(1.07)"},{transform:"scale(1)"}],{duration:290,easing:"ease-out"});
+    }
+  }));
+  line.addEventListener("input", () => {custom = !!line.value.trim(); if(custom)letter(balloon.dataset.tone);else words.textContent="";});
+  line.addEventListener("blur", () => letter(balloon.dataset.tone));
+  document.fonts.ready.then(() => letter(balloon.dataset.tone));
   let x = 0, y = 0, drag, reading = false;
   const clamp = (n, max) => Math.max(-max, Math.min(max, n));
   function place() {
@@ -20,6 +46,7 @@
     image.setAttribute("y", 229 - h / 2 + y);
     image.setAttribute("width", w);
     image.setAttribute("height", h);
+    find(".ep-traveler").setAttribute("transform",overflow.checked ? "translate(0 0)" : "translate(0 54)");
     find(".ep-cat").setAttribute("clip-path", overflow.checked ? "none" : "url(#ep-edge)");
   }
   function frame(key) {
@@ -65,6 +92,8 @@
   read.addEventListener("click", () => reader(!reading));
   find(".ep-reset").addEventListener("click", () => {
     reader(false);
+    custom = false;
+    letter("speech");
     zoom.value = "124";
     x = y = 0;
     overflow.checked = true;

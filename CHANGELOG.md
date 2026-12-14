@@ -2,6 +2,14 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.30
+
+- Open Lettering, script & My Stuff to add speech bubbles, thoughts, whispers and captions. Drag a tail or connect it to another bubble.
+- Paste a script, set character fonts and colors, then drag lines onto your panels. Try curved sound effects, shadows and speed lines.
+- Save artwork in My Stuff to reuse across boards. The library and unplaced scripts stay on this device.
+- Name panels and jump between thumbnails. Preview numbered PNGs, adjust cuts and check for small text before exporting.
+- Boards now use format 11. Update Whitey on your other devices before opening a newly saved board.
+
 ## 0.1.29
 
 - Select a picture and choose Crop. Use a box, circle or freehand outline. Zoom, reposition or restore the original.

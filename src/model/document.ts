@@ -1,3 +1,4 @@
+import { readLetter } from "./lettering";
 import { cleanCrop, cleanPanel } from "./masks";
 import { cleanTopic } from "./mindmap";
 import { cleanConnector, followTargets } from "./connectors";
@@ -67,6 +68,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   8: (doc) => ({ ...doc, version: 9 }),
   // No automatic conversion of existing rectangles or pictures.
   9: (doc) => ({ ...doc, version: 10 }),
+  // Never infer lettering from a legacy combination of shapes and text.
+  10: (doc) => ({ ...doc, version: 11 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -257,6 +260,7 @@ export function sanitizeItem(raw: any): Item | null {
     }
     case "text": {
       if (![raw.x, raw.y, raw.w, raw.h].every(isNum) || typeof raw.text !== "string") return null;
+      const letter = readLetter(raw.letter);
       return {
         ...base,
         type: "text",
@@ -265,12 +269,13 @@ export function sanitizeItem(raw: any): Item | null {
         w: Math.max(1, raw.w),
         h: Math.max(1, raw.h),
         text: raw.text,
-        color: typeof raw.color === "string" ? raw.color : "#26262e",
+        color: typeof raw.color === "string" && (!letter||/^#[a-f0-9]{6}$/i.test(raw.color)) ? raw.color : "#26262e",
         fontSize: isNum(raw.fontSize) && raw.fontSize > 0 ? raw.fontSize : 24,
         ...(raw.bold === true ? { bold: true as const } : {}),
         ...(raw.italic === true ? { italic: true as const } : {}),
         ...(raw.align === "center" || raw.align === "right" ? { align: raw.align as "center" | "right" } : {}),
         ...textFont(raw),
+        ...(letter ? {letter} : {}),
         ...rot,
         ...link(raw),
       };

@@ -1,3 +1,5 @@
+import {openComics,type Page as ComicsPage} from "./ui/comics";
+import {editLetter,tailHandle} from "./ui/lettering";
 import { studio } from "./ui/panels";
 import { Recording } from "./editor/recording";
 import { MiniMap } from "./ui/minimap";
@@ -199,6 +201,7 @@ export class WhiteyApp implements AppActions {
       onToolChanged: () => this.onToolPrefsChanged(),
     });
     this.ui = new WhiteyUI(this.editor, this.renderer, this);
+    tailHandle(this.comicDeps());
     this.miniMap = new MiniMap(this.editor, this.renderer);
     this.assets.onLoaded(() => this.miniMap.refresh());
     this.recording = new Recording(this.editor, platform, message => {
@@ -263,6 +266,7 @@ export class WhiteyApp implements AppActions {
       showSpots: () => this.ui.showSpotsMenu(),
       openReplay: () => this.openReplay(),
       openReader: () => this.studio("reader"),
+      openComics: () => this.comics("draw"),
       toggleMiniMap: () => this.toggleMiniMap(),
       addLink: () => void this.ui.askForLink(),
       present: () => this.presenter.start(),
@@ -1048,6 +1052,20 @@ export class WhiteyApp implements AppActions {
   }
 
   // ------------------------------------------------------------------ export
+
+  private comicDeps(){
+    return {ui:this.ui,editor:this.editor,renderer:this.renderer,platform:this.platform,assets:this.assets,fonts:this.fonts};
+  }
+
+  comics(page:ComicsPage|"edit",id?:string){
+    this.ui.closePopover();this.ui.commitNoteEdit();this.layers.close();
+    if(page==="edit"){
+      const t=this.editor.items.find(i=>i.id===id);
+      if(t?.type==="text")editLetter(this.comicDeps(),t.letter?.kind??"speech",t);
+      return;
+    }
+    openComics(this.comicDeps(),this.tabs.active,page);
+  }
 
   studio(mode: "crop" | "panel" | "reader") {
     this.ui.closePopover();

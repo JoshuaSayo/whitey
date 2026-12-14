@@ -87,6 +87,7 @@ export interface AppActions {
   /** Hide everything but the board (and step through Spots, if there are any). */
   toggleMiniMap(): void;
   openReplay(): void;
+  comics(page:"draw"|"script"|"library"|"edit",id?:string):void;
   studio(mode: "crop" | "panel" | "reader"): void;
   togglePresent(): void;
   isPresenting(): boolean;
@@ -1877,6 +1878,7 @@ export class WhiteyUI {
         this.menuItem("minimap", "Mini-map", "kb:minimap", () => a.toggleMiniMap()),
         this.menuItem("spot", "View spots (saved places)…", null, () => this.showSpotsMenu()),
         this.menuItem("layers", "View layers", null, () => a.toggleLayers()),
+        ...(!this.editor.readOnly?[this.menuItem("dialogue","Lettering, script & My Stuff…",null,()=>a.comics("draw"))]:[]),
         this.menuItem("panels", "Panels & reader…", null, () => a.studio("reader")),
         this.menuItem("movie", "Time-lapse…", null, () => a.openReplay()),
         this.menuItem("exportImage", "Export as…", "kb:export", () => a.exportBoard()),
@@ -1955,6 +1957,7 @@ export class WhiteyUI {
       bar.append(grow);
     }
     if (!ed.readOnly) {
+      if(sel.length===1&&sel[0].type==="text")bar.append(labeledButton("dialogue","Lettering",null,()=>this.actions.comics("edit",sel[0].id)));
       const picture = sel.length === 1 && sel[0].type === "image";
       const frame = sel.find(isPanel);
       const mask = sel.find(i => i.type === "shape" && (i.kind === "rect" || i.kind === "ellipse"));
@@ -2037,6 +2040,7 @@ export class WhiteyUI {
       bar.append(opacity);
     }
     if (sel.length === 1 && sel[0].type !== "stroke") this.linkControls(bar, sel[0]);
+    if(!ed.readOnly)bar.append(labeledButton("boards","My Stuff",null,()=>this.actions.comics("library")));
     bar.append(button("duplicate", "Duplicate", "kb:duplicate", () => ed.duplicateSelection()));
     bar.append(sep(), button("trash", "Delete", "Delete", () => ed.deleteSelection()));
     bar.classList.toggle("as-dock", asDock);
@@ -2377,6 +2381,7 @@ export class WhiteyUI {
     if (this.editingId) this.commitNoteEdit();
     const note = this.editor.items.find((i) => i.id === id);
     if (!note || (note.type !== "note" && note.type !== "text") || this.editor.readOnly) return;
+    if (note.type==="text"&&note.letter) return this.actions.comics("edit",note.id);
     if (isIdea(note)) this.maps.revealForTyping(note);
     this.editingId = id;
     this.editor.setEditingNote(id);
