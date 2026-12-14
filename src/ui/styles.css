@@ -2142,3 +2142,51 @@ dialog:has(.template-dlg) { width: min(720px, calc(100vw - 24px)); }
   border-radius: 12px; background: white; border: 1px solid var(--line); color: var(--text);
   font-family: inherit; font-size: 16px; line-height: 1.5; user-select: text; -webkit-user-select: text;
 }
+
+/* Handwriting review */
+#contextbar.writing-actions:not(.as-dock) { flex-wrap: wrap; justify-content: center; }
+#contextbar.writing-actions .btn:first-child { background: var(--accent-soft); color: #49358b; }
+dialog:has(.writing) { width: min(540px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+.writing { gap: 10px; }
+.writing-mode { background: var(--surface-2); display: flex; padding: 4px; border-radius: 13px; }
+.writing-mode button {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px;
+  border-radius: 10px; border: 1px solid transparent; height: 42px; font: inherit;
+  background: transparent; cursor: pointer; color: var(--text);
+}
+.writing-mode button[aria-pressed=true] {
+  background: var(--surface); border-color: #c9bdfa; color: #49358b; box-shadow: 0 2px 3px #69519418;
+}
+.writing-status { font-size: 13px; color: #665e53; line-height: 1.45; }
+.writing-status button { margin: 8px 6px 0 0; }
+.writing-lines { display: grid; gap: 10px; max-height: 42dvh; overflow: auto; padding: 3px; margin: -3px; }
+.writing-lines:empty { display: none; }
+.writing-line { display: grid; grid-template-columns: 36% minmax(0, 1fr); align-items: center; gap: 12px; }
+.writing-line canvas {
+  width: 100%; border-radius: 10px; background: radial-gradient(#dfd8cc 0.8px, transparent 1px) 0 0/12px 12px, var(--paper);
+  border: 1px solid var(--line);
+}
+.writing input[type=text], .writing select {
+  width: 100%; border-radius: 9px; border: 1px solid #d6ccbc; padding: 8px 10px; min-height: 40px;
+  font: inherit; font-size: 16px; color: var(--text); background: white;
+}
+.writing :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.writing label { display: flex; align-items: center; min-height: 34px; gap: 8px; cursor: pointer; }
+.writing input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+.writing-options { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 2px; }
+.writing-options button {
+  flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border: 0; background: var(--accent-soft); color: #49358b; border-radius: 9px; font: inherit;
+  font-size: 13px; padding: 5px 9px; min-height: 32px; cursor: pointer;
+}
+.writing-options button:hover { background: #e3dcff; }
+@media (max-width: 540px) {
+  .dlg.writing { padding: 14px; gap: 8px; }
+  .writing-lines { max-height: 46dvh; }
+  .writing-line { grid-template-columns: 32% minmax(0, 1fr); gap: 9px; }
+  .writing-line canvas { min-height: 48px; object-fit: contain; }
+  .writing-options button { min-height: 36px; }
+}
+@media (max-height: 560px) {
+  .writing-lines { max-height: none; overflow: visible; }
+}

@@ -388,3 +388,9 @@ The app, website and launchers share the hand-drawn Whitey and pencil master in 
 Keep the note ID, text, paper, links and manual connectors when a writer turns a sticky into a topic. Format 9 adds an optional `topic` with a parent ID, sibling order, fold state and root layout. The 8 → 9 migration leaves existing boards intact. Missing parents become roots and the loader breaks cycles without throwing away a note.
 
 The pure layout pass measures visible subtrees bottom-up and places them from the root out. A branch line derives from two live positions, so it cannot drift or become an orphaned shape. The canvas and SVG share that path. Collapse counts and effective visibility are derived separately from the layer eye and never serialized. A copied branch gets fresh parent IDs. An exported selection includes visible descendants, while a Markdown outline includes folded text too.
+
+## D54. Review handwriting before replacing it (2026-12-14)
+
+Find knows about the whole line. A lasso can pick just one word, so Make it text groups only the selected, visible, editable pen strokes and submits them in writing order. Both use one serialized queue of on-device requests in batches of 12. No recognition service, permission, telemetry or document field was added. Android reuses Find’s optional model with explicit download consent.
+
+Compare each suggestion to a rendering of those strokes. Alternatives and corrections stay in the dialog. Empty lines and skipped strokes stay on the board. Cancel and stale replies do nothing. One commit creates standard text or format 9 topic notes, redirects attached connectors and makes the whole action undoable. A new map uses its first nonempty line as the title. An existing destination keeps its title and receives every nonempty line in order.

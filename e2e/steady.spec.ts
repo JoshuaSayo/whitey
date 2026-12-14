@@ -74,12 +74,15 @@ test("My pens has a Steady lines slider for the pen and one for the highlighter,
 });
 
 test("a shaky mouse line comes out steadier at level 8 than at 0, and ends where the mouse let go", async ({ page }) => {
-  await open(page);
+  // A busy runner can pause between mouse samples long enough to trigger the
+  // separate hold-to-straighten gesture. This test needs two freehand strokes.
+  await open(page, { straighten: false });
   await shakyLine(page, 300);
   await editor(page, (ed) => ed.setSteady("pen", 8));
   await shakyLine(page, 500);
   const [loose, steady] = await items(page);
   expect(loose.type).toBe("stroke");
+  expect(steady.type).toBe("stroke");
   const a = wobble(loose.points, 300);
   const b = wobble(steady.points, 500);
   expect(a).toBeGreaterThan(2.5);

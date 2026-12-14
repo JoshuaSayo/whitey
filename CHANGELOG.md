@@ -2,6 +2,13 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.25
+
+- Select your handwriting and tap Make it text. Check each line against the ink, pick a suggestion or type a correction, then create an editable text box.
+- Pick Mind map to turn the first line into a topic and the rest into branches. You can also add every line to an existing topic.
+- Choose Keep original ink to keep both versions. Empty lines stay in ink, and Undo brings everything back in one step.
+- Reading uses the same on-device reader as Find. Whitey now keeps the crossbar with its letter in words like “Trip”.
+
 ## 0.1.24
 
 - Grow a mind map from a sticky note, or start one in Shapes or + Add. Tab adds a child and Enter adds a sibling. Tap Idea or Next with a pen or finger.

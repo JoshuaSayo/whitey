@@ -540,6 +540,21 @@ export const TOPICS: Topic[] = [
     actions: [{ label: "New board", run: (_e, h) => h.newBoard(), close: true }],
   },
   {
+    id: "ink-text",
+    icon: "inkText",
+    title: "Turn handwriting into text or a mind map",
+    keywords: "make it text pen writing convert ink typed handwriting recognition lasso mind map topic branch",
+    steps: [
+      "Use the lasso to circle pen writing, then choose Make it text. Start with a few clearly spaced lines.",
+      "Compare each line with the pen marks. Pick a suggestion or type a correction. Clear a line to leave just that line in ink.",
+      "Text box keeps your line breaks. Mind map turns the first filled line into a main topic and the rest into branches.",
+      "Choose an existing topic to add every filled line under it. Select a topic along with the ink to choose it automatically.",
+      "Tick Keep original ink to keep both versions. Otherwise Undo brings the pen marks back in one step.",
+      "Reading uses the same on-device reader as Find. If it’s unavailable, you can still type in each line.",
+    ],
+    actions: [{ label: "Select", run: tool("lasso"), close: true }],
+  },
+  {
     id: "find",
     icon: "search",
     title: "Finding an idea you wrote",

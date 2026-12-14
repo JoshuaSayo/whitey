@@ -45,7 +45,7 @@ export class MapTools {
       y: n.y + n.h / 2 - ed.viewportH / 2 / zoom });
   }
 
-  private fit(n: Idea): Idea {
+  fit(n: Idea): Idea {
     const height = NOTE_PAD * 2 + noteLines(this.measure, n).length * n.fontSize * 1.3;
     return height > n.h ? { ...n, h: height } : n;
   }
@@ -137,7 +137,7 @@ export class MapTools {
     }
   }
 
-  private showMap(): void {
+  showMap(): void {
     const n = this.current();
     if (!n) return;
     const ed = this.ed;
