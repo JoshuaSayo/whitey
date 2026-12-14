@@ -1,5 +1,7 @@
 import { dimensions, type HandSetup } from "./hand";
-import type { Values } from "./pose";
+import { gripPose, makePose, type Values } from "./pose";
+import { limb, mountHand, poseHand, torso } from "./anatomy";
+import { basis, bodyAsset, deform, handAsset, type Skin, type Transforms } from "./skin";
 import { clamp, fingers, parameters, rad, sides, type Pose } from "./pose";
 
 export type V = [number, number, number];
@@ -38,6 +40,8 @@ export interface Handle {
   label: string;
 }
 export interface Rig {
+  skin?: Skin;
+  head?: Axes;
   parts: Part[];
   handles: Handle[];
   bones: [V, V][];
@@ -48,13 +52,15 @@ export function rig(p: Pose, solving = false): Rig {
     handles: Handle[] = [],
     bones: [V, V][] = [],
     guides: V[][] = [];
+  const model: Rig = { parts, handles, bones, guides };
+  let transforms: Transforms = {};
   const j = p.joints;
   let group = "wrist";
   function loft(frame: Axes, rings: Ring[], tone = 0) {
-    if (!solving) parts.push({ frame, rings, tone, group });
+    if (!solving && !p.anatomical) parts.push({ frame, rings, tone, group });
   }
   function oval(frame: Axes, x: number, y: number, z: number, tone = 0) {
-    if (solving) return;
+    if (solving || p.anatomical) return;
     const rings: Ring[] = [];
     for (let i = 0; i <= 12; i++) {
       const a = (i * Math.PI) / 12;
@@ -102,6 +108,13 @@ export function rig(p: Pose, solving = false): Rig {
     const v = custom?.detail ?? p.detail,
       shape = dimensions(v);
     const palmFrame = custom ? rx(rz(ry(frame, j.wristTwist), j.wristSide), j.wristBend) : frame;
+    if (p.anatomical) {
+      const joints = posed ? j : gripPose(makePose(), grip!).joints;
+      const skin = poseHand(palmFrame, joints, v, single ? model : undefined);
+      if (single) transforms = skin;
+      else mountHand(transforms, group === "leftHand" ? "left" : "right", skin);
+      return;
+    }
     const w = {
       ...palmFrame,
       x: mul(palmFrame.x, shape.width),
@@ -204,7 +217,12 @@ export function rig(p: Pose, solving = false): Rig {
       bone(at(fore, 0, -0.8), fore);
       oval(fore, 0.346 * width, 0.214, 0.22 * width, 3);
     }
-    palm(rx(rz(ry(fore, j.wristTwist), j.wristSide), j.wristBend));
+    const palmFrame = rx(rz(ry(fore, j.wristTwist), j.wristSide), j.wristBend);
+    palm(palmFrame);
+    if (p.anatomical && !solving) {
+      transforms.palm = basis(palmFrame);
+      transforms.fore = basis(fore);
+    }
   } else {
     const sw = j.sizeShoulders / 100,
       hw = j.sizeHips / 100,
@@ -244,6 +262,10 @@ export function rig(p: Pose, solving = false): Rig {
     group = "head";
     const axis = ry(rz(rx(at(neck, 0, -0.15), j.headNod), j.headTilt), j.headTurn);
     const head = at(scale(axis, j.sizeHead / 100), 0, -0.47, 0.071);
+    if (p.anatomical) {
+      model.head = head;
+      if (!solving) transforms = torso(root, spine, head, sw, hw);
+    }
     loft(head, [
       [-0.565, 0, 0],
       [-0.524, 0.215, 0.259, -0.01],
@@ -289,7 +311,9 @@ export function rig(p: Pose, solving = false): Rig {
         b = side + "Leg",
         h = side + "Hand";
       group = a;
-      const shoulder = at(spine, s * 0.855 * sw, -1.676);
+      // The shoulder blade lifts with the upper arm when reaching overhead.
+      const lift = p.anatomical ? clamp((Math.max(j[a + "Lift"], j[a + "Swing"]) - 55) / 115, 0, 1) : 0;
+      const shoulder = at(spine, s * (0.855 - lift * 0.12) * sw, -1.676 - lift * 0.24);
       const upper = ry(rx(rz(shoulder, -s * j[a + "Lift"]), j[a + "Swing"]), s * j[a + "Roll"]);
       oval(upper, 0.272, 0.285, 0.287, 1);
       bone(collar, shoulder);
@@ -315,6 +339,7 @@ export function rig(p: Pose, solving = false): Rig {
         [1.09 * arm, 0, 0],
       ]);
       const wrist = at(fore, 0, 1.064 * arm);
+      if (p.anatomical && !solving) limb(transforms, side, true, upper, fore, wrist);
       bone(elbow, wrist);
       mark(wrist, "Wrist", a + "Elbow", a + "Lift", a + "Roll", a + "Swing");
       group = h;
@@ -355,6 +380,7 @@ export function rig(p: Pose, solving = false): Rig {
       oval(ankle, 0.141, 0.16, 0.147, 3);
       bone(knee, ankle);
       const foot = rx(ankle, j[b + "Ankle"]);
+      if (p.anatomical && !solving) limb(transforms, side, false, thigh, shin, ankle, foot);
       loft(foot, [
         [0, 0, 0],
         [0.046, 0.123, 0.235, 0.059],
@@ -367,7 +393,9 @@ export function rig(p: Pose, solving = false): Rig {
       mark(ankle, "Ankle", b + "Knee", b + "Lift", b + "Spread", b + "Turn");
     }
   }
-  return { parts, handles, bones, guides };
+  if (p.anatomical && !solving)
+    model.skin = deform(p.kind === "hand" ? handAsset() : bodyAsset(), transforms, p.detail, p.left ? 1 : -1);
+  return model;
 }
 export interface Camera {
   origin: V;
@@ -390,6 +418,10 @@ export function camera(model: Rig, p: Pose): Camera {
       ]),
     ),
   ];
+  if (model.skin) {
+    const v = model.skin.positions;
+    for (let i = 0; i < v.length; i += 3) pts.push([v[i], v[i + 1], v[i + 2]]);
+  }
   const rotated = pts.map((v) => point(axes, ...v));
   const mid = (i: number) => {
     const a = rotated.map((v) => v[i]);

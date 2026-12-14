@@ -5,6 +5,7 @@ export type Finish = "clay" | "ink" | "forms" | "gesture";
 export type Values = Record<string, number>;
 export interface Pose {
   kind: Figure;
+  anatomical?: true;
   left: boolean;
   finish: Finish;
   include: boolean;
@@ -142,7 +143,7 @@ export const presets: Record<Figure, Preset[]> = {
     },
     {
       title: "Fist",
-      joints: { ...curl([1, 1, 1, 1], [1, 0, 0, -2]), thumbBase: 59, thumbSpread: 11, thumbBend: 46, thumbTip: 59 },
+      joints: { ...curl([1, 1, 1, 1], [1, 0, 0, -2]), thumbBase: 54, thumbSpread: 13, thumbBend: 35, thumbTip: 40 },
       angle: -25,
       pitch: -15,
     },
@@ -232,6 +233,7 @@ export function makePose(kind: Figure = "hand", index = 0): Pose {
   const p = presets[kind][index] ?? presets[kind][0];
   return {
     kind,
+    anatomical: true,
     finish: "clay",
     left: false,
     include: false,
@@ -259,6 +261,7 @@ export function readPose(raw: any): Pose | undefined {
       p.hands = { ...p.hands, [side]: { joints: hand.joints, detail: hand.detail } };
     }
   }
+  if (raw.anatomical !== true) delete p.anatomical;
   p.left = raw.left === true;
   p.include = raw.include === true;
   const limits = {

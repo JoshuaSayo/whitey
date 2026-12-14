@@ -69,7 +69,7 @@ test("drag a finger, orbit, save a pose, edit and reuse an independent copy", as
   await expect(p.locator(".keep-pose small")).toContainText("Saved");
   await btn(p, "Place reference").click();
   const [a] = await items(p);
-  expect(a.pose).toMatchObject({ kind: "hand", left: true, yaw: -8, perspective: 100 });
+  expect(a.pose).toMatchObject({ kind: "hand", anatomical: true, left: true, yaw: -8, perspective: 100 });
   expect(a.pose.joints.indexSpread).not.toBe(11);
   await btn(p, "Edit pose").click();
   await btn(p, "Peace").click();
@@ -82,6 +82,37 @@ test("drag a finger, orbit, save a pose, edit and reuse an independent copy", as
   const [b] = await items(p);
   expect(b.pose).toEqual(a.pose);
   expect(b.id).not.toEqual(a.id);
+});
+test("a traced format 12 guide keeps its shape until the artist opts in", async ({ page: p }) => {
+  const legacy = {
+    id: "old-palm",
+    type: "pose",
+    x: 0,
+    y: 0,
+    w: 320,
+    h: 320,
+    locked: true,
+    pose: { kind: "hand", finish: "ink", yaw: 21, joints: { indexBend: 18 } },
+  };
+  await start(p, [legacy], 12);
+  const [original] = await items(p);
+  await pose(p);
+  await p.getByLabel("On this board").selectOption(legacy.id);
+  const toggle = p.getByLabel("Use anatomical model");
+  await expect(toggle).not.toBeChecked();
+  const preview = () => p.locator(".pose-stage canvas").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+  await expect.poll(async () => (await preview()).length).toBeGreaterThan(10000);
+  const before = await preview();
+  await toggle.check();
+  await expect.poll(preview).not.toBe(before);
+  await toggle.uncheck();
+  await expect.poll(preview).toBe(before);
+  await toggle.check();
+  await btn(p, "Apply changes").click();
+  await expect(p.locator(".save-state")).toHaveText("Saved");
+  await p.reload();
+  await expect(p.locator(".save-state")).toHaveText("Saved");
+  expect((await items(p))[0]).toEqual({ ...original, pose: { ...original.pose, anatomical: true } });
 });
 test("lock, trace, reload and choose when to include a guide in SVG", async ({ page: p }) => {
   await start(p);

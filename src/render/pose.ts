@@ -94,22 +94,58 @@ function mesh(ctx: CanvasRenderingContext2D, m: Rig, cam: Camera, p: Pose, n: nu
       prev = row;
     }
   });
+  const tones = m.parts.map((k) => k.tone);
+  if (m.skin) {
+    const { positions: v, normals, groups, triangles, labels, tones: color } = m.skin;
+    for (const group of groups)
+      for (let tone = 0; tone < 4; tone++) {
+        tones.push(tone);
+        focusParts.push(group === focus);
+      }
+    const vertices: Vertex[] = [];
+    for (let i = 0; i < v.length; i += 3) {
+      const [x, y, z] = project(cam, [v[i], v[i + 1], v[i + 2]]);
+      const [nx, ny, nz] = point(cam.axes, normals[i], normals[i + 1], normals[i + 2]);
+      const len = unit(nx, ny, nz);
+      const light = clamp((lx * nx + ly * ny + lz * nz) * len * 0.55 * lightScale + 0.51, 0, 1);
+      vertices.push([x * n - 0.5, y * n - 0.5, z, light]);
+    }
+    for (let i = 0; i < triangles.length; i += 3) {
+      const a = triangles[i],
+        b = triangles[i + 1],
+        c = triangles[i + 2];
+      const label = labels[b] === labels[c] ? labels[b] : labels[a];
+      const tone = color[b] === color[c] ? color[b] : color[a];
+      triangle(vertices[a], vertices[b], vertices[c], m.parts.length + label * 4 + tone + 1);
+    }
+  }
   const img = ctx.createImageData(n, n),
     data = img.data,
-    step = Math.max(1, Math.round(n / 485));
+    step = Math.max(1, Math.round(n / (m.skin ? 355 : 485)));
   const flat = p.finish === "ink",
     forms = p.finish === "forms";
   const edges = [step, -step, n * step, -n * step];
   for (let i = 0; i < size; i++) {
     const id = owner[i] - 1;
     if (id < 0) continue;
-    const tone = m.parts[id].tone;
+    const tone = tones[id];
     let edge = 0;
     for (const dir of edges) {
       const q = i + dir;
       if (!owner[q]) {
         edge = 1;
         break;
+      }
+      if (m.skin) {
+        // Ink only the near lip of an occlusion, never the bone weight boundaries.
+        const jump = depth[i] - depth[q];
+        if (
+          jump > Math.max(p.kind === "hand" ? 0.012 : 0.006, (step * 3) / n) &&
+          jump > 1.9 * Math.abs(depth[i] - depth[i - dir])
+        )
+          edge = Math.max(edge, 0.94);
+        else if (tone === 2 && tones[owner[q] - 1] !== 2) edge = Math.max(edge, 0.52);
+        continue;
       }
       if (owner[q] !== id + 1)
         edge = Math.max(
@@ -123,7 +159,7 @@ function mesh(ctx: CanvasRenderingContext2D, m: Rig, cam: Camera, p: Pose, n: nu
               : 0.48,
         );
     }
-    const t = shade[i],
+    const t = m.skin ? shade[i] ** 1.6 : shade[i],
       lit = clamp(t * 0.87 + 0.12, 0, 1);
     for (let c = 0; c < 3; c++) {
       let value = flat ? 255 : forms ? ramp([194, 173, 252][c], 255, lit) : ramp(low[tone][c], high[tone][c], lit);
@@ -149,7 +185,7 @@ function lines(ctx: CanvasRenderingContext2D, m: Rig, c: Camera, p: Pose, n: num
   }
   ctx.lineCap = ctx.lineJoin = "round";
   if (gesture && p.kind === "body") {
-    const head = m.parts.find((part) => part.group === "head")!.frame;
+    const head = m.head ?? m.parts.find((part) => part.group === "head")!.frame;
     const [x, y, z] = project(c, head.o),
       [u, v] = project(c, point(head, 0, -0.56));
     const radius = ((n * 0.425 * p.joints.sizeHead) / 100) * (c.scale / (1 - z / (c.scale * c.distance)));
@@ -180,7 +216,7 @@ function lines(ctx: CanvasRenderingContext2D, m: Rig, c: Camera, p: Pose, n: num
       ctx.strokeStyle = "#6753ab";
       ctx.stroke();
     }
-  } else if (p.kind === "body" && Math.abs(p.yaw + p.joints.spineTwist + p.joints.headTurn) < 78) {
+  } else if (!p.anatomical && p.kind === "body" && Math.abs(p.yaw + p.joints.spineTwist + p.joints.headTurn) < 78) {
     for (const path of m.guides.slice(2)) trace(path, "#5d496e88", 0.0018);
   }
 }

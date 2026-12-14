@@ -399,11 +399,15 @@ export function openPoses(d: StudioDeps, library: () => void, id?: string) {
           !!p.detail.showBones,
           (on) => (p = { ...p, detail: { ...p.detail, showBones: +on } }),
         );
+        check("Use anatomical model", !!p.anatomical, (on) => {
+          p = { ...p, anatomical: on ? true : undefined };
+          updateGallery();
+        });
         check("Lock for tracing", locked, (v) => (locked = v));
         check("Include in exports", p.include, (v) => (p = { ...p, include: v }));
         if (original) check("Hide on board", hidden, (v) => (hidden = v));
         const tip = document.createElement("small");
-        tip.textContent = "Open Draw with Whitey to edit a locked guide. Editable board files always keep it.";
+        tip.textContent = "Switching models changes the outline. Your drawing stays in place.";
         options.append(tip);
       }
       sync();
@@ -437,6 +441,12 @@ export function openPoses(d: StudioDeps, library: () => void, id?: string) {
         el.ariaPressed = String(el.dataset.figure === p.kind);
       flip.textContent = p.kind === "body" ? "Mirror" : p.left ? "Left hand" : "Right hand";
       flip.ariaPressed = String(p.left);
+      updateGallery();
+      find<HTMLInputElement>(".keep-pose input").placeholder = poseName(p);
+      settings();
+      draw();
+    }
+    function updateGallery() {
       galleryBox.replaceChildren();
       presets[p.kind].forEach(({ title }, n) => {
         const kind = p.kind;
@@ -447,6 +457,7 @@ export function openPoses(d: StudioDeps, library: () => void, id?: string) {
             const next = makePose(kind, n);
             p = {
               ...next,
+              anatomical: p.anatomical,
               detail: p.detail,
               hands: p.hands,
               left: p.left,
@@ -464,14 +475,11 @@ export function openPoses(d: StudioDeps, library: () => void, id?: string) {
         const img = document.createElement("img");
         img.alt = "";
         img.draggable = false;
-        const slug = kind + n;
-        if (!gallery.has(slug)) gallery.set(slug, preview(makePose(kind, n), true));
+        const slug = kind + n + (p.anatomical ? "a" : "");
+        if (!gallery.has(slug)) gallery.set(slug, preview({ ...makePose(kind, n), anatomical: p.anatomical }, true));
         img.src = gallery.get(slug)!;
         b.prepend(img);
       });
-      find<HTMLInputElement>(".keep-pose input").placeholder = poseName(p);
-      settings();
-      draw();
     }
     function reset(kind: Figure) {
       p = { ...makePose(kind), include: p.include, opacity: p.opacity, finish: p.finish };

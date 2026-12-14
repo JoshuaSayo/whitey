@@ -23,7 +23,9 @@ describe("Draw with Whitey", () => {
     expect(p.detail).toMatchObject({ nailWidth: 128, wristWidth: 75, lightX: -100 });
     expect(p.detail).not.toHaveProperty("unknown");
     const m = rig({ ...hand, detail: { ...hand.detail, IndexLength: 120, hideWrist: 1, noNails: 1 } });
-    expect(m.parts.every((part) => part.tone !== 2)).toBe(true);
+    expect(model.skin!.tones).toContain(2);
+    expect(m.skin!.tones).not.toContain(2);
+    expect(m.skin!.positions.length).toBeLessThan(model.skin!.positions.length);
     expect(m.bones.length).toBe(model.bones.length - 1);
     for (const h of model.handles) {
       const at = m.handles.find((a) => a.label === h.label)!.at;
@@ -42,17 +44,55 @@ describe("Draw with Whitey", () => {
     expect(linked.hands?.left?.joints).toEqual(fist.joints);
     expect(changed.hands?.right?.joints).toEqual(fist.joints);
     expect(changed.hands?.left?.joints).toEqual(hand.joints);
-    expect(rig(body).parts).not.toEqual(rig(linked).parts);
+    expect(rig(body).skin!.positions).not.toEqual(rig(linked).skin!.positions);
     expect(readPose(JSON.parse(JSON.stringify(changed)))).toEqual(changed);
     expect(attachHand(changed, "both").hands).toBeUndefined();
     expect(
       readPose({ ...body, hands: { left: { joints: { thumbTip: 994 }, detail: { mixSoft: 900 } } } })?.hands?.left,
     ).toMatchObject({ joints: { thumbTip: 80 }, detail: { mixSoft: 100 } });
   });
-  it("opens format 11 and preserves editable poses, flip, lock and camera in 12", () => {
+  it("keeps the original silhouette when reopening an existing traced board", () => {
+    const legacy = { ...guide, pose: { ...guide.pose, anatomical: undefined } };
+    const { doc } = parseDocument(JSON.stringify({ ...createDocument(), version: 12, items: [legacy] }));
+    expect(doc.version).toBe(13);
+    const p = (doc.items[0] as PoseItem).pose;
+    expect(p.anatomical).toBeUndefined();
+    expect(rig(p).skin).toBeUndefined();
+    expect(rig(p).parts.length).toBeGreaterThan(10);
+    expect(readPose({ ...p, anatomical: "yes" })?.anatomical).toBeUndefined();
+    expect(rig({ ...p, anatomical: true }).skin).toBeDefined();
+  });
+  it("keeps the entire skin finite through the joint and proportion limits", () => {
+    for (const kind of ["body", "hand"] as const)
+      for (const limit of ["min", "max"] as const) {
+        let p = makePose(kind);
+        p.joints = Object.fromEntries(parameters[kind].map((j) => [j.key, j[limit]]));
+        if (kind === "body") p = attachHand(p, "left", makePose("hand", 2));
+        const model = rig(p),
+          skin = model.skin!;
+        expect(skin.positions.every(Number.isFinite)).toBe(true);
+        expect(skin.normals.every(Number.isFinite)).toBe(true);
+        expect(skin.triangles.every((i) => i * 3 < skin.positions.length)).toBe(true);
+        expect(skin.triangles.length).toBeGreaterThan(3 * 12000);
+        const mirror = rig({ ...p, left: true }).skin!;
+        expect(mirror.positions.every((v, i) => Math.abs(v - (i % 3 ? 1 : -1) * skin.positions[i]) < 0.0001)).toBe(true);
+        expect(rig(p, true).skin).toBeUndefined();
+        expect(JSON.stringify(p)).not.toContain("positions");
+      }
+  });
+  it("positions the thumb ahead of the curled ring and little fingers in Peace", () => {
+    const model = rig(makePose("hand", 2));
+    const at = (s: string) => model.handles.find((h) => h.label === s)!.at;
+    expect(at("Thumb tip")[2]).toBeGreaterThan(at("Ring tip")[2]);
+    expect(at("Thumb tip")[2]).toBeGreaterThan(at("Little tip")[2]);
+    expect(at("Index tip")[1]).toBeLessThan(at("Ring tip")[1] - 0.75);
+    expect(at("Middle tip")[1]).toBeLessThan(at("Little tip")[1] - 0.75);
+    expect(at("Index tip")[0]).toBeGreaterThan(at("Middle tip")[0] + 0.5);
+  });
+  it("opens format 11 and preserves editable poses, flip, lock and camera in 13", () => {
     const old = { type: "stroke", id: "pen", points: [0, 0, 0.5, 10, 10, 0.5], width: 5, color: "#000000" };
     const { doc } = parseDocument(JSON.stringify({ ...createDocument(), version: 11, items: [old] }));
-    expect(doc.version).toBe(12);
+    expect(doc.version).toBe(13);
     expect(doc.items[0]).toMatchObject(old);
     const body = {
       ...guide,
