@@ -120,6 +120,10 @@ export function openPoses(d: StudioDeps, library: () => void, id?: string) {
       canvasFrame = 0,
       settle = 0;
     let view: ReturnType<typeof paintPose> | undefined;
+    // Keep the same target under a pen across the preview and full-resolution passes.
+    const handles: HTMLElement[] = [];
+    const ring = document.createElement("span");
+    ring.className = "joint-ring";
     function draw(fast = false, fixed?: Camera) {
       cancelAnimationFrame(canvasFrame);
       canvasFrame = requestAnimationFrame(() => {
@@ -129,28 +133,30 @@ export function openPoses(d: StudioDeps, library: () => void, id?: string) {
           : Math.max(420, Math.min(1040, Math.round(stage.clientWidth * Math.min(2, devicePixelRatio || 1.5))));
         view = paintPose(canvas, p, size, fast, fixed, chosen >= 0 && page === "Pose" && dots ? group : undefined);
         canvas.style.opacity = String(page === "Trace" ? p.opacity / 100 : 1);
-        pins.replaceChildren();
-        if (dots && !moving && page === "Pose") {
-          for (const [index, h] of view.model.handles.entries()) {
-            const [x, y] = project(view.cam, h.at);
-            const b = document.createElement("i");
+        const visible = dots && !moving && page === "Pose";
+        const count = visible ? view.model.handles.length : 0;
+        while (handles.length > count) handles.pop()!.remove();
+        if (!visible || mode !== "Ring" || chosen < 0 || chosen >= count) ring.remove();
+        for (let index = 0; index < count; index++) {
+          const h = view.model.handles[index];
+          const [x, y] = project(view.cam, h.at);
+          let b = handles[index];
+          if (!b) {
+            b = document.createElement("i");
             b.dataset.index = String(index);
-            b.title = h.label;
-            b.classList.toggle("active", group === h.group);
-            b.style.left = x * 100 + "%";
-            b.style.top = y * 100 + "%";
+            handles.push(b);
             pins.append(b);
-            if (index === chosen) {
-              b.classList.add("picked");
-              if (mode === "Ring") {
-                const ring = document.createElement("span");
-                ring.className = "joint-ring";
-                ring.style.left = b.style.left;
-                ring.style.top = b.style.top;
-                ring.style.transform = "translate(-50%,-50%) rotate(" + p.joints[axis] + "deg)";
-                pins.append(ring);
-              }
-            }
+          }
+          b.title = h.label;
+          b.classList.toggle("active", group === h.group);
+          b.classList.toggle("picked", index === chosen);
+          b.style.left = x * 100 + "%";
+          b.style.top = y * 100 + "%";
+          if (index === chosen && mode === "Ring") {
+            ring.style.left = b.style.left;
+            ring.style.top = b.style.top;
+            ring.style.transform = "translate(-50%,-50%) rotate(" + p.joints[axis] + "deg)";
+            if (!ring.isConnected) pins.append(ring);
           }
         }
       });

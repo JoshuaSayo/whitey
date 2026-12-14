@@ -164,10 +164,14 @@ for (const [width, height] of [
 test("slide, rotate, shape and light a reference without losing its proportions on pose change", async ({ page: p }) => {
   await start(p);
   await btn(p, "Draw with Whitey").click();
+  const tip = p.locator('.pins i[title="Index tip"]');
+  const originalTip = await tip.elementHandle();
   await p.locator('[data-key="grip"]').press("Home");
   await btn(p, "Slide").click();
   const pin = p.locator('.pins i[title="Index tip"]');
   await expect(pin).toBeVisible();
+  await expect(p.locator(".pins .picked")).toBeVisible();
+  expect(await originalTip.evaluate((el) => el.isConnected)).toBe(true);
   const b = (await pin.boundingBox())!;
   await draw(p, b.x + b.width / 2, b.y + b.height / 2, b.x + 60, b.y);
   expect(Number(await p.locator('[data-key="indexBend"]').inputValue())).toBeGreaterThan(5);
@@ -175,6 +179,7 @@ test("slide, rotate, shape and light a reference without losing its proportions 
   await p.getByLabel("Ring angle").selectOption("indexTip");
   const ring = p.locator(".joint-ring");
   await expect(ring).toBeVisible();
+  await expect(ring).toHaveCSS("transform", /^matrix\(1, 0, 0, 1,/);
   const r = (await ring.boundingBox())!;
   await draw(p, r.x + r.width, r.y + r.height / 2, r.x + r.width / 2, r.y + r.height);
   expect(Number(await p.locator('[data-key="indexTip"]').inputValue())).toBeGreaterThan(20);
