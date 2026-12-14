@@ -21,9 +21,11 @@ node website/capture/og.cjs
 
 Set `PW_CHANNEL=chrome` to use installed Chrome. In PowerShell use `$env:PW_CHANNEL = "chrome"`. Set `SITE_URL` to change the preview origin, including the trailing slash. The checks stub the GitHub response, including offline behavior. They never run an installer.
 
-### Refresh the mascot and social preview
+### Refresh the mascot, social preview and practice guides
 
-Images are cached for a week. After changing `img/icon.svg` or regenerating `img/og.png`, run `node website/capture/brand.cjs` from the repository root and include the updated `index.html` with the artwork. This stamps each URL with a short hash of its file. The site check verifies the header, footer, tour, tab icon and social preview.
+Images are cached for a week. After changing `img/icon.svg`, `img/og.png` or a `media/pose-*.webp` guide, run `node website/capture/brand.cjs` from the repository root and include the updated `index.html` with the artwork. The logo and preview each use their own file hash. All 16 practice guides share one hash so a returning browser loads matching artwork for every pose and finish. The site check verifies these URLs.
+
+To check an upgrade, visit all four poses in every style on the previous deployment. Navigate to the new deployment on the same origin in the same browser profile, without clearing cached images. Check **Peace → Outline** first. With the v0.1.31 artwork cached, all 16 guides matched the v0.1.32 renders after this fix.
 
 ## The illustrated trip
 
