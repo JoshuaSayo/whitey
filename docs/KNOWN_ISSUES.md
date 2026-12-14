@@ -107,4 +107,10 @@ The website illustrates the v0.1.22 Pictures and links tools (labeled "New in v0
 - **Link cards keep the title and picture they got when they were pasted.** A video renamed later keeps its old title until she refreshes the card.
 - **Links open in the default browser** (on Android, the app Android picks, like YouTube). Whitey can't open them inside the board.
 - **Pictures can't be cropped yet.** Flip and see-through came first; cropping is on the backlog.
+- **Picture actions on narrow phones.** In v0.1.22, swipe the selection row sideways if See-through is clipped. The v0.1.23 layout fits Rotate, Flip, See-through and Add a link at 320 px. Some later actions such as Delete can still require a swipe, especially when the picture has a link.
 
+## Sticky connectors (v0.1.23)
+
+- A freehand stroke needs to be in a group to serve as a target. For an ordinary line or arrow, draw across a single item or start on empty paper. Drawing between two targets attaches both ends.
+- Elbows use center-based routing. They can cross other items. A label can cover a very short line. Leave space between the targets or choose a different route.
+- Saving in format 8 requires v0.1.23 or later to edit that file. Keep the original when working across versions.

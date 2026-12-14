@@ -180,6 +180,20 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
   padding: 6px;
   min-width: 120px;
 }
+/* Connector editor. Ink and dash controls stay on the selection bar. */
+.popover.connector-menu { width: min(320px, calc(100vw - 16px)); display: grid; gap: 10px; padding: 14px; }
+.connector-menu strong { color: var(--text); font-size: 15px; }
+.connector-menu > span { font-size: 12px; color: var(--muted); margin-top: -7px; }
+.connector-menu > div { display: flex; gap: 5px; }
+.connector-menu button {
+  flex: 1; min-width: 0; display: grid; justify-items: center; align-content: center;
+  padding: 6px 2px; min-height: 42px; border: 1px solid var(--line);
+  background: var(--surface); border-radius: 10px; cursor: pointer; color: var(--text); font: 600 12px system-ui;
+}
+.connector-menu button:hover, .connector-menu button[aria-pressed=true] { color: #5941ce; background: var(--accent-soft); border-color: var(--accent); }
+.connector-menu button.primary { background: #634fd7; color: white; }
+.connector-menu input { min-width: 0; width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: 15px system-ui; color: var(--text); }
+.connector-menu :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .popover .row { display: flex; gap: 2px; align-items: center; flex-wrap: wrap; }
 .popover .label { font-size: 12px; color: var(--muted); padding: 6px 8px 2px; }
 .menu-item {
@@ -1695,6 +1709,25 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
 }
 #contextbar.as-dock .dock-scroll > * { flex: none; }
 #contextbar.as-dock .dock-done { flex: none; margin-left: auto; }
+/* Keep picture tools readable beside Done without adding a second row over the board. */
+@media (max-width: 560px) {
+  #contextbar.as-dock.picture-actions .btn.labeled {
+    flex-direction: column;
+    justify-content: center;
+    font-size: 12px;
+    line-height: 1.15;
+    gap: 2px;
+    height: 44px;
+    min-width: 40px;
+    padding: 2px 3px;
+    margin-left: 0;
+  }
+  #contextbar.as-dock.picture-actions .dock-scroll { justify-content: space-between; }
+  #contextbar.as-dock.picture-actions .sep { display: none; }
+  #contextbar.as-dock.picture-actions .sep + .btn { margin-left: 4px; }
+  #contextbar.as-dock.picture-actions .opacity-btn::after { top: 3px; bottom: auto; right: 3px; }
+  #contextbar.as-dock.picture-actions .opacity-btn[data-badge]:not([data-badge=""]) svg { margin-right: 28px; }
+}
 [data-selecting="true"] .dock { visibility: hidden; }
 /* While she draws on a phone, the tools step back. */
 [data-fade="true"][data-drawing="true"] .dock,

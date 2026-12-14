@@ -40,6 +40,7 @@ export const ICONS = {
   rect: svg(`<rect x="4" y="5.5" width="16" height="13" rx="2.2" fill="#a9c9f3" stroke="#2f6fc2" stroke-width="1.6"/>`),
   ellipse: svg(`<ellipse cx="12" cy="12" rx="8.5" ry="6.5" fill="#bfe3c9" stroke="#2f8a52" stroke-width="1.6"/>`),
   line: svg(`<path d="M5 19L19 5" stroke="#3b3833" stroke-width="2"/><circle cx="5" cy="19" r="1.6" fill="${O}"/><circle cx="19" cy="5" r="1.6" fill="${O}"/>`),
+  connector: svg(`<path d="M5 17h6a2 2 0 0 0 2-2V9a2 2 0 0 1 2-2h6m-4-4 4 4-4 4" stroke="#674cd8" stroke-width="2.25"/><circle cx="5" cy="17" r="3" fill="#ffdb72" stroke="#493489" stroke-width="1.7"/>`),
   arrow: svg(`<path d="M5 19L18.5 5.5" stroke="#d9435a" stroke-width="2"/><path d="M11.5 5.2h7.3v7.3" stroke="#d9435a" stroke-width="2"/>`),
   note: svg(
     `<path d="M5 4.5h14v10.2L14.2 19.5H5z" fill="#ffe57a" stroke="${O}" stroke-width="1.4"/>` +
@@ -346,7 +347,5 @@ export const ICONS = {
 export type IconName = keyof typeof ICONS;
 
 /** Small app mark used in the status bar and About box. */
-export const LOGO = svg(
-  `<rect x="2.5" y="3.5" width="19" height="17" rx="4" fill="#fffdf8" stroke="${O}" stroke-width="1.3"/>` +
-    `<path d="M6 14c1.6-3 3-4.4 4-4.1 1.2.4-.6 3.6.6 3.9 1.1.3 2.4-3.4 3.6-3.1 1 .3.3 2.5 1.3 2.7.8.2 1.6-.8 2.4-1.9" stroke="#7466e8" stroke-width="1.6"/>`,
-);
+const mascot = new URL("../../scripts/app-icon.svg", import.meta.url).href;
+export const LOGO = `<img src="${mascot}" width="24" height="24" alt="" style="vertical-align:middle"/>`;

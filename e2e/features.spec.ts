@@ -259,8 +259,14 @@ test.describe("backups", () => {
     });
     await page.evaluate(() => (window as any).whitey.showBackups());
     const rows = page.locator(".backup-list button");
-    // Updating to tabs kept a copy of her board first.
-    await expect(rows).toHaveCount(3);
+    // There are separate safety copies for the tabs and format 7 → 8 migrations.
+    const original = await page.evaluate(() => {
+      const copies = JSON.parse(localStorage.getItem("whitey.backups") ?? "[]");
+      const upgrade = copies.find((copy: { name: string }) => copy.name.includes("before-upgrade-from-v7"));
+      return upgrade && JSON.parse(upgrade.json);
+    });
+    expect(original).toMatchObject({ version: 7, items: BOARD });
+    await expect(rows).toHaveCount(4);
     await expect(page.locator(".backup-list")).toContainText("Before boards moved into tabs");
     await expect(page.locator(".backup-list")).toContainText("When Whitey opened");
     await expect(rows.last()).toContainText("Automatic, while you worked");
@@ -277,7 +283,7 @@ test.describe("backups", () => {
     // Nothing changes until she presses Restore; "Back" returns to the list.
     await expect(dlg.getByRole("button", { name: "Back to the list" })).toBeFocused();
     await dlg.getByRole("button", { name: "Back to the list" }).click();
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(4);
     expect(await itemIds(page)).toHaveLength(5);
 
     await rows.last().click();

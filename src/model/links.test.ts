@@ -151,7 +151,7 @@ describe("format 7", () => {
     const up = migrate(structuredClone(v6), undefined, 7);
     expect(up.version).toBe(7);
     expect(up.items).toEqual(v6.items);
-    expect(DOC_VERSION).toBe(7);
+    expect(DOC_VERSION).toBeGreaterThanOrEqual(7);
     const res = parseDocument(JSON.stringify(v6));
     expect(res.migratedFrom).toBe(6);
     expect(res.doc.items).toEqual([image(), note()]);

@@ -1,3 +1,4 @@
+import { cleanConnector, followTargets } from "./connectors";
 import { isAssetName, sanitizeAssets, sanitizeEmbeds } from "./assets";
 import { cleanFontName, isFontFile, isFontRef } from "./fonts";
 import { cleanUrl, placeholderTitle } from "./links";
@@ -58,6 +59,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   5: (doc) => ({ ...doc, version: 6 }),
   // 6 → 7 only added link cards and optional fields (link, flipX, flipY, a picture's opacity); existing items are unchanged.
   6: (doc) => ({ ...doc, version: 7 }),
+  // Existing arrows stay free. Only explicitly marked shapes follow other items.
+  7: (doc) => ({ ...doc, version: 8 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -176,6 +179,7 @@ export function sanitizeItem(raw: any): Item | null {
         color: raw.color,
         width: raw.width,
         fill: !!raw.fill,
+        ...((raw.kind === "line" || raw.kind === "arrow") && raw.connector ? { connector: cleanConnector(raw.connector) } : {}),
         ...(raw.kind === "rect" || raw.kind === "ellipse" ? rot : {}),
         ...ink(raw),
         ...link(raw),
@@ -307,7 +311,7 @@ export function parseDocument(json: string): ParseResult {
     doc: {
       format: DOC_FORMAT,
       version: DOC_VERSION,
-      items,
+      items: [...followTargets(items)],
       view,
       ...(look ? { look } : {}),
       ...(spots.length ? { spots } : {}),

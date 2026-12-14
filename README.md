@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://whitey-app.vercel.app">
-    <img src=".github/assets/banner.png" alt="Whitey: the whiteboard that's always there when you need it. Free and open source, for Windows and Android." width="100%">
+    <img src=".github/assets/banner.png" alt="Whitey the cat holds a pencil above a hand-drawn Japanese landscape. An open-source whiteboard for Windows and Android." width="100%">
   </a>
 </p>
 
@@ -221,7 +221,19 @@ Choose **New board** to start with an editable template. Pick a project in the [
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
 - 🧭 **Never lost:** a short welcome tour the first time, and a searchable Help guide (book button or F1) with "Show me where" and "Try it".
 
-### 🖼️ Pictures and links · new in v0.1.22
+### 🐾 Sticky connectors · v0.1.23 preview
+
+Press **C**, choose **Shapes → Connector** or tap **+ Add → Connector**. Drag from one item to another. A filled dot means that end is attached. Move either item and the line follows. To change where it points, drag a dot to another item or onto empty paper.
+
+![Whitey’s last train home, an illustrated story map with four labeled connectors](website/media/connectors.jpg)
+
+- Select the line and tap **Connector** to change its route, add arrowheads or type a label. **Ctrl+F** finds your labels.
+- With **Hold to straighten** on, draw a line or arrow between items and pause before lifting the pen.
+- On small phones, select a picture to reach **Rotate**, **Flip** and **See-through** in one row.
+
+v0.1.23 reads older boards and saves in format 8. Keep a copy before sharing a board with someone on v0.1.22.
+
+### 🖼️ Pictures and links · v0.1.22
 
 [Try the illustrated demo](https://whitey-app.vercel.app/#discover) or open the screenshot to see it in the app.
 

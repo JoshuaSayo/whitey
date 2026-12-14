@@ -546,3 +546,33 @@ body:has(.playground.expanded,dialog[open]) .back-top { display:none }
   .projects:has([aria-pressed=true]:not([data-project=all])) + .gallery { grid-template-columns:100%; gap:36px }
   .prompt { margin:auto; width:94%; rotate:-1deg }
 }
+
+/* A tiny story board with editable routes. All notes share the 800 × 450 drawing plane. */
+.map-ink { width:100%; height:100%; color:#624fc2; pointer-events:none }
+.map-ink > g > path { stroke-width:5 }
+.map-ink rect { fill:#fffcf5; stroke-width:2 }
+.map-ink text { stroke:none; fill:#463978; text-anchor:middle; font:700 27px Caveat,cursive }
+.story-note {
+  position:absolute; translate:-50% -50%; width:25%; height:35.56%; touch-action:none;
+  display:grid; justify-items:center; align-content:center; gap:.5cqw;
+  font:700 4.2cqw/1 Caveat,cursive; color:#2e293c; user-select:none; cursor:grab;
+  background:#ffe496; border-radius:1cqw; box-shadow:inset 0 1.2cqw #6045300d,0 .6cqw 1.6cqw #27254b26
+}
+.story-note:nth-of-type(2) { background:#ffc4c5 }
+.story-note:nth-of-type(3) { background:#bceadb }
+.story-note:is(:hover,:focus-visible,:active) { outline:.38cqw dashed #7661d5; outline-offset:.5cqw }
+.story-note:active { cursor:grabbing; box-shadow:0 1.1cqw 2.4cqw #251b5047 }
+.story-note :is(svg,img) { height:11.5cqw; max-width:20cqw; pointer-events:none }
+.story-note:first-of-type svg { rotate:-7deg }
+.story-note img { rotate:6deg }
+#demo-connectors .demo-actions button { background:var(--page); color:var(--text); border-color:var(--edge) }
+#demo-connectors .demo-actions button:hover { box-shadow:inset 0 0 0 1px var(--plum) }
+#demo-connectors .demo-actions [aria-pressed=true] { background:var(--plum); color:var(--page); border-color:transparent }
+#demo-connectors .demo-actions button:last-child { margin-left:auto }
+[data-theme=night] .map-ink { color:#ffc674 }
+[data-theme=night] .map-ink rect { fill:#39335d }
+[data-theme=night] .map-ink text { fill:#fff4cf }
+@media (max-width:420px) {
+  #demo-connectors .demo-actions { display:grid; grid-template-columns:repeat(4,1fr); gap:5px }
+  #demo-connectors .demo-actions button { padding-inline:3px; width:100%; font-size:13px }
+}

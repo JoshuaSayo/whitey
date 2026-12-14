@@ -1,3 +1,4 @@
+import { remapConnections } from "./connectors";
 import { newId } from "./ids";
 import { translateItem } from "./geometry";
 import type { Item } from "./types";
@@ -77,7 +78,8 @@ export function duplicateItems(
     }
     copies.push(copy);
   }
-  return { items: [...items, ...copies], newIds: copies.map((c) => c.id) };
+  const linked = remapConnections(items.filter(it => ids.has(it.id)), copies);
+  return { items: [...items, ...linked], newIds: copies.map((c) => c.id) };
 }
 
 export function replaceItems(items: readonly Item[], updated: ReadonlyMap<string, Item>): readonly Item[] {

@@ -1,3 +1,4 @@
+import { connectorBounds, connectorPath } from "./connector-path";
 import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TextItem, Vec } from "./types";
 
 /** Items that are a plain box: notes, pictures, text layers and link cards. */
@@ -150,6 +151,10 @@ export function itemBBox(item: Item): BBox {
       break;
     }
     case "shape": {
+      if (item.connector) {
+        b = inflate(connectorBounds(item), item.width / 2 + 1);
+        break;
+      }
       const pad = item.width / 2 + (item.kind === "arrow" ? item.width * 3 + 6 : 1);
       const rot = itemRotation(item);
       if (rot) {
@@ -242,6 +247,17 @@ export function samplePoints(item: Item): Vec[] {
       return out;
     }
     case "shape": {
+      if (item.connector) {
+        const { points } = connectorPath(item);
+        if (item.connector.route === "curved") return points;
+        const out = [points[0]];
+        for (let i = 1; i < points.length; i++) {
+          const a = points[i - 1], b = points[i];
+          for (let t = 0.125; t <= 1; t += 0.125)
+            out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+        }
+        return out;
+      }
       const { x1, y1, x2, y2 } = item;
       if (item.kind === "line" || item.kind === "arrow") {
         const out: Vec[] = [];
@@ -312,6 +328,12 @@ function strokeHit(s: StrokeItem, p: Vec, tol: number): boolean {
 function shapeHit(s: ShapeItem, p: Vec, tol: number): boolean {
   const r = s.width / 2 + tol;
   const { x1, y1, x2, y2 } = s;
+  if (s.connector) {
+    const { points, label, heads } = connectorPath(s);
+    if (label && bboxContainsPoint(inflate(label, tol), p)) return true;
+    return [points, ...heads].some(path =>
+      path.some((v, i) => i > 0 && distToSegmentSq(p, path[i - 1], v) <= r * r));
+  }
   if (s.kind === "line" || s.kind === "arrow") return distToSegmentSq(p, { x: x1, y: y1 }, { x: x2, y: y2 }) <= r * r;
   const minX = Math.min(x1, x2);
   const maxX = Math.max(x1, x2);

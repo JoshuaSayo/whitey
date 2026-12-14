@@ -4,6 +4,8 @@ import type { Editor } from "../editor/editor";
 import { dashPattern, dashRuns } from "../model/dash";
 import { noteColorValue } from "../model/document";
 import { CLASSIC_STACK, fontStack } from "../model/fonts";
+import { connectorPath } from "../model/connector-path";
+import { isConnector } from "../model/connectors";
 import { visibleWorldRect, worldToScreen } from "../editor/camera";
 import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox, linkBadgeCenter, localBox } from "../model/geometry";
 import { CARD_TEXT_H, CARD_W, linkKind, siteName } from "../model/links";
@@ -709,7 +711,28 @@ export class Renderer {
     // box (sized to the text before she started typing) would only get in the way.
     const typing = e.editingNoteId !== null && e.selection.size === 1 && e.selection.has(e.editingNoteId);
     const sb = typing ? null : this.selectionScreenBox();
-    if (sb) {
+    const wire = live.shape ?? (sb && e.selection.size === 1 ? e.selectedItems()[0] : undefined);
+    if (isConnector(wire)) {
+      const rings = [
+        { at: worldToScreen(e.view, wire.x1, wire.y1), attached: !!wire.connector.from },
+        { at: worldToScreen(e.view, wire.x2, wire.y2), attached: !!wire.connector.to },
+      ];
+      for (const { at, attached } of rings) {
+        ctx.beginPath();
+        ctx.arc(at.x, at.y, 6.5, 0, 2 * Math.PI);
+        ctx.fillStyle = "#fff";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = ACCENT;
+        ctx.stroke();
+        if (attached) {
+          ctx.beginPath();
+          ctx.arc(at.x, at.y, 3.6, 0, 2 * Math.PI);
+          ctx.fillStyle = ACCENT;
+          ctx.fill();
+        }
+      }
+    } else if (sb) {
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = ACCENT;
       ctx.setLineDash([5, 4]);
@@ -919,6 +942,41 @@ export function shapeDash(s: ShapeItem): number[] {
 }
 
 export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
+  if (s.connector) {
+    const path = connectorPath(s);
+    ctx.save();
+    ctx.globalAlpha *= s.opacity ?? 1;
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.width;
+    ctx.lineJoin = ctx.lineCap = "round";
+    ctx.setLineDash(shapeDash(s));
+    ctx.stroke(new Path2D(path.d));
+    ctx.setLineDash([]);
+    for (const [a, b, c] of path.heads) {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(c.x, c.y);
+      ctx.stroke();
+    }
+    const box = path.label;
+    if (box && s.connector.label) {
+      const w = box.maxX - box.minX, h = box.maxY - box.minY;
+      ctx.beginPath();
+      roundRect(ctx, box.minX, box.minY, w, h, h / 2);
+      ctx.fillStyle = "#fffdf8";
+      ctx.fill();
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.fillStyle = "#302c46";
+      ctx.font = "600 " + path.fontSize + "px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(s.connector.label, box.minX + w / 2, box.minY + h / 2, w - path.fontSize);
+    }
+    ctx.restore();
+    return;
+  }
   const see = s.opacity !== undefined && s.opacity < 1;
   if (see || s.dash) ctx.save();
   if (see) ctx.globalAlpha = s.opacity!;

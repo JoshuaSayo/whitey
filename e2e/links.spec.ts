@@ -137,10 +137,10 @@ test.describe("link cards", () => {
     await page.mouse.dblclick(middle.x, middle.y);
     expect(await opened(page)).toHaveLength(3);
 
-    // Saved as format 7, with the picture stored like any other.
+    // Saved as format 8, with the picture stored like any other.
     await expect(page.locator(".save-state")).toHaveText("Saved", { timeout: 8000 });
     const saved = await savedDoc(page);
-    expect(saved.version).toBe(7);
+    expect(saved.version).toBe(8);
     expect(saved.items[0]).toMatchObject({ type: "link", url: YT, title: "Never Gonna Give You Up" });
     expect(saved.items[0].preview).toMatch(/^[0-9a-f]{64}\.png$/);
   });
@@ -243,5 +243,38 @@ test.describe("pictures: flip and see-through", () => {
     await expect(page.locator(".save-state")).toHaveText("Saved", { timeout: 8000 });
     const saved = await savedDoc(page);
     expect(saved.items.find((i: any) => i.id === pic.id)).toMatchObject({ flipX: true, flipY: true, opacity: 0.5 });
+  });
+});
+
+test.describe("picture controls on a phone", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 640 } });
+
+  test("Flip and See-through fit before scrolling, and picture changes survive reopening", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("whitey.e2e.mobile", "1"));
+    await open(page);
+    await pastePicture(page);
+    const bar = page.locator("#contextbar.as-dock");
+    const fade = bar.getByRole("button", { name: "See-through" });
+    await expect(fade).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 360, 393]) {
+      await page.setViewportSize({ width, height: 640 });
+      const row = bar.locator(".dock-scroll");
+      await expect(row).toHaveJSProperty("scrollLeft", 0);
+      for (const name of ["Rotate", "Flip", "See-through", "Add a link", "Done"]) {
+        await expect(bar.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+      }
+    }
+    await page.setViewportSize({ width: 360, height: 640 });
+    await fade.tap();
+    await page.locator('.opacity-menu .opacity-step[data-opacity="0.5"]').tap();
+    await expect(fade).toHaveAttribute("data-badge", "50");
+    await bar.getByRole("button", { name: "Flip", exact: true }).tap();
+    await page.locator(".popover .menu-item", { hasText: "Flip left to right" }).tap();
+    await bar.getByRole("button", { name: "Done" }).tap();
+    await expect.poll(async () => (await savedDoc(page))?.items[0], { timeout: 8000 }).toMatchObject({ flipX: true, opacity: 0.5 });
+    await page.reload();
+    await expect(page.locator(".save-state")).toHaveText(/Saved/);
+    expect((await items(page))[0]).toMatchObject({ flipX: true, opacity: 0.5 });
   });
 });

@@ -17,6 +17,7 @@ import {
 import type { EraserMode } from "../model/erase";
 import type { Guide } from "../model/snap";
 import { DEFAULT_HIGHLIGHTER_COLOR, DEFAULT_NOTE_COLOR, WHITEY_COLORS, noteTint } from "../model/palettes";
+import { followTargets } from "../model/connectors";
 import { DEFAULT_LOOK, type BoardLook, type ImageItem, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type Vec, type View } from "../model/types";
 
 export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text" | "picture";
@@ -114,7 +115,7 @@ export class Editor {
   look: BoardLook = { ...DEFAULT_LOOK };
   /** Saved places on the board, in her order (saved with the board). */
   spots: readonly Spot[] = [];
-  shapeKind: ShapeKind = "rect";
+  shapeKind: ShapeKind | "connector" = "rect";
   shapeFill = false;
   /** The select tool drags a rectangle instead of drawing a freeform lasso. */
   lassoRect = false;
@@ -169,7 +170,7 @@ export class Editor {
   /** Put a board on screen. `history` brings back its Undo steps (another tab she returns to). */
   load(items: readonly Item[], view: View, look: BoardLook = DEFAULT_LOOK, spots: readonly Spot[] = [], history?: HistoryState): void {
     this.stopGlide();
-    this.items = items;
+    this.items = followTargets(items);
     this.view = view;
     this.look = { ...look };
     this.spots = spots;
@@ -200,6 +201,7 @@ export class Editor {
   /** Replace the item list as one undoable step. */
   commit(next: readonly Item[], label: string, selectionAfter?: Iterable<string>): void {
     if (this.readOnly) return;
+    next = followTargets(next);
     const selBefore = [...this.selection];
     const selAfter = selectionAfter ? [...selectionAfter] : this.pruneSelection(next, this.selection);
     if (next === this.items && sameIds(selBefore, selAfter)) return;
@@ -218,7 +220,7 @@ export class Editor {
   updateTransient(next: readonly Item[]): void {
     if (this.transientBase === null || this.readOnly) return;
     if (next === this.items) return;
-    this.items = next;
+    this.items = followTargets(next);
     this.emit("items");
   }
 
@@ -434,8 +436,8 @@ export class Editor {
     const last = this.history.peek();
     if (foldInto && last && last.label === foldInto && last.after === this.items && !last.before.some((i) => i.id === id)) {
       this.history.dropLast();
-      this.history.push({ ...last, after: next });
-      this.items = next;
+      this.items = followTargets(next);
+      this.history.push({ ...last, after: this.items });
       this.emit("items", "history");
       return true;
     }

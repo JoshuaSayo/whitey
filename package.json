@@ -2,7 +2,7 @@
   "name": "whitey",
   "private": true,
   "license": "MIT",
-  "version": "0.1.22",
+  "version": "0.1.23",
   "description": "Whitey: a calm, personal infinite whiteboard for pen and mouse.",
   "type": "module",
   "scripts": {
@@ -16,7 +16,7 @@
     "tauri": "tauri",
     "app:dev": "tauri dev",
     "app:build": "tauri build",
-    "icons": "node scripts/make-app-icon.mjs && tauri icon src-tauri/icons/app-icon.png"
+    "icons": "node scripts/make-app-icon.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

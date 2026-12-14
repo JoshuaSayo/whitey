@@ -11,6 +11,8 @@ import { newId } from "../model/ids";
 import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextStylePatch } from "../model/text";
 import { BUILTIN_FONTS, CLASSIC, isFontFile, type FontEntry } from "../model/fonts";
 import type { FontStore } from "../editor/fonts";
+import { connectorMenu } from "./connector";
+import { isConnector } from "../model/connectors";
 import type { ImageItem, Item, LinkItem, NoteItem, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
 import { canFlip } from "../model/geometry";
 import { typedUrl } from "../model/links";
@@ -105,12 +107,13 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as
 const PHONE_QUERY = "(max-width: 600px), (min-width: 601px) and (max-height: 500px)";
 const SECTION_CLASS = { board: "board-group", tools: "tools-group", colors: "colors-group", history: "hist-group", app: "win-group" } as const;
 
-const SHAPE_LABEL: Record<ShapeKind, string> = { rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" };
+type DrawingTool = ShapeKind | "connector";
+const SHAPE_LABEL: Record<DrawingTool, string> = { connector: "Connector", rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" };
 /** A new text box starts at this on-screen size, like pasted text. */
 const NEW_TEXT_PX = 24;
 const ALIGN_ICON: Record<TextAlign, IconName> = { left: "alignLeft", center: "alignCenter", right: "alignRight" };
 const ALIGN_WORD: Record<TextAlign, string> = { left: "left", center: "centered", right: "right" };
-const SHAPE_KEY: Record<ShapeKind, string> = { rect: "kb:rect", ellipse: "kb:ellipse", line: "kb:line", arrow: "kb:arrow" };
+const SHAPE_KEY: Record<DrawingTool, string> = { connector: "kb:connector", rect: "kb:rect", ellipse: "kb:ellipse", line: "kb:line", arrow: "kb:arrow" };
 const SIZE_NAMES = ["Fine", "Medium", "Bold"];
 
 /** "Ink, fine" / "Honey highlighter, medium" / "Light blue, bold, dashed, 50%": a saved pen in words. */
@@ -797,12 +800,13 @@ export class WhiteyUI {
   showAddSheet(): void {
     const ed = this.editor;
     this.sheet("add", "Add to your board", (p) => {
-      const shape = (k: ShapeKind) =>
+      const shape = (k: DrawingTool) =>
         this.tile(k, SHAPE_LABEL[k], () => {
           ed.shapeKind = k;
           ed.setTool("shape");
           ed.emit("tool");
-          this.toast(`Drag on the board to draw ${k === "ellipse" || k === "arrow" ? "an" : "a"} ${SHAPE_LABEL[k].toLowerCase()}`, 2200);
+          if (k === "connector") this.toast("Drag from one item to another. Filled dots stay attached.", 2600).classList.add("connector-hint");
+          else this.toast(`Drag on the board to draw ${k === "ellipse" || k === "arrow" ? "an" : "a"} ${SHAPE_LABEL[k].toLowerCase()}`, 2200);
         });
       p.append(
         this.tiles(
@@ -814,6 +818,7 @@ export class WhiteyUI {
           shape("ellipse"),
           shape("line"),
           shape("arrow"),
+          shape("connector"),
         ),
       );
     });
@@ -902,6 +907,8 @@ export class WhiteyUI {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const root = document.documentElement;
     this.stage.addEventListener("pointerdown", (e) => {
+      // Clear the drawing hint before it can cover the phone's Apply and Detach buttons.
+      this.toastBox.querySelectorAll(".connector-hint").forEach(hint => hint.remove());
       if (!this.isPhone() || !this.layout.fade) return;
       const t = this.editor.tool;
       if (t !== "pen" && t !== "highlighter" && t !== "eraser" && t !== "shape") return;
@@ -961,6 +968,7 @@ export class WhiteyUI {
       b.setAttribute("aria-pressed", String(ed.tool === tool));
     }
     this.shapeBtn.innerHTML = ICONS[ed.shapeKind] + `<span class="caret">${ICONS.chevron}</span>`;
+    this.shapeBtn.setAttribute("aria-label", SHAPE_LABEL[ed.shapeKind]);
     this.shapeBtn.dataset.tip = `${SHAPE_LABEL[ed.shapeKind]} (click again for other shapes)`;
     setKey(this.shapeBtn, SHAPE_KEY[ed.shapeKind]);
     this.lassoBtn.innerHTML = ICONS[ed.lassoRect ? "rectSelect" : "lasso"] + `<span class="caret">${ICONS.chevron}</span>`;
@@ -1125,10 +1133,11 @@ export class WhiteyUI {
   private showShapeMenu(): void {
     const ed = this.editor;
     this.popover(this.shapeBtn, (p) => {
-      for (const k of ["rect", "ellipse", "line", "arrow"] as ShapeKind[]) {
+      for (const k of ["rect", "ellipse", "line", "arrow", "connector"] as DrawingTool[]) {
         p.append(
           this.menuItem(k, SHAPE_LABEL[k], SHAPE_KEY[k], () => {
             ed.shapeKind = k;
+            if (k === "connector") this.toast("Drag from one item to another. Filled dots stay attached.", 2600).classList.add("connector-hint");
             ed.setTool("shape");
             ed.emit("tool");
           }),
@@ -1882,10 +1891,18 @@ export class WhiteyUI {
       this.textControls(bar, texts);
     }
     if (bar.childElementCount) bar.append(sep());
+    const line = sel.length === 1 && sel[0].type === "shape" && (sel[0].kind === "line" || sel[0].kind === "arrow") ? sel[0] : undefined;
+    if (line) {
+      const edit = labeledButton("connector", "Connector", null, () =>
+        this.popover(edit, p => connectorMenu(p, ed, line, () => this.closePopover())));
+      edit.dataset.tip = "Change line, arrowheads, attachments and label";
+      edit.dataset.popoverOwner = "connector";
+      bar.append(edit);
+    }
     const rotate = labeledButton("rotate", "Rotate", null, () => ed.rotateSelection(Math.PI / 2));
     rotate.dataset.tip = "Turn a quarter. Or drag the round handle under the box to turn it any way.";
-    bar.append(rotate);
-    if (canFlip(sel)) {
+    if (!isConnector(line)) bar.append(rotate);
+    if (!isConnector(line) && canFlip(sel)) {
       const flip = labeledButton("flip", "Flip", null, () => this.showFlipMenu(flip));
       flip.dataset.tip = sel.some((i) => i.type === "note" || i.type === "text" || i.type === "link")
         ? "Mirror left to right or upside down (notes and text keep reading the right way)"
@@ -1930,6 +1947,7 @@ export class WhiteyUI {
     bar.append(button("duplicate", "Duplicate", "kb:duplicate", () => ed.duplicateSelection()));
     bar.append(sep(), button("trash", "Delete", "Delete", () => ed.deleteSelection()));
     bar.classList.toggle("as-dock", asDock);
+    bar.classList.toggle("picture-actions", asDock && sel.length === 1 && sel[0].type === "image");
     if (asDock) {
       const done = labeledButton("check", "Done", null, () => {
         if (this.editingId) this.commitNoteEdit();

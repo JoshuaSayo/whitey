@@ -1,5 +1,6 @@
 import { panBy, pinchView, screenToWorld, visibleWorldRect, zoomAt } from "./camera";
 import type { Editor } from "./editor";
+import { connectShape, dragEnd, isConnector, type Connected } from "../model/connectors";
 import { eraseAlong } from "../model/erase";
 import {
   isPickable,
@@ -74,6 +75,7 @@ type Gesture =
       /** Always keep proportions: a single picture, or a text layer from its top or bottom. */
       keepRatio: boolean;
     }
+  | { kind: "endpoint"; base: Connected; end: "from" | "to"; start: Vec }
   | { kind: "shape"; start: Vec; shape: ShapeItem }
   | { kind: "note"; start: Vec }
   | { kind: "text"; start: Vec }
@@ -335,7 +337,7 @@ export class InputController {
         const shape: ShapeItem = {
           id: newId("h"),
           type: "shape",
-          kind: ed.shapeKind,
+          kind: ed.shapeKind === "connector" ? "arrow" : ed.shapeKind,
           x1: p.x,
           y1: p.y,
           x2: p.x,
@@ -365,6 +367,17 @@ export class InputController {
     const tol = 6 / ed.view.zoom;
     const box = this.renderer.selectionScreenBox();
 
+    const single = ed.selection.size === 1 ? ed.selectedItems()[0] : undefined;
+    if (isConnector(single) && !e.shiftKey) {
+      const radius = (e.pointerType === "touch" ? HANDLE_HIT_TOUCH : HANDLE_HIT) / ed.view.zoom;
+      const from = Math.hypot(p.x - single.x1, p.y - single.y1);
+      const to = Math.hypot(p.x - single.x2, p.y - single.y2);
+      if (Math.min(from, to) <= radius) {
+        ed.beginTransient();
+        return { kind: "endpoint", base: single, end: from < to ? "from" : "to", start: p };
+      }
+    }
+
     // double-tap on a note opens the editor
     const now = performance.now();
     const isDouble = now - this.lastTap.time < 400 && Math.hypot(sx - this.lastTap.x, sy - this.lastTap.y) < 10;
@@ -385,7 +398,7 @@ export class InputController {
       }
     }
 
-    if (box) {
+    if (box && !isConnector(single)) {
       const reach = e.pointerType === "touch" ? HANDLE_HIT_TOUCH : HANDLE_HIT;
       const rh = rotateHandle(box);
       if (Math.hypot(rh.x - sx, rh.y - sy) <= reach) return this.startRotate(p);
@@ -410,6 +423,10 @@ export class InputController {
     const ed = this.editor;
     const base = new Map<string, Item>();
     const sel = ed.selectedItems();
+    // A line pinned at both ends only moves with its targets or by its handles.
+    if (sel.length === 1 && isConnector(sel[0]) && sel[0].connector.from && sel[0].connector.to) {
+      return { kind: "pan", lastX: 0, lastY: 0, inert: true };
+    }
     for (const it of sel) base.set(it.id, it);
     ed.beginTransient();
     const area = snapArea(visibleWorldRect(ed.view, ed.viewportW, ed.viewportH), 200 / ed.view.zoom);
@@ -500,7 +517,7 @@ export class InputController {
     const item = straightenedItem(res, g.stroke, newId("h"));
     if (!item) return;
     g.snapped = { res, item };
-    ed.setLive(item.type === "shape" ? { shape: item } : { stroke: item as StrokeItem });
+    ed.setLive(item.type === "shape" ? { shape: connectShape(item, ed.items, 14 / ed.view.zoom) } : { stroke: item as StrokeItem });
   }
 
   private startResize(handle: HandleId): Gesture {
@@ -569,7 +586,7 @@ export class InputController {
           if (item.type === "shape") g.snapped.item = { ...item, x2: w.x, y2: w.y };
           else if (item.type === "stroke") g.snapped.item = { ...item, points: [item.points[0], item.points[1], 0.5, w.x, w.y, 0.5] };
           const it = g.snapped.item;
-          ed.setLive(it.type === "shape" ? { shape: it } : { stroke: it as StrokeItem });
+          ed.setLive(it.type === "shape" ? { shape: connectShape(it, ed.items, 14 / ed.view.zoom) } : { stroke: it as StrokeItem });
           break;
         }
         // Coalesced events give every sample the digitizer reported, for smooth ink.
@@ -607,6 +624,13 @@ export class InputController {
           g.points = [x0, y0, p.x, y0, p.x, p.y, x0, p.y];
         } else g.points.push(p.x, p.y);
         ed.setLive({ lasso: g.points });
+        break;
+      }
+      case "endpoint": {
+        const p = this.world(e);
+        if (Math.hypot(p.x - g.start.x, p.y - g.start.y) * ed.view.zoom < TAP_SLOP) break;
+        const next = dragEnd(g.base, g.end, p, ed.items, 14 / ed.view.zoom);
+        ed.updateTransient(ed.items.map(it => it.id === g.base.id ? next : it));
         break;
       }
       case "move": {
@@ -702,7 +726,7 @@ export class InputController {
           }
         }
         g.shape = { ...s, x2, y2 };
-        ed.setLive({ shape: g.shape });
+        ed.setLive({ shape: connectShape(g.shape, ed.items, 14 / ed.view.zoom, ed.shapeKind === "connector") });
         break;
       }
       case "note":
@@ -766,8 +790,11 @@ export class InputController {
         if (g.hold.timer) clearTimeout(g.hold.timer);
         if (g.frame !== undefined) cancelAnimationFrame(g.frame);
         if (!cancelled) {
-          if (g.snapped) ed.commit([...ed.items, g.snapped.item], "Straighten");
-          else ed.commit([...ed.items, { ...g.stroke, points: this.finishedPoints(g) }], "Draw");
+          if (g.snapped) {
+            const it = g.snapped.item;
+            const result = it.type === "shape" ? connectShape(it, ed.items, 14 / ed.view.zoom) : it;
+            ed.commit([...ed.items, result], isConnector(result) ? "Connect" : "Straighten");
+          } else ed.commit([...ed.items, { ...g.stroke, points: this.finishedPoints(g) }], "Draw");
         }
         ed.setLive({});
         break;
@@ -787,6 +814,10 @@ export class InputController {
         ed.select(hits, g.additive);
         break;
       }
+      case "endpoint":
+        if (cancelled) ed.cancelTransient();
+        else ed.endTransient("Move connector end");
+        break;
       case "move":
         if (ed.live.guides) ed.setLive({});
         if (cancelled) ed.cancelTransient();
@@ -807,7 +838,11 @@ export class InputController {
         const s = g.shape;
         const sizePx = Math.hypot(s.x2 - s.x1, s.y2 - s.y1) * ed.view.zoom;
         if (sizePx < 6) break;
-        ed.commit([...ed.items, s], "Shape");
+        const result = connectShape(s, ed.items, 14 / ed.view.zoom, ed.shapeKind === "connector");
+        if (ed.shapeKind === "connector") {
+          ed.setTool("lasso");
+          ed.commit([...ed.items, result], "Connect", [result.id]);
+        } else ed.commit([...ed.items, result], isConnector(result) ? "Connect" : "Shape");
         break;
       }
       case "note": {

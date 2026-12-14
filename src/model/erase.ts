@@ -113,7 +113,7 @@ export function eraseAt(items: readonly Item[], c: Vec, r: number, mode: EraserM
         out.push(...res);
       }
     } else if (it.type === "shape") {
-      if (hitTest({ ...it, fill: false }, c, r)) changed = true;
+      if (hitTest(it.fill ? { ...it, fill: false } : it, c, r)) changed = true;
       else out.push(it);
     } else out.push(it);
   }

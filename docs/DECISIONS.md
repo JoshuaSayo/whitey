@@ -368,3 +368,17 @@ Her Messenger request (via Josh): pictures already turn and keep their shape; sh
 - **Format 7.** Adds the `link` item type and optional `link`, `flipX`, `flipY` and a picture's `opacity`; the 6 → 7 migration changes nothing. A v0.1.22 board opens read-only in older versions, as every format change does.
 - **Website**: the site's Pictures and links demo (D48, by Codex) is kept as Codex wrote it; its "v0.1.22 preview" labels now say "New in v0.1.22".
 - **Not in this release**: cropping pictures (planned "if it fits"; it didn't, so it stays on the backlog), playing videos or songs inside Whitey, and previews for sites that need a sign-in (Instagram and some Pinterest boards often answer without a picture).
+
+## D50. Keep picture actions legible on a phone (2026-12-14)
+
+The single-picture selection dock in v0.1.22 could cut off See-through behind Done on a 360 px screen. At widths up to 560 CSS pixels, put each labeled action's icon above its text. Keep the percentage next to the icon and Done fixed on the right. This preserves one row above the board. The row still scrolls for extra actions. Other selections and the wider toolbar retain their layouts. No file format change.
+
+## D51. Attach lines and arrows by item ID (2026-12-14)
+
+Format 8 adds optional `connector` data to a line or arrow. Each end holds an optional item ID. Route, arrowheads and label travel with the line. The v7 migration keeps existing lines free. Recompute endpoints at load and during edits, before committing history. Keep the last position if a target disappears. This lets undo restore a target and its connection together. A copy remaps only the IDs in that copy.
+
+`src/model/connectors.ts` resolves rotated outlines and group edges without DOM access. A group attachment remembers the member hit. The shared `connector-path.ts` supplies canvas and SVG geometry, including the arrowheads, label bounds and path samples used for picking, lasso and erasing. An elbow keeps the axis selected from target centers after shortening to the edge. The editor applies route, head and label changes in one undo step. Regular straight lines and arrows attach only when drawn between two distinct targets. An explicit Connector can start or end on blank paper.
+
+## D52. Use one mascot mark on all surfaces (2026-12-14)
+
+The app, website and launchers share the hand-drawn Whitey and pencil master in `scripts/app-icon.svg`. Generate the Android foreground with extra room for platform masks. See [Icons](ICONS.md) for regeneration.
