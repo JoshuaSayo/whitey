@@ -7,7 +7,8 @@ import { sketchTape, Timeline } from "../model/replay";
 import { isHidden } from "../model/types";
 import type { Platform } from "../platform/platform";
 import { paperColor, type Renderer } from "../render/renderer";
-import { availableFormats, drawReplay, ratios, renderReplay, type Ratio } from "./replay-export";
+import { ratios, resolutions, videoProfile, type Ratio, type Resolution } from "../model/video";
+import { availableSizes, drawReplay, renderReplay, type VideoFormat } from "./replay-export";
 import type { WhiteyUI } from "./ui";
 import { ICONS } from "./icons";
 import mascot from "../../scripts/app-icon.svg?raw";
@@ -46,13 +47,12 @@ export function showReplay(ui: WhiteyUI, ed: Editor, rec: Recording, renderer: R
   const tape = recorded ? rec.tape : sketchTape(ed.items);
   const hidden = new Set(ed.items.filter(isHidden).map(i => i.id));
   const paper = paperColor(ed.look);
-  const formats = availableFormats();
   ui.openDialog((root, close) => {
     root.classList.add("replay");
     root.innerHTML = `
       <header><div class="director">${camera}</div><div><h2>Time-lapse</h2><small></small></div>
         <button class="replay-close" aria-label="Close time-lapse">${ICONS.close}</button></header>
-      <section class="replay-preview"><canvas width="800" height="450"></canvas>
+      <section class="replay-preview"><canvas width="800" height="450"></canvas><span class="replay-pixels"></span>
         <div class="replay-empty"><b>Your next stroke starts the story</b><span>Press Record, then draw on the board.</span></div>
       </section>
       <div class="transport">
@@ -65,6 +65,7 @@ export function showReplay(ui: WhiteyUI, ed: Editor, rec: Recording, renderer: R
         <label>Layout<select aria-label="Layout"><option value="landscape">Landscape · 16∶9</option><option value="square">Square · 1∶1</option><option value="portrait">Portrait · 9∶16</option></select></label>
         <label>Length<select aria-label="Length"><option value="0">Full length</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label>
         <label>Format<select aria-label="Format"><option value="gif">GIF</option></select></label>
+        <label>Resolution<select aria-label="Resolution" disabled><option>…</option></select></label>
       </fieldset>
       <div class="replay-options"><label><input type="checkbox" class="omit"/> Leave out pictures and link cards</label>
         <label><input type="checkbox" class="reveal" checked/> Final reveal</label></div>
@@ -81,8 +82,9 @@ export function showReplay(ui: WhiteyUI, ed: Editor, rec: Recording, renderer: R
     const play = button(".replay-play"), save = button(".save-replay"), start = button(".record");
     const seek = find<HTMLInputElement>(".transport input");
     const speed = find<HTMLSelectElement>(".transport select");
-    const [shape, length, format] = root.querySelectorAll<HTMLSelectElement>("fieldset select");
-    if (innerWidth < 440 || innerHeight < 451) {
+    const [shape, length, format, resolution] = root.querySelectorAll<HTMLSelectElement>("fieldset select");
+    const pixels = find(".replay-pixels");
+    if (innerWidth < 610 || innerHeight < 451) {
       ["Landscape", "Square", "Portrait"].forEach((title, i) => shape.options[i].text = title);
       length.options[0].text = "Full";
     }
@@ -116,14 +118,22 @@ export function showReplay(ui: WhiteyUI, ed: Editor, rec: Recording, renderer: R
     }
     function refresh() {
       const disabled = !timeline.art.length || !ready;
+      resolution.disabled = !ready || format.value === "gif";
       play.disabled = seek.disabled = disabled;
       save.disabled = disabled && !exportJob;
       save.textContent = exportJob ? "Cancel export" : "Export " + format.selectedOptions[0].text;
       empty.hidden = !!timeline.art.length;
       if (!empty.hidden && tape.frames.length) empty.textContent = "No visible layers in this replay.";
       const [w, h] = ratios[shape.value as Ratio];
-      canvas.width = w;
-      canvas.height = h;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      const { width, height } = videoProfile(shape.value as Ratio, selectedSize(), duration());
+      pixels.textContent = format.value === "gif"
+        ? Math.round(480 * w / Math.max(w, h)) + " × " + Math.round(480 * h / Math.max(w, h))
+        : width + " × " + height;
+      pixels.hidden = disabled;
       show(pos);
     }
     start.textContent = recorded ? "Resume recording" : "Record";
@@ -161,8 +171,66 @@ export function showReplay(ui: WhiteyUI, ed: Editor, rec: Recording, renderer: R
       raf = requestAnimationFrame(step);
     };
     seek.oninput = () => { stop(); show(Number(seek.value) / 1000); };
-    omit.onchange = () => { stop(); timeline = new Timeline(tape, hidden, omit.checked); refresh(); };
-    length.onchange = shape.onchange = format.onchange = reveal.onchange = () => { stop(); refresh(); };
+    omit.onchange = () => { stop(); timeline = new Timeline(tape, hidden, omit.checked); updateMessage(); refresh(); };
+    let choices: Record<VideoFormat, Resolution[]> = { mp4: [], webm: [] };
+    let preferred: Resolution = 720;
+    let request = 0;
+    const files = referencedAssets(timeline.art);
+    function updateMessage() {
+      message.textContent = files.some(f => assets.isMissing(f)) && !omit.checked
+        ? "Some pictures are unavailable. Review the preview before exporting." : "";
+    }
+    const selectedSize = () => Number(resolution.value || 720) as Resolution;
+    function showSizes() {
+      updateMessage();
+      if (format.value === "gif") {
+        resolution.replaceChildren(new Option("480 px", ""));
+      } else {
+        const supported = choices[format.value as VideoFormat];
+        const chosen = supported.filter(s => s <= preferred).at(-1) ?? supported[0];
+        resolution.replaceChildren(...resolutions.map(size => {
+          const label = shape.value === "square" ? (size === 720 ? 960 : size) + " px" :
+            size === 2160 ? "4K" : size + "p";
+          const allowed = supported.includes(size);
+          const option = new Option(label + (allowed ? "" : " · unavailable"), String(size));
+          option.disabled = !allowed;
+          return option;
+        }));
+        resolution.value = String(chosen);
+        if (chosen !== preferred && !message.textContent) {
+          message.textContent = "Your device supports " + resolution.selectedOptions[0].text + " for this layout and format. Check the size before exporting.";
+        }
+      }
+      refresh();
+    }
+    const loaded = assets.whenLoaded(files);
+    async function checkSizes() {
+      stop();
+      const id = ++request;
+      const previous = id > 1 ? format.value : "";
+      ready = false;
+      format.disabled = true;
+      refresh();
+      const [available] = await Promise.all([availableSizes(shape.value as Ratio, duration()), loaded]);
+      if (controller.signal.aborted || id !== request) return;
+      choices = available;
+      const kinds: string[] = [];
+      if (choices.mp4.length) kinds.push("mp4");
+      if (choices.webm.length) kinds.push("webm");
+      kinds.push("gif");
+      format.replaceChildren(...kinds.map(f => new Option(f === "webm" ? "WebM" : f.toUpperCase(), f)));
+      if (kinds.includes(previous)) format.value = previous;
+      format.disabled = false;
+      ready = true;
+      showSizes();
+      if (previous && previous !== format.value && !message.textContent) {
+        message.textContent = previous.toUpperCase() + " is unavailable for this layout. Check the new format before exporting.";
+      }
+    }
+    length.onchange = shape.onchange = checkSizes;
+    format.onchange = () => { stop(); showSizes(); };
+    resolution.onchange = () => { preferred = selectedSize(); updateMessage(); refresh(); };
+    reveal.onchange = () => { stop(); updateMessage(); refresh(); };
     const busy = (on: boolean) => {
       root.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>("input,select,button").forEach(b => {
         if (b !== save && !b.classList.contains("replay-close")) b.disabled = on;
@@ -183,7 +251,7 @@ export function showReplay(ui: WhiteyUI, ed: Editor, rec: Recording, renderer: R
         const bytes = await renderReplay(kind, shape.value as Ratio, duration(), palette, (target, f) => {
           paint(target, f);
           message.textContent = "Creating " + kind.toUpperCase() + " · " + Math.round(f * 100) + "%";
-        }, job.signal);
+        }, job.signal, selectedSize());
         job.signal.throwIfAborted();
         save.disabled = true;
         const file = await platform.saveExportFile("Whitey time-lapse." + kind, bytes, kind);
@@ -205,16 +273,6 @@ export function showReplay(ui: WhiteyUI, ed: Editor, rec: Recording, renderer: R
       canvas.width = 0;
     };
     ui.dialog.addEventListener("close", cleanup);
-    refresh();
-    const files = referencedAssets(timeline.art);
-    format.disabled = true;
-    void Promise.all([formats, assets.whenLoaded(files)]).then(([available]) => {
-      if (controller.signal.aborted) return;
-      format.replaceChildren(...available.map(f => new Option(f === "webm" ? "WebM" : f.toUpperCase(), f)));
-      format.disabled = false;
-      ready = true;
-      if (files.some(f => assets.isMissing(f))) message.textContent = "Some pictures are unavailable. Review the preview before exporting.";
-      refresh();
-    });
+    void checkSizes();
   });
 }

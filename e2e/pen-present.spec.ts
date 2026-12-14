@@ -58,6 +58,17 @@ test("right drag pans, click opens the wheel, paw picks a color and undo changes
   expect(await ink(page)).toHaveLength(1);
 });
 
+test("a delayed close event from an earlier wheel cannot disable outside dismissal", async ({ page }) => {
+  await open(page);
+  await page.mouse.click(490, 350, { button: "right" });
+  await expect(ring(page)).toBeVisible();
+  // A shared dialog can be reopened before the browser delivers its queued close.
+  await page.locator("dialog[open]").dispatchEvent("close");
+  await page.mouse.click(100, 300);
+  await expect(ring(page)).toBeHidden();
+  expect(await ink(page)).toEqual([]);
+});
+
 test("pen preferences show live pressure, save assignments, and keep test strokes separate", async ({ page }) => {
   await open(page);
   await pointer(page, "pointerdown", 350, 350, 2, 0, 2);

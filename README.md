@@ -225,7 +225,7 @@ Choose **New board** to start with an editable template. Pick a project in the [
 
 Open **Menu > Mini-map** or press **Shift+M**. Drag the purple frame, tap anywhere to travel or choose a dot to jump to a saved Spot.
 
-Open **Menu > Time-lapse** and choose **Record**. Tap Whitey’s camera to pause and review your drawing. Scrub, change the playback speed or export a full clip or a 15, 30 or 60 second version. Choose landscape, square or portrait. GIF is available offline. MP4 and WebM appear on devices with a compatible encoder.
+Open **Menu > Time-lapse** and choose **Record**. Tap Whitey’s camera to pause and review your drawing. Scrub, change the playback speed or export a full clip or a 15, 30 or 60 second version. Choose landscape, square or portrait. GIF is available offline. For MP4 or WebM, choose **Resolution** to export at 720p, 1080p, 1440p or 4K on compatible devices. Whitey renders directly from the artwork. The preview shows the exact output dimensions for each layout. [Watch a 4K sample](website/media/replay-4k.mp4).
 
 [![Whitey’s time-lapse player with a drawing of Mount Fuji](website/media/replay.png)](website/media/replay.mp4)
 

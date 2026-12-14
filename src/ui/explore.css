@@ -72,7 +72,12 @@ dialog:has(.replay) { width: min(640px, 96vw); max-height: 95dvh; }
 .transport input { flex: 1; min-width: 40px; margin: 0; height: 34px; }
 .replay input { accent-color: var(--accent); }
 .transport output { font-size: 12px; font-variant-numeric: tabular-nums; color: #615572; }
-.replay fieldset { margin: 0; border: none; padding: 0; display: grid; grid-template-columns: 1.45fr 1fr .85fr; gap: 10px; }
+.replay-pixels {
+  position: absolute; bottom: 7px; right: 8px; border-radius: 6px; padding: 3px 6px;
+  background: #292538cb; color: white; font-size: 11px; font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.replay fieldset { margin: 0; border: none; padding: 0; display: grid; grid-template-columns: 1.48fr 1.12fr .78fr 1fr; gap: 10px; }
 .replay fieldset label { min-width: 0; font-size: 12px; font-weight: 600; color: #625774; }
 .replay select { color: var(--text); font: inherit; font-size: 13px; font-weight: 500; padding: 7px; background: white; border: 1px solid var(--line); border-radius: 9px; min-height: 36px; }
 .replay fieldset select { width: 100%; display: block; margin-top: 4px; }
@@ -94,12 +99,17 @@ dialog:has(.replay) { width: min(640px, 96vw); max-height: 95dvh; }
   .replay .replay-actions button { padding: 8px 6px; font-size: 12px; min-height: 38px; }
   .replay .replay-actions .clear-replay { padding: 0; width: 30px; }
   .transport { gap: 4px; }
-  .replay fieldset { gap: 5px; grid-template-columns: 1.52fr 1.17fr .95fr; }
+  .replay fieldset { gap: 5px; grid-template-columns: 1.16fr 1.17fr .85fr 1fr; }
   .replay select { padding: 4px 1px; font-size: 12px; }
   .replay header small { white-space: normal; overflow-wrap: anywhere; }
   .replay .replay-hint { line-height: 1.35; }
 }
 
+@media (max-width: 420px) {
+  .replay fieldset { grid-template-columns: 1fr 1fr; }
+  .replay-preview { height: clamp(96px, 19dvh, 180px); }
+  .replay .replay-hint { margin: 0; }
+}
 @media (max-height: 450px) and (min-width: 560px) {
   .dlg.replay { display: grid; grid-template-columns: 40% 1fr; grid-template-rows: auto auto auto 1fr auto auto; column-gap: 14px; }
   .replay header { grid-column: 1 / -1; }

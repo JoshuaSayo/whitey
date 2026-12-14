@@ -2,12 +2,14 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
-## 0.1.27
+## 0.1.28
 
 - Open Mini-map from the menu or press Shift+M. Tap to travel, drag the purple frame or jump to a saved Spot.
 - Open Time-lapse and tap Record. Whitey’s camera lets you pause and review your work. Recordings stay on this device, separate from the board.
 - Play, scrub and change speed. On older boards, Layer replay builds up the artwork that remains.
 - Export a full replay or a 15, 30 or 60 second clip in landscape, square or portrait. Choose GIF, MP4 or WebM where available. Hide private layers or leave pictures out of the clip.
+- Choose 720p, 1080p, 1440p or 4K video on compatible devices. The preview shows the exact export dimensions.
+- If you reopen QuickMenu right away, tapping outside the wheel now closes it reliably.
 
 ## 0.1.26
 

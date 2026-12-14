@@ -3,9 +3,8 @@ import { GifWriter } from "../model/gif";
 import type { Timeline } from "../model/replay";
 import type { ReplayFormat } from "../model/export";
 import type { Renderer } from "../render/renderer";
+import { resolutions, videoLimit, videoProfile, type Ratio, type Resolution } from "../model/video";
 
-export const ratios = { landscape: [1280, 720], square: [960, 960], portrait: [720, 1280] };
-export type Ratio = keyof typeof ratios;
 const codecs = {
   mp4: ["video/mp4;codecs=avc1.42E01F", "video/mp4"],
   webm: ["video/webm;codecs=vp8", "video/webm"],
@@ -14,22 +13,30 @@ function codec(format: keyof typeof codecs) {
   return typeof MediaRecorder !== "undefined" && typeof HTMLCanvasElement.prototype.captureStream === "function"
     ? codecs[format].find(c => MediaRecorder.isTypeSupported(c)) : undefined;
 }
-const bitrate = 3200000;
-export async function availableFormats(): Promise<ReplayFormat[]> {
-  if (typeof VideoEncoder !== "undefined") {
-    try {
-      const { canEncodeVideo } = await import("mediabunny");
-      const options = { width: 1280, height: 720, bitrate };
-      const result: ReplayFormat[] = [];
-      if (await canEncodeVideo("avc", options)) result.push("mp4");
-      if (await canEncodeVideo("vp8", options)) result.push("webm");
-      return [...result, "gif"];
-    } catch { return ["gif"]; }
+export type VideoFormat = Exclude<ReplayFormat, "gif">;
+type VideoChoices = Record<VideoFormat, Resolution[]>;
+const videoCodec = (format: VideoFormat) => format === "mp4" ? "avc" : "vp8";
+
+export async function availableSizes(ratio: Ratio, duration: number): Promise<VideoChoices> {
+  const result: VideoChoices = { mp4: [], webm: [] };
+  const formats = ["mp4", "webm"] as const;
+  // MediaRecorder only reports a MIME type. Never promise higher resolutions
+  // from that check alone, or silently rescale an export on a slower device.
+  if (typeof VideoEncoder === "undefined") {
+    for (const format of formats) if (codec(format)) result[format].push(720);
+    return result;
   }
-  const formats: ReplayFormat[] = [];
-  if (codec("mp4")) formats.push("mp4");
-  if (codec("webm")) formats.push("webm");
-  return [...formats, "gif"];
+  try {
+    const { canEncodeVideo } = await import("mediabunny");
+    for (const format of formats) {
+      for (const size of resolutions) {
+        // Let the system choose hardware acceleration or a software encoder.
+        const profile = videoProfile(ratio, size, duration);
+        if (await canEncodeVideo(videoCodec(format), profile).catch(() => false)) result[format].push(size);
+      }
+    }
+  } catch { /* GIF remains available if this engine cannot load the video module. */ }
+  return result;
 }
 
 export function drawReplay(canvas: HTMLCanvasElement, timeline: Timeline, renderer: Renderer,
@@ -55,12 +62,21 @@ export function drawReplay(canvas: HTMLCanvasElement, timeline: Timeline, render
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 export async function renderReplay(format: ReplayFormat, ratio: Ratio, duration: number, palette: string[],
-    paint: (canvas: HTMLCanvasElement, f: number) => void, signal: AbortSignal) {
-  const canvas = document.createElement("canvas");
-  const [w, h] = ratios[ratio];
-  canvas.width = w;
-  canvas.height = h;
+    paint: (canvas: HTMLCanvasElement, f: number) => void, signal: AbortSignal, size: Resolution = 720) {
   signal.throwIfAborted();
+  const canvas = document.createElement("canvas");
+  try {
+    return await encode(canvas, format, ratio, duration, palette, paint, signal, size);
+  } finally {
+    // Release the UHD backing store on completion, failure and cancellation.
+    canvas.width = canvas.height = 0;
+  }
+}
+
+async function encode(canvas: HTMLCanvasElement, format: ReplayFormat, ratio: Ratio, duration: number,
+    palette: string[], paint: (canvas: HTMLCanvasElement, f: number) => void, signal: AbortSignal, resolution: Resolution) {
+  const profile = videoProfile(ratio, resolution, duration);
+  const { width: w, height: h, bitrate, frameRate } = profile;
   if (format === "gif") {
     canvas.width = Math.round(480 * w / Math.max(w, h));
     canvas.height = Math.round(480 * h / Math.max(w, h));
@@ -78,50 +94,64 @@ export async function renderReplay(format: ReplayFormat, ratio: Ratio, duration:
     return gif.finish();
   }
 
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw Error("Not enough memory for this video. Choose a smaller size.");
   // Give the encoder explicit timestamps. Slow machines can take longer to
   // finish, but each frame still occupies its exact position in the clip.
   if (typeof VideoEncoder !== "undefined") {
-    const { BufferTarget, CanvasSource, Mp4OutputFormat, WebMOutputFormat, Output } = await import("mediabunny");
+    const { BufferTarget, CanvasSource, Mp4OutputFormat, WebMOutputFormat, Output, canEncodeVideo } = await import("mediabunny");
+    if (!await canEncodeVideo(videoCodec(format), profile)) throw Error("Choose a supported size or another format.");
+    signal.throwIfAborted();
     const target = new BufferTarget();
     const output = new Output({ format: format === "mp4" ? new Mp4OutputFormat() : new WebMOutputFormat(), target });
     let size = 0;
-    const source = new CanvasSource(canvas, { codec: format === "mp4" ? "avc" : "vp8", bitrate,
+    const source = new CanvasSource(canvas, { codec: videoCodec(format), bitrate,
       onEncodedPacket(packet) { size += packet.byteLength; } });
-    const count = Math.max(2, Math.round(duration * 24 / 1000));
+    const count = Math.max(2, Math.round(duration * frameRate / 1000));
     const step = duration / count / 1000;
-    output.addVideoTrack(source);
+    output.addVideoTrack(source, { frameRate });
     try {
       await output.start();
       for (let i = 0; i < count; i++) {
         signal.throwIfAborted();
-        if (size > 96 * 1024 * 1024) throw Error("Video is too large. Choose a shorter length.");
+        if (size > videoLimit) throw Error("Video is too large. Choose a shorter length.");
         paint(canvas, i / (count - 1));
+        if (ctx.isContextLost?.()) throw Error("The drawing surface was lost. Try a smaller video size.");
         await source.add(i * step, step);
-        if (i % 8 === 0) await wait(0);
+        if (resolution >= 1440 || i % 8 === 0) await wait(0);
       }
+      signal.throwIfAborted();
+      if (size > videoLimit) throw Error("Video is too large. Choose a shorter length or smaller size.");
       await output.finalize();
     } catch (error) {
       await output.cancel().catch(() => {});
+      if (error instanceof DOMException && !signal.aborted) {
+        throw Error("The video encoder stopped. Try a smaller size or another format.");
+      }
       throw error;
     }
     if (!target.buffer?.byteLength) throw Error("Couldn’t create this video. Try another format.");
+    if (target.buffer.byteLength > videoLimit) throw Error("Video is too large. Choose a shorter length or smaller size.");
     return new Uint8Array(target.buffer);
   }
 
   // Older WebViews may only expose real-time stream recording.
+  if (resolution !== 720) throw Error("This device only supports the compact video size.");
   const mimeType = codec(format);
   if (!mimeType) throw Error("This format isn’t available here. Try GIF.");
   paint(canvas, 0);
   const stream = canvas.captureStream(24);
   let recorder: MediaRecorder | undefined;
   try {
-    const rec = recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3200000 });
+    const rec = recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: bitrate });
     const parts: Blob[] = [];
     let size = 0, error = "";
     const done = new Promise<void>(resolve => {
       rec.ondataavailable = e => {
         size += e.data.size;
-        if (size > 96 * 1024 * 1024) error = "Video is too large. Choose a shorter length.";
+        if (size > videoLimit) error = "Video is too large. Choose a shorter length.";
         else if (e.data.size) parts.push(e.data);
       };
       rec.onerror = () => { error = "The video encoder stopped. Try a different format."; resolve(); };
