@@ -60,8 +60,14 @@ export class QuickMenu {
       const outside = (e: PointerEvent) => {
         if (e.target === dialog && dialog.contains(root)) close();
       };
+      const cleanup = () => {
+        // A previous close event may arrive after the same dialog has reopened.
+        if (dialog.open && dialog.contains(root)) return;
+        dialog.removeEventListener("pointerdown", outside);
+        dialog.removeEventListener("close", cleanup);
+      };
       dialog.addEventListener("pointerdown", outside);
-      dialog.addEventListener("close", () => dialog.removeEventListener("pointerdown", outside), { once: true });
+      dialog.addEventListener("close", cleanup);
       const center = document.createElement("button");
       center.className = "quick-paw";
       const gear = document.createElement("button");
