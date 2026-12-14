@@ -1695,6 +1695,25 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
 }
 #contextbar.as-dock .dock-scroll > * { flex: none; }
 #contextbar.as-dock .dock-done { flex: none; margin-left: auto; }
+/* Keep picture tools readable beside Done without adding a second row over the board. */
+@media (max-width: 560px) {
+  #contextbar.as-dock.picture-actions .btn.labeled {
+    flex-direction: column;
+    justify-content: center;
+    font-size: 12px;
+    line-height: 1.15;
+    gap: 2px;
+    height: 44px;
+    min-width: 40px;
+    padding: 2px 3px;
+    margin-left: 0;
+  }
+  #contextbar.as-dock.picture-actions .dock-scroll { justify-content: space-between; }
+  #contextbar.as-dock.picture-actions .sep { display: none; }
+  #contextbar.as-dock.picture-actions .sep + .btn { margin-left: 4px; }
+  #contextbar.as-dock.picture-actions .opacity-btn::after { top: 3px; bottom: auto; right: 3px; }
+  #contextbar.as-dock.picture-actions .opacity-btn[data-badge]:not([data-badge=""]) svg { margin-right: 28px; }
+}
 [data-selecting="true"] .dock { visibility: hidden; }
 /* While she draws on a phone, the tools step back. */
 [data-fade="true"][data-drawing="true"] .dock,

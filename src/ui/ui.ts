@@ -1930,6 +1930,7 @@ export class WhiteyUI {
     bar.append(button("duplicate", "Duplicate", "kb:duplicate", () => ed.duplicateSelection()));
     bar.append(sep(), button("trash", "Delete", "Delete", () => ed.deleteSelection()));
     bar.classList.toggle("as-dock", asDock);
+    bar.classList.toggle("picture-actions", asDock && sel.length === 1 && sel[0].type === "image");
     if (asDock) {
       const done = labeledButton("check", "Done", null, () => {
         if (this.editingId) this.commitNoteEdit();

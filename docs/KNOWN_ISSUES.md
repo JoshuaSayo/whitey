@@ -107,4 +107,4 @@ The website illustrates the v0.1.22 Pictures and links tools (labeled "New in v0
 - **Link cards keep the title and picture they got when they were pasted.** A video renamed later keeps its old title until she refreshes the card.
 - **Links open in the default browser** (on Android, the app Android picks, like YouTube). Whitey can't open them inside the board.
 - **Pictures can't be cropped yet.** Flip and see-through came first; cropping is on the backlog.
-
+- **Picture actions on narrow phones.** In v0.1.22, swipe the selection row sideways if See-through is clipped. The follow-up layout fits Rotate, Flip, See-through and Add a link at 320 px. Some later actions such as Delete can still require a swipe, especially when the picture has a link.

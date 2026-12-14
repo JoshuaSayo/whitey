@@ -2,6 +2,10 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## Unreleased
+
+- On a phone, select a picture to see Rotate, Flip and See-through together. The percentage sits beside the icon so the label stays easy to read.
+
 ## 0.1.22
 
 - Flip: select a picture, a drawing, a shape or a group and tap Flip, then Flip left to right or Flip upside down (Shift + H, Shift + V). Notes and text never turn backwards.
