@@ -26,3 +26,11 @@
 -keep class androidx.work.impl.WorkDatabase_Impl {
     public <init>();
 }
+
+# ML Kit discovers the handwriting providers from AndroidManifest metadata.
+-keep class com.google.mlkit.common.internal.CommonComponentRegistrar {
+    public <init>();
+}
+-keep class com.google.mlkit.vision.digitalink.recognition.internal.DigitalInkRecognitionRegistrar {
+    public <init>();
+}

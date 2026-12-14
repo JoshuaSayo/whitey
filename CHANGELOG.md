@@ -5,6 +5,7 @@ Release notes here are shown to her in Whitey's update dialog. Keep each entry s
 ## 0.1.34
 
 - Fixed a crash that closed Whitey on Android before the board appeared.
+- Restored the startup check for handwriting support on Android.
 - If Whitey won’t open, get the Android APK from the Whitey release page. Choose the standard APK for most phones or the 32-bit APK for older 32-bit devices.
 - Install it over your current app to keep your boards. Do not uninstall Whitey or clear app storage.
 
