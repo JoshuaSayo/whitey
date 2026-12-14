@@ -170,6 +170,6 @@ export function bodySettings(
 export function zoomHand(body: Pose, target: Target) {
   const side = target === "both" ? "right" : target;
   const initial = body.hands?.[side];
-  const p = { ...makePose(), left: side === "left" };
+  const p = { ...makePose(), anatomical: body.anatomical, left: side === "left" };
   return initial ? { ...p, ...initial } : gripPose(p, clamp(body.joints[side + "HandGrip"], 0, 100));
 }

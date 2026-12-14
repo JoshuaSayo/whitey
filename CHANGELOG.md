@@ -2,6 +2,12 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.32
+
+- Try the new Innerscene hand and full-body models in Draw with Whitey. Bend a finger, turn the figure and follow the outline from any angle, even offline.
+- Existing guides keep their original shapes so your traced lines stay in place. To try the new silhouette, open Trace and turn on Use anatomical model.
+- Boards now save in format 13. Update your other devices before opening a newly saved board.
+
 ## 0.1.31
 
 - Open Draw with Whitey to start a guided sketch. Build a hand or a figure from simple shapes, then hide the guide to see your own lines.

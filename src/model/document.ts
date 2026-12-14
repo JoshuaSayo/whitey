@@ -72,6 +72,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   // Never infer lettering from a legacy combination of shapes and text.
   10: (doc) => ({ ...doc, version: 11 }),
   11: (doc) => ({ ...doc, version: 12 }),
+  // Unmarked poses retain the original contours under existing strokes.
+  12: (doc) => ({ ...doc, version: 13 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */

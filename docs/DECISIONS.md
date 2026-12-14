@@ -434,3 +434,9 @@ Use original local hand and figure rigs. The model computes forward transforms, 
 Render the derived mesh with a software depth buffer and cache the resulting canvas at bounded resolutions. No external meshes, runtime downloads or GPU feature checks are required. Temporary overlays, handles, instructional text and the first-stroke animation never enter board history. A lesson step is an undoable change to a locked reference.
 
 The format 12 migration preserves previous items. Store the pose in editable boards and reusable clips. Use the shared output filter for stills, panels and replay. A current opt-out suppresses earlier included frames of that same guide. The website practice pad uses rendered examples with session-only ink.
+
+## D61. Keep the outline under existing drawings stable (2026-12-14)
+
+A new guide starts with Innerscene’s CC0 hand or 53-bone body. Format 13 records this choice on the pose. Unmarked references keep their previous geometry during migration, including those in My Stuff. The Trace switch is reversible. A changed silhouette can move relative to existing ink.
+
+Use Three.js for skeletal transforms and keep the software renderer for predictable offline previews and exports. One local model serves either side of the body. Store angles, proportions and camera settings in a board. Meshes ship with the app and remain outside board files and undo history.

@@ -221,7 +221,7 @@ Choose **New board** to start with an editable template. Pick a project in the [
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
 - 🧭 **Never lost:** a short welcome tour the first time, and a searchable Help guide (book button or F1) with "Show me where" and "Try it".
 
-### ✍️ Draw with Whitey · v0.1.31
+### ✍️ Draw with Whitey · v0.1.32
 
 [Try a quick sketch in your browser](https://whitey-app.vercel.app/#practice) or start a blank board and choose **Draw with Whitey → Open palm → Guided sketch**.
 
@@ -231,11 +231,12 @@ Choose **New board** to start with an editable template. Pick a project in the [
 
 ![Whitey hand editor with joint controls, grip slider, starter poses and Guided sketch](website/media/poses.png)
 
+- New hand and body guides use [Innerscene’s CC0 models](docs/ARTWORK.md) offline. To update an older guide, open **Trace → Use anatomical model**. Turn it back off to restore the original outline beneath your drawing.
 - Pick a pose and drag the background to turn it. Try **Slide** for a simple bend or **Ring** to rotate a joint. Adjust the whole grip, shape individual fingers and nails, and move the light.
 - Choose **Full body → Hands** to pose the fingers up close. Attach them to one or both wrists. Try a new body pose and the hands follow.
 - Save poses in **My Stuff**. In **Trace**, fade or lock a guide. Rendered exports omit it by default. Open **Menu → Draw with Whitey → On this board** to edit or unhide it.
 
-Editable boards now use **format 12**. Update your other devices before sharing a newly saved board.
+Editable boards now use **format 13**. Update your other devices before sharing a newly saved board.
 
 ### 💬 Dialogue & Lettering · v0.1.30
 

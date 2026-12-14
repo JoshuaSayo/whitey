@@ -212,6 +212,14 @@ Record results here with the date, Windows version, XP-Pen model and driver vers
 - An isolated Windows WebView2 build opened a disposable older board, captured edits and saved in format 11. Tested reload, timeline controls, script and library persistence, a panel PNG, GIF, 3840 × 2160 MP4 and 2560 × 1440 WebM. The decoded near-final video frames kept the masked picture and excluded its hidden test color. The final board had 49 items and the source file remained unchanged.
 - The build warned about bundle size. Physical device and pen tests were deferred. The native save dialog, Android bridge and updater installation were simulated. No real in-place update or physical phone install was performed.
 
+## 2026-12-14 · v0.1.32 · Anatomical guides
+
+- TypeScript, the production build, 358 unit tests and 216 Chrome tests passed. Rust formatting, Clippy with warnings denied, 20 ordinary Rust tests and the live fetch passed. Vite still reports a large main chunk. The two packed mesh files total 753,144 bytes.
+- Regenerated the hand and body from the pinned CC0 files. Checked all 12 presets, side views, high reach, extreme joint values, left and right mirroring, linked fingers, hand shape, lighting, controller pins and outline visibility. Verified a reversible change from an original guide under existing strokes.
+- The v0.1.31 and v0.1.32 builds produced identical board pixels on 21 strokes, an ordinary shape, a transformed photo and both legacy guides. Simulated the updater, a backup restore and Android package choice in three layouts. A disposable Windows WebView2 run saved 50 items in format 13 and reloaded the running mannequin with both linked hands. The source file stayed unchanged. Verified panel PNG, MP4, WebM and GIF output.
+- The local website passed check, journey and ink. Checked 16 reference views, hiding the guide, drawing, undo, redo and per-pose marks at widths 320, 390, 820 and 1180.
+- Physical tablet, stylus and Android testing deferred by request. The native save picker and update installation were simulated. Mesh intersections remain possible.
+
 ## 2026-12-14 · v0.1.31 · Draw with Whitey
 
 - TypeScript, the production build, 355 unit tests and 215 Chrome tests passed. Rust formatting, Clippy with warnings denied, 20 ordinary Rust tests and the live fetch passed. The frontend build still warns about chunk size.

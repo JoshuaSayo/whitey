@@ -144,9 +144,10 @@ The website illustrates the v0.1.22 Pictures and links tools (labeled "New in v0
 - If no gap fits the height limit, a slice may still cross text. Check the warning and preview, then adjust the cut or increase the height. Manual cuts apply to the current export settings. The small-text warning uses 12 screen pixels at the selected preview width as a guide.
 - Check pen handling, soft keyboard, pressure, performance and memory limits on physical phones and tablets. Verify the installed updater and file picker on the target devices.
 
-## Drawing references (v0.1.31)
+## Drawing references (v0.1.32)
 
 - The figures are stylized drawing aids. Individual joint limits help with posing, but fingers and limbs can intersect. Turn the camera to inspect a pose from a second angle. Linked fingers replace the body grip control until restored in Hands.
 - Editing a locked or hidden guide is available under Draw with Whitey → On this board. Each lesson starts from the first step. The instructional card is temporary. Marks and the edited guide survive reopening the board.
-- Export visibility applies to rendered art. Editable boards still contain guides. Use a rendered export to send only your drawing. Newly saved boards require format 12 support.
+- Export visibility applies to rendered art. Editable boards still contain guides. Use a rendered export to send only your drawing. Newly saved boards require format 13 support.
+- Old guides keep their original silhouette. Switching models in Trace can move the reference relative to the ink. Turn off Use anatomical model to restore it. The new shapes follow the joint controls. Extreme bends and large changes to proportions can pinch the mesh. The rig has no collision solver or automatic ground contact.
 - The browser practice pad is temporary and uses fixed example views. The app includes 3D controls and persistent boards. Physical stylus, phone and tablet behavior and low-memory rendering need device checks.

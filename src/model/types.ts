@@ -278,7 +278,7 @@ export const DOC_FORMAT = "whitey";
 // Format 10 adds optional source crops and panel membership.
 // Format 11 adds optional comic lettering on text layers.
 // Format 12 adds original, articulated references.
-export const DOC_VERSION = 12;
+export const DOC_VERSION = 13;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;
