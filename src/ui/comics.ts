@@ -1,0 +1,394 @@
+import { screenToWorld } from "../editor/camera";
+import { referencedAssets } from "../model/assets";
+import { itemsBBox, isPickable } from "../model/geometry";
+import { lettered, parseScript, styles } from "../model/lettering";
+import { branchIds } from "../model/mindmap";
+import { bindPanel, captureInPanel, isPanel, resolvePanels, withContents } from "../model/masks";
+import { newId } from "../model/ids";
+import { parseClip, serializeClip, translateAll, withNewIds } from "../model/paste";
+import type { Vec } from "../model/types";
+import { shelf, type LibraryEntry, type ScriptDraft } from "../platform/comics";
+import { thumbnailDataUrl } from "./preview";
+import type { StudioDeps } from "./export";
+import { destination, editLetter, fontMenu, placeCue } from "./lettering";
+import { ICONS } from "./icons";
+import "./comics.css";
+
+export type Page = "draw" | "script" | "library";
+function button(body: string, action: () => void, name?: string) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = body;
+  b.onclick = action;
+  if (name) {
+    b.setAttribute("aria-label", name);
+    b.title = name;
+  }
+  return b;
+}
+
+// Pointer capture lets touch and pen users place a card without HTML drag-and-drop.
+function draggable(d: StudioDeps, b: HTMLButtonElement, place: (world: Vec) => void) {
+  let suppress = false;
+  b.onpointerdown = (e) => {
+    if (e.button || !e.isPrimary) return;
+    suppress = false;
+    const startX = e.clientX,
+      startY = e.clientY;
+    let ghost: HTMLElement | undefined;
+    b.setPointerCapture(e.pointerId);
+    b.onpointermove = (ev) => {
+      if (!b.hasPointerCapture(ev.pointerId) || (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 8 && !ghost)) return;
+      if (!ghost) {
+        ghost = document.createElement("div");
+        ghost.className = "comic-ghost";
+        ghost.textContent = b.textContent?.slice(0, 48) ?? "Place";
+        document.body.append(ghost);
+      }
+      ghost.style.left = ev.clientX + "px";
+      ghost.style.top = ev.clientY + "px";
+    };
+    b.onlostpointercapture =
+      b.onpointercancel =
+      b.onpointerup =
+        (ev) => {
+          if (!ghost) return;
+          suppress = true;
+          ghost.remove();
+          ghost = undefined;
+          if (ev.type === "pointerup" && document.elementFromPoint(ev.clientX, ev.clientY)?.closest("#stage"))
+            place(screenToWorld(d.editor.view, ev.clientX, ev.clientY));
+        };
+  };
+  b.addEventListener(
+    "click",
+    (e) => {
+      if (suppress && e.detail) {
+        e.stopImmediatePropagation();
+        suppress = false;
+      }
+    },
+    true,
+  );
+}
+
+export function openComics(d: StudioDeps, board: string, page: Page) {
+  const { editor: ed } = d;
+  d.fonts?.state("caveat");
+  if (ed.readOnly || ed.presenting) return;
+  document.querySelector<HTMLButtonElement>(".comic-shelf .close-shelf")?.click();
+  const root = document.createElement("aside");
+  root.className = "comic-shelf";
+  root.setAttribute("aria-label", "Dialogue and My Stuff");
+  root.innerHTML = `<header>${ICONS.dialogue}<strong>Comic tools</strong><button class="close-shelf" aria-label="Close comic tools">${ICONS.close}</button></header>
+ <nav aria-label="Comic tools"><button>Lettering</button><button>Script</button><button>My Stuff</button></nav>
+ <section></section><small class="shelf-status" role="status"></small>`;
+  const area = root.querySelector("section")!,
+    message = root.querySelector<HTMLElement>(".shelf-status")!;
+  let revision = 0,
+    refresh = () => {};
+  const active = (n: number) => root.isConnected && revision === n;
+  const fail = () => {
+    if (root.isConnected) message.textContent = "Couldn’t save or load local data. Check this device’s storage.";
+  };
+  const close = () => {
+    revision++;
+    off();
+    root.remove();
+  };
+  const off = ed.onChange((k) => {
+    if (k.has("load") || ed.presenting || ed.readOnly) return close();
+    if (k.has("history") || k.has("selection")) refresh();
+  });
+  root.querySelector<HTMLButtonElement>(".close-shelf")!.onclick = close;
+  root.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.key === "Escape") close();
+  };
+  root.onpaste = root.oncopy = root.oncut = (e) => e.stopPropagation();
+  document.body.append(root);
+  function draw() {
+    area.innerHTML = '<p>Choose a balloon, or give a sound its own lettering.</p><div class="bubble-picks"></div>';
+    const picks = area.querySelector(".bubble-picks")!;
+    const paths = {
+      speech: "M7 3H27Q35 3 35 11T27 19H18L10 24L12 19H7Q1 19 1 11T7 3Z",
+      thought:
+        "M7 17Q0 17 3 10Q0 4 9 5Q13 0 18 4Q25 0 29 5Q38 5 34 13Q35 18 25 17Q21 21 15 17Q12 20 7 17M10 21a1 1 0 1 0 2 0a1 1 0 1 0-2 0Z",
+      shout: "M2 3L11 6L14 1L20 5L27 1L27 6L35 4L32 11L36 16L27 16L26 22L18 18L12 24L10 18L1 19L4 12Z",
+      whisper: "M7 3H27Q35 3 35 11T27 19H18L10 24L12 19H7Q1 19 1 11T7 3Z",
+      narration: "M2 3H34V21H2ZM8 9H28M8 14H21",
+      impact: "M18 1L21 8L34 2L28 12L36 17L23 16L20 24L14 17L1 22L8 12L1 5L14 8Z",
+      effect: "M2 17L8 5L15 13L22 2L28 11L36 5M4 23L32 16",
+    };
+    for (const key of Object.keys(styles) as (keyof typeof styles)[]) {
+      const b = button(styles[key], () => {
+        close();
+        editLetter(d, key);
+      });
+      b.insertAdjacentHTML(
+        "afterbegin",
+        `<svg viewBox="0 0 38 26" aria-hidden="true"><path d="${paths[key]}" ${key === "whisper" ? 'stroke-dasharray="2 3"' : ""}/></svg>`,
+      );
+      picks.append(b);
+    }
+    message.textContent = "Select a panel first to place the lettering inside it.";
+  }
+  async function script(n: number) {
+    const draft: ScriptDraft = (await shelf.loadDraft(board)) ?? { source: "", actors: [] };
+    if (!active(n)) return;
+    area.innerHTML = `<label>Episode script<textarea aria-label="Episode script" rows="5" maxlength="60000" placeholder="Yuna: Still here?&#10;Haru: I waited.&#10;Yuna (thought): He remembered…&#10;SFX: THUD"></textarea></label>
+   <details><summary>Character styles</summary><div class="actors"></div></details>
+   <p class="cue-count"></p><div class="cues"></div>`;
+    const textarea = area.querySelector("textarea")!;
+    textarea.value = draft.source;
+    const save = () => {
+      message.textContent = "Saving on this device…";
+      void shelf
+        .saveDraft(board, draft)
+        .then(() => {
+          if (active(n)) message.textContent = "Saved on this device for this board tab.";
+        })
+        .catch(fail);
+    };
+    const actor = (name: string) => draft.actors.find((a) => a.name === name);
+    let cues = parseScript(draft.source);
+    let shown = 60;
+    function lines() {
+      const cards = area.querySelector(".cues")!;
+      cards.replaceChildren();
+      const placed = new Map(
+        ed.items
+          .filter(lettered)
+          .filter((i) => i.letter.cue)
+          .map((i) => [i.letter.cue, i]),
+      );
+      const count = area.querySelector(".cue-count")!;
+      count.textContent = cues.length
+        ? cues.filter((c) => placed.has(c.id)).length + " of " + cues.length + " placed · Tap or drag onto a panel."
+        : "One line per balloon. Use Name (thought), SFX or a plain line for narration.";
+      for (const cue of cues.slice(0, shown)) {
+        const existing = placed.get(cue.id);
+        const put = (at?: Vec) => {
+          if (!active(n) || ed.readOnly) return;
+          if (existing) {
+            ed.setTool("lasso");
+            ed.lassoFilter = "all";
+            ed.select([existing.id]);
+            ed.revealItems([existing.id]);
+            return;
+          }
+          placeCue(d, cue, actor(cue.speaker), at);
+        };
+        const b = button("", () => put());
+        b.dataset.placed = String(!!existing);
+        const title = document.createElement("strong");
+        title.textContent = (existing ? "✓ " : "") + (cue.speaker ? cue.speaker + " · " : "") + styles[cue.kind];
+        title.style.color = actor(cue.speaker)?.color ?? "";
+        b.append(title, document.createTextNode(cue.text));
+        if (!existing) draggable(d, b, (p) => put(p));
+        cards.append(b);
+      }
+      if (shown < cues.length)
+        cards.append(
+          button("More lines", () => {
+            shown += 60;
+            lines();
+          }),
+        );
+    }
+    function actors() {
+      const actors = area.querySelector(".actors")!;
+      actors.replaceChildren();
+      for (const name of new Set(cues.map((c) => c.speaker).filter(Boolean))) {
+        const label = document.createElement("label");
+        label.textContent = name;
+        const select = document.createElement("select"),
+          ink = document.createElement("input");
+        select.setAttribute("aria-label", name + " font");
+        ink.type = "color";
+        ink.setAttribute("aria-label", name + " ink");
+        fontMenu(d, select, actor(name)?.font);
+        ink.value = actor(name)?.color ?? "#29243d";
+        select.onchange = ink.onchange = () => {
+          d.fonts?.state(select.value);
+          draft.actors = [...draft.actors.filter((a) => a.name !== name), { name, font: select.value, color: ink.value }];
+          save();
+          lines();
+        };
+        label.append(select, ink);
+        actors.append(label);
+      }
+      if (!actors.childNodes.length) actors.textContent = "Type a character’s name followed by a colon.";
+    }
+    textarea.oninput = () => {
+      draft.source = textarea.value;
+      cues = parseScript(draft.source);
+      if (area.querySelector("details")!.open) actors();
+      lines();
+      save();
+    };
+    area.querySelector("details")!.ontoggle = (e) => {
+      if ((e.target as HTMLDetailsElement).open) actors();
+    };
+    message.textContent = "Draft stays on this device. Only placed lines travel with the board.";
+    refresh = lines;
+    lines();
+  }
+  async function library(n: number) {
+    let list = await shelf.list();
+    if (!active(n)) return;
+    area.innerHTML = `<div class="store"><input aria-label="Item name" maxlength="64" placeholder="Item name"><input aria-label="Folder" maxlength="40" placeholder="Folder (optional)"><button class="save-entry">Save selection</button></div>
+   <input type="search" aria-label="Search My Stuff" placeholder="Search My Stuff"><div class="filter-shelf"><select aria-label="Filter by folder"></select><button aria-pressed="false" aria-label="Favorites only">☆ Favorites</button></div><div class="stash"></div>`;
+    const [name, folder, search] = area.querySelectorAll("input"),
+      filter = area.querySelector("select")!;
+    const favorite = area.querySelector<HTMLButtonElement>(".filter-shelf button")!,
+      store = area.querySelector<HTMLButtonElement>(".save-entry")!;
+    const stash = area.querySelector<HTMLElement>(".stash")!;
+    let saving = false;
+    const update = () => {
+      store.disabled = saving || !ed.selection.size;
+    };
+    refresh = update;
+    update();
+    function show() {
+      const selected = filter.value;
+      filter.replaceChildren(new Option("All folders", ""));
+      for (const f of new Set(list.map((a) => a.folder).filter(Boolean))) filter.add(new Option(f, f));
+      filter.value = selected;
+      if (filter.selectedIndex < 0) filter.selectedIndex = 0;
+      stash.replaceChildren();
+      const query = search.value.trim().toLowerCase();
+      for (const entry of list.filter(
+        (a) =>
+          (!filter.value || a.folder === filter.value) &&
+          (favorite.ariaPressed !== "true" || a.favorite) &&
+          (a.name + " " + a.folder).toLowerCase().includes(query),
+      )) {
+        const card = document.createElement("article");
+        const put = (at?: Vec) => {
+          const items = parseClip(entry.clip);
+          if (!items || !active(n) || ed.readOnly) return;
+          const p = destination(d, at),
+            b = itemsBBox(items);
+          const copy = translateAll(withNewIds(items), p.x - (b.minX + b.maxX) / 2, p.y - (b.minY + b.maxY) / 2);
+          const attached = copy.map((i) => (i.panelId || isPanel(i) ? i : captureInPanel(ed.items, i, p)));
+          ed.setTool("lasso");
+          ed.lassoFilter = "all";
+          ed.commit(
+            [...ed.items, ...attached],
+            "Place from My Stuff",
+            attached.filter(isPickable).map((i) => i.id),
+          );
+          if (!at) ed.revealItems(attached.map((i) => i.id));
+        };
+        const add = button(entry.name, () => put(), "Place " + entry.name);
+        add.className = "place-entry";
+        if (entry.thumb) {
+          const image = document.createElement("img");
+          image.alt = "";
+          image.draggable = false;
+          image.loading = "lazy";
+          image.src = entry.thumb;
+          add.prepend(image);
+        }
+        draggable(d, add, (p) => put(p));
+        const star = button(
+          entry.favorite ? "★" : "☆",
+          () => {
+            const next = { ...entry, favorite: !entry.favorite };
+            void shelf
+              .save(next)
+              .then(() => {
+                list = list.map((i) => (i.id === entry.id ? next : i));
+                show();
+              })
+              .catch(fail);
+          },
+          "Favorite " + entry.name,
+        );
+        star.ariaPressed = String(entry.favorite);
+        const remove = button(
+          "×",
+          () => {
+            if (remove.textContent !== "Delete?") {
+              remove.textContent = "Delete?";
+              remove.onblur = () => {
+                remove.textContent = "×";
+              };
+              return;
+            }
+            void shelf
+              .remove(entry.id)
+              .then(() => {
+                list = list.filter((i) => i.id !== entry.id);
+                show();
+              })
+              .catch(fail);
+          },
+          "Remove " + entry.name,
+        );
+        const foot = document.createElement("div");
+        foot.append(star, remove);
+        card.append(add, foot);
+        stash.append(card);
+      }
+      if (!stash.childNodes.length)
+        stash.textContent = list.length ? "No matching items." : "Select artwork on the board to save it here.";
+    }
+    store.onclick = async () => {
+      if (!ed.selection.size || saving) return;
+      const ids = withContents(ed.items, branchIds(ed.items, ed.selection));
+      const original = ed.items.filter((i) => ids.has(i.id));
+      const items = resolvePanels(original.map((i) => (i.panelId && !ids.has(i.panelId) ? bindPanel(i) : i)));
+      const entry: LibraryEntry = {
+        id: newId("asset"),
+        name: name.value.trim() || "Artwork " + (list.length + 1),
+        folder: folder.value.trim(),
+        favorite: false,
+        clip: serializeClip(items),
+      };
+      saving = true;
+      update();
+      try {
+        await Promise.all([d.assets.whenLoaded(referencedAssets(items)), d.fonts?.whenReady(items)]);
+        if (!active(n)) return;
+        if (referencedAssets(items).some((k) => d.assets.isMissing(k))) {
+          message.textContent = "Restore missing pictures before saving.";
+          return;
+        }
+        entry.thumb = thumbnailDataUrl(d.renderer, items, 180, 105, "#fff");
+        await shelf.save(entry);
+        list.unshift(entry);
+        name.value = search.value = filter.value = "";
+        favorite.ariaPressed = "false";
+        show();
+        message.textContent = "Saved on this device. Tap or drag to reuse.";
+      } catch {
+        fail();
+      } finally {
+        saving = false;
+        update();
+      }
+    };
+    favorite.onclick = () => {
+      favorite.ariaPressed = String(favorite.ariaPressed !== "true");
+      show();
+    };
+    filter.onchange = search.oninput = show;
+    message.textContent = "Saved locally across boards. Tap or drag to reuse.";
+    show();
+  }
+  const tabs = root.querySelectorAll<HTMLButtonElement>("nav button");
+  function switchPage(next: Page) {
+    const n = ++revision;
+    refresh = () => {};
+    message.textContent = "";
+    area.replaceChildren();
+    area.scrollTop = 0;
+    tabs.forEach((b, i) => (b.ariaPressed = String(["draw", "script", "library"][i] === next)));
+    if (next === "draw") draw();
+    else void (next === "script" ? script(n) : library(n)).catch(fail);
+  }
+  tabs.forEach((b, i) => (b.onclick = () => switchPage((["draw", "script", "library"] as const)[i])));
+  switchPage(page);
+}

@@ -1,3 +1,4 @@
+import { lettering } from "./lettering";
 import { resolvePanels } from "./masks";
 // Ready-made boards for "New board…" (v0.1.16): a blank board, or a start for
 // planning a story, a webtoon episode, a character, a mood board or a timeline,
@@ -147,11 +148,7 @@ function webtoon(): TemplateBoard {
     text(L - 40, -584, 900, "Draw inside a frame. Select its edge to change the cut or the space before a reveal.", 18, PEBBLE, { italic: true }),
     rect(L - 40, -520, R + 40, bottom + 40, PEBBLE, { width: 2, dash: true }),
     ...frames,
-    // A speech bubble to start the first panel.
-    ...[shape("ellipse", 60, -440, 360, -300, INK, { width: 2 }),
-      shape("line", 150, -312, 110, -250, INK, { width: 2 }),
-      text(90, -392, 240, "…!", 28, INK, { bold: true, align: "center" })]
-      .map(it => ({ ...it, panelId: frames[0].id })),
+    {...text(60,-440,250,"…!",30,INK,{bold:true,align:"center"}),h:104,panelId:frames[0].id,letter:lettering()},
   ];
   const spots = [spot("Top of the episode", 0, -260, 1), spot("End of the episode", 0, bottom - 240, 1)];
   return { items: [...resolvePanels(items)], look: { pattern: "plain", paper: "white" }, spots, focus: { minX: L - 60, minY: -660, maxX: R + 60, maxY: 480 } };

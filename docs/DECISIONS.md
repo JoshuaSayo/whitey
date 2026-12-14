@@ -418,3 +418,11 @@ Use the original board renderer for each frame. Keep the preview small, bound th
 Store crops as source fractions and optional freehand points. Keep content attached by panel ID, with a derived reference for clipping, visibility and picking. This preserves the picture across undo, flips and crop restoration. An ordinary rectangle in an old file cannot reliably be identified as a panel, so conversion is explicit. Cut convex panels against both sides of a gutter with constant perpendicular width. Normalize each piece to its own bounding box for scaling, selection and repeated cuts. Allow vertical pauses by shifting rows and their attached artwork as one edit. A split copies artwork spanning the cut and both instances reference the same picture file.
 
 Use the shared canvas path to rasterize protected elements before embedding them in SVG. An SVG clip alone would still ship the source bytes. Leave unrelated vectors editable. Apply the latest picture restrictions when replaying earlier frames. Use a phone-sized viewport and render PNG slices sequentially, with a stored ZIP for multiple files. Check actual large surfaces before drawing and cap strip dimensions, slice count and aggregate PNG bytes.
+
+## D59. Keep lettering editable and separate private drafts from boards (2026-12-14)
+
+Give a text item optional lettering so search, transforms, revision history and font handling continue to work. Store the tail relative to the balloon and resolve links only inside the same panel. A manual drag releases a link. Keep the sound effect as words with deterministic brush marks so exports and replay agree. SVG uses embedded images for these individual elements.
+
+Use local IndexedDB for the script and library. A board stores a placement identifier for each placed line. Reordering intact lines preserves those identifiers. Copies receive fresh item IDs and lose the association with the draft. Library entries refer to the same on-device asset files as boards.
+
+Choose slice boundaries in the output coordinate system. Prefer a gap between panels, then a row clear of text, then the height limit. Show conflicts and allow manual correction. Index visible artwork in vertical bands, preserve stacking order and keep an outlier list for very tall elements. Keep both preview and file export within the existing memory limits.

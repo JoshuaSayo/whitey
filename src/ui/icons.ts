@@ -13,6 +13,7 @@ function mapIcon(path: string, dots: number[][]): string {
 
 const balanced = mapIcon("M4 5Q5 12 12 12T20 5M12 12Q19 12 20 19", [[12,12],[4,5],[20,5],[20,19]]);
 export const ICONS = {
+  dialogue: svg(`<g stroke="${O}" stroke-width="1.65"><path fill="#bfadff" d="M8 8h10q4 0 4 5t-4 5l1 4-6-4H8q-4 0-4-5t4-5Z"/><path fill="#fff3c9" d="M7 3h7q5 0 5 5t-5 6h-4l-6 4 1-5Q1 12 2 7q1-4 5-4Z"/><path d="M7 9h.1M10 9h.1M13 9h.1"/></g>`),
   inkText: svg('<path d="M2 14q5-13 6-9t-5 9q-2 6 5-2t-1 5l5-3" stroke="#7859cf" stroke-width="2"/><path d="M12 8V5h10v3M17 5v14m-3 0h6" stroke="#3b3833" stroke-width="2.2"/><path d="M2 20q5-2 9-1" stroke="#eda144" stroke-width="2"/>'),
   mindMap: balanced,
   balancedMap: balanced,

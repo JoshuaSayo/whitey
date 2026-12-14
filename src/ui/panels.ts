@@ -126,7 +126,10 @@ function editPanel(d: StudioDeps, shape?: ShapeItem, selection: Item[] = []) {
       </div>
       <label class="art-include"><input type="checkbox"> Include artwork centered inside</label>
       <label class="art-zoom row-space">Space above row <input aria-label="Space above row" type="range" min="0" max="${Math.max(1000, Math.ceil(rowGap))}" value="${Math.max(0, Math.round(rowGap))}"><output></output></label>
+      <input class="frame-name" maxlength="64" aria-label="Panel name" placeholder="Panel name (optional)">
       <small role="status"></small><footer><button class="release secondary">Release mask</button><button class="read secondary">Reader</button><button class="primary">Apply</button></footer>`;
+    const name=root.querySelector<HTMLInputElement>(".frame-name")!;
+    name.value=base.panel.name??"";
     const [border, color, radius, gap, include] = root.querySelectorAll<HTMLInputElement>("input");
     if (/^#[a-f0-9]{6}$/i.test(base.color)) color.value = base.color;
     else color.value = "#302940";
@@ -150,7 +153,7 @@ function editPanel(d: StudioDeps, shape?: ShapeItem, selection: Item[] = []) {
         ...base,
         color: color.value,
         width: +border.value,
-        panel: { ...base.panel, radius: +radius.value },
+        panel: { ...base.panel, radius: +radius.value, name:name.value.trim()||undefined },
       };
       gap.disabled = split.value === "none";
       radius.disabled =

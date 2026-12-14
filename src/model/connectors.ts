@@ -1,3 +1,4 @@
+import { linkBalloons, lettered } from "./lettering";
 import { resolvePanels } from "./masks";
 import { isHidden } from "./types";
 import { isIdea, reconcileMap } from "./mindmap";
@@ -86,7 +87,7 @@ function resolve(s: Connected, index: ReturnType<typeof indexTargets>): Connecte
 
 /** Reflow before recording history. Deletion frees just the orphaned end. */
 export function followTargets(items: readonly Item[]): readonly Item[] {
-  items = resolvePanels(reconcileMap(items));
+  items = linkBalloons(resolvePanels(reconcileMap(items)));
   if (!items.some(isConnector)) return items;
   const index = indexTargets(items);
   let changed = false;
@@ -134,9 +135,13 @@ export function dragEnd(s: Connected, end: "from" | "to", p: Vec, items: readonl
 
 /** A copied endpoint may only bind to an object in the same copy. */
 export function remapConnections(originals: readonly Item[], copies: Item[]): Item[] {
-  if (!copies.some(i => isConnector(i) || isIdea(i) || i.panelId)) return copies;
+  if (!copies.some(i => isConnector(i) || isIdea(i) || i.panelId || lettered(i))) return copies;
   const ids = new Map(originals.map((it, i) => [it.id, copies[i].id]));
   return copies.map(it => {
+    if(lettered(it)){
+      const {cue: _cue, join,...style}=it.letter;
+      return {...it,panelId:it.panelId&&ids.get(it.panelId),letter:{...style,join:join&&ids.get(join)}};
+    }
     if (it.panelId && ids.has(it.panelId)) return { ...it, panelId: ids.get(it.panelId) };
     if (isIdea(it) && it.topic.parent) {
       return { ...it, topic: { ...it.topic, parent: ids.get(it.topic.parent) } };

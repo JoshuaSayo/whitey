@@ -1,3 +1,5 @@
+import { isPanel } from "./masks";
+import { styles } from "./lettering";
 import { bboxIntersects, itemBBox, itemsBBox } from "./geometry";
 import type { BBox, Item } from "./types";
 
@@ -10,7 +12,8 @@ import type { BBox, Item } from "./types";
 export interface LayerEntry {
   /** Stable key: the item id, "group:<groupId>", or "drawing:<id of its bottom stroke>". */
   key: string;
-  kind: "item" | "group" | "drawing";
+  kind: "item" | "group" | "drawing" | "panel";
+  panelId?: string;
   /** Member ids, topmost first. */
   ids: string[];
   groupId?: string;
@@ -20,6 +23,7 @@ export interface LayerEntry {
 export function layerEntries(items: readonly Item[]): LayerEntry[] {
   const groups = new Map<string, LayerEntry>();
   const out: LayerEntry[] = [];
+  const frames=new Set(items.filter(isPanel).map(i=>i.id));
   let run: LayerEntry | null = null;
   const endRun = () => {
     if (run && run.ids.length > 1) {
@@ -30,13 +34,23 @@ export function layerEntries(items: readonly Item[]): LayerEntry[] {
   };
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
-    if (it.groupId) {
+    const frame=isPanel(it)?it.id:it.panelId;
+    if(frame && frames.has(frame)){
       endRun();
-      const g = groups.get(it.groupId);
+      const key="panel:"+frame;
+      const present=groups.get(key);
+      if(present)present.ids.push(it.id);
+      else {
+        const e:LayerEntry={key,kind:"panel",ids:[it.id],panelId:frame};
+        groups.set(key,e);out.push(e);
+      }
+    } else if (it.groupId) {
+      endRun();
+      const g = groups.get("group:"+it.groupId);
       if (g) g.ids.push(it.id);
       else {
         const e: LayerEntry = { key: `group:${it.groupId}`, kind: "group", ids: [it.id], groupId: it.groupId };
-        groups.set(it.groupId, e);
+        groups.set(e.key, e);
         out.push(e);
       }
     } else if (it.type === "stroke") {
@@ -92,6 +106,10 @@ const SHAPE_NAMES = { rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow
 
 /** A short, friendly name for a layer row. */
 export function layerLabel(entry: LayerEntry, byId: ReadonlyMap<string, Item>): string {
+  if (entry.panelId) {
+    const p=byId.get(entry.panelId);
+    return (isPanel(p)&&p.panel.name||"Panel")+" · "+Math.max(0,entry.ids.length-1)+(entry.ids.length===2?" item":" items");
+  }
   if (entry.kind === "group") return `Group · ${entry.ids.length} items`;
   if (entry.kind === "drawing") return `Drawing · ${entry.ids.length} strokes`;
   return itemLabel(byId.get(entry.ids[0])!);
@@ -102,6 +120,7 @@ export function itemLabel(it: Item): string {
     case "stroke":
       return it.highlight ? "Highlight" : "Drawing";
     case "shape":
+      if(isPanel(it))return "Panel border";
       return it.connector ? (it.connector.label ? "Connector · " + it.connector.label : "Connector") : SHAPE_NAMES[it.kind];
     case "note": {
       const text = it.text.trim().replace(/\s+/g, " ");
@@ -118,6 +137,7 @@ export function itemLabel(it: Item): string {
     case "text": {
       const text = it.text.trim().replace(/\s+/g, " ");
       if (!text) return "Empty text";
+      if(it.letter)return styles[it.letter.kind]+" · "+text.slice(0,28);
       return `Text: ${text.length > 28 ? `${text.slice(0, 27)}…` : text}`;
     }
   }

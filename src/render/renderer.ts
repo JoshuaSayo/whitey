@@ -1,3 +1,5 @@
+import { lettered, insideWidth, letterHeight } from "../model/lettering";
+import { paintLetter } from "./lettering";
 import { frameState } from "../model/types";
 import { isPanel } from "../model/masks";
 import { clipPanel, cropPath, panelPath } from "./masks";
@@ -163,7 +165,7 @@ export function textLines(ctx: CanvasRenderingContext2D, t: TextItem): string[] 
   const cached = layoutCache.get(t);
   if (cached) return cached;
   ctx.font = textFont(t.fontSize, t);
-  const lines = wrapLines(ctx, t.text, Math.max(1, t.w));
+  const lines = wrapLines(ctx, t.text, lettered(t) ? insideWidth(t) : Math.max(1, t.w));
   layoutCache.set(t, lines);
   return lines;
 }
@@ -552,7 +554,8 @@ export class Renderer {
   /** The same text layer with its height fitted to its wrapped text (the same object when it already fits). */
   fitText(t: TextItem): TextItem {
     const lines = textLines(this.measureCtx, t);
-    const h = Math.max(1, lines.length) * t.fontSize * TEXT_LINE;
+    const lineHeight = Math.max(1, lines.length) * t.fontSize * TEXT_LINE;
+    const h = lettered(t) ? letterHeight(t,lineHeight) : lineHeight;
     return Math.abs(h - t.h) < 0.01 ? t : { ...t, h };
   }
 
@@ -984,6 +987,7 @@ export function drawText(ctx: CanvasRenderingContext2D, t: TextItem): void {
   const lines = textLines(ctx, t);
   ctx.fillStyle = t.color;
   ctx.font = textFont(t.fontSize, t);
+  if (lettered(t)) return paintLetter(ctx,t,lines,t.fontSize*TEXT_LINE);
   ctx.textBaseline = "top";
   const align = t.align ?? "left";
   ctx.textAlign = align;

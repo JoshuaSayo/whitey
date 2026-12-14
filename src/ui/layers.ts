@@ -239,7 +239,7 @@ export class LayersPanel {
   private rowEl(row: Row, index: number, ed: Editor, used: Set<string>): HTMLElement {
     const { entry, childId } = row;
     const ids = childId ? [childId] : entry.ids;
-    const selected = ids.every((id) => ed.selection.has(id));
+    const selected = !childId && entry.panelId ? ed.selection.has(entry.panelId) : ids.every((id) => ed.selection.has(id));
     const el = document.createElement("div");
     el.className = "layer-row";
     if (childId) el.classList.add("child");
@@ -257,7 +257,7 @@ export class LayersPanel {
       caret.type = "button";
       caret.className = "layer-caret";
       const open = this.expanded.has(entry.key);
-      const what = entry.kind === "drawing" ? "drawing" : "group";
+      const what = entry.kind === "panel" ? "panel" : entry.kind === "drawing" ? "drawing" : "group";
       caret.setAttribute("aria-label", open ? `Hide what's in this ${what}` : `Show what's in this ${what}`);
       caret.setAttribute("aria-expanded", String(open));
       caret.innerHTML = ICONS.chevron;
@@ -550,7 +550,7 @@ export class LayersPanel {
 
   private selectRow(row: Row, additive: boolean): void {
     const ed = this.editor;
-    const ids = row.childId ? [row.childId] : row.entry.ids;
+    const ids = row.childId ? [row.childId] : row.entry.panelId ? [row.entry.panelId] : row.entry.ids;
     const members = ids.map((id) => this.byId.get(id)).filter((i): i is Item => !!i);
     if (members.length && members.every((i) => i.hidden || i.locked)) {
       this.hooks.toast(members.every((i) => i.locked) ? "This layer is locked. Tap its lock to move it again." : "This layer is hidden. Tap its eye to show it.");

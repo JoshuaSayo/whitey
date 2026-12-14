@@ -69,7 +69,11 @@ function cutFrames(panel: Panel, { from, to }: Cut, gap: number): Panel[] {
     return { ...panel, x1, y1, x2, y2, panel: style, groupId: undefined };
   });
   frames.sort((a, b) => a.y1 - b.y1 || a.x1 - b.x1);
-  return [frames[0], { ...frames[1], id: newId("h") }];
+  return frames.map((p, i) => ({
+    ...p,
+    id: i ? newId("h") : p.id,
+    panel: panel.panel.name ? { ...p.panel, name: panel.panel.name.slice(0, 61) + (i ? " B" : " A") } : p.panel,
+  }));
 }
 
 /** A split creates real, independently movable panels. Art spanning a divider
@@ -121,14 +125,65 @@ export function episode(items: readonly Item[], id?: string) {
   return { panels, art, bounds };
 }
 
-export function slicePlan(b: BBox, width: number, step: number) {
+export function slicePlan(
+  b: BBox,
+  width: number,
+  step: number,
+  art: readonly Item[] = [],
+  overrides: readonly number[] = [],
+) {
   const height = Math.ceil(((b.maxY - b.minY) * width) / (b.maxX - b.minX));
   if (![width, height, step].every((n) => Number.isSafeInteger(n) && n > 0) || height > 250000 || height / step > 300) {
     throw Error("This strip is too long. Choose a smaller width or one panel.");
   }
   const k = (b.maxX - b.minX) / width;
-  return Array.from({ length: Math.ceil(height / step) }, (_, i) => {
-    const h = Math.min(step, height - i * step);
-    return { width, height: h, bbox: { ...b, minY: b.minY + i * step * k, maxY: b.minY + (i * step + h) * k } };
-  });
+  const parts: { width: number; height: number; bbox: BBox }[] = [];
+  // Sweep merged occupied vertical intervals once. Prefer the last gutter
+  // in the latter half of each page, then the last safe line of pixels.
+  const spans = (test: (it: Item) => boolean) => {
+    const sorted = art
+      .filter((i) => !isHidden(i) && test(i))
+      .map((i) => itemBBox(i))
+      .map((r) => ({
+        start: Math.floor((r.minY - b.minY) / k) - 2,
+        end: Math.ceil((r.maxY - b.minY) / k) + 2,
+      }))
+      .sort((a, b) => a.start - b.start);
+    const merged: typeof sorted = [];
+    for (const r of sorted) {
+      const last = merged.at(-1);
+      if (last && r.start <= last.end) last.end = Math.max(last.end, r.end);
+      else merged.push(r);
+    }
+    return merged;
+  };
+  const words = spans((i) => i.type === "text" || i.type === "note");
+  const occupied = spans((i) => isPanel(i) || !!i.bleed || i.type === "text" || i.type === "note");
+  function before(rows: typeof words, limit: number) {
+    let lo = 0,
+      hi = rows.length;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (rows[m].start < limit) lo = m + 1;
+      else hi = m;
+    }
+    const hit = rows[lo - 1];
+    return hit && hit.end > limit ? hit.start : limit;
+  }
+  let start = 0;
+  while (start < height) {
+    if (parts.length >= 300) throw Error("Too many files. Increase the slice height or select one panel.");
+    const limit = Math.min(height, start + step);
+    let end = limit;
+    const override = overrides[parts.length];
+    if (Number.isSafeInteger(override) && override > start && override <= limit) end = override;
+    else if (limit < height) {
+      const gutter = before(occupied, limit),
+        safe = before(words, limit);
+      end = gutter >= start + step * 0.55 ? gutter : safe > start + 8 ? safe : limit;
+    }
+    parts.push({ width, height: end - start, bbox: { ...b, minY: b.minY + start * k, maxY: b.minY + end * k } });
+    start = end;
+  }
+  return parts;
 }

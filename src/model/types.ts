@@ -25,6 +25,7 @@ export interface Crop {
   path?: number[];
 }
 export interface PanelStyle {
+  name?: string;
   radius: number;
   /** Clockwise convex vertices in normalized frame coordinates. */
   outline?: Vec[];
@@ -180,7 +181,21 @@ export interface LinkItem extends BaseItem {
 export type TextAlign = "left" | "center" | "right";
 
 /** Plain text without a paper background (a "text layer"). Wraps within `w`; `h` fits the text. */
+export type LetterKind = "speech" | "thought" | "shout" | "whisper" | "narration" | "impact" | "effect";
+export interface Letter {
+  kind: LetterKind;
+  /** Tail tip relative to the local text box. May extend beyond it. */
+  tx:number; ty:number;
+  join?:string;
+  /** A placement id, never the unpublished script. */
+  cue?:string;
+  paper:string; edge:string;
+  padding:number; border:number; opacity:number;
+  shadow:string; offset:number; curve:number; stretch:number;
+  gradient:boolean; rays:"none"|"burst"|"speed"|"wind"|"pulse"|"slash";
+}
 export interface TextItem extends BaseItem {
+  letter?: Letter;
   type: "text";
   x: number;
   y: number;
@@ -247,7 +262,8 @@ export const DOC_FORMAT = "whitey";
  * 9 added optional mind-map membership to notes (v0.1.24).
  */
 // Format 10 adds optional source crops and panel membership.
-export const DOC_VERSION = 10;
+// Format 11 adds optional comic lettering on text layers.
+export const DOC_VERSION = 11;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

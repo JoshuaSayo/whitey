@@ -37,7 +37,7 @@ describe("format 10 and cropping", () => {
   it("leaves format 9 pictures and ordinary rectangles untouched", () => {
     const items = [photo, pen, { ...panel, panel: undefined }];
     const result = parseDocument(JSON.stringify({ ...createDocument(), version: 9, items }));
-    expect(result.doc.version).toBe(10);
+    expect(result.doc.version).toBe(11);
     expect(result.doc.items).toEqual(items);
     expect(result.droppedItems).toBe(0);
   });
@@ -106,7 +106,8 @@ describe("smart panels", () => {
     const story = episode(buildTemplate("webtoon").items);
     expect(story.panels.length).toBe(8);
     expect(story.art.some((i) => i.type === "text" && i.text === "Episode 1")).toBe(false);
-    expect(story.art.length).toBe(11);
+    expect(story.art.length).toBe(9);
+    expect(story.art.some(i=>i.type==="text"&&i.letter?.kind==="speech")).toBe(true);
   });
   it.each(["horizontal", "vertical", "diagonal"] as const)(
     "splits %s into two independent panels with a clear gutter",
