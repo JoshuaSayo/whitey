@@ -140,7 +140,7 @@ test.describe("link cards", () => {
     // Saved as format 8, with the picture stored like any other.
     await expect(page.locator(".save-state")).toHaveText("Saved", { timeout: 8000 });
     const saved = await savedDoc(page);
-    expect(saved.version).toBe(11);
+    expect(saved.version).toBe(12);
     expect(saved.items[0]).toMatchObject({ type: "link", url: YT, title: "Never Gonna Give You Up" });
     expect(saved.items[0].preview).toMatch(/^[0-9a-f]{64}\.png$/);
   });

@@ -31,7 +31,7 @@ describe("pen controls", () => {
     const examples = [{ type: "stroke" }, { type: "stroke", highlight: true }, { type: "image" },
       { type: "note", topic: {} }, { type: "text" }, { type: "shape", connector: {} }, { type: "link" }] as Item[];
     const matched = Object.keys(filters).map(f => examples.filter(i => matchesFilter(i, f as LassoFilter)).length);
-    expect(matched).toEqual([7, 1, 1, 2, 1, 0, 0, 0]);
+    expect(matched).toEqual([7, 1, 1, 2, 1, 0, 0, 0, 0]);
   });
 
   it("a filtered selection inside a group respects locks, visibility and shift-add", () => {

@@ -1,3 +1,4 @@
+import {openPoses,setupSketch} from "./ui/poses";
 import {openComics,type Page as ComicsPage} from "./ui/comics";
 import {editLetter,tailHandle} from "./ui/lettering";
 import { studio } from "./ui/panels";
@@ -202,6 +203,7 @@ export class WhiteyApp implements AppActions {
     });
     this.ui = new WhiteyUI(this.editor, this.renderer, this);
     tailHandle(this.comicDeps());
+    setupSketch(this.comicDeps(),()=>this.poses());
     this.miniMap = new MiniMap(this.editor, this.renderer);
     this.assets.onLoaded(() => this.miniMap.refresh());
     this.recording = new Recording(this.editor, platform, message => {
@@ -222,6 +224,7 @@ export class WhiteyApp implements AppActions {
       quick: (x, y) => this.quick.open(x, y),
       penAction: action => this.quick.run(action),
       pickColor: (at, sx, sy) => this.ui.altPick(at, sx, sy),
+      editPose: id=>this.poses(id),
       openLink: (url) => void this.links.open(url),
     });
     this.ui.input = this.input;
@@ -267,6 +270,7 @@ export class WhiteyApp implements AppActions {
       openReplay: () => this.openReplay(),
       openReader: () => this.studio("reader"),
       openComics: () => this.comics("draw"),
+      openPoses: () => this.poses(),
       toggleMiniMap: () => this.toggleMiniMap(),
       addLink: () => void this.ui.askForLink(),
       present: () => this.presenter.start(),
@@ -1055,6 +1059,12 @@ export class WhiteyApp implements AppActions {
 
   private comicDeps(){
     return {ui:this.ui,editor:this.editor,renderer:this.renderer,platform:this.platform,assets:this.assets,fonts:this.fonts};
+  }
+
+  poses(id?:string){
+    this.ui.closePopover();this.ui.commitNoteEdit();this.layers.close();
+    document.querySelector<HTMLButtonElement>(".comic-shelf .close-shelf")?.click();
+    openPoses(this.comicDeps(),()=>this.comics("library"),id);
   }
 
   comics(page:ComicsPage|"edit",id?:string){

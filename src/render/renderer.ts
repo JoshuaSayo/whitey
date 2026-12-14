@@ -1,3 +1,4 @@
+import { drawPose } from "./pose";
 import { lettered, insideWidth, letterHeight } from "../model/lettering";
 import { paintLetter } from "./lettering";
 import { frameState } from "../model/types";
@@ -398,6 +399,9 @@ export class Renderer {
         break;
       case "note":
         this.drawNote(ctx, it, hideText);
+        break;
+      case "pose":
+        drawPose(ctx,it);
         break;
       case "image":
         this.drawImage(ctx, it);

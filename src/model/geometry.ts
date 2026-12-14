@@ -2,10 +2,10 @@ import { lettered, hasTail, tailTip } from "./lettering";
 import { inCrop, insidePanel, isPanel, withinMask } from "./masks";
 import { frameState, isHidden } from "./types";
 import { connectorBounds, connectorPath } from "./connector-path";
-import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TextItem, Vec } from "./types";
+import type { BBox, ImageItem, PoseItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TextItem, Vec } from "./types";
 
 /** Items that are a plain box: notes, pictures, text layers and link cards. */
-export type BoxItem = NoteItem | ImageItem | TextItem | LinkItem;
+export type BoxItem = PoseItem | NoteItem | ImageItem | TextItem | LinkItem;
 
 export const emptyBBox = (): BBox => ({
   minX: Infinity,
@@ -115,6 +115,7 @@ export function rotateItem(item: Item, px: number, py: number, a: number): Item 
       return withRot({ ...item, x1: c.x - w / 2, y1: c.y - h / 2, x2: c.x + w / 2, y2: c.y + h / 2 }, itemRotation(item) + a);
     }
     case "note":
+    case "pose":
     case "image":
     case "link":
     case "text": {
@@ -186,6 +187,7 @@ export function itemBBox(item: Item): BBox {
       break;
     }
     case "note":
+    case "pose":
     case "image":
     case "link":
     case "text": {
@@ -296,6 +298,7 @@ export function samplePoints(item: Item): Vec[] {
       ];
     }
     case "note":
+    case "pose":
     case "image":
     case "link":
     case "text":
@@ -391,6 +394,7 @@ export function hitTest(item: Item, p: Vec, tol: number): boolean {
     case "shape":
       return shapeHit(item, p, tol);
     case "note":
+    case "pose":
     case "image":
     case "link":
     case "text":
@@ -440,6 +444,7 @@ export function translateItem(item: Item, dx: number, dy: number): Item {
     case "shape":
       return { ...item, x1: item.x1 + dx, y1: item.y1 + dy, x2: item.x2 + dx, y2: item.y2 + dy };
     case "note":
+    case "pose":
     case "image":
     case "link":
     case "text":
@@ -490,6 +495,7 @@ export function scaleItem(item: Item, ax: number, ay: number, sx: number, sy: nu
         fontSize: reflow ? item.fontSize : Math.max(4, item.fontSize * k),
       };
     }
+    case "pose":
     case "image":
     case "link": {
       const r = scaleBox(item, tx, ty, 4);
@@ -555,6 +561,7 @@ function scaleTurned(
         nrot,
       );
     }
+    case "pose":
     case "image":
     case "link": {
       const nw = Math.max(4, w * fw);
@@ -597,10 +604,11 @@ export function flipItem(item: Item, axis: FlipAxis, at: number): Item {
       const moved = { ...item, x1: mx(item.x1), y1: my(item.y1), x2: mx(item.x2), y2: my(item.y2) };
       return item.kind === "line" || item.kind === "arrow" ? moved : withRot(moved, -itemRotation(item));
     }
+    case "pose":
     case "image": {
       const key = axis === "x" ? "flipX" : "flipY";
       const { [key]: was, ...rest } = item;
-      const flipped = (was ? rest : { ...rest, [key]: true as const }) as ImageItem;
+      const flipped = (was ? rest : { ...rest, [key]: true as const }) as ImageItem | PoseItem;
       return withRot(boxMirrored(flipped, mx, my), -itemRotation(item));
     }
     case "text":

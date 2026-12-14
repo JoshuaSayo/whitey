@@ -51,7 +51,7 @@ export function penButton(button: number, buttons: number) {
 
 export const filters = {
   all: "Everything", ink: "Handwriting", pictures: "Pictures",
-  words: "Text and notes", shapes: "Shapes and connectors", balloons:"Balloons", effects:"Sound effects", panels:"Panels",
+  words: "Text and notes", shapes: "Shapes and connectors", balloons:"Balloons", effects:"Sound effects", panels:"Panels", poses:"Poses",
 };
 export type LassoFilter = keyof typeof filters;
 
@@ -63,6 +63,7 @@ export function matchesFilter(i: Item, filter: LassoFilter): boolean {
     case "words": return (i.type === "text" && !i.letter) || i.type === "note";
     case "balloons": return i.type==="text" && !!i.letter && i.letter.kind!=="effect";
     case "effects": return i.type==="text" && i.letter?.kind==="effect";
+    case "poses": return i.type==="pose";
     case "panels": return i.type==="shape" && !!i.panel;
     case "shapes": return i.type === "shape" && !i.panel;
   }

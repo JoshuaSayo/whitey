@@ -30,6 +30,8 @@
     <link rel="stylesheet" href="/sketchbook.css" />
     <link rel="stylesheet" href="/journey.css" />
     <link rel="stylesheet" href="/night.css" />
+    <link rel="stylesheet" href="/practice.css" />
+    <script defer src="/practice.js"></script>
     <link rel="stylesheet" href="/episode.css" />
     <script type="application/ld+json">
       {
@@ -657,7 +659,7 @@
           </svg>
         </div>
         <h2 id="d-title">Go beyond <span>the pen.</span></h2>
-        <p class="intro">Try nine interactive demos, <a href="#episode">make a comic</a> or <a href="#features">watch the tools in action</a>.</p>
+        <p class="intro">Try <a href="#practice">your first sketch</a>, <a href="#episode">make a comic</a> or <a href="#features">watch the tools in action</a>.</p>
         <div class="lab">
           <div class="experiments" role="group" aria-label="Interactive demos">
             <button aria-pressed="true" aria-controls="demo-connectors">Sticky connectors</button>
@@ -831,6 +833,39 @@
               <h3>Bring back a lost detail.</h3><p>Compare the latest sketch with a saved backup. Restore the earlier version, or undo the restore.</p>
             </article>
           </div>
+        </div>
+      </section>
+      <section class="section shell" id="practice" aria-labelledby="practice-title">
+        <div class="practice-copy">
+          <p class="practice-note">Draw with Whitey</p>
+          <h2 id="practice-title">Start with <span>one line.</span></h2>
+          <p>Choose a pose. Draw right on the paper with your finger, pen or mouse. A wobbly line counts.</p>
+          <div class="practice-choices" role="group" aria-label="Practice pose">
+            <button data-pose="open" aria-pressed="true">Palm</button>
+            <button data-pose="peace" aria-pressed="false">Peace</button>
+            <button data-pose="standing" aria-pressed="false">Stand</button>
+            <button data-pose="running" aria-pressed="false">Run</button>
+          </div>
+          <p class="practice-tip" aria-live="polite">Make a soft box for the palm. Draw one line for each finger. Try just the thumb first.</p>
+          <p class="practice-more">In the app, drag joints, turn the pose in 3D and save your favorites. <a href="#download">Get Whitey</a></p>
+        </div>
+        <div class="practice-book">
+          <div class="practice-paper">
+            <img src="/media/pose-open-gesture.webp" alt="Palm guide" width="816" height="816" loading="lazy" draggable="false" />
+            <canvas width="1040" height="1040" aria-label="Practice drawing. Your sketches stay on this page until you leave."></canvas>
+            <div class="practice-actions">
+              <button data-edit="undo" aria-label="Undo practice stroke" disabled>Undo</button>
+              <button data-edit="redo" aria-label="Redo practice stroke" disabled>Redo</button>
+            </div>
+          </div>
+          <div class="practice-modes" role="group" aria-label="Drawing guide">
+            <button data-mode="gesture" aria-pressed="true">Lines</button>
+            <button data-mode="forms" aria-pressed="false">Shapes</button>
+            <button data-mode="ink" aria-pressed="false">Outline</button>
+            <button data-mode="clay" aria-pressed="false">Shaded</button>
+            <button data-mode="hidden" aria-pressed="false">Hide</button>
+          </div>
+          <small>Hide the guide to see your sketch. Practice marks clear when you leave this page.</small>
         </div>
       </section>
       <section class="section shell" id="episode" aria-labelledby="episode-title">
@@ -1311,7 +1346,7 @@
             <p>Whitey uses Windows Ink for pressure input. Check that Windows Ink is enabled in your tablet driver. A mouse draws at a consistent width. Android supports touch and styluses such as the S Pen.</p>
           </details>
           <details><summary>Can I undo a crop after saving?</summary>
-            <p>Yes. Select the picture, choose Crop and press Restore original. An editable board keeps the original pictures. To share just the visible art, use a PNG export. My Stuff and unplaced script lines stay on your device. Boards saved in Whitey 0.1.30 use format 11, so update your other devices before opening them.</p>
+            <p>Yes. Select the picture, choose Crop and press Restore original. An editable board keeps the original pictures. To share just the visible art, use a PNG export. My Stuff and unplaced script lines stay on your device. Boards saved in Whitey 0.1.31 use format 12, so update your other devices before opening them.</p>
           </details>
           <details><summary>How do I record my drawing?</summary>
             <p>Open Menu &gt; Time-lapse and choose Record. Tap Whitey’s camera to pause. Export the whole process or choose 15, 30 or 60 seconds. GIF works offline. Choose 720p, 1080p, 1440p or 4K for MP4 or WebM on compatible devices. Currently hidden layers stay out of the clip. Review it before sharing, since it can show earlier edits.</p>

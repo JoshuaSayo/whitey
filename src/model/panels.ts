@@ -1,7 +1,7 @@
 import { bboxIntersects, itemBBox, itemsBBox } from "./geometry";
 import { cleanPanel, insidePanel, isPanel, panelBox } from "./masks";
 import { newId } from "./ids";
-import { isHidden, type BBox, type Item, type Panel, type ShapeItem, type Vec } from "./types";
+import { forOutput,isHidden, type BBox, type Item, type Panel, type ShapeItem, type Vec } from "./types";
 
 export type Division = "none" | "horizontal" | "vertical" | "diagonal" | "custom";
 export type Cut = { from: Vec; to: Vec };
@@ -120,7 +120,7 @@ export function episode(items: readonly Item[], id?: string) {
     .filter((p) => !isHidden(p) && (!id || id === p.id))
     .sort((a, b) => panelBox(a).y - panelBox(b).y || panelBox(a).x - panelBox(b).x);
   const ids = new Set(panels.map((p) => p.id));
-  const art = items.filter((it) => !isHidden(it) && (ids.has(it.id) || (!!it.panelId && ids.has(it.panelId))));
+  const art = items.filter((it) => forOutput(it) && (ids.has(it.id) || (!!it.panelId && ids.has(it.panelId))));
   const bounds = itemsBBox(art.filter((i) => isPanel(i) || i.bleed));
   return { panels, art, bounds };
 }
