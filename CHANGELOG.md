@@ -2,6 +2,14 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.26
+
+- Right-click, tap the pen side button or tap with three fingers for QuickMenu. Tap Whitey’s paw for colors. Drag with the right button to move the board.
+- Open Preferences > Pen and buttons to try your pressure, change the feel, customize buttons and set up eight shortcuts. Hover with a compatible pen to preview its size and color.
+- In Present, try Laser, Spotlight or Fading ink. The marks disappear on their own and stay out of your board.
+- Tap Select again to pick just handwriting, pictures, text and notes, or shapes and connectors.
+- Whitey keeps the ink you’ve drawn if your pen gets interrupted and follows the tip to the end of each stroke.
+
 ## 0.1.25
 
 - Select your handwriting and tap Make it text. Check each line against the ink, pick a suggestion or type a correction, then create an editable text box.

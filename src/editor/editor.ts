@@ -2,6 +2,7 @@ import { branchIds } from "../model/mindmap";
 import { easeInOut, fitView, glideView, visibleWorldRect, zoomAt } from "./camera";
 import { moveLayer } from "../model/layers";
 import { canFlip, flipItems, isPickable, itemsBBox, isEmptyBBox, rotateItem, visibleItems, type FlipAxis } from "../model/geometry";
+import { matchesFilter, penControls, type LassoFilter } from "../model/pen-controls";
 import { DEFAULT_FAVORITES, type PenPreset } from "../model/pens";
 import { sanitizeSteady } from "../model/steady";
 import { History, type HistoryState } from "../model/history";
@@ -82,7 +83,7 @@ export interface LiveState {
   shape?: ShapeItem;
   lasso?: number[];
   eraser?: { at: Vec; radius: number };
-  hover?: Vec;
+  tip?: { x: number; y: number; width: number; color: string };
   /** Items to outline while the pointer is over their row in the Layers panel. */
   highlight?: readonly string[];
   /** Alignment guides while she drags things (board units). */
@@ -100,6 +101,9 @@ export class Editor {
   readonly history = new History(200);
 
   tool: Tool = "pen";
+  previousTool: Tool = "eraser";
+  penControls = penControls();
+  lassoFilter: LassoFilter = "all";
   color: string = PEN_COLORS[0].value;
   widthIndex = 1;
   /** The highlighter keeps its own color and size, so switching tools doesn't mix them up. */
@@ -320,6 +324,13 @@ export class Editor {
     if (this.selection.size === 0) return;
     this.selection = new Set();
     this.emit("selection");
+  }
+
+  /** A filter selects individual layers, even inside a mixed drawing and picture group. */
+  selectWithLasso(ids: string[], additive = false): void {
+    if (this.lassoFilter === "all") return this.select(ids, additive);
+    const want = new Set(additive ? [...this.selection, ...ids] : ids);
+    this.selectExact(this.items.filter(i => want.has(i.id) && matchesFilter(i, this.lassoFilter)).map(i => i.id));
   }
 
   selectAll(): void {
@@ -552,6 +563,7 @@ export class Editor {
 
   setTool(tool: Tool): void {
     if (this.tool === tool) return;
+    this.previousTool = this.tool;
     this.tool = tool;
     this.live = {};
     if (tool !== "lasso" && this.selection.size > 0) this.clearSelection();

@@ -2,6 +2,8 @@ import { isIdea } from "../model/mindmap";
 import type { InkIndex } from "../editor/ink-index";
 import { canRead } from "../model/ink-text";
 import { reviewWriting } from "./ink-text";
+import "./pen.css";
+import { filters, type LassoFilter } from "../model/pen-controls";
 import { MapTools } from "./mindmap";
 import { ERASER_SIZES, HIGHLIGHTER_WIDTHS, OPACITY_STEPS, PEN_WIDTHS, type Editor, type Tool } from "../editor/editor";
 import { MAX_COLORS, NOTE_PAPERS, addColor, colorAt, describeColor, noteTint, updatePalette, type Palette } from "../model/palettes";
@@ -42,6 +44,7 @@ import {
 } from "../model/toolbar";
 
 export interface AppActions {
+  readonly quick: import("./quick-menu").QuickMenu;
   readonly ink: InkIndex;
   saveNow(): void;
   openBoard(): void;
@@ -982,7 +985,11 @@ export class WhiteyUI {
     setKey(this.shapeBtn, SHAPE_KEY[ed.shapeKind]);
     this.lassoBtn.innerHTML = ICONS[ed.lassoRect ? "rectSelect" : "lasso"] + `<span class="caret">${ICONS.chevron}</span>`;
     this.lassoBtn.dataset.tip = ed.lassoRect ? "Rectangle select: drag a box (click again for the lasso)" : "Lasso select: draw around (click again for a rectangle)";
-    this.lassoBtn.setAttribute("aria-label", ed.lassoRect ? "Rectangle select" : "Lasso select");
+    const mode = ed.lassoRect ? "Rectangle select" : "Lasso select";
+    const filtered = ed.lassoFilter !== "all";
+    this.lassoBtn.classList.toggle("filtered", filtered);
+    this.lassoBtn.setAttribute("aria-label", filtered ? mode + " · " + filters[ed.lassoFilter] : mode);
+    if (filtered) this.lassoBtn.dataset.tip = mode + " · " + filters[ed.lassoFilter] + " only";
     setKey(this.lassoBtn, ed.lassoRect ? "kb:rectSelect" : "kb:lasso");
     this.eraserBtn.dataset.tip =
       ed.eraserMode === "precise" ? "Eraser: cuts through ink (click again for options)" : "Eraser: removes whole strokes (click again for options)";
@@ -1134,6 +1141,23 @@ export class WhiteyUI {
         b.setAttribute("role", "menuitemradio");
         b.setAttribute("aria-checked", String(ed.lassoRect === rect));
         b.dataset.select = rect ? "rect" : "free";
+        p.append(b);
+      }
+      const title = document.createElement("strong");
+      title.className = "filter-title";
+      title.textContent = "Select only";
+      p.append(title);
+      for (const id of Object.keys(filters) as LassoFilter[]) {
+        const b = this.menuItem(id === ed.lassoFilter ? "check" : null, filters[id], null, () => {
+          this.closePopover();
+          ed.clearSelection();
+          ed.lassoFilter = id;
+          this.pickSelect(ed.lassoRect);
+          this.toast(id === "all" ? "Selecting everything" : filters[id] + " only", 1700);
+        });
+        b.dataset.filter = id;
+        b.setAttribute("role", "menuitemradio");
+        b.setAttribute("aria-checked", String(ed.lassoFilter === id));
         p.append(b);
       }
     });
@@ -1849,6 +1873,7 @@ export class WhiteyUI {
         this.menuItem("exportImage", "Export as…", "kb:export", () => a.exportBoard()),
         this.menuItem("present", "Present", "kb:present", () => a.togglePresent()),
         s(),
+        ...(!this.editor.readOnly ? [this.menuItem("palette", "QuickMenu", null, () => a.quick.open(innerWidth / 2, innerHeight / 2))] : []),
         this.menuItem("toolbar", this.isPhone() ? "Change the dock…" : "Customize toolbar…", null, () => this.startCustomize()),
         this.menuItem("focus", "Hide the toolbar", "kb:focus", () => this.setFocusMode(true)),
         this.menuItem("background", "Change board background…", null, () => this.showBackgroundMenu()),

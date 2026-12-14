@@ -83,7 +83,7 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
   };
 
   window.addEventListener("keydown", (e) => {
-    if (ui.isEditingNote || ui.dialog.open) return;
+    if (ui.isEditingNote || ui.dialog.open || editor.presenting) return;
     const combo = comboFromEvent(e);
     if (!combo) return;
     const target = e.target as HTMLElement;
@@ -146,7 +146,7 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
     if (e.type === "pointermove" && !(e.buttons & (e.button === 3 ? 8 : 16))) return;
     e.preventDefault();
     // The shortcuts editor takes the press itself while a key cap is waiting.
-    if (ui.isEditingNote || ui.dialog.open) return;
+    if (ui.isEditingNote || ui.dialog.open || editor.presenting) return;
     const combo = comboFromMouse(e);
     const id = combo ? actionForCombo(keymap.current, combo) : null;
     const def = id ? keyAction(id) : undefined;
