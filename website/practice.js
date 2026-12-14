@@ -8,6 +8,7 @@
     document.body.classList.toggle("practicing", entry.isIntersecting);
   }).observe(root.querySelector(".practice-book"));
   const image = root.querySelector("img");
+  const revision = new URL(image.src).search;
   const undo = root.querySelector('[data-edit="undo"]');
   const redo = root.querySelector('[data-edit="redo"]');
   const prompt = root.querySelector(".practice-tip");
@@ -32,7 +33,7 @@
     root.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
     image.hidden = mode === "hidden";
     if (!image.hidden) {
-      image.src = "/media/pose-" + pose + "-" + mode + ".webp";
+      image.src = "/media/pose-" + pose + "-" + mode + ".webp" + revision;
       image.dataset.style = mode;
       image.alt = root.querySelector('[data-pose][aria-pressed=true]').textContent + " drawing guide";
     }

@@ -30,7 +30,7 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     const locate = (s) => page.locator(s);
     const button = (name) => page.getByRole("button", { name, exact: true });
     // A returning visitor may have the previous unversioned square icon cached.
-    const { logo, preview } = require("./brand.cjs");
+    const { logo, preview, practice } = require("./brand.cjs");
     for (const selector of ["header .brand img", "footer .brand img", "#tour .finale img"]) {
       assert.equal(await locate(selector).getAttribute("src"), logo, selector);
     }
@@ -153,6 +153,18 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
       await button("Close preview").click();
     }
     console.log("Feature groups, reduced motion, recordings, screenshots and templates passed");
+    const pad = locate("#practice");
+    const guide = pad.locator("img");
+    assert.equal(await guide.getAttribute("src"), "/media/pose-open-gesture.webp" + practice);
+    for (const pose of ["open", "peace", "standing", "running"]) {
+      await pad.locator('[data-pose="' + pose + '"]').click();
+      for (const finish of ["gesture", "forms", "ink", "clay"]) {
+        await pad.locator('[data-mode="' + finish + '"]').click();
+        assert.equal(await guide.getAttribute("src"), "/media/pose-" + pose + "-" + finish + ".webp" + practice);
+        await guide.evaluate((img) => img.decode());
+      }
+    }
+    console.log("All 16 practice guides use the current artwork revision and decode successfully");
     const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: "Android" }, true);
     await phone.locator("#digest:not([hidden])").waitFor({ state: "attached" });
     assert.match(await phone.locator(".hero .primary").getAttribute("href"), /android\.apk$/);
