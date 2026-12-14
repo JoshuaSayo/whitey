@@ -13,6 +13,7 @@ export interface BoardFileRef {
 }
 
 export interface Settings {
+  penControls?: import("../model/pen-controls").PenControls;
   alwaysOnTop: boolean;
   tool?: string;
   color?: string;

@@ -71,6 +71,8 @@ import { defaultToolbar, sanitizeToolbar, toolbarSettings, type ToolbarLayout } 
 import { sanitizeKeyOverrides, type KeyOverrides } from "./model/keybinds";
 import { autosaveTiming, sanitizeAutosave, sanitizeBackupMinutes, sanitizeWheel, type AutosaveMode, type BackupMinutes, type WheelMode } from "./model/prefs";
 import { Tour, tourStepsFor } from "./ui/tour";
+import { penControls } from "./model/pen-controls";
+import { QuickMenu } from "./ui/quick-menu";
 import { Presenter } from "./ui/present";
 import { viewForSpot } from "./model/spots";
 import { WhiteyUI, type AppActions } from "./ui/ui";
@@ -174,6 +176,7 @@ export class WhiteyApp implements AppActions {
   /** Reads handwriting in the background so Find can search it. */
   readonly ink: InkIndex;
   readonly presenter: Presenter;
+  readonly quick: QuickMenu;
 
   constructor(private readonly platform: Platform) {
     const board = document.getElementById("board") as HTMLCanvasElement;
@@ -188,6 +191,7 @@ export class WhiteyApp implements AppActions {
       onToolChanged: () => this.onToolPrefsChanged(),
     });
     this.ui = new WhiteyUI(this.editor, this.renderer, this);
+    this.quick = new QuickMenu(this.editor, this.ui, () => this.onToolPrefsChanged(), () => this.openPreferences("pen"));
     this.input = new InputController(this.editor, this.renderer, document.getElementById("stage")!, {
       editNote: (id) => this.ui.editNote(id),
       commitNoteEdit: () => this.ui.commitNoteEdit(),
@@ -196,6 +200,9 @@ export class WhiteyApp implements AppActions {
         if (!this.editor.readOnly) this.clipboard.pickPictures(at);
       },
       penSeen: () => this.onPenSeen(),
+      point: (phase, x, y) => this.presenter.effects.point(phase, x, y),
+      quick: (x, y) => this.quick.open(x, y),
+      penAction: action => this.quick.run(action),
       pickColor: (at, sx, sy) => this.ui.altPick(at, sx, sy),
       openLink: (url) => void this.links.open(url),
     });
@@ -285,7 +292,9 @@ export class WhiteyApp implements AppActions {
       this.ink,
     );
     this.presenter = new Presenter(this.editor, {
+      cancelInput: () => this.input.cancel(),
       clearPanels: () => {
+        this.input.cancel();
         if (this.tour.active) this.tour.end(false);
         this.manual.close();
         this.layers.close();
@@ -310,7 +319,7 @@ export class WhiteyApp implements AppActions {
     window.addEventListener("pointerdown", touched, true);
     window.addEventListener("keydown", touched, true);
     this.clipboard = new ClipboardController(this.editor, this.renderer, this.assets, document.getElementById("stage")!, {
-      blocked: () => this.ui.isEditingNote || this.ui.dialog.open,
+      blocked: () => this.editor.presenting || this.ui.isEditingNote || this.ui.dialog.open,
       toast: (text, ms) => this.ui.toast(text, ms),
       onToolChanged: () => this.onToolPrefsChanged(),
       newTextFont: () => this.fonts.newTextFont(),
@@ -1374,6 +1383,12 @@ export class WhiteyApp implements AppActions {
         close,
         {
           mobile: this.platform.mobile,
+          penControls: () => this.editor.penControls,
+          changePenControls: value => {
+            this.editor.penControls = value;
+            this.settings.penControls = value;
+            this.scheduleSettingsSave();
+          },
           fingerDraws: () => this.input.fingerDraws,
           setFingerDraws: (on) => {
             if (on !== this.input.fingerDraws) this.toggleFingerDraws();
@@ -1467,6 +1482,9 @@ export class WhiteyApp implements AppActions {
             this.settings.backupMinutes = undefined;
             this.settings.askNewBoard = undefined;
             this.settings.autoUpdate = true;
+            this.editor.penControls = penControls();
+            this.settings.penControls = undefined;
+            this.editor.lassoFilter = "all";
             this.editor.straighten = true;
             this.editor.steady = 0;
             this.editor.hlSteady = 0;
@@ -1507,6 +1525,7 @@ export class WhiteyApp implements AppActions {
     if (size(s.hlWidthIndex)) ed.hlWidthIndex = s.hlWidthIndex!;
     if (s.eraserMode === "precise" || s.eraserMode === "whole") ed.eraserMode = s.eraserMode;
     ed.lassoRect = s.lassoRect === true;
+    ed.penControls = penControls(s.penControls);
     ed.favorites = sanitizeFavorites(s.favorites);
     ed.straighten = s.straighten !== false;
     ed.steady = sanitizeSteady(s.steady?.pen);

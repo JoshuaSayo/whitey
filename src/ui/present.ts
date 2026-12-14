@@ -1,9 +1,9 @@
 // Present (F5): the toolbar, status bar and panels go away, the window fills the
 // screen, and if the board has Spots they become the slides: arrow keys or the
 // small bar at the bottom glide from one spot to the next. Esc ends it and puts
-// the view back where it was. While presenting, pointers only move and zoom the
-// board, so a tap on a phone never leaves a mark.
+// the view back where it was. Pointing effects are temporary screen overlays.
 
+import { PointerEffects } from "./pointer-effects";
 import type { Editor } from "../editor/editor";
 import { comboFromEvent } from "../model/keybinds";
 import { keymap } from "./keymap";
@@ -14,6 +14,7 @@ import { ICONS } from "./icons";
 export interface PresentHooks {
   /** Close the tour, help, find, Layers and menus before presenting. */
   clearPanels(): void;
+  cancelInput(): void;
   setFullscreen(on: boolean): void;
 }
 
@@ -21,6 +22,7 @@ const IDLE_MS = 2500;
 
 export class Presenter {
   active = false;
+  readonly effects = new PointerEffects();
   private bar: HTMLElement;
   private label: HTMLElement;
   private prevBtn: HTMLButtonElement;
@@ -53,7 +55,12 @@ export class Presenter {
     this.label = document.createElement("span");
     this.label.className = "present-label";
     const exit = mk("exit", `${ICONS.close}<span>Exit</span>`, "Stop presenting (Esc)", () => this.stop());
-    this.bar.append(this.prevBtn, this.label, this.nextBtn, exit);
+    this.bar.append(this.prevBtn, this.label, this.nextBtn, this.effects.select, exit);
+    this.effects.select.addEventListener("change", () => {
+      this.effects.select.blur();
+      this.wake();
+    });
+    this.bar.addEventListener("focusin", () => this.wake());
     this.bar.addEventListener("pointerdown", (e) => e.stopPropagation());
     document.body.append(this.bar);
 
@@ -63,6 +70,8 @@ export class Presenter {
       (e) => {
         if (!this.active) return;
         const k = e.key;
+        if (e.target === this.effects.select && k !== "Escape" && k !== "F5") return;
+        if (e.target instanceof HTMLButtonElement && (k === " " || k === "Enter")) return;
         let handled = true;
         if (k === "Escape") this.stop();
         else if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown" || k === "Enter") this.step(1);
@@ -96,6 +105,8 @@ export class Presenter {
     const ed = this.editor;
     this.hooks.clearPanels();
     ed.clearSelection();
+    ed.setLive({});
+    this.effects.set("pan");
     this.before = ed.view;
     this.active = true;
     ed.presenting = true;
@@ -117,6 +128,8 @@ export class Presenter {
     if (!this.active) return;
     this.active = false;
     this.editor.presenting = false;
+    this.effects.stop();
+    this.hooks.cancelInput();
     if (this.startTimer) clearTimeout(this.startTimer);
     this.startTimer = null;
     delete document.documentElement.dataset.presenting;
@@ -143,6 +156,7 @@ export class Presenter {
     this.startTimer = null;
     const spot = ed.spots[i];
     if (!spot) return;
+    this.effects.clear();
     this.index = i;
     ed.glideTo(viewForSpot(spot, ed.viewportW, ed.viewportH), 650);
     this.refresh();
@@ -169,6 +183,8 @@ export class Presenter {
   private wake(): void {
     this.bar.classList.remove("idle");
     if (this.idleTimer) clearTimeout(this.idleTimer);
-    this.idleTimer = setTimeout(() => this.bar.classList.add("idle"), IDLE_MS);
+    this.idleTimer = setTimeout(() => {
+      if (document.activeElement !== this.effects.select) this.bar.classList.add("idle");
+    }, IDLE_MS);
   }
 }

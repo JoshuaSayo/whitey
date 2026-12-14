@@ -53,12 +53,16 @@ import type { FontStore } from "../editor/fonts";
 import { colorWheel } from "./color-wheel";
 import { ICONS, type IconName } from "./icons";
 import { keymap } from "./keymap";
+import type { PenControls } from "../model/pen-controls";
+import { penPage } from "./pen-settings";
 import { STEADY_HINT, steadyPad, steadySlider, type SteadyTool } from "./steady";
 
-export type PrefsSection = "general" | "colors" | "fonts" | "toolbar" | "saving" | "keys";
+export type PrefsSection = "pen" | "general" | "colors" | "fonts" | "toolbar" | "saving" | "keys";
 
 /** What the Preferences page reads and changes; the app keeps and saves the values. */
 export interface PrefsHooks {
+  penControls(): PenControls;
+  changePenControls(value: PenControls): void;
   mobile: boolean;
   fingerDraws(): boolean;
   setFingerDraws(on: boolean): void;
@@ -116,6 +120,7 @@ export interface PrefsHooks {
 
 const SECTIONS: { id: PrefsSection; label: string; icon: IconName; desktopOnly?: true }[] = [
   { id: "general", label: "General", icon: "settings" },
+  { id: "pen", label: "Pen and buttons", icon: "pen" },
   { id: "colors", label: "Colors", icon: "palette" },
   { id: "fonts", label: "Fonts", icon: "text" },
   { id: "toolbar", label: "Toolbar", icon: "toolbar" },
@@ -201,6 +206,7 @@ export function buildPreferences(root: HTMLElement, close: () => void, hooks: Pr
     pane.scrollTop = 0;
     pane.dataset.section = id;
     if (id === "general") general(pane, hooks, show);
+    else if (id === "pen") penPage(pane, hooks);
     else if (id === "colors") colorsPane(pane, hooks);
     else if (id === "fonts") fontsPane(pane, hooks);
     else if (id === "toolbar") toolbarPane(pane, hooks, close);
@@ -334,7 +340,7 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
     await hooks.resetEverything();
     reopen("general");
   });
-  reset.append(btn, el("span", "pref-hint", "Shortcuts, colors, the toolbar, saving, Steady lines and these switches go back to how Whitey came. Your boards stay as they are."));
+  reset.append(btn, el("span", "pref-hint", "Shortcuts, colors, the toolbar, saving, pen controls, Steady lines and these switches go back to how Whitey came. Your boards stay as they are."));
   pane.append(reset);
 }
 

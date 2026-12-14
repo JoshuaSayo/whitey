@@ -1,3 +1,4 @@
+import { matchesFilter, penButton, pressure, type QuickAction } from "../model/pen-controls";
 import { branchIds } from "../model/mindmap";
 import { panBy, pinchView, screenToWorld, visibleWorldRect, zoomAt } from "./camera";
 import type { Editor } from "./editor";
@@ -40,13 +41,15 @@ interface Hold {
 }
 
 type Gesture =
-  | { kind: "pan"; lastX: number; lastY: number; inert?: boolean }
+  | { kind: "pan"; lastX: number; lastY: number; inert?: boolean; quick?: boolean }
+  | { kind: "point" }
   | { kind: "pinch"; ids: [number, number]; start: View; a0: Vec; b0: Vec }
   | {
       kind: "draw";
       stroke: StrokeItem;
       lastSX: number;
       lastSY: number;
+      lastPressure: number;
       hold: Hold;
       /** Set once she held still and the stroke became a clean shape. */
       snapped?: { res: Straightened; item: Item };
@@ -83,6 +86,9 @@ type Gesture =
   | { kind: "picture"; start: Vec };
 
 export interface InputCallbacks {
+  quick(x: number, y: number): void;
+  penAction(action: QuickAction): void;
+  point(phase: "start" | "move" | "end" | "leave" | "cancel", x: number, y: number): boolean;
   /** Open the inline editor for a sticky note or a text layer. */
   editNote(id: string): void;
   /** Commit the open note editor (called before most other interactions). */
@@ -134,6 +140,7 @@ export class InputController {
   private inertTouches = new Set<number>();
   private lastPenAt = -Infinity;
   private penSeen = false;
+  private chord: { time: number; starts: Map<number, Vec> } | null = null;
   /**
    * The eyedropper: while set, the next tap on the board picks a color there
    * instead of using the tool (board and screen points). Set with `pickNext`.
@@ -146,6 +153,9 @@ export class InputController {
     private readonly el: HTMLElement,
     private readonly cb: InputCallbacks,
   ) {
+    editor.onChange(kinds => {
+      if (kinds.has("tool") || kinds.has("load")) this.hideTip();
+    });
     el.addEventListener("pointerdown", this.onDown);
     el.addEventListener("pointermove", this.onMove);
     el.addEventListener("pointerup", this.onUp);
@@ -185,12 +195,13 @@ export class InputController {
   private pressureOf(e: PointerEvent): number {
     if (e.pointerType !== "pen") return 0.5;
     // Some drivers report 0 on the first contact sample; never store zero-width ink.
-    return e.pressure > 0 ? e.pressure : 0.15;
+    return pressure(e.pressure, this.editor.penControls.feel);
   }
 
   private notePen(e: PointerEvent): void {
     if (e.pointerType !== "pen") return;
     this.lastPenAt = performance.now();
+    this.chord = null;
     if (!this.penSeen) {
       this.penSeen = true;
       this.cb.penSeen?.();
@@ -201,6 +212,7 @@ export class InputController {
     const { sx, sy } = this.local(e);
     const isTouch = e.pointerType === "touch";
     this.notePen(e);
+    this.hideTip();
     if (isTouch) {
       this.touches.set(e.pointerId, { x: sx, y: sy });
       e.preventDefault();
@@ -210,24 +222,45 @@ export class InputController {
         return;
       }
       const live = [...this.touches.keys()].filter((id) => !this.inertTouches.has(id));
-      if (live.length >= 2) {
-        this.startPinch(live[0], live[1]);
-        return;
-      }
       if (performance.now() - this.lastPenAt < PALM_MS) {
         this.inertTouches.add(e.pointerId);
         return;
       }
+      if (live.length === 1 && this.editor.penControls.touchMenu && !this.editor.presenting && !this.editor.editingNoteId) {
+        this.chord = { time: performance.now(), starts: new Map() };
+      }
+      if (this.chord) {
+        this.chord.starts.set(e.pointerId, { x: sx, y: sy });
+        if (live.length > 3 || live.length !== this.chord.starts.size) this.chord = null;
+      }
+      if (live.length >= 2) {
+        if (live.length === 2) this.startPinch(live[0], live[1]);
+        return;
+      }
     } else if (e.pointerType === "pen" && this.active?.touch) {
-      // A palm got there first: the pen takes over.
+      // A palm got there first: the pen takes over until every resting finger lifts.
       this.finish(true, null);
+      for (const id of this.touches.keys()) this.inertTouches.add(id);
     }
     if (this.active) return; // ignore extra pointers mid-gesture
     const ed = this.editor;
     // The mouse's side buttons (back and forward) are shortcuts (src/ui/shortcuts.ts), never a pan.
     if (e.pointerType === "mouse" && (e.button === 3 || e.button === 4)) return;
-    const isPenEraser = e.pointerType === "pen" && (e.button === 5 || (e.buttons & 32) !== 0);
+    const key = e.pointerType === "pen" ? penButton(e.button, e.buttons) : undefined;
+    const mapping = key && !ed.presenting && !ed.readOnly ? ed.penControls[key] : undefined;
+    if (mapping && mapping !== "pan" && mapping !== "auto" && mapping !== "erase") {
+      e.preventDefault();
+      if (mapping === "none") return;
+      this.cb.commitNoteEdit();
+      if (mapping === "quick") this.cb.quick(sx, sy);
+      else this.cb.penAction(mapping);
+      return;
+    }
+    const isPenEraser = mapping === "erase";
+    const quick = !ed.presenting && !ed.readOnly && !ed.editingNoteId &&
+      (mapping === "auto" || (e.pointerType === "mouse" && e.button === 2));
     const wantsPan =
+      mapping === "pan" || mapping === "auto" ||
       e.button === 1 ||
       e.button === 2 ||
       this.spaceHeld ||
@@ -252,7 +285,9 @@ export class InputController {
       const box = ed.tool === "lasso" ? this.renderer.selectionScreenBox() : null;
       const handleReach = e.pointerType === "touch" ? HANDLE_HIT_TOUCH : HANDLE_HIT;
       const onHandle = !!box && [...selectionHandles(box), rotateHandle(box)].some((h) => Math.hypot(h.x - sx, h.y - sy) <= handleReach);
-      const linked = onHandle ? undefined : linkBadgeAt(ed.items, this.world(e), reach, LINK_BADGE_INSET / ed.view.zoom);
+      const pool = ed.tool === "lasso" && !ed.presenting && ed.lassoFilter !== "all"
+        ? ed.items.filter(i => matchesFilter(i, ed.lassoFilter)) : ed.items;
+      const linked = onHandle ? undefined : linkBadgeAt(pool, this.world(e), reach, LINK_BADGE_INSET / ed.view.zoom);
       const url = linked && linkOf(linked);
       if (url && this.cb.openLink) {
         this.cb.openLink(url);
@@ -268,8 +303,10 @@ export class InputController {
     }
 
     let gesture: Gesture | null = null;
-    if (wantsPan && !isPenEraser) {
-      gesture = { kind: "pan", lastX: sx, lastY: sy };
+    if (ed.presenting && e.button === 0 && !key && !this.spaceHeld && this.cb.point("start", sx, sy)) {
+      gesture = { kind: "point" };
+    } else if (wantsPan && !isPenEraser) {
+      gesture = { kind: "pan", lastX: sx, lastY: sy, quick };
       this.el.dataset.panning = "true";
     } else if (isPenEraser || ed.tool === "eraser") {
       if (ed.readOnly) return;
@@ -325,7 +362,7 @@ export class InputController {
           ...(hl ? { highlight: true as const } : inkStyle(ed)),
         };
         ed.setLive({ stroke });
-        const g: Gesture & { kind: "draw" } = { kind: "draw", stroke, lastSX: sx, lastSY: sy, hold: { sx, sy, timer: null } };
+        const g: Gesture & { kind: "draw" } = { kind: "draw", stroke, lastSX: sx, lastSY: sy, lastPressure: stroke.points[2], hold: { sx, sy, timer: null } };
         const level = hl ? ed.hlSteady : ed.steady;
         if (level > 0) {
           g.steady = new Steadier(level, sx, sy, stroke.points[2], e.timeStamp);
@@ -366,6 +403,7 @@ export class InputController {
   private selectGesture(e: PointerEvent, p: Vec, sx: number, sy: number): Gesture {
     const ed = this.editor;
     const tol = 6 / ed.view.zoom;
+    const candidates = ed.lassoFilter === "all" ? ed.items : ed.items.filter(i => matchesFilter(i, ed.lassoFilter));
     const box = this.renderer.selectionScreenBox();
 
     const single = ed.selection.size === 1 ? ed.selectedItems()[0] : undefined;
@@ -384,10 +422,10 @@ export class InputController {
     const isDouble = now - this.lastTap.time < 400 && Math.hypot(sx - this.lastTap.x, sy - this.lastTap.y) < 10;
     this.lastTap = { time: now, x: sx, y: sy };
     if (isDouble) {
-      const hit = topItemAt(ed.items, p, tol);
+      const hit = topItemAt(candidates, p, tol);
       if (hit && (hit.type === "note" || hit.type === "text")) {
         this.lastTap.time = -Infinity;
-        ed.select([hit.id]);
+        ed.selectWithLasso([hit.id]);
         this.cb.editNote(hit.id);
         return { kind: "pan", lastX: sx, lastY: sy, inert: true }; // nothing until release
       }
@@ -410,10 +448,10 @@ export class InputController {
         return this.startMove(p);
       }
     }
-    const hit = topItemAt(ed.items, p, tol);
+    const hit = topItemAt(candidates, p, tol);
     if (hit) {
-      if (e.shiftKey) ed.select([hit.id], true);
-      else if (!ed.selection.has(hit.id)) ed.select([hit.id]);
+      if (e.shiftKey) ed.selectWithLasso([hit.id], true);
+      else if (!ed.selection.has(hit.id)) ed.selectWithLasso([hit.id]);
       return this.startMove(p);
     }
     if (!e.shiftKey) ed.clearSelection();
@@ -551,6 +589,8 @@ export class InputController {
     this.notePen(e);
     if (e.pointerType === "touch" && this.touches.has(e.pointerId)) {
       const { sx: tx, sy: ty } = this.local(e);
+      const first = this.chord?.starts.get(e.pointerId);
+      if (first && Math.hypot(first.x - tx, first.y - ty) > 10) this.chord = null;
       this.touches.set(e.pointerId, { x: tx, y: ty });
       const g = this.active?.gesture;
       if (g?.kind === "pinch" && g.ids.includes(e.pointerId)) {
@@ -561,17 +601,31 @@ export class InputController {
       }
     }
     if (!this.active) {
-      // hover feedback: show the eraser ring when hovering with the eraser
-      if (ed.tool === "eraser" || (e.pointerType === "pen" && (e.buttons & 32) !== 0)) {
-        ed.setLive({ eraser: { at: this.world(e), radius: ed.eraserWorldRadius() } });
+      if (ed.presenting) {
+        if (e.pointerType !== "touch") this.cb.point("move", e.clientX, e.clientY);
+        return;
       }
+      const key = e.pointerType === "pen" ? penButton(e.button, e.buttons) : undefined;
+      if (ed.tool === "eraser" || (key && ed.penControls[key] === "erase")) {
+        ed.setLive({ eraser: { at: this.world(e), radius: ed.eraserWorldRadius() } });
+      } else if (e.pointerType === "pen" && !e.buttons && ed.penControls.hover && !this.picker &&
+                 !ed.readOnly && (ed.tool === "pen" || ed.tool === "highlighter")) {
+        const width = ed.tool === "pen" ? ed.penWorldWidth() : ed.highlighterWorldWidth();
+        this.el.dataset.tip = "true";
+        ed.setLive({ tip: { x: e.clientX, y: e.clientY, width: width * ed.view.zoom, color: ed.activeColor } });
+      } else this.hideTip();
       return;
     }
     if (e.pointerId !== this.active.id) return;
     const g = this.active.gesture;
     const { sx, sy } = this.local(e);
     switch (g.kind) {
+      case "point":
+        this.cb.point("move", sx, sy);
+        break;
       case "pan": {
+        if (g.quick && Math.hypot(sx - g.lastX, sy - g.lastY) <= TAP_SLOP) break;
+        g.quick = false;
         if (!g.inert) {
           ed.setView(panBy(ed.view, sx - g.lastX, sy - g.lastY));
           g.lastX = sx;
@@ -600,7 +654,10 @@ export class InputController {
           const csx = ce.clientX - r.left;
           const csy = ce.clientY - r.top;
           if (Math.hypot(csx - g.lastSX, csy - g.lastSY) < 0.75) continue;
-          const p = this.pressureOf(ce);
+          // Drivers can momentarily drop force during contact. Carry the last
+          // pressure through that gap, even within a coalesced batch.
+          if (g.stroke.pressure && ce.pressure > 0) g.lastPressure = this.pressureOf(ce);
+          const p = g.lastPressure;
           if (g.steady) add.push(...g.steady.push(csx, csy, p, ce.timeStamp));
           else add.push({ x: csx, y: csy, p });
           g.lastSX = csx;
@@ -744,6 +801,16 @@ export class InputController {
     if (e.pointerType !== "touch") return false;
     this.touches.delete(e.pointerId);
     this.inertTouches.delete(e.pointerId);
+    if (e.type === "pointercancel") this.chord = null;
+    if (!this.touches.size && this.chord) {
+      const { starts, time } = this.chord;
+      this.chord = null;
+      if (starts.size === 3 && performance.now() - time <= 350 && !this.active) {
+        const points = [...starts.values()];
+        this.cb.quick(points.reduce((x, p) => x + p.x, 0) / 3, points.reduce((y, p) => y + p.y, 0) / 3);
+        return true;
+      }
+    }
     const g = this.active?.gesture;
     if (g?.kind === "pinch" && g.ids.includes(e.pointerId)) {
       this.finish(false, null);
@@ -762,22 +829,34 @@ export class InputController {
   private onCancel = (e: PointerEvent) => {
     if (this.releaseTouch(e)) return;
     if (!this.active || e.pointerId !== this.active.id) return;
-    this.finish(true, e);
+    // System interruption should keep the pen path so far. Escape, touch
+    // rejection and the beginning of a pinch deliberately discard the gesture.
+    const preserve = e.pointerType === "pen" && this.active.gesture.kind === "draw";
+    this.finish(!preserve, null);
   };
 
   private onLostCapture = (e: PointerEvent) => {
     if (this.active?.gesture.kind === "pinch") return; // pinch ends when a finger lifts
     if (!this.active || e.pointerId !== this.active.id) return;
     // Treat a lost capture like a release so no gesture can get stuck.
-    this.finish(false, e);
+    this.finish(false, null);
   };
 
+  private hideTip(): void {
+    delete this.el.dataset.tip;
+    if (this.editor.live.tip) this.editor.setLive({});
+  }
+
   private onLeave = () => {
+    this.hideTip();
+    if (!this.active && this.editor.presenting) this.cb.point("leave", 0, 0);
     if (!this.active && this.editor.live.eraser) this.editor.setLive({});
   };
 
   /** Abort the current gesture (used by Escape). */
   cancel(): void {
+    this.chord = null;
+    this.hideTip();
     if (this.active) this.finish(true, null);
   }
 
@@ -792,6 +871,16 @@ export class InputController {
         if (g.hold.timer) clearTimeout(g.hold.timer);
         if (g.frame !== undefined) cancelAnimationFrame(g.frame);
         if (!cancelled) {
+          // Pointerup can be several pixels past the final move sample. A lifted
+          // pen normally reports zero force, so preserve the last contact pressure.
+          if (!g.snapped && e?.type === "pointerup") {
+            const { sx, sy } = this.local(e);
+            if (sx !== g.lastSX || sy !== g.lastSY) {
+              const p = g.lastPressure;
+              if (g.steady) this.addInk(g, g.steady.push(sx, sy, p, e.timeStamp));
+              else this.addInk(g, [{ x: sx, y: sy, p }]);
+            }
+          }
           if (g.snapped) {
             const it = g.snapped.item;
             const result = it.type === "shape" ? connectShape(it, ed.items, 14 / ed.view.zoom) : it;
@@ -812,8 +901,8 @@ export class InputController {
         const sy = e ? this.local(e).sy : g.startSY;
         const isTap = (g.rect || g.points.length <= 6) && Math.hypot(sx - g.startSX, sy - g.startSY) < TAP_SLOP;
         if (isTap) break;
-        const hits = ed.items.filter((it) => isPickable(it) && itemInLasso(it, g.points)).map((it) => it.id);
-        ed.select(hits, g.additive);
+        const hits = ed.items.filter(it => isPickable(it) && matchesFilter(it, ed.lassoFilter) && itemInLasso(it, g.points)).map(it => it.id);
+        ed.selectWithLasso(hits, g.additive);
         break;
       }
       case "endpoint":
@@ -888,7 +977,14 @@ export class InputController {
       case "picture":
         if (!cancelled) this.cb.placePicture(g.start);
         break;
+      case "point":
+        this.cb.point(cancelled ? "cancel" : "end", e?.clientX ?? 0, e?.clientY ?? 0);
+        break;
       case "pan":
+        if (g.quick && !cancelled && e && Math.hypot(e.clientX - g.lastX, e.clientY - g.lastY) <= TAP_SLOP) {
+          this.cb.quick(g.lastX, g.lastY);
+        }
+        break;
       case "pinch":
         break;
     }

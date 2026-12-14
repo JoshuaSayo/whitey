@@ -1174,9 +1174,9 @@ dialog:has(.prefs-dlg) { width: min(820px, calc(100vw - 24px)); height: min(640p
 .prefs-close:hover { background: var(--surface-2); }
 .prefs-close svg { width: 20px; height: 20px; }
 .prefs-body { display: flex; min-height: 0; flex: 1; }
-.prefs-nav { width: 200px; flex: none; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; background: var(--paper); border-right: 1px solid var(--line); }
+.prefs-nav { width: 200px; overflow-y: auto; flex: none; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; background: var(--paper); border-right: 1px solid var(--line); }
 .prefs-nav button {
-  display: flex; align-items: center; gap: 10px; font: inherit; font-weight: 600; text-align: left;
+  flex: none; display: flex; align-items: center; gap: 10px; font: inherit; font-weight: 600; text-align: left;
   padding: 9px 12px; border-radius: 12px; border: 0; background: transparent; color: var(--text); cursor: pointer;
   transition: background 0.15s, transform 0.15s;
 }

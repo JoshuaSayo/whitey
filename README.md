@@ -221,6 +221,16 @@ Choose **New board** to start with an editable template. Pick a project in the [
 - 🔔 **Gentle updates** on Windows: Whitey tells you what's new and installs only when you tap "Update now".
 - 🧭 **Never lost:** a short welcome tour the first time, and a searchable Help guide (book button or F1) with "Show me where" and "Try it".
 
+### 🐾 Pen & Present · v0.1.26
+
+Right-click the board, tap the pen side button or tap with three fingers. **QuickMenu** puts eight shortcuts beside your hand. Tap the paw to switch to your palette. Drag with the right button to pan.
+
+![Whitey’s QuickMenu open over a handwritten board](website/media/quick-menu.png)
+
+- **Preferences > Pen and buttons** lets you test pressure, change how hard you need to press, assign buttons and choose your shortcuts. Hover with a compatible pen to preview the size and color.
+- **Select** a second time to filter the lasso or rectangle. Pick handwriting to grab pen strokes without moving the picture underneath.
+- **Present** with F5 on Windows. Use a laser, shine a spotlight, hide the pointer or draw a line that fades after two seconds. Presentation marks stay out of saved boards and exports.
+
 ### ✍️ Handwriting to text · v0.1.25
 
 Circle your writing with the lasso and tap **Make it text**. Check the suggestions against each line, or type a correction. Choose **Text box** for editable text with line breaks. Choose **Mind map** to turn “Trip”, “Train” and “Fuji” into a main idea and two branches.

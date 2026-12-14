@@ -394,3 +394,9 @@ The pure layout pass measures visible subtrees bottom-up and places them from th
 Find knows about the whole line. A lasso can pick just one word, so Make it text groups only the selected, visible, editable pen strokes and submits them in writing order. Both use one serialized queue of on-device requests in batches of 12. No recognition service, permission, telemetry or document field was added. Android reuses Find’s optional model with explicit download consent.
 
 Compare each suggestion to a rendering of those strokes. Alternatives and corrections stay in the dialog. Empty lines and skipped strokes stay on the board. Cancel and stale replies do nothing. One commit creates standard text or format 9 topic notes, redirects attached connectors and makes the whole action undoable. A new map uses its first nonempty line as the title. An existing destination keeps its title and receives every nonempty line in order.
+
+## D55. Keep pen controls personal and presentation ink temporary (2026-12-14)
+
+Keep the right-button drag for panning and use a stationary release for QuickMenu. Prefer the pen over resting fingers. A system interruption finishes the sampled pen stroke. Escape and switching to a pinch cancel the gesture. The pen test pad is local to Preferences. Apply the pressure response when writing so existing ink keeps its appearance across devices.
+
+The selection filter is temporary. A filtered lasso can pick just the requested items inside a mixed group. Everything restores normal group selection. Present uses a disposable canvas for the pointer and short-lived marks. Clear it on mode changes, Spot navigation, blur, resize or exit. No new board fields or migration are needed.

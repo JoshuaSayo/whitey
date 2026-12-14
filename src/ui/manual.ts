@@ -183,10 +183,11 @@ export const TOPICS: Topic[] = [
     id: "select",
     icon: "lasso",
     title: "Selecting, moving and resizing",
-    keywords: "lasso select rectangle box marquee drag move resize bigger smaller scale handle corner shift",
+    keywords: "lasso filter handwriting select rectangle box marquee drag move resize bigger smaller scale handle corner shift",
     steps: [
       "Pick the lasso (L) and draw a loop around what you want. Or just tap one thing.",
       "Rather drag a box? Click the lasso again and pick Rectangle (S), then drag a box around things. The lasso button shows which one you're using.",
+      "Tap the lasso again to choose what it picks up. Handwriting ignores pictures and highlighter. Choose Everything to select whole groups again.",
       "Drag inside the dashed box to move the selection.",
       "Pull a round corner handle to resize. Corners keep the proportions.",
       "While you drag, pink guide lines show when edges or middles line up with things nearby, and it snaps into line, like in Canva. Hold Alt to move freely.",
@@ -262,10 +263,10 @@ export const TOPICS: Topic[] = [
     id: "present",
     icon: "present",
     title: "Presenting your board",
-    keywords: "present presentation show slides slideshow full screen fullscreen pitch share meeting f5",
+    keywords: "laser pointer spotlight fading ink hidden present presentation show slides slideshow full screen fullscreen pitch share meeting f5",
     steps: [
       "Menu > Present (F5), or “Present spots” in the Spots list.",
-      "The toolbar and panels go away and Whitey fills the screen. Clicking the board only moves it, so nothing gets drawn by accident.",
+      "Move board pans. Use the bottom menu for Laser, Spotlight, Hidden or Fading ink. Draw a temporary highlight and it fades in two seconds. These effects stay out of the saved board.",
       "If you saved spots, Whitey shows them in order: press the arrow keys (or Next and Back at the bottom) to glide from one to the next.",
       "Press Esc (or Exit) to stop. You're back where you were.",
     ],
@@ -600,6 +601,19 @@ export const TOPICS: Topic[] = [
     actions: [{ label: "Check for updates", run: (_e, h) => h.checkForUpdates(), close: true }],
   },
   {
+    id: "quick-menu",
+    icon: "pen",
+    title: "QuickMenu and pen controls",
+    keywords: "quickmenu radial wheel paw color favorite size button xp pen stylus tablet pressure feel hover",
+    steps: [
+      "Right-click the board, tap the pen side button or tap with three fingers to open QuickMenu. Menu > QuickMenu opens it in the center. Drag with the right button to pan.",
+      "Tap a tool or a saved pen. Tap the paw for palette colors. Tap outside the wheel to close it.",
+      "The settings button opens Pen and buttons. Assign the eight slots clockwise from the top and choose what the pen side button and eraser end do.",
+      "Draw on the test pad to check buttons and pressure. Soft needs a lighter touch than Firm. Hover shows the pen size and color when your device supports it.",
+    ],
+    actions: [{ label: "Pen and buttons", run: (_e, h) => h.openPreferences("pen"), close: true }],
+  },
+  {
     id: "tablet",
     icon: "info",
     title: "Using the drawing tablet",
@@ -607,7 +621,7 @@ export const TOPICS: Topic[] = [
     steps: [
       "Hovering the pen over the tablet doesn't draw; touch to draw.",
       "If lines don't get thicker with pressure, open the XP-Pen driver settings and turn on “Windows Ink”.",
-      "The pen's lower side button usually acts as right-click, which slides the board around.",
+      "Tap the side button for QuickMenu or drag to pan. Change this in Preferences > Pen and buttons.",
     ],
   },
 ];
@@ -752,6 +766,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
     steps: [
       "Pick the lasso and draw a loop around what you want. Or just tap one thing.",
       "Rather drag a box? Tap the lasso again and pick Rectangle, then drag a box around things.",
+      "Tap the lasso again to choose what it picks up. Handwriting ignores pictures and highlighter. Choose Everything to select whole groups again.",
       "Drag inside the dashed box to move the selection.",
       "Pull a round corner handle to resize. Corners keep the proportions.",
       "While you drag, pink guide lines show when edges or middles line up with things nearby, and it snaps into line, like in Canva.",
@@ -768,7 +783,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   present: {
     steps: [
       "Menu > Present, or “Present spots” in the Spots list.",
-      "The toolbar and panels go away, so the board fills the screen. Touching the board only moves and zooms it, so nothing gets drawn by accident.",
+      "Use the bottom menu for Laser, Spotlight, Hidden or Fading ink. The ink fades in two seconds. Move board pans with one finger. Two fingers still move and zoom.",
       "If you saved spots, tap Next and Back at the bottom to glide from one to the next.",
       "Tap Exit to stop. You're back where you were.",
     ],

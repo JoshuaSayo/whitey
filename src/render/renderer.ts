@@ -670,7 +670,23 @@ export class Renderer {
       }
       ctx.stroke();
     }
-    if (live.eraser) {
+    if (live.tip && !e.presenting) {
+      const { x, y, width, color } = live.tip;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, width / 2, 0, 2 * Math.PI);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.25;
+      ctx.fill();
+      ctx.restore();
+    }
+    if (live.eraser && !e.presenting) {
       const s = worldToScreen(e.view, live.eraser.at.x, live.eraser.at.y);
       ctx.beginPath();
       ctx.arc(s.x, s.y, live.eraser.radius * e.view.zoom, 0, Math.PI * 2);
