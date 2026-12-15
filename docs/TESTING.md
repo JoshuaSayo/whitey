@@ -1,5 +1,12 @@
 # Testing
 
+## Whitey 0.1.41 · Selected PDF pages · 2026-12-16
+
+- TypeScript and production build passed. All 522 unit and 301 browser tests passed. Rust formatting, Clippy with warnings denied and all 22 standard Rust tests passed. The separate network test was excluded. The production dependency audit reported no known vulnerabilities.
+- Tested document order, one-step undo and redo, saving, missing or invalid pages, opening a damaged file, cancellation during rendering, dropping a file, navigating a long document and changing boards during import. The startup test opens a PDF before the welcome timer fires.
+- A fresh Windows debug profile imported two illustrated pages during startup and reopened both pictures and their frames. A production browser build also rendered pages 1 and 3 at 1280×820, 360×720, 320×640 and 640×320. The narrow layouts keep the status and buttons clear of scrolling previews.
+- The website checks covered the version link, the PDF and edge sticker gallery, connected boards, flowcharts, drawings, tour, keyboard and no-script paths. Hardware pen input and the signed Android build are separate checks.
+
 ## Whitey 0.1.40 · Connected boards · 2026-12-16
 
 - Typecheck and production build passed. 507 unit tests passed. The full Chromium run passed 294 tests. Repeated the 10 frame and connected-board tests after improving preview framing for distant notes. Rust format, Clippy with warnings denied, 22 standard tests and a separate live link fetch passed.

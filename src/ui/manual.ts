@@ -362,6 +362,18 @@ export const TOPICS: Topic[] = [
     actions: [{ label: "Open Preferences > Fonts", run: (_e, h) => h.openPreferences("fonts"), close: true }],
   },
   {
+    id: "pdf-pages",
+    icon: "pdf",
+    title: "Add pages from a PDF",
+    keywords: "import pdf document scan file reference pages grid",
+    steps: [
+      "Choose Menu > Boards & backups > Add PDF pages. On a phone, tap + Add > PDF pages. On Windows, you can drop a PDF onto the board.",
+      "Choose an unlocked PDF up to 40 MB. Tap page previews or type numbers like 1, 3–5. Pick up to 12 pages at a time.",
+      "Choose a row, column or grid and tap Add. Each selected page becomes a picture in a frame. The original file stays separate.",
+      "Drag a frame title to move its page. Zoom out to see the other pages. Undo removes the batch in one step.",
+    ],
+  },
+  {
     id: "paste",
     icon: "picture",
     title: "Pictures, and copy and paste",

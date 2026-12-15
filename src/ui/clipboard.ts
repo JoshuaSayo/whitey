@@ -34,6 +34,7 @@ export interface ClipboardHooks {
   addFontFiles(files: File[]): void;
   /** A pasted or dropped web address: make a link card for it. */
   pasteOutline?(text: string): boolean;
+  pastePdf(file: File, at: Vec | null): void;
   pasteLink(url: string, at: Vec | null): void;
 }
 
@@ -134,6 +135,12 @@ export class ClipboardController {
       this.pasteItems(items, at);
       return;
     }
+    const pdfs = [...(dt.files ?? [])].filter(f => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
+    if (pdfs.length) {
+      if (pdfs.length > 1) this.hooks.toast("Choose one PDF at a time.", 3500);
+      else this.hooks.pastePdf(pdfs[0], at);
+      return;
+    }
     const images = imageFiles(dt);
     const plain = dt.getData("text/plain") ?? "";
     if (!at && this.hooks.pasteOutline?.(plain)) return;
@@ -157,7 +164,7 @@ export class ClipboardController {
       this.hooks.addFontFiles(fonts);
       return;
     }
-    if (files.length > 0) this.hooks.toast("Only pictures (PNG, JPEG, GIF, WebP, BMP), text and font files can be pasted or dropped.", 4000);
+    if (files.length > 0) this.hooks.toast("Only PDF pages, pictures (PNG, JPEG, GIF, WebP, BMP), text and font files can be pasted or dropped.", 4000);
   }
 
   /** Items copied inside Whitey: same place when it is in view, else the middle of the view. */

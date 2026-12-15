@@ -1,0 +1,164 @@
+dialog:has(.pdf-import) {
+  width: min(580px, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px);
+}
+.dlg.pdf-import {
+  max-height: calc(100dvh - 32px);
+}
+.pdf-import .pdf-choices {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  margin: -4px;
+  min-height: min(104px, 30dvh);
+}
+.pdf-import > :not(.pdf-choices) {
+  flex-shrink: 0;
+}
+.pdf-import h2 svg {
+  width: 26px;
+  height: 26px;
+}
+.pdf-import .pdf-source {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+.pdf-import .pdf-choices:not([hidden]) {
+  display: grid;
+  gap: 12px;
+}
+.pdf-import .pdf-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.pdf-import .pdf-range button,
+.pdf-import .pdf-nav button,
+.pdf-import .pdf-previews button,
+.pdf-import input,
+.pdf-import select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  min-height: 42px;
+  border-radius: 10px;
+  font: inherit;
+  padding: 6px 10px;
+  min-width: 0;
+}
+.pdf-import .pdf-nav button {
+  font-size: 19px;
+  min-width: 44px;
+}
+.pdf-import .pdf-previews {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.pdf-import .pdf-previews button {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  place-items: center;
+  gap: 8px;
+  background: var(--surface-2);
+  padding: 8px 4px;
+  font-size: 13px;
+}
+.pdf-import .pdf-previews button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.pdf-import .pdf-previews button[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  color: white;
+  background: #5947c1;
+  border-radius: 50%;
+  font-weight: bold;
+  line-height: 21px;
+  width: 21px;
+}
+.pdf-import canvas {
+  width: 100%;
+  height: clamp(76px, 18dvh, 145px);
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px #34252b24);
+}
+.pdf-import label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 66px 1fr;
+  gap: 8px;
+}
+.pdf-import [role="status"] {
+  font-size: 13px;
+  color: var(--text);
+}
+.pdf-import .problem[role="status"] {
+  color: var(--danger);
+}
+.pdf-import .actions {
+  margin-top: 0;
+}
+.pdf-import .actions button {
+  min-height: 42px;
+}
+.pdf-import :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 480px) {
+  .dlg.pdf-import {
+    padding: 14px;
+    gap: 8px;
+  }
+  .pdf-import .pdf-previews {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pdf-import canvas {
+    height: clamp(64px, 12dvh, 110px);
+  }
+}
+
+.pdf-import .pdf-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.pdf-import .pdf-range label {
+  min-width: 0;
+}
+.pdf-import .pdf-range input {
+  width: 100%;
+}
+.pdf-import p.dlg-sub {
+  color: var(--text);
+}
+
+@media (max-height: 675px) {
+  .dlg.pdf-import {
+    padding: 12px;
+    gap: 6px;
+  }
+  .pdf-import .pdf-choices:not([hidden]) {
+    gap: 8px;
+  }
+  .pdf-import canvas {
+    height: 68px;
+  }
+}
+@media (max-height: 440px) {
+  .pdf-import .pdf-source {
+    display: none;
+  }
+  .dlg.pdf-import {
+    padding-block: 8px;
+  }
+}

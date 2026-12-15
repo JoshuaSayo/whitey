@@ -2,6 +2,12 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.41
+
+- Choose Menu > Boards & backups > Add PDF pages, or tap + Add > PDF pages on a phone. On Windows you can also drop a PDF on the board.
+- Tap previews or type a range like 1, 3–5. Add up to 12 pages at a time in a row, column or grid. Whitey reads unlocked PDFs up to 40 MB on your device.
+- Each page is a picture in a frame. Drag its title to move it. Undo removes the whole batch. The original PDF stays separate.
+
 ## 0.1.40
 
 - In Find, choose Open boards to search your open tabs. Preview a result before you jump or filter for unchecked tasks.

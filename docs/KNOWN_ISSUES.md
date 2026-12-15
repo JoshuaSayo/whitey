@@ -1,5 +1,6 @@
 # Known issues and limitations
 
+- **PDF import** places page images in document order. The board carries no original PDF, selectable text, form controls or working links. Choose unlocked files up to 40 MB and up to 12 pages per batch. For small type or detailed scans, add fewer pages together. Check unusual fonts and colours against the source. Cancelled imports can leave unreferenced images for Review files.
 - **Connected boards are local.** Update devices to v0.1.40 or later before moving format 18 files. Links across tabs stay local. Opening a portable copy does not reconnect its sources. If a saved place is deleted or its board is gone, relink or remove the jump.
 - **Find across tabs** checks open boards and available handwriting readings. It skips hidden, tucked, folded and panel-masked text. For a crowded view, use Frame overview to reach names hidden by another frame title.
 - **Pinned references** are temporary. A clipping is a snapshot at preview resolution (up to 1,440 pixels on its longest side). It stays visible after you hide, change or delete the source. Remove a clipping separately before sharing if it contains private information.
