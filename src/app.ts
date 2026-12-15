@@ -73,6 +73,7 @@ import { LinkController } from "./ui/links";
 import { importPdf } from "./ui/pdf-import";
 import { ClipboardController } from "./ui/clipboard";
 import { offerContinuation } from "./ui/continue-end";
+import { PageReview } from "./ui/page-review";
 import { openExportDialog } from "./ui/export";
 import { FindBar } from "./ui/find";
 import { InkIndex } from "./editor/ink-index";
@@ -188,6 +189,7 @@ export class WhiteyApp implements AppActions {
   readonly clipboard: ClipboardController;
   /** Link cards: titles and pictures from the web, and opening links. */
   readonly links: LinkController;
+  private readonly pageReview: PageReview;
   readonly connected: Connected;
   readonly find: FindBar;
   /** Reads handwriting in the background so Find can search it. */
@@ -211,6 +213,7 @@ export class WhiteyApp implements AppActions {
       onToolChanged: () => this.onToolPrefsChanged(),
     });
     this.ui = new WhiteyUI(this.editor, this.renderer, this, this.assets);
+    this.pageReview = new PageReview(this.comicDeps(), () => this.connected.dismissPin());
     tailHandle(this.comicDeps());
     setupSketch(this.comicDeps(),()=>this.poses());
     this.miniMap = new MiniMap(this.editor, this.renderer, () => this.ui.frameOverview(), id => this.ui.visitFrame(id));
@@ -341,6 +344,7 @@ export class WhiteyApp implements AppActions {
       layer,
       {
         onOpen: () => {
+          this.pageReview.dismiss();
           if (this.tour.active) this.tour.end(false);
           this.manual.close();
           this.ui.closePopover();
@@ -353,6 +357,7 @@ export class WhiteyApp implements AppActions {
     this.presenter = new Presenter(this.editor, {
       cancelInput: () => this.input.cancel(),
       clearPanels: () => {
+        this.pageReview.dismiss();
         this.input.cancel();
         if (this.tour.active) this.tour.end(false);
         this.manual.close();
@@ -533,6 +538,7 @@ export class WhiteyApp implements AppActions {
     if (this.find.open) this.find.close();
     if (!this.autosaver.manual) await this.autosaver.flush();
     const json = this.autosaver.isDirty && !this.editor.readOnly ? this.serialize() : null;
+    this.pageReview.dismiss();
     this.connected.leaving(id);
     const left = this.autosaver.detach();
     this.sessions.set(id, { history: this.editor.history.save(), unsaved: left.dirty ? json : null, changed: left.changed });
@@ -1192,6 +1198,11 @@ export class WhiteyApp implements AppActions {
       assets: this.assets, fonts: this.fonts }, mode);
   }
 
+  reviewPages(): void {
+    this.input.cancel();
+    this.pageReview.open();
+  }
+
   exportBoard(asImage = false): void {
     this.ui.closePopover();
     this.ui.commitNoteEdit();
@@ -1202,6 +1213,7 @@ export class WhiteyApp implements AppActions {
       fonts: this.fonts,
       platform: this.platform,
       ui: this.ui,
+      pages: () => this.reviewPages(),
       saved: this.settings.export,
       remember: (o) => {
         this.settings.export = { format: o.format, scale: o.scale, background: o.background };
@@ -1522,7 +1534,7 @@ export class WhiteyApp implements AppActions {
       this.manual.close();
       return true;
     }
-    return this.connected.dismissPin();
+    return this.pageReview.dismiss() || this.connected.dismissPin();
   }
 
   // ----------------------------------------------------------------- touch

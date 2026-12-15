@@ -31,6 +31,8 @@ Use a normal link to an image in `/media/` and set a short `data-title` on text 
 
 Read the latest changelog entry alongside the page. Lead with the whiteboard and show new tools in context. Update affected examples, controls, captions, images and alternatives. Check the page with a keyboard, at phone width, with reduced motion and without JavaScript. Update the short `#release-note` in `index.html` for every version, even a bug fix. Keep its `data-version` and visible version in sync with `package.json`. The note appears only when the public release matches. The Website workflow runs the checks above. Tag builds also check the summary, changelog and local links before packaging.
 
+The **Mark up** screenshot and two-page study come from Whitey's own editor and export flow. After building the app, run `node website/capture/mark-pages.cjs`. Check the result in a separate PDF reader. The first page shows the windows at night and the second page shows the morning sun. Both should have highlights, with no toolbar or frame titles.
+
 The **PDF pages** preview at `#collect` uses the original train illustrations in a three-page field guide. Run `npm run build` then `node website/capture/pdf-pages.cjs` to import pages 1 and 3 in the production editor on a disposable board. Check both frames, the notes and the page numbers before committing the image.
 
 The Connected boards demo at `#connected` uses the two original train illustrations from `boards/mood.whitey`. Search the two examples, pin a picture, clip the windows and draw. Test zoom, source, Back, Undo, Close and Escape at desktop and phone widths. Nothing is saved.

@@ -81,14 +81,15 @@ export function frameItems(items: readonly Item[], f: BoardFrame, ids?: Readonly
 }
 
 // Attach new marks, never re-parent existing art on resize or when the frame passes over it.
-export function captureNew(before: readonly Item[], next: readonly Item[]): readonly Item[] {
+export function captureNew(before: readonly Item[], next: readonly Item[], preferred?: string): readonly Item[] {
   if (next.length <= before.length || !before.some(isBoardFrame)) return next;
   const frames = before.filter(isBoardFrame).filter(it => !it.locked && !isHidden(it));
+  const page = preferred && frames.find(f => f.id === preferred);
   const old = new Set(before.map(it => it.id));
   let changed = false;
   const result = next.map(it => {
     if (it.frameId || it.locked || isBoardFrame(it) || old.has(it.id)) return it;
-    const target = frames.find(f => placedInside(it, f));
+    const target = page && placedInside(it, page) ? page : frames.find(f => placedInside(it, f));
     if (!target) return it;
     changed = true;
     return { ...it, frameId: target.id };

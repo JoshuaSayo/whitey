@@ -1,0 +1,193 @@
+.page-review {
+  position: fixed;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  padding: 4px;
+}
+.page-review button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  min-height: 42px;
+  border-radius: 10px;
+  cursor: pointer;
+  background: transparent;
+}
+.page-review .btn {
+  flex: none;
+  width: 42px;
+}
+.page-review .review-title {
+  font-weight: 600;
+  max-width: 200px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.page-review .review-done {
+  background: var(--accent-soft);
+  padding-inline: 12px;
+  font-weight: 600;
+}
+.page-review button:enabled:hover {
+  background: var(--surface-2);
+}
+.page-review button:disabled {
+  opacity: 0.4;
+}
+#app:has(.page-review) .semantic-titles,
+[data-focus="true"] .page-review {
+  display: none;
+}
+dialog:has(.page-pdf) {
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100dvh - 20px);
+}
+.dlg.page-pdf {
+  max-height: calc(100dvh - 24px);
+}
+.page-pdf h2 svg {
+  width: 26px;
+  height: 26px;
+}
+.page-pdf > :not(.pdf-rows) {
+  flex-shrink: 0;
+}
+.page-pdf .pdf-rows {
+  overflow: auto;
+  min-height: 68px;
+  overscroll-behavior: contain;
+}
+.page-pdf .pdf-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  padding: 6px;
+}
+.page-pdf .pdf-row:has(input:checked) {
+  background: var(--accent-soft);
+  border-radius: 10px;
+}
+.page-pdf .pdf-row label {
+  display: grid;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: 24px 94px minmax(0, 1fr);
+  grid-template-rows: 1fr 1fr;
+  gap: 0 10px;
+  align-items: center;
+}
+.page-pdf input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  margin: 0;
+  grid-row: span 2;
+}
+.page-pdf .page-thumb {
+  display: grid;
+  place-items: center;
+  grid-row: span 2;
+  height: 68px;
+  overflow: hidden;
+  font-size: 12px;
+}
+.page-pdf .page-thumb canvas {
+  border: 1px solid var(--line);
+}
+.page-pdf .pdf-row strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  align-self: end;
+}
+.page-pdf .pdf-row small {
+  align-self: start;
+  padding-top: 3px;
+}
+.page-pdf .page-options {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.page-pdf select {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 6px;
+  min-width: 0;
+}
+.page-pdf button,
+.page-pdf select {
+  min-height: 42px;
+}
+.page-pdf .pdf-row .btn {
+  width: 42px;
+  flex: none;
+}
+.page-pdf p.dlg-sub,
+.page-pdf p[role="status"] {
+  color: var(--text);
+  font-size: 13px;
+}
+.page-pdf :focus-visible,
+.page-review :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.dlg button.frame-pdf-link {
+  align-self: flex-start;
+}
+@media (max-width: 520px) {
+  .dlg.page-pdf {
+    padding: 12px;
+    gap: 8px;
+  }
+  .page-pdf .pdf-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 3px;
+    padding: 5px;
+  }
+  .page-pdf .pdf-row label {
+    grid-column: 1/-1;
+    grid-template-columns: 24px 72px minmax(0, 1fr);
+  }
+  .page-pdf .page-thumb canvas {
+    max-width: 70px !important;
+  }
+  .page-pdf .pdf-row button:first-of-type {
+    grid-column: 2;
+  }
+  .page-pdf .pdf-row button:first-of-type.btn {
+    grid-column: 3;
+  }
+}
+@media (max-height: 450px) {
+  .dlg.page-pdf {
+    padding: 8px 12px;
+    gap: 5px;
+  }
+  .page-pdf p.dlg-sub {
+    display: none;
+  }
+  .page-pdf .actions {
+    margin-top: 0;
+  }
+  .page-pdf p[role="status"] {
+    white-space: normal;
+  }
+}

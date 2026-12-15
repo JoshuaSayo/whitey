@@ -105,6 +105,8 @@ export class Editor {
   readonly history = new History(200);
 
   tool: Tool = "pen";
+  /** Temporary preference for capturing new marks when two frames overlap. */
+  annotationFrame?: string;
   previousTool: Tool = "eraser";
   penControls = penControls();
   lassoFilter: LassoFilter = "all";
@@ -224,7 +226,7 @@ export class Editor {
   /** Replace the item list as one undoable step. */
   commit(next: readonly Item[], label: string, selectionAfter?: Iterable<string>): void {
     if (this.readOnly) return;
-    next = followTargets(captureNew(this.items, next));
+    next = followTargets(captureNew(this.items, next, this.annotationFrame));
     const selBefore = [...this.selection];
     const selAfter = selectionAfter ? [...selectionAfter] : this.pruneSelection(next, this.selection);
     if (next === this.items && sameIds(selBefore, selAfter)) return;

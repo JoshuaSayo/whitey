@@ -1,5 +1,12 @@
 # Testing
 
+## Whitey 0.1.42 · Markup and ordered PDF export · 2026-12-16
+
+- TypeScript and the production build passed. All 526 unit tests and 304 Chromium tests passed. Rust formatting, Clippy with warnings denied and 22 standard Rust tests passed. The network test was excluded.
+- Checked membership and overlap, hidden and pinned items, paper bounds, mixed page sizes and PDF offsets. The browser test draws on the board, reorders two pages without moving the frames, exports and reopens the PDF. Other cases cover a missing picture, cancellation, toolbar wrapping, phone rotation and restoring the previous tool.
+- A fresh Windows debug profile imported illustrated pages 1 and 3, navigated, reordered and generated a two-page PDF with the native save dialog stubbed. Both frames, image assets and the attached highlight persisted after reopening. Poppler independently rendered both pages of the website sample in the chosen order.
+- The release check and five website suites passed. Phone layouts were simulated. Signed packages and physical devices are checked separately.
+
 ## Whitey 0.1.41 · Selected PDF pages · 2026-12-16
 
 - TypeScript and production build passed. All 522 unit and 301 browser tests passed. Rust formatting, Clippy with warnings denied and all 22 standard Rust tests passed. The separate network test was excluded. The production dependency audit reported no known vulnerabilities.

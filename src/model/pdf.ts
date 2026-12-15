@@ -1,4 +1,4 @@
-// A one-page PDF holding a single JPEG picture of the board. Hand-written (no
+// A PDF with a JPEG for each board area or frame. Hand-written (no
 // library): the format for this is small and stable, and it keeps the app light.
 // The page is sized to the board at 96 dots per inch, so the PDF prints at the
 // size she sees at 100% zoom; the picture inside can be sharper (2× or 3×).
@@ -32,6 +32,16 @@ function pdfText(s: string): string {
 }
 
 export function buildPdf(img: PdfImage, page: { w: number; h: number }, title = "Whitey board"): Uint8Array {
+  return buildPagePdf([{ img, page }], title);
+}
+
+export interface PdfPage {
+  img: PdfImage;
+  page: { w: number; h: number };
+}
+
+export function buildPagePdf(pages: readonly PdfPage[], title = "Whitey pages"): Uint8Array {
+  if (!pages.length) throw new Error("Select at least one page.");
   const enc = new TextEncoder();
   const chunks: Uint8Array[] = [];
   const offsets: number[] = [];
@@ -51,22 +61,30 @@ export function buildPdf(img: PdfImage, page: { w: number; h: number }, title = 
   // The binary comment line tells tools the file holds binary data.
   push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
   object(1, "<< /Type /Catalog /Pages 2 0 R >>");
-  object(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  object(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.w} ${page.h}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
-  object(4, [
-    `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.jpeg.length} >>\nstream\n`,
-    img.jpeg,
-    "\nendstream",
-  ]);
-  const content = `q ${page.w} 0 0 ${page.h} 0 0 cm /Im0 Do Q`;
-  object(5, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-  object(6, `<< /Title (${pdfText(title)}) /Producer (Whitey) >>`);
+  const kids = pages.map((_, i) => 3 + i * 3 + " 0 R").join(" ");
+  object(2, `<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`);
+  for (const [i, { img, page }] of pages.entries()) {
+    const base = 3 + i * 3;
+    object(
+      base,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.w} ${page.h}] /Resources << /XObject << /Im0 ${base + 1} 0 R >> >> /Contents ${base + 2} 0 R >>`,
+    );
+    object(base + 1, [
+      `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.jpeg.length} >>\nstream\n`,
+      img.jpeg,
+      "\nendstream",
+    ]);
+    const content = `q ${page.w} 0 0 ${page.h} 0 0 cm /Im0 Do Q`;
+    object(base + 2, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+  }
+  const info = 3 + 3 * pages.length;
+  object(info, `<< /Title (${pdfText(title)}) /Producer (Whitey) >>`);
 
   const xref = length;
-  let table = `xref\n0 7\n0000000000 65535 f \n`;
-  for (let n = 1; n <= 6; n++) table += `${String(offsets[n]).padStart(10, "0")} 00000 n \n`;
+  let table = `xref\n0 ${info + 1}\n0000000000 65535 f \n`;
+  for (let n = 1; n <= info; n++) table += `${String(offsets[n]).padStart(10, "0")} 00000 n \n`;
   push(table);
-  push(`trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  push(`trailer\n<< /Size ${info + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
 
   const out = new Uint8Array(length);
   let at = 0;
