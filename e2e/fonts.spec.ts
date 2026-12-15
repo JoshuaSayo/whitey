@@ -97,7 +97,7 @@ test("the Font list shows each font in its own letters and changes the selected 
   // Saved with the board, as format 6
   await expect(page.locator(".save-state")).toHaveText("Saved");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("whitey.workspace")!));
-  expect(saved.version).toBe(15);
+  expect(saved.version).toBe(16);
   expect(saved.items[0].font).toBe("lora");
 });
 

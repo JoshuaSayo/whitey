@@ -103,7 +103,7 @@ export function overlappingEntries(items: readonly Item[], entries: readonly Lay
   return entries.filter((e) => e.ids.some((id) => bboxIntersects(itemBBox(byId.get(id)!), area)));
 }
 
-const SHAPE_NAMES = { rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" } as const;
+const SHAPE_NAMES = { diamond: "Diamond", triangle:"Triangle", rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" } as const;
 
 /** A short, friendly name for a layer row. */
 export function layerLabel(entry: LayerEntry, byId: ReadonlyMap<string, Item>): string {
@@ -123,7 +123,7 @@ export function itemLabel(it: Item): string {
     case "shape":
       if(it.frame) return "Frame · " + it.frame;
       if(isPanel(it))return "Panel border";
-      return it.connector ? (it.connector.label ? "Connector · " + it.connector.label : "Connector") : SHAPE_NAMES[it.kind];
+      return it.connector ? (it.connector.label ? "Connector · " + it.connector.label : "Connector") : it.label || SHAPE_NAMES[it.kind];
     case "note": {
       const text = it.text.trim().replace(/\s+/g, " ");
       if (it.topic) return (it.topic.parent ? "Idea · " : "Mind map · ") + (text.slice(0, 28) || "Untitled");
