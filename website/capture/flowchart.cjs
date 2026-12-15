@@ -1,0 +1,119 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const { version } = require("../../package.json");
+const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
+
+(async () => {
+  const browser = await chromium.launch({channel:process.env.PW_CHANNEL});
+  try {
+    for (const width of [1280, 320, 390]) {
+      const page = await browser.newPage({ viewport:{ width, height:810 }, hasTouch:true, reducedMotion:"reduce" });
+      page.setDefaultTimeout(5500);
+      const errors = [];
+      page.on("pageerror", err => errors.push(err.message));
+      await page.route("https://api.github.com/**", route => route.fulfill({json:{tag_name:"v"+version,assets:[]}}));
+      await page.goto(site + "#flowchart");
+      const demo = page.locator("#flowchart");
+      const paper = demo.locator(".flow-paper");
+      const stops = demo.locator(".flow-stop");
+      const plus = demo.locator(".flow-insert");
+      const tool = name => demo.locator('[data-flow="' + name + '"]');
+      const editor = page.locator("#flow-editor");
+      const field = editor.getByLabel("Shape label");
+      const submit = editor.locator('[type="submit"]');
+      const lines = () => paper.locator(".flow-lines g path").evaluateAll(paths => paths.map(p => p.getAttribute("d")));
+      const fits = async () => {
+        assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+        assert.ok(await paper.evaluate(p => {
+          const r = p.getBoundingClientRect();
+          return [...p.querySelectorAll("button")].every(b => {
+            const box = b.getBoundingClientRect();
+            return box.width >= 44 && box.height >= 44 && box.left >= r.left && box.top >= r.top &&
+              box.right <= r.right && box.bottom <= r.bottom;
+          });
+        }), "All shapes and arrow controls fit at " + width);
+      };
+      await page.locator("#release-note").waitFor();
+      await stops.first().waitFor();
+      await fits();
+      assert.equal(await stops.count(),4);
+      assert.equal(await plus.count(),3);
+      const first = await lines();
+      await stops.first().press("ArrowRight");
+      assert.notDeepEqual(await lines(),first);
+      await tool("undo").tap();
+      assert.deepEqual(await lines(),first);
+      const box = await stops.first().boundingBox();
+      await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+      await page.mouse.down();
+      await page.mouse.move(box.x+box.width/2+16,box.y+box.height/2+18,{steps:6});
+      await page.mouse.up();
+      assert.notDeepEqual(await lines(),first);
+      assert.equal(await editor.isVisible(),false);
+      await tool("tidy").click();
+      assert.deepEqual(await lines(),first);
+      await plus.first().tap();
+      await field.fill("Weather");
+      await page.keyboard.press("Escape");
+      assert.equal(await stops.count(),4);
+      await plus.first().press("Enter");
+      await field.fill("Weather");
+      await submit.click();
+      assert.equal(await stops.count(),5);
+      assert.equal(await plus.count(),4);
+      await fits();
+      const captions = await plus.locator("small").evaluateAll(items=>items.map(el=>el.getBoundingClientRect().toJSON()));
+      assert.ok(captions[0].right < captions[1].left || captions[0].bottom < captions[1].top, "Yes and No stay distinct");
+      await stops.last().tap();
+      await field.fill("Wait <rain>");
+      await submit.click();
+      assert.equal(await stops.last().innerText(),"Wait <rain>");
+      await tool("undo").tap();
+      assert.equal(await stops.last().innerText(),"Weather");
+      await tool("redo").tap();
+      assert.equal(await stops.last().innerText(),"Wait <rain>");
+      await tool("reset").tap();
+      await tool("draw").tap();
+      const pad = await editor.locator("canvas").boundingBox();
+      const points = [[.5,.1],[.92,.5],[.5,.9],[.08,.5],[.5,.1]];
+      for (const [i,[x,y]] of points.entries()) {
+        await page.mouse.move(pad.x+pad.width*x,pad.y+pad.height*y,{steps:i ? 6 : 1});
+        if (!i) await page.mouse.down();
+      }
+      await page.mouse.up();
+      assert.equal(await editor.locator('[data-kind="diamond"][aria-pressed=true]').count(),1);
+      await field.fill("Picnic?");
+      await submit.click();
+      await tool("connect").tap();
+      await stops.last().tap();
+      await stops.first().tap();
+      assert.equal(await plus.count(),4);
+      await fits();
+      await stops.last().tap();
+      await editor.locator(".remove-stop").click();
+      assert.equal(await stops.count(),4);
+      assert.equal(await plus.count(),3);
+      await tool("undo").tap();
+      assert.equal(await stops.count(),5);
+      await tool("reset").tap();
+      await page.locator("#release-note a").click();
+      await page.locator("#plan").waitFor();
+      assert.equal(await page.locator("#plan .still").count(),3);
+      await page.locator("#plan .flow-jump").click();
+      await demo.waitFor();
+      assert.equal(await page.evaluate(()=>location.hash),"#flowchart");
+      if (width < 500) {
+        const picker = page.locator(".demo-picker select");
+        await picker.selectOption("demo-connectors");
+        await page.locator("#demo-connectors").waitFor();
+        await picker.selectOption("flowchart");
+      }
+      await page.setViewportSize({width:740,height:360});
+      await page.waitForTimeout(200);
+      await fits();
+      assert.deepEqual(errors,[]);
+      console.log("Flowchart, live note, navigation and rotation passed at " + width);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+})().catch(err => { console.error(err); process.exitCode=1; });

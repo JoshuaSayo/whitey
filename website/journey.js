@@ -19,18 +19,37 @@
     frame.prepend($("#atlas").content.cloneNode(true));
   }
   const browse = all(".experiments button");
-  const demos = all(".scenes article");
+  const picker = $(".demo-picker select");
+  const demos = browse.map(button => document.getElementById(button.getAttribute("aria-controls")));
   $("#discover").hidden = false;
   $(".demo-nav").hidden = false;
+  function showDemo(i) {
+    browse.forEach((el, n) => el.setAttribute("aria-pressed", String(i === n)));
+    demos.forEach((el, n) => el.hidden = i !== n);
+    picker.selectedIndex = i;
+  }
   browse.forEach((button, i) => {
-    button.onclick = () => {
-      browse.forEach((el, n) => el.setAttribute("aria-pressed", String(i === n)));
-      demos.forEach((el, n) => el.hidden = i !== n);
-      if (matchMedia("(max-width: 850px)").matches && demos[i].getBoundingClientRect().bottom > innerHeight) {
-        $(".experiments").scrollIntoView({block:"start"});
-      }
-    };
+    picker.add(new Option(button.textContent, demos[i].id));
+    button.onclick = () => showDemo(i);
   });
+  picker.onchange = () => showDemo(picker.selectedIndex);
+  function openFlow() {
+    showDemo(0);
+    const target = demos[0];
+    target.scrollIntoView({ block: "start" });
+    target.querySelector("button").focus({ preventScroll: true });
+  }
+  for (const link of all(".flow-jump")) {
+    link.hidden = false;
+    link.onclick = event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash !== "#flowchart") history.pushState(null, "", "#flowchart");
+      openFlow();
+    };
+  }
+  window.addEventListener("hashchange", () => { if (location.hash === "#flowchart") openFlow(); });
+  if (location.hash === "#flowchart") requestAnimationFrame(openFlow);
   // Work in the SVG's coordinate system so dragging stays accurate at any zoom.
   const story = $("#demo-connectors");
   const paper = $(".story-notes", story);
@@ -323,7 +342,10 @@
     for (const box of occupied.sort((a,b)=>b.bottom-a.bottom)) {
       if (box.bottom > bottom-height-4 && box.top < bottom+4) bottom = box.top-6;
     }
-    backTop.style.setProperty("--dock",bottom >= base-limit ? (bottom-base)+"px" : "0px");
+    const frame = $('#flowchart').getBoundingClientRect();
+  const constrained = frame.top < base && frame.bottom > base-height && bottom < base-limit && occupied.some(box => box.bottom > base-height && box.top < base);
+  backTop.style.visibility = constrained ? "hidden" : "";
+  backTop.style.setProperty("--dock",bottom >= base-limit ? (bottom-base)+"px" : "0px");
   }
   // Only the link artwork has a clock. Keep native #top scrolling, focus and
   // cancellation, even on a short trip where the page arrives before Whitey.
@@ -489,9 +511,13 @@
     }
     const hide = scrollY < Math.max(430,innerHeight*.78);
     if (backTop.hidden !== hide) backTop.hidden = hide;
-    if (hide || innerWidth >= 1280) backTop.style.removeProperty("--dock");
+    if (hide || innerWidth >= 1280) {
+      backTop.style.removeProperty("--dock");
+      backTop.style.removeProperty("visibility");
+    }
     else dockTimer = setTimeout(dock,125);
   }
+  $("#flowchart").addEventListener("boardlayout", () => { if (!flight) land(); });
   backTop.addEventListener("click",event=>{
     if (flight || !active() || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     fly();

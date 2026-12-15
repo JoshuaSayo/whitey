@@ -29,15 +29,18 @@ Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whi
 
 1. Add a section for the new version at the top of `CHANGELOG.md` (it becomes the release notes she sees).
 2. Bump the version in `package.json` (Tauri reads it from there) and in `src-tauri/Cargo.toml`.
-3. Commit, then tag and push:
+3. Review the website for every release. Match the new changelog section to the whiteboard examples, feature text, screenshots and demos. Update the version and short summary in `#release-note` in `website/index.html`, including for fixes. Run `node website/capture/release.cjs` and the [website checks](../website/README.md). Check desktop and phone layouts. The Website workflow tests the page and the tag workflow checks the version again before packaging.
+4. Commit, then tag and push:
    ```bash
    git tag v0.2.0
    git push origin v0.2.0
    ```
    The workflow fails early if the tag does not match `package.json` or the signing secret is missing.
    The `checksums` job runs last: it uploads `SHA256SUMS.txt` and adds a "Check your download" table (SHA-256 + VirusTotal link per file) to the release page. The installer and APKs also get GitHub build attestations (`gh attestation verify <file> --repo JoshuaSayo/whitey`). With a `VIRUSTOTAL_API_KEY` secret (free key from virustotal.com), the files are also sent to VirusTotal so the links show results right away.
-4. Open the draft release on GitHub, check the assets (`.exe`, `.exe.sig`, `latest.json`, `_android.apk`, `_android-32bit.apk`; wait for the Android job, which finishes after the Windows one), and publish it. Publishing is what both apps see: Windows reads `latest.json`, and the Android app (0.1.9+) reads the same `latest.json` and downloads `Whitey_<version>_android.apk` (or the `-32bit` one) from the release, so never publish before both APKs are attached.
+5. Open the draft release on GitHub, check the assets (`.exe`, `.exe.sig`, `latest.json`, `_android.apk`, `_android-32bit.apk`; wait for the Android job, which finishes after the Windows one), and publish it. Publishing is what both apps see: Windows reads `latest.json`, and the Android app (0.1.9+) reads the same `latest.json` and downloads `Whitey_<version>_android.apk` (or the `-32bit` one) from the release, so never publish before both APKs are attached.
    From a terminal with the GitHub CLI signed in: `gh release edit vX.Y.Z --repo JoshuaSayo/whitey --draft=false --latest`.
+
+6. After publishing, open the [public download section](https://whitey-app.vercel.app/#download). Verify the version, summary, Windows and Android links, checksums and the highlighted example against the published release. If GitHub is unavailable, the page should link to the releases page and hide the summary.
 
 ## First install on her PC
 

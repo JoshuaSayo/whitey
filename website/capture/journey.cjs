@@ -65,7 +65,8 @@ const evidence = process.env.REVIEW_DIR;
     for (const width of [1280,375]) {
       await page.setViewportSize({width,height:900});
       const pick = async name=>{
-        await button(name,locate(".experiments")).tap();
+        if (await locate(".demo-picker select").isVisible()) await locate(".demo-picker select").selectOption({label:name});
+        else await button(name,locate(".experiments")).tap();
         assert.equal(await sample.getAttribute("aria-label"),name+" sample");
       };
       const status = ()=>sample.locator("output").innerText();
@@ -205,7 +206,7 @@ const evidence = process.env.REVIEW_DIR;
       assert.match(await status(),/Latest/);
       assert.equal(await sample.locator(".saved img").evaluate(el=>getComputedStyle(el).opacity),"0");
       assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
-      console.log("9 interactive scenes and 5 creative projects passed at",width);
+      console.log("9 classic interactive scenes and 5 creative projects passed at",width);
     }
     for (const example of await locate(".picker a").all()) {
       await example.tap();

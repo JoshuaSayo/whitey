@@ -1,0 +1,110 @@
+/* Keep the board and every stop in reach on a phone. */
+.demo-picker { display:none }
+#features .intro a, .flow-jump, #release-note a { color:var(--plum); text-decoration:underline; text-underline-offset:.18em }
+#plan .flow-jump { display:inline-flex; align-items:center; gap:6px; font-weight:650; margin-top:12px; min-height:44px }
+#release-note { margin:-15px auto 30px; font-size:16px; max-width:62ch; text-wrap:balance }
+#release-note b { color:var(--plum) }
+#discover h2 { max-width:72%; margin-inline:auto }
+.clips button { min-height:44px }
+#flowchart { scroll-margin-top:16px }
+.flow-tools { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:12px }
+.flow-tools button, .flow-kinds button {
+  display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; min-width:44px;
+  padding:8px 12px; font:600 15px/1.2 Inter,sans-serif; letter-spacing:-.02em;
+  border:1px solid var(--edge); border-radius:12px; background:var(--page);
+}
+.flow-tools button:nth-child(n+4) { padding:7px }
+.flow-tools [data-flow=undo] { margin-left:auto }
+.flow-tools button:enabled:hover, .flow-kinds button:hover { background:var(--wash) }
+.flow-tools [data-flow=draw], .flow-tools [aria-pressed=true], .flow-kinds button[aria-pressed=true],
+.flow-tools button:enabled:is([data-flow=draw],[aria-pressed=true]):hover {
+  background:var(--plum); color:var(--page); border-color:var(--plum)
+}
+.flow-tools .icon { width:20px; height:20px }
+.flow-paper {
+  aspect-ratio:auto; height:400px; background:radial-gradient(#cdc4e2 1.1px,transparent 1.3px) 9px 6px / 21px 21px,#fffefa;
+  color:#292638; user-select:none; -webkit-user-select:none;
+}
+.flow-lines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.flow-lines g path { stroke:#6351ab; stroke-width:3.2; marker-end:url(#flow-tip) }
+.flow-stop, .flow-insert { position:absolute; translate:-50% -50%; display:grid; place-items:center; touch-action:none }
+.flow-stop { cursor:grab; border-radius:18px; padding:0; color:#292638; isolation:isolate }
+.flow-stop:active { cursor:grabbing }
+.flow-stop:focus-visible, .flow-insert:focus-visible { outline:3px solid #5138bf; outline-offset:0 }
+.flow-stop:hover, .flow-stop[aria-pressed=true] { filter:drop-shadow(0 3px 0 #bbaaf5) }
+.flow-stop[data-source] { outline:3px dashed #5e3ac7; outline-offset:3px }
+.flow-step { width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; pointer-events:none }
+.flow-silhouette { position:absolute; inset:0; width:100%; height:100%; overflow:visible; z-index:-1;
+  stroke-width:2.5; stroke:#36304a; filter:drop-shadow(0 4px 0 #72609225) }
+.flow-step [data-art] { width:65%; height:48%; object-fit:contain; flex:none; stroke-width:3.3; margin-bottom:2px }
+.flow-step [data-art=cat] { height:31%; width:38%; margin-bottom:0 }
+.flow-step [data-art=train] { width:82% }
+.flow-step span { display:block; line-height:1.02; font-size:var(--letter,22px); max-width:86%; overflow-wrap:anywhere; text-align:center; text-wrap:balance }
+.flow-step[data-kind=ellipse] span { max-width:74% }
+.flow-step[data-kind=diamond] span { max-width:61%; font-size:min(var(--letter,20px),26px) }
+.flow-step[data-kind=triangle] span { max-width:53%; margin-top:16% }
+.flow-insert { width:44px; height:44px; border-radius:50%; color:#5734bb; font:600 22px/1 Inter,sans-serif; touch-action:manipulation }
+.flow-insert span {
+  display:grid; place-items:center; width:30px; height:30px; border:2px solid #6a50c0;
+  background:#fffefa; border-radius:50%; box-shadow:0 2px 2px #42326926;
+}
+.flow-paper[data-vertical] .flow-insert span { width:26px; height:26px; font-size:19px }
+.flow-insert:hover span, .flow-insert:focus-visible span { color:white; background:#5935d7 }
+.flow-insert small { position:absolute; bottom:99%; font:600 20px/1 Caveat,cursive; background:#fffefa; color:#4c3b77; border-radius:8px; padding-inline:3px }
+.flow-paper[data-vertical] small { bottom:auto; right:100%; font-size:18px }
+.flow-paper[data-vertical] .flow-insert[data-side=right] small { right:auto; left:100% }
+.flow-status { display:block; font-size:15px; line-height:1.45; color:var(--plum); font-weight:560; margin:17px 0 13px }
+.flow-paper[data-linking] .flow-stop { cursor:crosshair }
+.flow-paper[data-linking] .flow-links { visibility:hidden }
+[data-motion=on] .flow-stop:hover .flow-step [data-art] { animation:flow-nod .4s ease-out }
+@keyframes flow-nod { 40% { transform:translateY(-3px) rotate(-5deg) } }
+#flow-editor { width:min(480px,94vw); max-height:calc(100dvh - 18px); background:var(--page); padding:20px; text-align:left; overflow:auto }
+#flow-editor form { display:grid; gap:14px }
+#flow-editor h3 { font-size:24px; line-height:1.15 }
+#flow-editor p { margin:0; color:var(--pencil); font-size:14px; line-height:1.4 }
+.flow-draft { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr); gap:8px }
+.flow-draft canvas, .flow-preview { width:100%; border:1px solid var(--edge); border-radius:14px;
+  background:radial-gradient(#ded8ea 1px,transparent 1.3px) 0 0/16px 16px,#fffefa; aspect-ratio:5/3 }
+.flow-draft canvas { touch-action:none; cursor:crosshair }
+.flow-preview { display:grid; place-items:center; isolation:isolate; font:600 22px/1 Caveat,cursive; color:#292638 }
+.flow-preview .flow-step { width:86%; height:85% }
+.flow-preview .flow-step span { font-size:clamp(13px,4vw,19px) }
+.flow-kinds { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px }
+.flow-kinds button { padding:7px 1px; font-size:14px }
+#flow-editor label { font-size:15px; font-weight:600 }
+#flow-editor input { width:100%; margin-top:5px; border:1px solid var(--edge); border-radius:10px; padding:11px; font:400 16px Inter,sans-serif; background:var(--page); color:var(--text) }
+#flow-editor .actions { margin:0; justify-content:flex-end; flex-wrap:wrap; gap:8px }
+#flow-editor .actions button { padding:8px 12px; font-size:15px; min-height:44px }
+#flow-editor .remove-stop { margin-right:auto; color:var(--plum); text-decoration:underline }
+@media (max-width:850px) {
+  .lab .experiments { display:none }
+  .demo-picker { display:flex; align-items:center; gap:12px; margin:auto; font-size:15px; font-weight:600; max-width:100% }
+  .demo-picker select { min-width:0; max-width:65vw; min-height:46px; font:inherit; padding:8px 12px; color:var(--text); background:var(--wash); border:1px solid var(--edge); border-radius:12px }
+  #flowchart { scroll-margin-top:84px }
+}
+@media (max-width:680px) {
+  .lab { gap:14px }
+  #discover h2 { max-width:100% }
+  .flow-tools { gap:4px }
+  .flow-tools button { font-size:14px; padding:8px; gap:5px }
+  .flow-tools .icon { width:18px; height:18px }
+  .flow-status { font-size:14px }
+}
+@media (max-width:530px) {
+  .flow-tools { display:grid; grid-template-columns:repeat(6,1fr); gap:4px; margin-bottom:7px }
+  .flow-tools button { padding:6px; grid-column:span 2 }
+  .flow-tools [data-flow=draw] { grid-column:span 3 }
+  .flow-tools [data-flow=connect] { grid-column:span 3 }
+  .flow-tools [data-flow=tidy] { grid-column:span 3 }
+  .flow-tools button:nth-child(n+4) { grid-column:span 1;width:100% }
+  #flow-editor { padding:14px }
+  .flow-draft { gap:4px }
+  .flow-kinds button { font-size:13px }
+  #flow-editor .actions button { font-size:14px; padding-inline:9px }
+  #flow-editor form { gap:10px }
+  #flow-editor .flow-preview .flow-step span { font-size:13px }
+}
+@media(max-width:360px) {
+  .demo-picker { font-size:14px; gap:6px }
+  #flow-editor .flow-kinds button { font-size:12px }
+}

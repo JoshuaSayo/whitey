@@ -13,17 +13,24 @@ python -m http.server 8080 --bind 127.0.0.1 --directory website
 Open http://127.0.0.1:8080/. With the repository's npm dependencies and Playwright Chromium installed, run these in a second terminal.
 
 ```sh
+node website/capture/release.cjs
 node website/capture/check.cjs
+node website/capture/flowchart.cjs
 node website/capture/journey.cjs
 node website/capture/ink.cjs
-node website/capture/og.cjs
 ```
 
 Set `PW_CHANNEL=chrome` to use installed Chrome. In PowerShell use `$env:PW_CHANNEL = "chrome"`. Set `SITE_URL` to change the preview origin, including the trailing slash. The checks stub the GitHub response, including offline behavior. They never run an installer.
 
+### Every release
+
+Read the latest changelog entry alongside the page. Lead with the whiteboard and show new tools in context. Update affected examples, controls, captions, images and alternatives. Check the page with a keyboard, at phone width, with reduced motion and without JavaScript. Update the short `#release-note` in `index.html` for every version, even a bug fix. Keep its `data-version` and visible version in sync with `package.json`. The note appears only when the public release matches. The Website workflow runs the checks above. Tag builds also check the summary, changelog and local links before packaging.
+
+The flowchart at `#flowchart` is an in-memory example with up to seven shapes. It accepts pointer and keyboard input. Reloading clears edits. The gallery at `#plan` shows the actual app. Run `npm run build` then `node website/capture/plan.cjs` to refresh its three screenshots from a disposable board. Inspect the images for clipped labels and crossing arrows before committing.
+
 ### Refresh the mascot, social preview and practice guides
 
-Images are cached for a week. After changing `img/icon.svg`, `img/og.png` or a `media/pose-*.webp` guide, run `node website/capture/brand.cjs` from the repository root and include the updated `index.html` with the artwork. The logo and preview each use their own file hash. All 16 practice guides share one hash so a returning browser loads matching artwork for every pose and finish. The site check verifies these URLs.
+Run `node website/capture/og.cjs` separately to regenerate the social preview. Images are cached for a week. After changing `img/icon.svg`, `img/og.png` or a `media/pose-*.webp` guide, run `node website/capture/brand.cjs` from the repository root and include the updated `index.html` with the artwork. The logo and preview each use their own file hash. All 16 practice guides share one hash so a returning browser loads matching artwork for every pose and finish. The site check verifies these URLs.
 
 To check an upgrade, visit all four poses in every style on the previous deployment. Navigate to the new deployment on the same origin in the same browser profile, without clearing cached images. Check **Peace → Outline** first. With the v0.1.31 artwork cached, all 16 guides matched the v0.1.32 renders after this fix.
 
@@ -55,7 +62,7 @@ The tour and Spots demo visit Tokyo, Mt. Fuji, Kyoto and Osaka in order. Leave o
 
 ## Interactive examples and board files
 
-`journey.js` controls the illustrated trip, the nine demos, the project prompts and the example picker. The tour, infinite canvas and Spots demos share the `#atlas` layout. `journey.css` controls the layout and transitions. Decorative motion follows the header setting. The tour also has a scrubber, steps and its own playback controls. Reduced motion opens a still first chapter.
+`journey.js` controls the illustrated trip, the ten demos, the project prompts and the example picker. The tour, infinite canvas and Spots demos share the `#atlas` layout. `journey.css` controls the layout and transitions. Decorative motion follows the header setting. The tour also has a scrubber, steps and its own playback controls. Reduced motion opens a still first chapter.
 
 The first demo lets you move Whitey, a bowl of ramen and a train using a pointer or the arrow keys. Try all three routes and Reset in day and night themes. The v0.1.23 preview uses the same artwork as the editor example. Run `npm run build` and `node website/capture/boards.cjs --connectors` with `PW_CHANNEL=chrome` to regenerate `media/connectors.jpg`. This leaves earlier downloadable boards unchanged. The logo comes from `npm run icons`. Run `website/capture/og.cjs` against the local site to refresh the social image and README header.
 

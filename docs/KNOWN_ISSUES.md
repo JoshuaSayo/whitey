@@ -78,6 +78,10 @@
 - **"Zoom in and out" for the mouse wheel is made for a mouse.** On a touchpad a pinch then scrolls and two fingers zoom, because the browser reports a pinch as Ctrl+wheel. Keep "Scroll up and down" on a touchpad.
 - **Only two extra mouse buttons can be shortcuts** (back and forward). Buttons beyond those on a gaming mouse need the mouse's own app to turn them into keys first. Untested on a real mouse in WebView2.
 
+## Website flowchart sample (2026-12-15)
+
+The sample holds up to seven shapes in the current tab. Reloading clears it. The site demonstrates common outlines and small layouts. For larger diagrams, saving, exporting and the full ink and spacing tools, use the app. The latest-version summary stays hidden if GitHub is unavailable or the published tag differs from the page.
+
 ## Website preview (2026-12-13)
 
 - The temporary web demo is a finite sample. It supports short drawing sessions, notes, and rearranging pieces. The eraser removes visitor additions. Moving pieces leaves the decorative arrows in place. Reloading resets the sample.
