@@ -496,6 +496,10 @@ export class Editor {
     const next = this.items.map((it) => {
       if (!want.has(it.id) || !!it[flag] === on) return it;
       if (on) return { ...it, [flag]: true as const };
+      if (flag === "hidden" && (it.type === "note" || it.type === "image") && it.edge) {
+        const { edge: _edge, hidden: _hidden, ...layer } = it;
+        return layer;
+      }
       const { [flag]: _gone, ...rest } = it;
       return rest as Item;
     });

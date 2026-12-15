@@ -7,6 +7,7 @@ import { canPracticeCopy } from "../model/practice-copy";
 import type { Renderer } from "../render/renderer";
 import type { AppActions, WhiteyUI } from "./ui";
 import { ICONS } from "./icons";
+import { canTuck, isCard } from "../model/edge";
 import { openListStyle } from "./checklist";
 import { openTidy } from "./tidy";
 import "./board-tools.css";
@@ -58,6 +59,13 @@ export class BoardTools {
       const note = sel[0];
       if (sel.length === 1 && note.type === "note" && !note.topic) {
         options.push({icon:"listMap",label:"List style",run:()=>openListStyle(this.ui,ed,this.renderer,note)});
+      }
+      if (sel.length===1 && isCard(note)) {
+        if (canTuck(note)) options.push(
+          {icon:"pin",label:"Tuck to edge",run:()=>this.ui.edges.tuck(note,"right")}
+        );
+        options.push({icon:"palette",label:note.type==="note" ? "Note & sticker…" : "Picture sticker…",
+          run:()=>this.ui.edges.edit(note)});
       }
       options.push({ icon: "boardFrame", label: "Frame selection", run: () => void this.wrap() });
       if (sel.length > 1) options.push({icon:"tidy", label:"Tidy Up", run:()=>openTidy(this.ui,ed,this.renderer)});

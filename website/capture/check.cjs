@@ -146,6 +146,46 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
         }
       }
     }
+    await locate('.categories a[href="#present"]').click();
+    await locate('#present [data-watch="point-demo"]').click();
+    const demo = locate("#point-demo");
+    await page.waitForFunction(() => document.getElementById("point-demo").readyState >= 2);
+    assert.equal(await demo.isVisible(), true);
+    assert.ok(await demo.evaluate(v => Math.abs(v.duration-10)<0.1 && !v.paused && v.videoWidth === 1200));
+    await locate("#present .clips button").filter({hasText:"Saved Spots"}).click();
+    assert.ok(await demo.evaluate(v => v.paused && v.hidden));
+    // Loading metadata succeeds even for some clips that fail on the next frame.
+    // Exercise each supported source without the preferred MP4 masking a broken fallback.
+    for (const source of await demo.locator("source").all()) {
+      await source.evaluate(async el => {
+        const video = document.createElement("video");
+        if (!video.canPlayType(el.type)) return;
+        const response = await fetch(el.src);
+        if (!response.ok) throw new Error("Missing video " + el.src);
+        const url = URL.createObjectURL(await response.blob());
+        try {
+          video.muted = true;
+          video.src = url;
+          await new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error("Stalled " + el.src)), 12000);
+            video.onerror = () => {
+              clearTimeout(timer);
+              reject(new Error(el.src + " " + video.error.message));
+            };
+            video.ontimeupdate = () => {
+              if (video.currentTime > .3) {
+                clearTimeout(timer);
+                resolve();
+              }
+            };
+            video.play().catch(reject);
+          });
+        } finally {
+          video.pause();
+          URL.revokeObjectURL(url);
+        }
+      });
+    }
     await locate('.categories a[href="#all-tools"]').click();
     assert.equal(await locate(".feature:visible").count(), 7);
     for (const template of await locate(".template").all()) {

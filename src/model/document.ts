@@ -4,6 +4,7 @@ import { cleanCrop, cleanPanel } from "./masks";
 import { cleanTopic } from "./mindmap";
 import { cleanConnector, followTargets } from "./connectors";
 import { isAssetName, sanitizeAssets, sanitizeEmbeds } from "./assets";
+import { cardFields } from "./edge";
 import { cleanFontName, isFontFile, isFontRef } from "./fonts";
 import { cleanUrl, placeholderTitle } from "./links";
 import { DEFAULT_NOTE_COLOR, NOTE_PAPERS, normalizeHex } from "./palettes";
@@ -84,6 +85,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   }),
   // Shape labels and polygon kinds are opt-in. Preserve existing text and frame membership.
   15: (doc) => ({ ...doc, version: 16 }),
+  // Existing notes and pictures stay on their original layers.
+  16: (doc) => ({ ...doc, version: 17 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -234,7 +237,7 @@ export function sanitizeItem(raw: any): Item | null {
       return {
         ...base,
         type: "note",
-        ...(topic ? { topic } : {}),
+        ...(topic ? { topic, ...(isAssetName(raw.photo) ? {photo:raw.photo} : {}) } : cardFields(raw)),
         x: raw.x,
         y: raw.y,
         w: raw.w,
@@ -260,6 +263,7 @@ export function sanitizeItem(raw: any): Item | null {
       return {
         ...base,
         type: "image",
+        ...cardFields(raw),
         ...(crop ? { crop } : {}),
         x: raw.x,
         y: raw.y,

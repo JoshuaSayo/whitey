@@ -15,6 +15,8 @@ import { FORMAT_INFO, supportsTransparency, type ExportBackground, type ExportFo
 import { connectorPath } from "../model/connector-path";
 import { buildPdf, pdfPageSize } from "../model/pdf";
 import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TextItem } from "../model/types";
+import { photoHeight } from "../model/edge";
+import { notePadding } from "./renderer";
 import { HIGHLIGHT_ALPHA, NOTE_FONT, PAPER, TEXT_FONT, TEXT_LINE, clampLines, noteFill, noteLayout, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
 import { itemBBox, itemRotation, localBox } from "../model/geometry";
 import { CARD_TEXT_H, CARD_W, siteName } from "../model/links";
@@ -253,7 +255,10 @@ function shapeSvg(s: ShapeItem): string {
 let measure: CanvasRenderingContext2D | null = null;
 const measureCtx = () => (measure ??= document.createElement("canvas").getContext("2d")!);
 
-function noteSvg(n: NoteItem, clipId: string): string {
+function noteSvg(n: NoteItem, clipId: string, assets: Record<string,string>): string {
+  const pad = notePadding(n);
+  const photo = n.photo && assets[n.photo] && photoHeight(n,pad) > 0
+    ? `<image x="${num(n.x+pad)}" y="${num(n.y+pad)}" width="${num(n.w-2*pad)}" height="${num(photoHeight(n,pad))}" preserveAspectRatio="xMidYMid meet" href="data:${assetMime(n.photo)};base64,${assets[n.photo]}"/>` : "";
   const r = Math.min(6, n.w / 2, n.h / 2);
   const count = n[branchState] ?? 0;
   const radius = n.fontSize * 0.55;
@@ -288,7 +293,7 @@ function noteSvg(n: NoteItem, clipId: string): string {
     `<g><clipPath id="${clipId}"><rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}" rx="${num(r)}"/></clipPath>` +
     `<rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}" rx="${num(r)}" fill="${noteFill(n)}" filter="url(#note-shadow)"/>` +
     `<g clip-path="url(#${clipId})"><rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(Math.min(n.topic ? 5 : 10, n.h * 0.12))}" fill="${n.topic ? branchInk(n.color) : "#000"}" fill-opacity="${n.topic ? 1 : 0.045}"/>` +
-    `<g fill="#3a342e" font-family="${esc(NOTE_FONT)}" font-size="${num(n.fontSize)}">${text}</g>${badge}</g></g>`
+    photo + `<g fill="#3a342e" font-family="${esc(NOTE_FONT)}" font-size="${num(n.fontSize)}">${text}</g>${badge}</g></g>`
   );
 }
 
@@ -373,7 +378,7 @@ export function buildSvg(items: readonly Item[], bbox: BBox, background: string 
       if (image) parts.push(image);
     } else if (it.type === "stroke") parts.push(strokeSvg(it));
     else if (it.type === "shape") parts.push(turned(it, shapeSvg(it)));
-    else if (it.type === "note") parts.push(turned(it, noteSvg(it, `note-clip-${clip++}`)));
+    else if (it.type === "note") parts.push(turned(it, noteSvg(it, `note-clip-${clip++}`, assets)));
     else if (it.type === "text") parts.push(turned(it, textSvg(it)));
     else if (it.type === "link") parts.push(turned(it, linkSvg(it, assets, `link-clip-${clip++}`)));
     else if(it.type==="image")parts.push(turned(it, imageSvg(it, assets)));

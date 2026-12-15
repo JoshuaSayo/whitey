@@ -3,7 +3,7 @@ import { arrangeMap, isIdea, layouts, newMap, topicIndex, type Idea } from "../m
 import { asOutline, importOutline, insertIdea, looksLikeOutline } from "../model/outline";
 import { branchState, type NoteItem, type Vec } from "../model/types";
 import { copyText } from "../platform/clipboard";
-import { noteLines, NOTE_PAD } from "../render/renderer";
+import { noteLayout } from "../render/renderer";
 import { colors } from "./colors";
 import { ICONS } from "./icons";
 import type { WhiteyUI } from "./ui";
@@ -46,7 +46,7 @@ export class MapTools {
   }
 
   fit(n: Idea): Idea {
-    const height = NOTE_PAD * 2 + noteLines(this.measure, n).length * n.fontSize * 1.3;
+    const { height } = noteLayout(this.measure,n);
     return height > n.h ? { ...n, h: height } : n;
   }
 

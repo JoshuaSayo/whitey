@@ -1,3 +1,4 @@
+import { photoSpace } from "./edge";
 import { hitTest, isPickable, localBox, rotatePoint } from "./geometry";
 import { MAX_IDEAS, reviewedIdeas, type IdeaLine } from "./ideas";
 import type { NoteItem, Vec } from "./types";
@@ -68,7 +69,8 @@ export function layoutNote(note: NoteItem, pad: number, wrap: (text: string, wid
   const left = note.x + pad;
   const marked = hasList(note);
   const width = Math.max(marked ? 1 : 10, note.w - 2 * pad);
-  const top = note.y + pad;
+  const extra = photoSpace(note,pad);
+  const top = note.y + pad + extra;
   const step = 1.3 * font;
   let total = 0, completed = 0;
   for (const [line, paragraph] of note.text.split("\n").entries()) {
@@ -82,7 +84,7 @@ export function layoutNote(note: NoteItem, pad: number, wrap: (text: string, wid
       line, text, x: left + indent, y: top + rows.length * step, mark: i === 0 ? mark : undefined, done,
     }));
   }
-  const height = pad * 2 + rows.length * step + (total ? font : 0);
+  const height = pad * 2 + extra + rows.length * step + (total ? font : 0);
   const progress = total ? {
     text: completed + "/" + total + " done",
     x: left, y: note.y + Math.max(note.h, height) - pad - .8 * font, size: Math.min(font * .66, width / 6),

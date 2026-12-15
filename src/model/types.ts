@@ -127,7 +127,13 @@ export interface Topic {
   layout?: MapLayout;
 }
 
+export type EdgeSide = "left" | "right";
+export type EdgeSticker = "cat" | "fuji" | "ramen" | "heart" | "flower";
+
 export interface NoteItem extends BaseItem {
+  edge?: EdgeSide;
+  sticker?: EdgeSticker;
+  photo?: string;
   /** A mind map is a tree of editable sticky notes. Only the root chooses layout. */
   topic?: Topic;
   type: "note";
@@ -150,6 +156,8 @@ export interface NoteItem extends BaseItem {
  * (content-addressed, e.g. "3f9a…c1.png"); the pixels are not kept in the board file.
  */
 export interface ImageItem extends BaseItem {
+  edge?: EdgeSide;
+  sticker?: EdgeSticker;
   crop?: Crop;
   type: "image";
   x: number;
@@ -292,7 +300,9 @@ export const DOC_FORMAT = "whitey";
 // Format 12 adds original, articulated references.
 // Format 14 adds board frames, explicit member IDs and same-board navigation.
 // Format 15 stores frame presentation order independently of layer order.
-export const DOC_VERSION = 16;
+// Format 16 adds editable labels, triangles and diamonds.
+// Format 17 adds edge stickers and pictures on sticky notes.
+export const DOC_VERSION = 17;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

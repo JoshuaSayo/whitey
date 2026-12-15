@@ -1,5 +1,13 @@
 # Testing
 
+## Whitey 0.1.38 · Sticky Notes & References · 2026-12-15
+
+- Typecheck, production build and all 496 Vitest tests passed. Chrome on Windows passed all 284 Playwright tests. Six new cases cover tucking by mouse and touch, cancellation, Alt, checklists, pinning, Return, undo, opening another board, missing images, locks, picture changes, narrow screens and rotation. A drag now clears tap history so a quick tap afterward cannot start editing accidentally.
+- Rust formatting, Clippy with warnings denied, 20 ordinary Rust tests and the separate live fetch test passed.
+- An isolated Windows debug build opened a format 16 fixture. Attached a picture, chose mint paper and a cherry blossom, tucked the note, pinned it and checked a task. Confirmed the original backup, format 17 save, picture file, Windows close and relaunch. Returned the note and verified undo and redo.
+- Rehearsed the upgrade with v0.1.37 and v0.1.38 production bundles using a simulated updater. Verified the backup, all 22 original strokes and reopening. Simulated the Android bridge at 320 × 600, 393 × 851 and 640 × 360 with the 32-bit and 64-bit download paths. No physical Android device was available. Hardware pen behavior, installer elevation and native update prompts remain unverified.
+- The website checks passed with the release summary, edge note example, flowchart, Present gallery and both encodings of the new Point things out clip. See the recording checks below.
+
 ## Whitey 0.1.37 · Sketch to plan · 2026-12-15
 
 - Typecheck and production build passed. Vitest passed all 489 tests. Chrome passed all 278 Playwright cases, including Undo, pressure recovery, repeated unchecked lines, protected content, touch, keyboard-height dialogs and rotation. The Android share test holds the chooser in its starting state before confirming it opened.
@@ -13,6 +21,12 @@
 - Chrome on Windows, served locally. Checked 12 viewport widths, 15 header widths, keyboard navigation, Android touch emulation, reduced motion, no JavaScript, artwork revisions and download fallback. The release summary was visible for matching metadata and hidden for mismatched or unavailable metadata.
 - Flowchart at 320, 390 and 1280 px plus landscape. Checked dragging, keyboard movement, inserting on an arrow, undo and redo, drawing a diamond, editing, connecting, deleting, reset and links between the demo and three real app screenshots. Reviewed the narrow layout after insertion.
 - App regression checks passed. TypeScript, 489 unit tests, 278 browser tests, Rust formatting, strict Clippy, 20 Rust tests and the separately run live check. No installer or physical device changes for this website update.
+
+## Website · Point things out · v0.1.38 preparation
+
+- Recorded the bundled mood board in the browser build. The app's laser circles the moon, the spotlight moves to the sun and temporary ink underlines Peach light. Verified the overlay disappears two seconds after pointer release and the board items are identical.
+- Tested direct playback, switching clips and pausing in the Present gallery. Both silent files run for 10 seconds at 1200 × 750, 30 fps. Chrome failed to decode the first WebM beyond its opening frame. Re-encoded the fallback with a standard video range and checked playback and seeking in both files. The website test now exercises each supported source separately.
+- The initial Sticky Notes & References preview ran separately. The approved implementation and checks are recorded above.
 
 ## Automated
 
