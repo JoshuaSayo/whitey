@@ -284,3 +284,51 @@ dialog:has(.connected) {
     gap: 4px;
   }
 }
+
+/* Back stays on the edge opposite the reference, including after a side switch. */
+#app:has(.reference-pin.other-side) .board-back.btn {
+  left: auto;
+  right: 9px;
+}
+@media (max-width: 600px) {
+  /* Portrait board switcher occupies the second row, from 62 to 96px. */
+  .reference-pin,
+  #app .board-back.btn {
+    top: 104px;
+  }
+  .reference-pin {
+    max-height: calc(100dvh - 114px);
+    max-width: calc(100vw - 120px);
+  }
+}
+.crop-settings label:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 5px;
+  cursor: pointer;
+}
+.crop-settings input {
+  flex: none;
+  margin: 0;
+}
+
+/* In landscape the drawing dock runs down the left instead of across the bottom. */
+@media (min-width: 601px) and (max-height: 500px) {
+  #app .board-back.btn,
+  .reference-pin.other-side {
+    left: 72px;
+  }
+  .reference-pin {
+    max-height: calc(100dvh - 132px);
+  }
+}
+@media (min-width: 601px) and (min-height: 501px) {
+  [data-toolbar-pos="left"] :is(.reference-pin.other-side, .board-back.btn) {
+    left: 80px;
+  }
+  [data-toolbar-pos="right"] .reference-pin:not(.other-side),
+  [data-toolbar-pos="right"] #app:has(.reference-pin.other-side) .board-back.btn {
+    right: 80px;
+  }
+}
