@@ -1,5 +1,10 @@
 # Known issues and limitations
 
+- **Connected boards are local.** Update devices to v0.1.40 or later before moving format 18 files. Links across tabs stay local. Opening a portable copy does not reconnect its sources. If a saved place is deleted or its board is gone, relink or remove the jump.
+- **Find across tabs** checks open boards and available handwriting readings. It skips hidden, tucked, folded and panel-masked text. For a crowded view, use Frame overview to reach names hidden by another frame title.
+- **Pinned references** are temporary. A clipping is a snapshot at preview resolution (up to 1,440 pixels on its longest side). It stays visible after you hide, change or delete the source. Remove a clipping separately before sharing if it contains private information.
+- Android document providers can decline or delay filename metadata. In that case the recent entry uses a fallback name.
+
 - **Storage review is permanent.** Preferences > Saving > Review files checks Whitey’s managed local data. External files that lack embedded pictures or fonts and old clipboard contents may still need these files. Cancel if unsure. A damaged, inaccessible or oversized saved file can block cleanup.
 - **Visible items only** excludes hidden layers, tucked items and folded branches from the copy. An editable crop still includes the original image. Use a rendered PNG to share only visible pixels.
 - **Android file access.** Some document providers grant temporary access only. Moving or deleting a file can also invalidate access. Use Choose file again in Recent boards. The native picker and physical pen need device testing for this version.

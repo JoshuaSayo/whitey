@@ -35,6 +35,10 @@ export class InkIndex {
     private readonly editor: Editor,
   ) {
     editor.onChange((kinds) => {
+      if (kinds.has("load")) {
+        this.entries.clear();
+        this.lines = [];
+      }
       if (kinds.has("items")) this.schedule(SETTLE_MS);
     });
   }
@@ -168,6 +172,7 @@ export class InkIndex {
         this.emit();
         return;
       }
+      if (items !== this.editor.items) return;
       batch.forEach((l, n) => {
         const texts = (results[n] ?? []).map((t) => t.trim()).filter(Boolean);
         this.entries.set(l.key, { ids: l.ids, texts });

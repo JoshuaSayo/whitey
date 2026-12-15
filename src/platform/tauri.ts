@@ -1,3 +1,4 @@
+import { pickedName } from "./picked-name";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -90,6 +91,10 @@ export class TauriPlatform implements Platform {
   async syncRecent(paths: string[], picked?: string) {
     if (this.mobile) await invoke("board_files", {paths, picked});
   }
+  private async boardName(path: string, fallback: string) {
+    if (!this.mobile || !path.startsWith("content://")) return fallback;
+    return pickedName(invoke<{name?: string}>("board_files", {display:path}), fallback);
+  }
   async openBoardFile() {
     // Android's picker filters by file type, and it has none for ".whitey": show all files.
     const path = this.mobile
@@ -97,7 +102,7 @@ export class TauriPlatform implements Platform {
       : await open({ multiple: false, directory: false, filters: FILTERS });
     if (typeof path !== "string") return null;
     const json = await this.readBoardFile(path);
-    return { path, name: displayName(path), json };
+    return { path, name: await this.boardName(path, displayName(path)), json };
   }
   readBoardFile(path: string) {
     return this.mobile ? readTextFile(path) : invoke<string>("read_board_file", { path });
@@ -127,7 +132,8 @@ export class TauriPlatform implements Platform {
     if (!path) return null;
     if (this.mobile) {
       await writeTextFile(path, json);
-      return { path, name: displayName(path).endsWith(".whitey") ? displayName(path) : defaultPath };
+      const fallback = /\.whitey$/i.test(displayName(path)) ? displayName(path) : defaultPath;
+      return { path, name: await this.boardName(path, fallback) };
     }
     await invoke<void>("write_board_file", { path, json });
     return { path, name: displayName(path) };

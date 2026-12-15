@@ -1,0 +1,236 @@
+#connected {
+  scroll-margin-top: 80px;
+}
+#connected :is(button, input) {
+  font:
+    600 14px/1.2 Inter,
+    sans-serif;
+  background: var(--page);
+  border: 1px solid var(--line);
+  color: var(--text);
+  padding: 9px 12px;
+  min-height: 40px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+#connected input {
+  width: clamp(90px, 16vw, 180px);
+  cursor: text;
+}
+#connected button:is([aria-pressed="true"], :hover:enabled, [data-do="place"], [data-do="clip"], [data-do="back"]) {
+  background: #6145cd;
+  color: white;
+}
+#connected button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#connected :is(.rail-row, .rail-tools, .rail-links, .rail-results) {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.rail-tools {
+  margin: 0 0 10px;
+}
+.rail-tools label {
+  font-size: 14px;
+  font-weight: 600;
+  margin-right: auto;
+}
+.rail-paper {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #322945;
+  border-radius: 22px 17px 20px 16px;
+  background:
+    radial-gradient(#d8cceb 1px, transparent 1.3px) center/21px 21px,
+    #fffbf4;
+  box-shadow: 3px 5px 0 #ac96ed;
+}
+.rail-desk {
+  position: relative;
+  aspect-ratio: 136/90;
+}
+.rail-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+.rail-note {
+  position: absolute;
+  left: 6%;
+  top: 12%;
+  transform: rotate(-4deg);
+  padding: 2.5% 4%;
+  background: #ffe399;
+  color: #292443;
+  box-shadow: 1px 6px 10px #25244715;
+  font:
+    600 clamp(17px, 2.1vw, 31px)/1.06 Caveat,
+    cursive;
+}
+.rail-copy {
+  position: absolute;
+  top: 40%;
+  left: 12%;
+  width: 76%;
+  height: 28%;
+  object-fit: contain;
+}
+.rail-links {
+  position: absolute;
+  bottom: 4%;
+  left: 4%;
+}
+.rail-card {
+  position: absolute;
+  top: 5%;
+  right: 3%;
+  width: 45%;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 10px;
+  background: var(--page);
+  box-shadow: 0 5px 22px #28224628;
+}
+.rail-card strong {
+  font-size: 15px;
+  padding-left: 6px;
+}
+#connected .rail-card button {
+  font-size: 13px;
+  min-height: 36px;
+  padding: 8px;
+}
+.rail-results {
+  margin-top: 5px;
+}
+.rail-results button,
+.rail-options button {
+  flex: auto;
+}
+.rail-photo {
+  position: relative;
+  margin: 8px 0;
+  overflow: hidden;
+  border-radius: 9px;
+}
+.rail-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3/2;
+}
+.rail-photo.cutting {
+  cursor: crosshair;
+  touch-action: none;
+}
+.rail-photo div {
+  position: absolute;
+  box-shadow: 0 0 0 100vmax #12132ba6;
+  outline: 2px solid #ffefbc;
+  pointer-events: none;
+}
+.rail-source,
+.rail-map {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #fffaf2;
+}
+.rail-source img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+  inset: 0;
+}
+.rail-source button,
+[data-do="reopen"] {
+  position: absolute;
+  top: 4%;
+  right: 3%;
+}
+.rail-map {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6%;
+  padding: 5%;
+  background: #eee8fa;
+}
+#connected .rail-map button {
+  width: 100%;
+  height: 100%;
+  background-color: #eddbff;
+  background-size: cover;
+  color: #302850;
+  font-size: clamp(13px, 1.5vw, 17px);
+  text-shadow:
+    0 0 5px white,
+    0 0 8px white;
+  box-shadow: inset 0 0 0 100vmax #ffffff65;
+}
+.rail-map button:first-child {
+  grid-row: span 2;
+  transform: rotate(-3deg);
+}
+#connected output {
+  display: block;
+  margin: 16px 0;
+  color: var(--plum);
+  font-size: 15px;
+  font-weight: 600;
+}
+#connected [hidden] {
+  display: none !important;
+}
+@media (max-width: 700px) {
+  #connected :is(button, input) {
+    font-size: 13px;
+    padding: 8px;
+  }
+  #connected .rail-tools label {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #connected input {
+    flex: 1;
+    font-size: 16px;
+  }
+  .rail-card {
+    position: relative;
+    width: auto;
+    inset: auto;
+    margin: 7px;
+    box-shadow: none;
+  }
+  .rail-photo {
+    max-width: 260px;
+    margin: 7px auto;
+  }
+  .rail-card:has(.rail-photo.cutting) .rail-photo {
+    max-width: none;
+  }
+  .rail-desk {
+    min-height: 230px;
+  }
+  .rail-map,
+  .rail-source {
+    min-height: 230px;
+  }
+  .rail-paper:has(.rail-source:not([hidden])) .rail-card,
+  .overview .rail-card {
+    display: none;
+  }
+  .rail-links {
+    bottom: 2%;
+    left: 2%;
+  }
+}

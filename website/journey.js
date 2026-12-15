@@ -33,6 +33,23 @@
     button.onclick = () => showDemo(i);
   });
   picker.onchange = () => showDemo(picker.selectedIndex);
+  function openConnected() {
+    const demo = $("#connected");
+    showDemo(demos.indexOf(demo));
+    demo.scrollIntoView({block:"start"});
+    demo.querySelector("input").focus({preventScroll:true});
+  }
+  for (const link of all('a[href="#connected"]')) {
+    link.hidden = false;
+    link.onclick = event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash !== "#connected") history.pushState(null, "", "#connected");
+      openConnected();
+    };
+  }
+  window.addEventListener("hashchange", () => { if (location.hash === "#connected") openConnected(); });
+  if (location.hash === "#connected") requestAnimationFrame(openConnected);
   function openFlow() {
     showDemo(0);
     const target = demos[0];

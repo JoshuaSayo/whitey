@@ -147,7 +147,7 @@ export function remapConnections(originals: readonly Item[], copies: Item[]): It
   return copies.map(it => {
     if (isBoardFrame(it)) it = { ...it, frameOrder: undefined };
     if (it.frameId) it = { ...it, frameId: ids.get(it.frameId) };
-    if (it.jump?.kind === "frame" && ids.has(it.jump.id)) {
+    if (it.jump?.kind === "frame" && !it.jump.board && ids.has(it.jump.id)) {
       it = { ...it, jump: { kind: "frame", id: ids.get(it.jump.id)! } };
     }
     if(lettered(it)){

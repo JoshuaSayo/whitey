@@ -56,6 +56,7 @@ import {
 } from "../model/toolbar";
 
 export interface AppActions {
+  readonly connected: import("./connected").Connected;
   readonly quick: import("./quick-menu").QuickMenu;
   readonly ink: InkIndex;
   saveNow(): void;
@@ -1737,6 +1738,12 @@ export class WhiteyUI {
         });
         p.append(destination);
         if (it.jump) hint.textContent = "A web address replaces this board link.";
+      }
+      if (!card && !ed.readOnly && this.actions.connected.hasOthers()) {
+        p.append(mk("Link to another board", "board-destination other-board", () => {
+          this.closePopover();
+          this.actions.connected.open("", false, it);
+        }));
       }
       p.style.width = "320px";
       setTimeout(() => {

@@ -14,6 +14,7 @@ Open http://127.0.0.1:8080/. With the repository's npm dependencies and Playwrig
 
 ```sh
 node website/capture/release.cjs
+node website/capture/connected.cjs
 node website/capture/check.cjs
 node website/capture/flowchart.cjs
 node website/capture/journey.cjs
@@ -29,6 +30,8 @@ Use a normal link to an image in `/media/` and set a short `data-title` on text 
 ### Every release
 
 Read the latest changelog entry alongside the page. Lead with the whiteboard and show new tools in context. Update affected examples, controls, captions, images and alternatives. Check the page with a keyboard, at phone width, with reduced motion and without JavaScript. Update the short `#release-note` in `index.html` for every version, even a bug fix. Keep its `data-version` and visible version in sync with `package.json`. The note appears only when the public release matches. The Website workflow runs the checks above. Tag builds also check the summary, changelog and local links before packaging.
+
+The Connected boards demo at `#connected` uses the two original train illustrations from `boards/mood.whitey`. Search the two examples, pin a picture, clip the windows and draw. Test zoom, source, Back, Undo, Close and Escape at desktop and phone widths. Nothing is saved.
 
 The flowchart at `#flowchart` is an in-memory example with up to seven shapes. It accepts pointer and keyboard input. Reloading clears edits. The gallery at `#plan` shows the actual app. Run `npm run build` then `node website/capture/plan.cjs` to refresh its three screenshots from a disposable board. Inspect the images for clipped labels and crossing arrows before committing.
 

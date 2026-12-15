@@ -1,3 +1,4 @@
+import { portableItem } from "./portable";
 import { recrop, resolvePanels } from "./masks";
 import { sanitizeItem } from "./document";
 import { emptyBBox, itemBBox, unionBBox } from "./geometry";
@@ -59,7 +60,7 @@ export function parseTape(json: string): Tape {
     const put = raw.put.map((value: unknown) => {
       const item = sanitizeItem(value);
       if (!item || item.hidden) throw Error("Invalid layer");
-      return item;
+      return portableItem(item);
     });
     const frame: Frame = { at: raw.at, put, remove: raw.remove, order: raw.order, draw: raw.draw };
     apply(items, frame);
@@ -72,13 +73,13 @@ export function parseTape(json: string): Tape {
 // in stacking order. There is no way to infer deleted strokes or edit timings.
 export function sketchTape(items: readonly Item[]): Tape {
   const frames = items.filter(forOutput).map((it, i) => ({
-    at: (i + 1) * 520, put: [it], remove: [], draw: it.type === "stroke" ? it.id : undefined,
+    at: (i + 1) * 520, put: [portableItem(it)], remove: [], draw: it.type === "stroke" ? it.id : undefined,
   }));
   return { version: 1, frames };
 }
 
 export function visibleItems(items: readonly Item[]): Item[] {
-  return items.filter(i => !isHidden(i));
+  return items.filter(i => !isHidden(i)).map(portableItem);
 }
 
 export class Timeline {

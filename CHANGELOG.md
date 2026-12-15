@@ -2,6 +2,15 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.40
+
+- In Find, choose Open boards to search your open tabs. Preview a result before you jump or filter for unchecked tasks.
+- Zoom out to see readable frame names and item counts. Tap a name to focus, then use Back to return.
+- Pin a frame or saved Spot beside your drawing. Zoom the reference independently or collapse it for more room.
+- Clip a detail and dim the copy for tracing. Your pen marks stay editable. Link a picture, note, text or shape to a place in another tab and come back to the same view and tool.
+- Android uses the filename you picked when the provider shares it.
+- Update your devices before sharing format 18 boards. Whitey keeps an upgrade backup. Links between tabs stay on this device. A clipping travels as a standalone picture.
+
 ## 0.1.39
 
 - Pan around big boards with less work in each frame. Pictures use smaller previews while the originals stay available for export.
