@@ -1,5 +1,12 @@
 # Testing
 
+## Whitey 0.1.40 · Connected boards · 2026-12-16
+
+- Typecheck and production build passed. 507 unit tests passed. The full Chromium run passed 294 tests. Repeated the 10 frame and connected-board tests after improving preview framing for distant notes. Rust format, Clippy with warnings denied, 22 standard tests and a separate live link fetch passed.
+- A Windows Tauri debug build with an isolated profile and scripted UI checks upgraded format 17, saved a safety backup, focused a frame, searched another tab, pinned and clipped a reference, followed the local link, returned and reopened the saved image and link. The production browser bundles also passed a simulated 0.1.39 upgrade, including pre-update and pre-migration backups. Android installer selection and layouts were simulated at 320, 393 and 640 px.
+- Tested hidden and masked results, malformed jumps, clipboard and replay privacy, portable PNG dimensions and metadata, unsaved tab data, closed destinations, renamed and removed sources, presentation privacy, keyboard dismissal, undo and camera and tool restoration. The website release, connected boards, general, flowchart, journey and ink checks passed. The no-JavaScript layout test now waits for fonts before measuring 320 px.
+- In local Chrome with 80 notes on each of 30 tabs, a repeat query showed the first match in 16 ms and finished in 152 ms. For 260 pans across 20,000 layers per build, render CPU p95 was 1.0 ms on 0.1.39 and 0.9 ms on this build with a reference pinned and search open. The sampled final canvas hashes matched. These are single-machine observations. Physical pen and Android provider behavior still need device checks.
+
 ## Whitey 0.1.39 · Large boards, storage and recovery · 2026-12-15
 
 - Typecheck, build and 500 Vitest tests passed. The 289 Chromium tests cover older backup recovery, failed safety copies, copy privacy, temporary Android access and storage review at 320 px. Rust formatting, Clippy with warnings denied, 22 ordinary tests and a separate live fetch passed.

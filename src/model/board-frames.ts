@@ -160,5 +160,6 @@ export function frameSlides(items: readonly Item[], w: number, h: number): Spot[
 }
 
 export function navigationTarget(jump: BoardJump, frames: readonly Spot[], spots: readonly Spot[]): Spot | undefined {
+  if (jump.board) return undefined;
   return (jump.kind === "frame" ? frames : spots).find(s => s.id === jump.id);
 }

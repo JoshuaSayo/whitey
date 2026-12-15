@@ -1,3 +1,5 @@
+import { Connected } from "./ui/connected";
+import { portableItem } from "./model/portable";
 import { openIdeas } from "./ui/ideas";
 import { openPracticeCopy } from "./ui/practice-copy";
 import { openAcademy } from "./ui/academy";
@@ -185,6 +187,7 @@ export class WhiteyApp implements AppActions {
   readonly clipboard: ClipboardController;
   /** Link cards: titles and pictures from the web, and opening links. */
   readonly links: LinkController;
+  readonly connected: Connected;
   readonly find: FindBar;
   /** Reads handwriting in the background so Find can search it. */
   readonly ink: InkIndex;
@@ -317,6 +320,21 @@ export class WhiteyApp implements AppActions {
       this.scheduleSettingsSave();
     };
     this.ink = new InkIndex(this.platform, this.editor);
+    this.connected = new Connected(this.editor, this.ui, this.renderer, this.assets, {
+      tabs: () => this.tabs,
+      busy: () => this.switching || this.editor.presenting,
+      activate: id => this.switchTab(id),
+      reopen: id => this.reopenTab(id),
+      readings: () => this.ink.readings(),
+      load: async id => {
+        if (!tabById(this.tabs, id)) throw Error("Board closed");
+        if (id === this.tabs.active) return this.editor;
+        const json = this.sessions.get(id)?.unsaved ?? (await this.platform.loadWorkspace(id)).main;
+        if (!json) throw Error("Board unavailable");
+        const { items, spots = [] } = parseDocument(json).doc;
+        return { items, spots };
+      },
+    });
     this.find = new FindBar(
       this.editor,
       layer,
@@ -326,6 +344,7 @@ export class WhiteyApp implements AppActions {
           this.manual.close();
           this.ui.closePopover();
         },
+        openBoards: (q, tasks) => this.connected.open(q, tasks),
         insets: () => this.ui.chromeInsets(),
       },
       this.ink,
@@ -487,6 +506,7 @@ export class WhiteyApp implements AppActions {
 
   /** The tab strip, the Boards button and the window title follow the tab list. */
   private afterTabsChanged(): void {
+    this.connected.tabsChanged();
     this.tabStrip.render();
     this.lastUnsaved = this.isUnsaved(this.tabs.active);
     const name = tabById(this.tabs, this.tabs.active)?.name;
@@ -507,6 +527,7 @@ export class WhiteyApp implements AppActions {
     if (this.find.open) this.find.close();
     if (!this.autosaver.manual) await this.autosaver.flush();
     const json = this.autosaver.isDirty && !this.editor.readOnly ? this.serialize() : null;
+    this.connected.leaving(id);
     const left = this.autosaver.detach();
     this.sessions.set(id, { history: this.editor.history.save(), unsaved: left.dirty ? json : null, changed: left.changed });
     this.tabs = setThumb(this.tabs, id, this.boardThumb());
@@ -957,7 +978,8 @@ export class WhiteyApp implements AppActions {
       // Pictures and her fonts travel inside board files made with "Save a copy as…".
       const failed = await this.assets.importAssets(res.assets);
       const failedFonts = await this.fonts.importFiles(res.fonts, res.doc.items);
-      const { assets: _embedded, ...doc } = res.doc;
+      const { assets: _embedded, ...original } = res.doc;
+      const doc = { ...original, items: original.items.map(portableItem) };
       if (!(await this.addBoard(file.name.replace(/\.whitey$/i, ""), doc, null, true))) return false;
       const broken = [failed ? `${failed} picture(s)` : "", failedFonts ? `${failedFonts} font(s)` : ""].filter(Boolean).join(" and ");
       this.ui.toast(broken ? `Opened ${file.name} in a new tab. ${broken} in it could not be loaded.` : `Opened ${file.name} in a new tab`, broken ? 5000 : 2500);
@@ -1199,7 +1221,7 @@ export class WhiteyApp implements AppActions {
       this.ui.commitNoteEdit();
       // Capture the exact scene reviewed here. Do not fetch this.doc again after awaiting a picker.
       this.serialize();
-      let copy = this.doc;
+      let copy = { ...this.doc, items: this.doc.items.map(portableItem) };
       const visible = copy.items.filter(it => !isHidden(it));
       const count = copy.items.length - visible.length;
       if (count) {
@@ -1473,7 +1495,7 @@ export class WhiteyApp implements AppActions {
       this.manual.close();
       return true;
     }
-    return false;
+    return this.connected.dismissPin();
   }
 
   // ----------------------------------------------------------------- touch

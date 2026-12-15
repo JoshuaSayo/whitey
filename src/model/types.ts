@@ -38,7 +38,7 @@ export function isHidden(item: Item): boolean {
   return !!item.hidden || item[branchState] === -1 || !!item[frameState]?.hidden;
 }
 
-export interface BoardJump { kind: "frame" | "spot"; id: string }
+export interface BoardJump { kind: "frame" | "spot"; id: string; board?: string }
 
 interface BaseItem {
   frameId?: string;
@@ -302,7 +302,8 @@ export const DOC_FORMAT = "whitey";
 // Format 15 stores frame presentation order independently of layer order.
 // Format 16 adds editable labels, triangles and diamonds.
 // Format 17 adds edge stickers and pictures on sticky notes.
-export const DOC_VERSION = 17;
+/** 18 adds device-local destinations in another board. */
+export const DOC_VERSION = 18;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

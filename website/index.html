@@ -26,13 +26,15 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href="/fonts/caveat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/styles.css?v=39" />
+    <link rel="stylesheet" href="/styles.css?v=40" />
     <link rel="stylesheet" href="/sketchbook.css" />
     <link rel="stylesheet" href="/journey.css" />
     <link rel="stylesheet" href="/night.css" />
     <link rel="stylesheet" href="/practice.css" />
     <script defer src="/practice.js"></script>
     <link rel="stylesheet" href="/flowchart.css" />
+    <link rel="stylesheet" href="/connected.css?v=40" />
+    <script defer src="/connected.js?v=40"></script>
     <link rel="stylesheet" href="/episode.css" />
     <script type="application/ld+json">
       {
@@ -47,9 +49,9 @@
         "codeRepository": "https://github.com/JoshuaSayo/whitey"
       }
     </script>
-    <script defer src="/main.js?v=39"></script>
+    <script defer src="/main.js?v=40"></script>
     <script defer src="/playground.js"></script>
-    <script defer src="/journey.js"></script>
+    <script defer src="/journey.js?v=40"></script>
     <script defer src="/flowchart.js"></script>
     <script defer src="/episode.js"></script>
     <script defer src="/ink.js"></script>
@@ -689,6 +691,7 @@
           <label class="demo-picker">Try a demo<select aria-label="Interactive demos"></select></label>
           <div class="experiments" role="group" aria-label="Interactive demos">
             <button aria-pressed="true" aria-controls="flowchart">Flowchart</button>
+            <button aria-pressed="false" aria-controls="connected">Connected boards</button>
             <button aria-pressed="false" aria-controls="demo-connectors">Sticky connectors</button>
             <button aria-pressed="false" aria-controls="demo-references">Pictures &amp; links</button>
             <button aria-pressed="false" aria-controls="demo-zoom">Infinite canvas</button>
@@ -822,6 +825,45 @@
               </div>
               <h3>From photo to sketch.</h3>
               <p id="fade-help"><strong>Flip &amp; trace.</strong> Fade the photo to see the sketch underneath, or flip both together. Paste a sample link, then tap the card to explore the board. <a class="still" href="/media/links.jpg" data-title="Pictures and links · new in v0.1.22">See the app screenshot</a></p>
+            </article>
+            <article id="connected" aria-label="Connected boards sample" hidden>
+              <div class="rail-tools">
+                <label>Find <input type="search" aria-label="Search sample boards" value="train" maxlength="40" /></label>
+                <button data-do="zoom">Zoom out</button>
+                <button data-do="undo" disabled>Undo</button>
+                <button data-do="reset">Reset</button>
+              </div>
+              <div class="rail-paper">
+                <div class="rail-desk">
+                  <div class="rail-note">How would those lights<br>look in the lake?</div>
+                  <canvas class="rail-copy" hidden></canvas>
+                  <canvas class="rail-ink" width="1360" height="900" aria-label="Draw a reflection here"></canvas>
+                  <div class="rail-links" hidden>
+                    <button data-do="source">Go to source ↗</button>
+                    <button data-do="dim" aria-pressed="true">Show copy</button>
+                  </div>
+                </div>
+                <div class="rail-card">
+                  <div class="rail-row"><strong>Open boards</strong><button data-do="close" aria-label="Close reference">×</button></div>
+                  <div class="rail-results"></div>
+                  <div class="rail-photo"><img alt="" draggable="false" loading="lazy"/><div hidden></div></div>
+                  <div class="rail-row rail-options">
+                    <button data-do="pin">Pin</button>
+                    <button data-do="clip">Clip windows</button>
+                    <button data-do="cancel" hidden>Cancel</button>
+                    <button data-do="place" hidden>Place copy</button>
+                  </div>
+                </div>
+                <button data-do="reopen" hidden>Find a reference</button>
+                <div class="rail-map" hidden></div>
+                <div class="rail-source" hidden>
+                  <img alt="Train below Mount Fuji" />
+                  <button data-do="back">← Back</button>
+                </div>
+              </div>
+              <output aria-live="polite">Pick a train, pin it and clip the glowing windows.</output>
+              <h3>One sketch. Two boards.</h3>
+              <p>Try drawing a reflection under the train. Jump to its source and come back to your sketch. Zoom out to see how frame names stay readable. This sample keeps one clipping and clears when you reload.</p>
             </article>
             <article id="demo-zoom" aria-label="Infinite canvas sample" hidden>
               <div class="frame zoom"></div>
@@ -1141,6 +1183,8 @@
             <p><b>Selection & layers.</b> Lasso just the handwriting over a picture, or pick only pictures, text and notes, or shapes and connectors. Group, align, lock or reorder layers.</p>
             <p><b>Tidy Up.</b> Preview rows, columns or a grid. For a smaller change, drag one item until the guides show equal gaps. Make Room opens a strip of space without cutting a stroke.</p>
             <p><b>Tabs & history.</b> Keep up to 30 boards open with separate undo histories. Reopen closed tabs for 30 days or pick from eight recent file previews.</p>
+            <p><b>Connected boards.</b> In Find, choose Open boards to search your tabs, including unchecked tasks and handwriting Whitey has already read. Preview a result, pin a frame or a saved Spot beside your drawing, then clip just the detail you want to trace. <a href="#connected" class="rail-jump" hidden>Try connected boards</a></p>
+            <p><b>Link and return.</b> Link a note, shape, picture or text to a place in another tab. Back restores your view and drawing tool. Links between tabs stay on your device. A clipping travels with the board as its own picture.</p>
             <p><b>Find handwriting.</b> Search typed notes and text with Ctrl+F. With recognition enabled, Find also reads handwriting on your device. Results depend on your language and penmanship.</p>
           </div>
           <div class="reel">
@@ -1171,7 +1215,7 @@
         <article id="present" class="feature">
           <div>
             <h3>Show how the story took shape.</h3>
-            <p><b>Mini-map.</b> Find a board frame or saved Spot. Reorder frames for a presentation without changing the layers, then present or export one section at a time.</p>
+            <p><b>Semantic Zoom.</b> Zoom out and frame names stay readable. Tap one to focus, then use Back to return. <b>Mini-map.</b> Find a board frame or saved Spot. Reorder frames for a presentation without changing the layers, then present or export one section at a time.</p>
             <p><b>Time-lapse.</b> Tap Record, then draw. Tap Whitey’s camera to replay your work and save a GIF or video. <a href="/media/replay-4k.mp4" download="Whitey-Fuji-4K.mp4">Download the 4K Fuji sketch</a> (15 seconds, 5.2 MB).</p>
             <p><b>Present mode.</b> Order your Spots like slides. Press F5 on Windows to hide the tools and glide between views with the arrow keys.</p>
             <p><b>Point things out.</b> Guide the eye with a laser or spotlight. Underline a word with ink that fades in two seconds and leaves the board untouched. <a href="/media/point.mp4" data-watch="point-demo">Watch the 10-second demo</a></p>
@@ -1395,7 +1439,7 @@
       <section class="section shell" id="download">
         <h2>Get Whitey<span>.</span></h2>
         <p class="intro">Free under the MIT license. No sign-up, ads, or subscription.</p>
-          <p id="release-note" data-version="0.1.39" hidden><b>New in v0.1.39</b> Move around large boards more smoothly, recover from an older backup and choose what goes in a shared copy. <a href="#save">See saving and sharing</a></p>
+          <p id="release-note" data-version="0.1.40" hidden><b>New in v0.1.40</b> Search open boards, zoom out to readable frames, pin a reference, clip a detail and link tabs. Android now uses the filename your picker provides. Update both devices before sharing format 18 boards. <a href="#connected">Try connected boards</a></p>
         <div class="downloads platforms">
           <article>
             <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows</h3>

@@ -599,6 +599,9 @@ export const TOPICS: Topic[] = [
     keywords: "find search look where word idea ctrl+f locate lost text note handwriting pen written unchecked checklist task frame",
     steps: [
       "Press Ctrl+F (or the magnifier button at the top) and type a word.",
+      "Choose Open boards to look across open tabs. Tap a result to preview it. Pin a frame or Spot beside your sketch. Use + and − to zoom the reference, or collapse it with the top −.",
+      "Clip a detail makes a separate image. Drag a box, choose whether to dim it for tracing and tap Place copy. Undo removes it. The picture stays even if you edit or delete the source.",
+      "Select a note, picture, shape or text and use Add a link > Link to another board. Pick a frame or Spot. Follow it with Go to place. Back restores your tab, view and tool. Links between tabs stay on this device.",
       "Find also searches shape labels. Choose Unchecked to see unfinished lines by frame. Pick a line, tick its box on the sticky and tap Back to return.",
       "Matches have a yellow mark. Whitey glides to the first one.",
       "Press Enter for the next one and Shift+Enter for the one before (or the arrow buttons). The bar shows “2 of 5”.",
@@ -646,6 +649,7 @@ export const TOPICS: Topic[] = [
     steps: [
       "Open Menu > View & layers > Mini-map. On the desktop you can also press Shift+M or move the button in Customize toolbar.",
       "Tap anywhere to glide there. Drag the purple frame to pan. A pink dot jumps to a saved Spot at its original zoom.",
+      "Zoom out until the frame names stay large. Tap a name to focus. Back returns to your last view. Close names share the space, so zoom in or open Frame overview to see them all.",
       "Open Frame overview to search by name. Tap a thumbnail to jump, then Back to return. Clear the search to drag the handles or use the arrows to change presentation order.",
       "The corners button fits the whole board. The map hides while presenting or hiding the toolbar.",
     ],

@@ -91,6 +91,17 @@ export class AssetStore {
     return this.entries.get(name)?.state === "missing";
   }
 
+  /** References can reuse reduced bitmaps. Never decode a whole board in parallel. */
+  async preview(names: readonly string[], current: () => boolean): Promise<boolean> {
+    for (const name of names) {
+      if (!current()) return false;
+      const entry = this.entries.get(name);
+      if (!entry) await this.load(name, false);
+      else if (entry.state === "loading") await entry.done;
+    }
+    return current() && names.every(name => !!this.bitmap(name));
+  }
+
   /** Exports and cropping always request the stored pixels, even after a small preview. */
   async whenLoaded(names: readonly string[]): Promise<void> {
     this.preparing++;

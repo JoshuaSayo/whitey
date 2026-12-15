@@ -1,5 +1,6 @@
 // Pure helpers for copy and paste of board items. No DOM.
 
+import { portableItem } from "./portable";
 import { sanitizeItem } from "./document";
 import { remapConnections } from "./connectors";
 import { itemBBox, translateItem } from "./geometry";
@@ -11,7 +12,7 @@ export const CLIP_MIME = "application/x-whitey";
 const CLIP_FORMAT = "whitey-clip";
 
 export function serializeClip(items: readonly Item[]): string {
-  return JSON.stringify({ format: CLIP_FORMAT, items });
+  return JSON.stringify({ format: CLIP_FORMAT, items:items.map(portableItem) });
 }
 
 /** Items from a Whitey clipboard payload, validated like a board file. Null when it is not one. */
@@ -26,7 +27,7 @@ export function parseClip(json: string): Item[] | null {
   const out: Item[] = [];
   for (const r of raw.items) {
     const it = sanitizeItem(r);
-    if (it) out.push(it);
+    if (it) out.push(portableItem(it));
   }
   return out.length ? out : null;
 }

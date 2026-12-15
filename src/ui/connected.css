@@ -1,0 +1,286 @@
+/* Zoom labels are screen-sized, while the paper keeps its original scale. */
+.semantic-titles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+}
+.semantic-titles button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 40px;
+  border-radius: 14px;
+  border: 1px solid #b3a4ef;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  pointer-events: auto;
+  box-shadow: 0 3px 8px #31235f1c;
+  color: #473791;
+  background: #fbfaff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.semantic-titles small {
+  margin-left: auto;
+  background: #ebe5ff;
+  padding: 3px 6px;
+  border-radius: 9px;
+}
+.semantic-titles span,
+.reference-pin strong,
+.scope-hit span,
+.scope-hit small,
+.source {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.semantic-titles button:hover {
+  background: #efeaff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .semantic-titles button {
+    animation: label-in 0.14s ease-out;
+  }
+  @keyframes label-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+[data-presenting] :is(.reference-pin, .semantic-titles),
+[data-focus="true"] :is(.semantic-titles, .reference-pin, .board-back) {
+  display: none;
+}
+dialog:has(.connected) {
+  width: min(540px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+}
+.dlg.connected {
+  gap: 10px;
+  padding: 16px;
+}
+.connected :is(header, footer, .scope, .crop-settings),
+.reference-pin :is(header, footer) {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.connected header h2,
+.reference-pin strong {
+  flex: 1;
+  min-width: 0;
+}
+.connected footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.connected button,
+.reference-pin button,
+.connected input[type="search"] {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 11px;
+  min-height: 40px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.connected button:hover,
+.reference-pin button:hover {
+  background: var(--accent-soft);
+}
+.connected button:focus-visible,
+.reference-pin button:focus-visible,
+.crop-paper:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.connected footer button:last-child,
+.connected button[aria-pressed="true"] {
+  background: #6353ce;
+  border-color: #6353ce;
+  color: white;
+}
+.connected input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  background: white;
+  cursor: text;
+}
+.connected .scope-status,
+.connected small,
+.source {
+  font-size: 13px;
+  color: #675f55;
+}
+.connected .scope-list {
+  overflow: auto;
+  max-height: min(410px, 52dvh);
+  overscroll-behavior: contain;
+}
+.scope-list h3 {
+  padding: 10px 4px 4px;
+  color: #6553b4;
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.scope-list .scope-hit {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  gap: 2px;
+}
+.scope-hit small::first-letter {
+  text-transform: uppercase;
+}
+.connected .sample,
+.crop-area,
+.pin-image {
+  background: #faf8f3;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: center;
+}
+.connected .sample canvas,
+.crop-paper canvas {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 43dvh;
+  margin: auto;
+}
+.crop-area {
+  display: flex;
+  justify-content: center;
+}
+.crop-paper {
+  position: relative;
+  max-width: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.crop-selection {
+  position: absolute;
+  pointer-events: none;
+  box-shadow: 0 0 0 100vmax #170d3e66;
+  outline: 2px solid #7153be;
+}
+.crop-settings {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.crop-settings input {
+  accent-color: #6353ce;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.reference-pin {
+  position: fixed;
+  z-index: 9;
+  top: calc(var(--tabs-h) + 80px);
+  right: 16px;
+  width: min(270px, calc(100vw - 24px));
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  padding: 7px;
+  max-height: calc(100dvh - var(--tabs-h) - 100px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.reference-pin.other-side {
+  left: 12px;
+  right: auto;
+}
+.reference-pin strong {
+  padding-left: 6px;
+  color: #51448f;
+}
+.reference-pin button {
+  min-width: 36px;
+  padding: 4px;
+  flex: 1;
+}
+.reference-pin button:disabled {
+  opacity: 0.45;
+}
+.reference-pin header button {
+  font-size: 19px;
+  flex: 0 0 auto;
+}
+.reference-pin .pin-image {
+  overflow: auto;
+  max-height: 31dvh;
+  overscroll-behavior: contain;
+  color: #665a98;
+  font-size: 13px;
+}
+.pin-image canvas {
+  display: block;
+  width: calc(100% * var(--pin-scale, 1));
+}
+.reference-pin.folded {
+  width: min(170px, 50vw);
+}
+.reference-pin.folded :is(footer, .pin-image) {
+  display: none;
+}
+@media (max-width: 600px), (max-height: 480px) {
+  .reference-pin {
+    width: min(219px, calc(100vw - 20px));
+    right: 8px;
+    top: calc(var(--tabs-h) + 66px);
+    padding: 5px;
+    gap: 3px;
+  }
+  .reference-pin :is(header, footer) {
+    gap: 3px;
+  }
+  .reference-pin button {
+    min-height: 36px;
+  }
+  .reference-pin .pin-image {
+    max-height: 21dvh;
+  }
+  .dlg.connected {
+    padding: 10px;
+    gap: 7px;
+  }
+  .connected button {
+    font-size: 13px;
+    padding: 5px 8px;
+  }
+  .connected .scope-status {
+    font-size: 12px;
+  }
+  .connected header h2 {
+    font-size: 16px;
+  }
+  .connected .scope-list {
+    max-height: 44dvh;
+  }
+  .connected footer {
+    gap: 4px;
+  }
+}

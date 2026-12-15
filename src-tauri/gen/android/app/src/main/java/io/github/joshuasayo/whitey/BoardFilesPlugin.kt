@@ -3,6 +3,7 @@ package io.github.joshuasayo.whitey
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
@@ -36,6 +37,25 @@ class BoardFilesPlugin(private val host: Activity) : Plugin(host) {
       response.put("path", uri.toString())
     }
     invoke.resolve(response)
+  }
+
+  // The document ID can be opaque and unrelated to the name typed in the picker.
+  @Command
+  fun displayName(invoke: Invoke) {
+    val uri = Uri.parse(invoke.getArgs().optString("display"))
+    kotlin.concurrent.thread(name = "Whitey picker name") {
+      val result = JSObject()
+      try {
+        if (uri.scheme == "content") {
+          host.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { row ->
+            if (row.moveToFirst() && !row.isNull(0)) result.put("name", row.getString(0))
+          }
+        }
+      } catch (_: Exception) {
+        // A revoked grant or a provider without metadata must not fail the save.
+      }
+      invoke.resolve(result)
+    }
   }
 
   // Only manage grants acquired by this feature. A provider can decline to

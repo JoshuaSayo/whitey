@@ -224,6 +224,8 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     assert.equal(await basic.locator(".feature:visible").count(), 7);
     assert.equal(await basic.locator("#nav a:visible").count(), 5);
     await basic.setViewportSize({width:320,height:740});
+    await basic.evaluate(() => document.fonts.ready.then(() => true));
+    assert.equal(await basic.evaluate(() => innerWidth), 320);
     assert.ok(await basic.evaluate(()=>document.body.scrollWidth<=innerWidth));
     assert.equal(await basic.locator(".template").count(), 6);
     assert.equal(await basic.locator(".tools").isVisible(), false);

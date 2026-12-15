@@ -23,6 +23,7 @@ const READABLE_PX = 15;
 const MAX_FIND_ZOOM = 2.5;
 
 export interface FindHooks {
+  openBoards(query: string, tasks: boolean): void;
   /** Close menus, the Layers panel and the help guide before the bar opens. */
   onOpen(): void;
   /** Top and bottom space taken by toolbars, so a match is never shown under them. */
@@ -128,7 +129,17 @@ export class FindBar {
     header.append(this.tip, this.back);
     this.list.className = "find-task-list";
     this.panel.append(header, this.list);
-    this.bar.append(this.filter, this.prevBtn, this.nextBtn, close, this.panel);
+    const scope = document.createElement("button");
+    scope.type = "button";
+    scope.className = "btn find-unchecked find-boards";
+    scope.textContent = "Open boards";
+    scope.title = "Find across open boards";
+    scope.onclick = () => {
+      const query = this.field.value, tasks = !this.panel.hidden;
+      this.close();
+      this.hooks.openBoards(query, tasks);
+    };
+    this.bar.append(this.filter, scope, this.prevBtn, this.nextBtn, close, this.panel);
     this.hint = document.createElement("div");
     this.hint.className = "find-hint";
     this.hint.hidden = true;

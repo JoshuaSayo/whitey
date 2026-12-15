@@ -97,6 +97,8 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
       assert.equal(await stops.count(),5);
       await tool("reset").tap();
       await page.locator("#release-note a").click();
+      await page.locator("#connected").waitFor();
+      await page.locator('.categories a[href="#save"]').click();
       await page.locator("#save").waitFor();
       await page.locator("#save .still:not([hidden]) img").evaluate(img=>img.decode());
       await page.locator('.categories a[href="#collect"]').click();

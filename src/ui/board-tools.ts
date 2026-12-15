@@ -2,7 +2,7 @@ import type { Editor } from "../editor/editor";
 import { frameItems, frameSlides, isBoardFrame, makeFrame, navigationTarget, selectionForFrame, type BoardFrame } from "../model/board-frames";
 import { isEmptyBBox, itemsBBox, translateItem } from "../model/geometry";
 import { viewForSpot } from "../model/spots";
-import type { BoardJump, Item, View } from "../model/types";
+import type { BoardJump, Item } from "../model/types";
 import { canPracticeCopy } from "../model/practice-copy";
 import type { Renderer } from "../render/renderer";
 import type { AppActions, WhiteyUI } from "./ui";
@@ -13,32 +13,7 @@ import { openTidy } from "./tidy";
 import "./board-tools.css";
 
 export class BoardTools {
-  private trail: View[] = [];
-  private back = document.createElement("button");
-
-  constructor(private ui: WhiteyUI, private ed: Editor, private renderer: Renderer, private actions: AppActions) {
-    const back = this.back;
-    back.type = "button";
-    back.className = "btn wide labeled board-back";
-    back.hidden = true;
-    back.innerHTML = ICONS.left + "<span>Back</span>";
-    back.title = "Return to the previous board view";
-    back.onclick = () => {
-      const view = this.trail.pop();
-      if (view) {
-        ed.clearSelection();
-        ed.glideTo(view, 300);
-      }
-      back.hidden = !this.trail.length;
-    };
-    document.getElementById("app")!.append(back);
-    ed.onChange(kinds => {
-      if (kinds.has("load")) {
-        this.trail = [];
-        back.hidden = true;
-      }
-    });
-  }
+  constructor(private ui: WhiteyUI, private ed: Editor, private renderer: Renderer, private actions: AppActions) {}
 
   menu(anchor: HTMLElement) {
     const ed = this.ed;
@@ -50,6 +25,7 @@ export class BoardTools {
       options.push(
         { icon: "boardFrame", label: "Rename frame", run: () => void this.rename(frame) },
         { icon: "spot", label: "Fit frame", run: () => this.go({kind:"frame",id:frame.id}) },
+        { icon: "spot", label: "Peek & pin", run: () => this.actions.connected.peekFrame(frame.id) },
         { icon: "minimap", label: "Frame overview", run: () => this.ui.frameOverview() },
         { icon: "present", label: "Present frames", run: () => this.actions.presentFrames(frame.id) },
         { icon: "picture", label: "Export frame", run: () => this.actions.exportBoard() },
@@ -165,6 +141,7 @@ export class BoardTools {
   follow(id:string) {
     const item=this.ed.items.find(it=>it.id===id);
     if (!item?.jump) return;
+    if (item.jump.board) { void this.actions.connected.follow(item); return; }
     if (!this.go(item.jump)) {
       if (this.ed.readOnly || this.ed.presenting || item.locked) this.ui.toast("This destination is unavailable.");
       else this.link(item);
@@ -175,11 +152,7 @@ export class BoardTools {
     const ed=this.ed;
     const dest=navigationTarget(jump,this.slides(),ed.spots);
     if (!dest) return false;
-    if (!ed.presenting) {
-      this.trail.push({...ed.view});
-      if (this.trail.length>32) this.trail.shift();
-      this.back.hidden=false;
-    }
+    if (!ed.presenting) this.actions.connected.remember();
     ed.clearSelection();
     ed.glideTo(viewForSpot(dest,ed.viewportW,ed.viewportH), 400);
     return true;

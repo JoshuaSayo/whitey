@@ -1,3 +1,4 @@
+import { isBoardId } from "./tabs";
 import { readPose } from "./pose";
 import { readLetter } from "./lettering";
 import { cleanCrop, cleanPanel } from "./masks";
@@ -87,6 +88,9 @@ export const MIGRATIONS: Record<number, Migration> = {
   15: (doc) => ({ ...doc, version: 16 }),
   // Existing notes and pictures stay on their original layers.
   16: (doc) => ({ ...doc, version: 17 }),
+  // Old files cannot claim a device-local destination through an unknown field.
+  17: (doc) => ({ ...doc, version: 18, items: Array.isArray(doc.items) ? doc.items.map((it:any) =>
+    it?.jump?.board !== undefined ? {...it, jump: undefined} : it) : doc.items }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -174,7 +178,8 @@ export function sanitizeItem(raw: any): Item | null {
   const target = raw.jump;
   const jump = !raw.link && ["shape", "image", "note", "text"].includes(raw.type) &&
     (target?.kind === "frame" || target?.kind === "spot") && typeof target.id === "string" && target.id && target.id.length <= 256
-    ? { kind: target.kind, id: target.id } : undefined;
+      && (target.board === undefined || isBoardId(target.board))
+    ? { kind: target.kind, id: target.id, ...(target.board ? { board: target.board } : {}) } : undefined;
   const base = {
     id: raw.id as string,
     ...(groupId && !frame ? { groupId } : {}),

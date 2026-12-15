@@ -1,0 +1,254 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function setup(p: Page, phone = false) {
+  await p.addInitScript((phone) => {
+    if (localStorage.getItem("whitey.workspace")) return;
+    const save = (key: string, value: unknown) => localStorage.setItem("whitey." + key, JSON.stringify(value));
+    const view = { x: 0, y: 0, zoom: 1 };
+    const note = {
+      id: "a",
+      type: "note",
+      x: 160,
+      y: 180,
+      w: 150,
+      h: 110,
+      text: "Study",
+      color: "#ffeaa8",
+      fontSize: 18,
+    };
+    const frame = {
+      id: "f",
+      type: "shape",
+      kind: "rect",
+      x1: 80,
+      y1: 110,
+      x2: 570,
+      y2: 370,
+      width: 2,
+      color: "#7153be",
+      fill: false,
+      frame: "Station",
+    };
+    if (phone) localStorage.setItem("whitey.e2e.mobile", "1");
+    save("settings", { tourDone: true });
+    save("tabs", {
+      version: 1,
+      active: "main",
+      tabs: [
+        { id: "main", name: "Sketchbook" },
+        { id: "ref2", name: "Colour study" },
+      ],
+      closed: [{ id: "past", name: "Closed secret", closedAt: Date.now() }],
+    });
+    save("workspace", { format: "whitey", version: 17, view, items: [note] });
+    save("board.ref2", {
+      format: "whitey",
+      version: 18,
+      view,
+      items: [
+        frame,
+        { ...note, frameId: "f", text: "☐ Midnight train\n☑ Map" },
+        { ...note, id: "secret", frameId: "f", text: "Secret", hidden: true },
+        { ...frame, id: "f2", frame: "Crowded", x1: 85, x2: 575 },
+      ],
+      spots: [{ id: "lake", name: "Lakeside", x: 250, y: 150, zoom: 1 }],
+    });
+  }, phone);
+  await p.goto("/");
+  await p.waitForFunction(() => (window as any).whitey?.editor.items.length === 1);
+}
+const btn = (p: Page, label: string) => p.locator("dialog").getByRole("button", { name: label, exact: true });
+const read = (p: Page) =>
+  p.evaluate(() => {
+    const a = (window as any).whitey;
+    return { id: a.tabs.active, view: a.editor.view, tool: a.editor.tool, items: a.editor.items };
+  });
+async function search(p: Page, q: string) {
+  await p.keyboard.press("Control+f");
+  await p.locator(".find-boards").click();
+  await p.locator(".scope input").fill(q);
+  await expect(p.locator(".scope-status")).not.toContainText("Checking");
+}
+test("search, pin, clip, undo and privately share a detail", async ({ page: p }) => {
+  await setup(p);
+  await search(p, "secret");
+  await expect(p.locator(".scope-list")).toBeEmpty();
+  await p.locator(".scope input").fill("midnight");
+  await btn(p, "Unchecked").click();
+  await p.locator(".scope-hit").click();
+  await expect(p.locator(".sample canvas")).toBeVisible();
+  expect((await read(p)).id).toBe("main");
+  await btn(p, "Pin").click();
+  const pin = p.locator(".reference-pin");
+  await expect(pin.locator("canvas")).toBeVisible();
+  const original = await pin.locator("canvas").evaluate((c: HTMLCanvasElement) => c.width);
+  await pin.getByTitle("Zoom reference in").click();
+  await pin.getByTitle("Clip", { exact: true }).click();
+  const rect = (await p.locator(".crop-paper").boundingBox())!;
+  await p.mouse.move(rect.x + rect.width * 0.12, rect.y + rect.height * 0.23);
+  await p.mouse.down();
+  await p.mouse.move(rect.x + rect.width * 0.45, rect.y + rect.height * 0.8, { steps: 5 });
+  await p.mouse.up();
+  await p.getByText("Link to source").click();
+  await btn(p, "Place copy").click();
+  await expect.poll(async () => (await read(p)).items.length).toBe(2);
+  const clip = (await read(p)).items[1];
+  expect(clip).toMatchObject({ type: "image", opacity: 0.38, jump: { board: "ref2", kind: "frame", id: "f" } });
+  expect(clip.crop).toBeUndefined();
+  const saved = await p.evaluate(async () => {
+    const a = (window as any).whitey;
+    await a.saveCopy();
+    const json = JSON.parse(localStorage.getItem("whitey.files")!)["whiteboard.whitey"];
+    const copy = JSON.parse(json);
+    const image = new Image();
+    image.src = "data:image/png;base64," + copy.assets[copy.items[1].src];
+    await image.decode();
+    return { json, pixels: image.naturalWidth };
+  });
+  expect(saved.json).not.toMatch(/ref2|Station|Midnight|Secret|Colour study/);
+  expect(saved.pixels).toBeGreaterThan(original * 0.3);
+  expect(saved.pixels).toBeLessThan(original * 0.36);
+  await p.keyboard.press("Control+z");
+  expect((await read(p)).items).toHaveLength(1);
+  await p.keyboard.press("Control+y");
+  await pin.getByTitle("Go to source").click();
+  await expect.poll(async () => (await read(p)).id).toBe("ref2");
+  await p.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    ed.patchItem("f", (it: any) => ({ ...it, frame: "Renamed" }), "Rename");
+  });
+  await expect(pin.locator("strong")).toHaveText("Renamed");
+  await p.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    ed.commit(
+      ed.items.filter((it: any) => it.id !== "f"),
+      "Delete",
+    );
+  });
+  await expect(pin.locator("canvas")).toHaveCount(0);
+  await expect(pin).toContainText("Source unavailable");
+  await pin.getByTitle("Close reference").click();
+});
+test("link to a Spot, restore on restart, return to exact tool and view, handle a closed board", async ({
+  page: p,
+}) => {
+  await setup(p);
+  await p.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    ed.setTool("lasso");
+    ed.select(["a"]);
+  });
+  await p.locator("#contextbar .link-btn").click();
+  await p.locator(".other-board").click();
+  await p.locator(".scope-hit").filter({ hasText: "Lakeside" }).click();
+  await p.evaluate(async () => {
+    await (window as any).whitey.autosaver.flush();
+  });
+  await p.reload();
+  await p.waitForFunction(() => (window as any).whitey?.editor.items[0]?.jump?.board === "ref2");
+  await p.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    ed.setTool("lasso");
+    ed.select(["a"]);
+    ed.setView({ x: 42, y: -19, zoom: 0.93 });
+  });
+  const before = await read(p);
+  await p.getByText("Go to place", { exact: true }).click();
+  await expect.poll(async () => (await read(p)).id).toBe("ref2");
+  await p.evaluate(() => (window as any).whitey.editor.setTool("pen"));
+  await p.locator(".board-back").click();
+  await expect.poll(() => read(p)).toEqual(before);
+  await p.evaluate(async () => {
+    const a = (window as any).whitey;
+    await a.closeTab("ref2");
+    a.editor.select(["a"]);
+  });
+  await p.getByText("Go to place", { exact: true }).click();
+  await btn(p, "Remove link").click();
+  expect((await read(p)).items[0].jump).toBeUndefined();
+});
+test("semantic titles focus without moving artwork and mobile previews fit", async ({ page: p }) => {
+  await p.setViewportSize({ width: 320, height: 640 });
+  await setup(p, true);
+  await search(p, "station");
+  await p.locator(".scope-hit").click();
+  await expect(p.locator(".sample canvas")).toBeVisible();
+  for (const [width, height] of [
+    [320, 640],
+    [640, 320],
+    [390, 780],
+  ]) {
+    await p.setViewportSize({ width, height });
+    expect(await p.locator("dialog").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+  }
+  await btn(p, "Go to place").click();
+  await expect.poll(async () => (await read(p)).id).toBe("ref2");
+  await p.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    ed.stopGlide();
+    ed.setView({ x: -200, y: -750, zoom: 0.2 });
+  });
+  const before = await read(p);
+  const labels = p.locator(".semantic-titles button");
+  await expect(labels).toHaveCount(1);
+  await labels.click();
+  await expect.poll(async () => (await read(p)).view.zoom).toBeGreaterThan(0.4);
+  await p.locator(".board-back").click();
+  await expect.poll(() => read(p)).toEqual(before);
+});
+
+test("only open tabs, including unsaved changes, are indexed and obsolete results are discarded", async ({
+  page: p,
+}) => {
+  await setup(p);
+  await p.evaluate(() => {
+    const a = (window as any).whitey;
+    const data = JSON.parse(localStorage.getItem("whitey.board.ref2")!);
+    const pending = { ...data, items: [{ ...data.items[1], frameId: undefined, text: "Unsaved ticket" }] };
+    a.sessions.set("ref2", { unsaved: JSON.stringify(pending) });
+    (window as any).reads = [];
+    const load = a.platform.loadWorkspace.bind(a.platform);
+    a.platform.loadWorkspace = async (id: string) => {
+      (window as any).reads.push(id);
+      return load(id);
+    };
+    for (let i = 2; i < 30; i++) {
+      const id = "tab" + i;
+      a.tabs.tabs.push({ id, name: "Train " + i });
+      localStorage.setItem(
+        "whitey.board." + id,
+        JSON.stringify({ ...data, items: [{ ...pending.items[0], text: "Station " + i }] }),
+      );
+    }
+  });
+  await search(p, "ticket");
+  await expect(p.locator(".scope-hit")).toContainText("Unsaved ticket");
+  await p.locator(".scope input").fill("midnight");
+  await expect(p.locator(".scope-list")).toBeEmpty();
+  await p.locator(".scope input").fill("station 29");
+  await expect(p.locator(".scope-hit")).toHaveCount(1);
+  expect(await p.evaluate(() => (window as any).reads)).toEqual(
+    Array.from({ length: 28 }, (_, i) => "tab" + (i + 2)),
+  );
+  await p.keyboard.press("Escape");
+  await expect(p.locator("dialog")).not.toBeVisible();
+  expect((await read(p)).id).toBe("main");
+});
+
+test("a pin is private during presentations and disappears when its tab closes", async ({ page: p }) => {
+  await setup(p);
+  await search(p, "station");
+  await p.locator(".scope-hit").click();
+  await btn(p, "Pin").click();
+  const pin = p.locator(".reference-pin");
+  await expect(pin.locator("canvas")).toBeVisible();
+  await pin.getByTitle("Collapse reference").click();
+  await expect(pin.locator("canvas")).toBeHidden();
+  await pin.getByTitle("Expand reference").click();
+  await p.evaluate(() => (document.documentElement.dataset.presenting = "true"));
+  await expect(pin).toBeHidden();
+  await p.evaluate(() => delete document.documentElement.dataset.presenting);
+  await expect(pin).toBeVisible();
+  await p.evaluate(() => (window as any).whitey.closeTab("ref2"));
+  await expect(pin).toHaveCount(0);
+});

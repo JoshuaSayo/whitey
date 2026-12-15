@@ -504,3 +504,13 @@ Stop a restore, upgrade or update if its safety copy cannot be written. On start
 ## D71. Recent boards on Android (2026-12-15)
 
 Request a persistent read grant through Android’s document picker for a selected board. Release grants that Whitey obtained when their entries leave the list. If access expires, offer to choose the file again. Open it in its own tab and retain the original board. No broad storage permission.
+
+## D72. Connected boards (2026-12-16)
+
+Keep the whiteboard in front. Find stays on the current board by default. Open boards builds a temporary search index from open tabs, preferring unsaved sessions. It can use existing ink readings. It never initiates a handwriting download or searches backups. Masked text has no cross-tab snippet because a panel may hide part of a line.
+
+At overview scale, place collision-checked frame labels in the UI above the paper. Their layout never changes board coordinates. A single read-only reference can remain at the edge while tabs change. A clip encodes a new PNG from only the selected preview pixels. The original asset and the history of the source board stay behind. Refresh pins after edits and remove stale content when the source closes.
+
+Format 18 adds an optional local board ID to a jump. Validate the ID and resolve only known tabs and stable frame or Spot IDs. A closed board needs an explicit reopen. Limit return history to 32 entries and include the tool and camera. Strip local jumps at editable file, clipboard and replay boundaries. A format 17 document cannot introduce local destinations by supplying an unknown field. Continue making a safety backup before upgrading.
+
+On Android, query the provider's display name after choosing or writing a document. Bound the wait and fall back to the URI filename or suggested name on failure. Keep the same storage grants.
