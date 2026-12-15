@@ -1,0 +1,92 @@
+/* A second row keeps all the Find actions within reach on narrow screens. */
+#find-bar { width: min(560px, calc(100vw - 24px)); }
+#find-bar .find-unchecked {
+  width: auto;
+  padding: 0 10px;
+  color: #493887;
+  font: 600 13px "Segoe UI", system-ui, sans-serif;
+  background: var(--surface-2);
+}
+#find-bar .find-unchecked[aria-pressed="true"] { background: var(--accent-soft); }
+#find-bar .find-unchecked:hover { background: #e3defe; }
+
+.find-tasks {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  padding: 4px 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.find-tasks header {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 8px;
+  color: #635e56;
+  font-size: 13px;
+}
+.find-tasks button {
+  cursor: pointer;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  font: inherit;
+}
+.find-tasks button:hover { background: var(--surface-2); }
+.find-tasks header button {
+  flex: none;
+  margin-left: auto;
+  padding: 0 10px;
+  height: 36px;
+  color: #493887;
+  font-weight: 600;
+  background: var(--accent-soft);
+}
+.find-task-list {
+  max-height: min(30dvh, 260px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.find-task-list h3 {
+  margin: 0;
+  padding: 6px 9px;
+  font-size: 12px;
+  color: #635e56;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.find-task-list button {
+  width: 100%;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 9px;
+  text-align: left;
+}
+.find-task-list button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.find-task-list button small { margin-left: auto; color: #635e56; white-space: nowrap; }
+.find-task-list button[aria-current] { background: var(--accent-soft); color: #493887; }
+
+@media (max-width: 530px) {
+  #find-bar {
+    display: grid;
+    grid-template-columns: 24px 66px minmax(0, 1fr) 36px 36px;
+    padding-left: 5px;
+  }
+  #find-bar input { grid-column: 2 / 5; }
+  #find-bar .find-close { grid-row: 1; grid-column: 5; }
+  #find-bar .find-unchecked { grid-column: 1 / 3; grid-row: 2; padding: 0 4px; }
+  #find-bar .find-count { text-align: center; padding: 0; overflow: hidden; text-overflow: ellipsis; }
+  .find-tasks header { font-size: 12px; }
+  .find-task-list { max-height: min(155px, 22dvh); }
+}
+@media (max-height: 440px) {
+  .find-task-list { max-height: 22dvh; }
+}

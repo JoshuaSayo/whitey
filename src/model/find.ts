@@ -3,15 +3,17 @@
 // come in reading order (top to bottom, then left to right) so "Next" walks the
 // board the way she would read it.
 
-import { itemBBox, itemsBBox, isEmptyBBox } from "./geometry";
+import { orderedFrames, type BoardFrame } from "./board-frames";
+import type { layoutNote } from "./checklist";
+import { hitTest, itemBBox, itemsBBox, isEmptyBBox, localBox, rotatePoint } from "./geometry";
 import { inkTextMatches, type InkEntry } from "./ink";
-import type { BBox, Item, LinkItem, NoteItem, TextItem } from "./types";
+import { isHidden, type BBox, type Item, type LinkItem, type NoteItem, type TextItem } from "./types";
 
 export interface FindMatch {
   /** The note or text box id, or "ink:" + the line's first stroke id. */
   id: string;
   /** "ink" is handwriting, matched against the recognizer's best guesses. */
-  kind: "note" | "text" | "link" | "ink" | "connector" | "frame";
+  kind: "note" | "text" | "link" | "ink" | "connector" | "frame" | "shape";
   /** The items to highlight and fly to (one note or text box, or the strokes of a written line). */
   ids: string[];
   bbox: BBox;
@@ -63,6 +65,9 @@ export function findMatches(items: readonly Item[], query: string, ink: readonly
     if (it.type === "shape" && it.connector?.label && normalizeForFind(it.connector.label).includes(q)) {
       hits.push({ id: it.id, kind: "connector", ids: [it.id], bbox: itemBBox(it), snippet: snippetAround(it.connector.label, query) });
     }
+    if (it.type === "shape" && it.label && normalizeForFind(it.label).includes(q)) {
+      hits.push({ id: it.id, kind: "shape", ids: [it.id], bbox: itemBBox(it), snippet: snippetAround(it.label, query) });
+    }
     if (!searchable(it)) continue;
     const text = findText(it);
     if (!normalizeForFind(text).includes(q)) continue;
@@ -92,4 +97,41 @@ export function stepMatch(matches: readonly FindMatch[], currentId: string | nul
   const i = currentId === null ? -1 : matches.findIndex((m) => m.id === currentId);
   if (i < 0) return dir === 1 ? 0 : matches.length - 1;
   return (i + dir + matches.length) % matches.length;
+}
+
+export interface UncheckedMatch extends FindMatch {
+  note: NoteItem;
+  line: number;
+  frame?: BoardFrame;
+}
+
+/** Walk visible checkboxes in frame order, then unframed stickies. A source
+ * line can wrap many times but only its first visual row has a checkbox. */
+export function uncheckedMatches(
+  items: readonly Item[], query: string, layout: (note: NoteItem) => ReturnType<typeof layoutNote>,
+): UncheckedMatch[] {
+  const q = normalizeForFind(query).trim();
+  const frames = new Map(orderedFrames(items).map(f => [f.id, { frame: f, hits: [] as UncheckedMatch[] }]));
+  const unframed: UncheckedMatch[] = [];
+  for (const note of items) {
+    if (note.type !== "note" || note.topic || isHidden(note) || !note.text.includes("☐ ")) continue;
+    const group = note.frameId ? frames.get(note.frameId) : undefined;
+    const lines = note.text.split("\n");
+    const { rows, left, box } = layout(note);
+    const { cx, cy } = localBox(note);
+    for (const row of rows) {
+      if (row.mark !== "☐") continue;
+      const snippet = lines[row.line].slice(2).trim();
+      if (q && !normalizeForFind(snippet).includes(q)) continue;
+      // Centre the ring on the painted checkbox, accounting for panel clipping and rotation.
+      const r = box / 2;
+      const { x, y } = rotatePoint(left + r, row.y + .55 * note.fontSize, cx, cy, note.rot ?? 0);
+      if (!hitTest(note, { x, y }, 0)) continue;
+      (group?.hits ?? unframed).push({
+        id: `${note.id}:${row.line}`, ids: [note.id], kind: "note", note, line: row.line, snippet,
+        frame: group?.frame, bbox: { minX: x - r, minY: y - r, maxX: x + r, maxY: y + r },
+      });
+    }
+  }
+  return [...frames.values()].flatMap(group => group.hits).concat(unframed);
 }
