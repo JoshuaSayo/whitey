@@ -1,3 +1,5 @@
+import { shapeVertices } from "../model/geometry";
+import { measuredLabel } from "./shape-label";
 import { checklistLineAt, hasList, layoutNote } from "../model/checklist";
 import { isBoardFrame } from "../model/board-frames";
 import { fadeStrength } from "../model/aids";
@@ -761,6 +763,16 @@ export class Renderer {
       for (const g of live.guides) {
         const a = g.axis === "x" ? worldToScreen(e.view, g.at, g.from) : worldToScreen(e.view, g.from, g.at);
         const b = g.axis === "x" ? worldToScreen(e.view, g.at, g.to) : worldToScreen(e.view, g.to, g.at);
+        if (g.gap) {
+          // Short end caps distinguish equal distances from edge alignment.
+          const dx = g.axis === "x" ? 4 : 0, dy = dx ? 0 : 4;
+          ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+          for (const p of [a,b]) {
+            ctx.moveTo(p.x-dx,p.y-dy);
+            ctx.lineTo(p.x+dx,p.y+dy);
+          }
+          continue;
+        }
         // Guides run a little past both things, like a ruler laid across them.
         if (g.axis === "x") {
           const x = Math.round(a.x) + 0.5;
@@ -1174,7 +1186,12 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   const w = Math.abs(s.x2 - s.x1);
   const h = Math.abs(s.y2 - s.y1);
   ctx.beginPath();
-  if (s.kind === "rect") roundRect(ctx, minX, minY, w, h, Math.min(10, w / 6, h / 6));
+  const vertices = shapeVertices(s);
+  if (vertices) {
+    ctx.moveTo(vertices[0].x,vertices[0].y);
+    for (const v of vertices.slice(1)) ctx.lineTo(v.x,v.y);
+    ctx.closePath();
+  } else if (s.kind === "rect") roundRect(ctx, minX, minY, w, h, Math.min(10, w / 6, h / 6));
   else if (s.kind === "ellipse") ctx.ellipse(minX + w / 2, minY + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
   else {
     ctx.moveTo(s.x1, s.y1);
@@ -1188,7 +1205,7 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
       }
     }
   }
-  if (s.fill && (s.kind === "rect" || s.kind === "ellipse")) {
+  if (s.fill && (vertices || s.kind === "rect" || s.kind === "ellipse")) {
     ctx.save();
     ctx.globalAlpha *= 0.16;
     ctx.fillStyle = s.color;
@@ -1196,6 +1213,16 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
     ctx.restore();
   }
   ctx.stroke();
+  if (s.label) {
+    const l = measuredLabel(ctx,s);
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = s.color;
+    ctx.font = "600 "+l.size+"px sans-serif";
+    l.lines.forEach((line,i)=>ctx.fillText(line,l.x,l.top+i*l.step,l.width));
+    ctx.restore();
+  }
   if (see || s.dash) ctx.restore();
 }
 

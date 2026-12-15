@@ -117,6 +117,7 @@ export class Editor {
   favorites: PenPreset[] = DEFAULT_FAVORITES.map((p) => ({ ...p }));
   /** Hold the pen still at the end of a stroke to turn it into a clean shape. */
   straighten = true;
+  alignmentGuides = true;
   /** Steady lines (0 to 10) for the pen and for the highlighter, each its own. */
   steady = 0;
   hlSteady = 0;

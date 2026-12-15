@@ -101,7 +101,7 @@ test("a phone previews the selection, cancels cleanly and opens the chooser only
   await page.setViewportSize({ width: 320, height: 640 });
   await page.addInitScript(() => {
     (window as any).WhiteyShare = {
-      chooserState() { return (window as any).chooser ? "opened" : "error"; },
+      chooserState() { return (window as any).ready ? "opened" : "starting"; },
       appendPng(data: string, first: boolean, last: boolean) {
         if (first) (window as any).data = "";
         (window as any).data += atob(data);
@@ -123,6 +123,9 @@ test("a phone previews the selection, cancels cleanly and opens the chooser only
   await expect(share).toBeInViewport();
   expect(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth)).toBe(true);
   await share.click();
+  await expect(dialog.locator(".export-status")).toContainText("Opening Android");
+  await expect(share).toBeDisabled();
+  await page.evaluate(() => { (window as any).ready = true; });
   await expect(dialog).toBeHidden();
   expect(await page.evaluate(async () => {
     if (!(window as any).chooser) return null;

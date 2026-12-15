@@ -231,6 +231,7 @@ export class WhiteyApp implements AppActions {
       penAction: action => this.quick.run(action),
       pickColor: (at, sx, sy) => this.ui.altPick(at, sx, sy),
       editPose: id=>this.poses(id),
+      editShape: shape=>this.ui.editShape(shape),
       openLink: (url) => void this.links.open(url),
       jumpTo: id => this.ui.followBoardLink(id),
       toast: message => this.ui.toast(message),
@@ -1518,6 +1519,11 @@ export class WhiteyApp implements AppActions {
           setFingerDraws: (on) => {
             if (on !== this.input.fingerDraws) this.toggleFingerDraws();
           },
+          alignmentGuides: () => this.editor.alignmentGuides,
+          setAlignmentGuides: (on) => {
+            this.editor.alignmentGuides = on;
+            this.onToolPrefsChanged();
+          },
           straighten: () => this.editor.straighten,
           setStraighten: (on) => {
             this.editor.straighten = on;
@@ -1611,6 +1617,7 @@ export class WhiteyApp implements AppActions {
             this.settings.penControls = undefined;
             this.editor.lassoFilter = "all";
             this.editor.straighten = true;
+            this.editor.alignmentGuides = true;
             this.editor.steady = 0;
             this.editor.hlSteady = 0;
             this.setPalettes(defaultPalettes(), WHITEY_PALETTE.id);
@@ -1653,6 +1660,7 @@ export class WhiteyApp implements AppActions {
     ed.penControls = penControls(s.penControls);
     ed.favorites = sanitizeFavorites(s.favorites);
     ed.straighten = s.straighten !== false;
+    ed.alignmentGuides = s.alignmentGuides !== false;
     ed.steady = sanitizeSteady(s.steady?.pen);
     ed.hlSteady = sanitizeSteady(s.steady?.highlighter);
     ed.emit("tool");
@@ -1669,6 +1677,7 @@ export class WhiteyApp implements AppActions {
       eraserMode: ed.eraserMode,
       favorites: ed.favorites,
       straighten: ed.straighten,
+      alignmentGuides: ed.alignmentGuides,
       steady:
         ed.steady || ed.hlSteady
           ? { ...(ed.steady ? { pen: ed.steady } : {}), ...(ed.hlSteady ? { highlighter: ed.hlSteady } : {}) }

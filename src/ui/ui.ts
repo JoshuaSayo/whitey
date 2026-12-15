@@ -1,3 +1,6 @@
+import { cleanOutline, editShapeLabel } from "./diagram";
+import { canLabel } from "../model/shape-label";
+import { openInsertStep } from "./insert-step";
 import { BoardTools } from "./board-tools";
 import { isBoardFrame } from "../model/board-frames";
 import { captureInPanel, isPanel } from "../model/masks";
@@ -26,7 +29,7 @@ import type { FontStore } from "../editor/fonts";
 import { connectorMenu } from "./connector";
 import { buildMainMenu, showMenuUpdate } from "./mainMenu";
 import { isConnector } from "../model/connectors";
-import type { PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
+import type { PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeItem, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
 import { canFlip } from "../model/geometry";
 import { typedUrl } from "../model/links";
 import type { Renderer } from "../render/renderer";
@@ -133,12 +136,12 @@ const PHONE_QUERY = "(max-width: 600px), (min-width: 601px) and (max-height: 500
 const SECTION_CLASS = { board: "board-group", tools: "tools-group", colors: "colors-group", history: "hist-group", app: "win-group" } as const;
 
 type DrawingTool = ShapeKind | "connector" | "boardFrame";
-const SHAPE_LABEL: Record<DrawingTool, string> = { boardFrame: "Board frame", connector: "Connector", rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" };
+const SHAPE_LABEL: Record<DrawingTool, string> = { boardFrame: "Board frame", connector: "Connector", rect: "Rectangle", ellipse: "Ellipse", diamond:"Diamond", triangle:"Triangle", line: "Line", arrow: "Arrow" };
 /** A new text box starts at this on-screen size, like pasted text. */
 const NEW_TEXT_PX = 24;
 const ALIGN_ICON: Record<TextAlign, IconName> = { left: "alignLeft", center: "alignCenter", right: "alignRight" };
 const ALIGN_WORD: Record<TextAlign, string> = { left: "left", center: "centered", right: "right" };
-const SHAPE_KEY: Record<DrawingTool, string> = { boardFrame: "", connector: "kb:connector", rect: "kb:rect", ellipse: "kb:ellipse", line: "kb:line", arrow: "kb:arrow" };
+const SHAPE_KEY: Record<DrawingTool, string> = { boardFrame: "", connector: "kb:connector", rect: "kb:rect", ellipse: "kb:ellipse", diamond:"", triangle:"", line: "kb:line", arrow: "kb:arrow" };
 const SIZE_NAMES = ["Fine", "Medium", "Bold"];
 
 /** "Ink, fine" / "Honey highlighter, medium" / "Light blue, bold, dashed, 50%": a saved pen in words. */
@@ -868,6 +871,8 @@ export class WhiteyUI {
           shape("arrow"),
           shape("connector"),
           shape("boardFrame"),
+          shape("diamond"),
+          shape("triangle"),
           this.tile("tidy", "Make Room", () => this.makeRoom()),
           this.tile("inkText", "Ideas to sticky notes", () => this.actions.ideas()),
           this.tile("mindMap", "Mind map", () => this.maps.start(this.screenCenter())),
@@ -1213,7 +1218,7 @@ export class WhiteyUI {
   private showShapeMenu(): void {
     const ed = this.editor;
     this.popover(this.shapeBtn, (p) => {
-      for (const k of ["rect", "ellipse", "line", "arrow", "connector", "boardFrame"] as DrawingTool[]) {
+      for (const k of ["rect", "ellipse", "line", "arrow", "diamond", "triangle", "connector", "boardFrame"] as DrawingTool[]) {
         p.append(
           this.menuItem(k, SHAPE_LABEL[k], SHAPE_KEY[k], () => {
             ed.shapeKind = k;
@@ -1922,6 +1927,10 @@ export class WhiteyUI {
 
   // ------------------------------------------------------------- contextbar
 
+  editShape(shape: ShapeItem) { editShapeLabel(this,this.editor,this.renderer,shape); }
+
+  private dockSelection?: ReadonlySet<string>;
+
   refreshContextbar(): void {
     const ed = this.editor;
     const bar = this.contextbar;
@@ -1935,6 +1944,9 @@ export class WhiteyUI {
     // Phones: the selection's actions take the dock's place, like Canva's phone app.
     const asDock = this.isPhone();
     const sel = ed.selectedItems();
+    const oldScroll = this.dockSelection === ed.selection
+      ? bar.querySelector(".dock-scroll")?.scrollLeft ?? 0 : 0;
+    this.dockSelection = ed.selection;
     bar.style.maxWidth = "";
     bar.replaceChildren();
     const containsFrame = sel.some(isBoardFrame);
@@ -1947,6 +1959,13 @@ export class WhiteyUI {
       tools.dataset.popoverOwner = "board-tools";
       bar.append(tools);
     };
+    const one = sel.length === 1 ? sel[0] : undefined;
+    if (!ed.readOnly && canLabel(one)) {
+      bar.append(labeledButton("text","Edit label","Double-tap",()=>this.editShape(one)));
+    }
+    if (!ed.readOnly && isConnector(one) && one.connector.from && one.connector.to) {
+      bar.append(labeledButton("plus","Insert step",null,()=>openInsertStep(this,ed,this.renderer,one)));
+    }
     if (!pictureDock) addBoardTools();
     const topic = sel.length === 1 && isIdea(sel[0]) ? sel[0] : undefined;
     bar.classList.toggle("map-actions", !!topic);
@@ -1985,7 +2004,7 @@ export class WhiteyUI {
       if(sel.length===1&&sel[0].type==="text")bar.append(labeledButton("dialogue","Lettering",null,()=>this.actions.comics("edit",sel[0].id)));
       const picture = sel.length === 1 && sel[0].type === "image";
       const frame = sel.find(isPanel);
-      const mask = sel.find(i => i.type === "shape" && !i.frame && (i.kind === "rect" || i.kind === "ellipse"));
+      const mask = sel.find(i => i.type === "shape" && !i.frame && !i.label && (i.kind === "rect" || i.kind === "ellipse"));
       if (picture) bar.append(labeledButton("crop", "Crop", null, () => this.actions.studio("crop")));
       if (frame || mask || sel.some(i => i.panelId)) {
         const title = sel.length > 1 && (frame || mask) ? "Clip" : "Panel";
@@ -1999,6 +2018,8 @@ export class WhiteyUI {
     if (writing) {
       bar.append(labeledButton("inkText", "Make it text", null, () =>
         reviewWriting(this, ed, this.actions.ink, this.renderer)));
+      if (sel.some(it=>it.type==="stroke" && !it.highlight && !it.groupId))
+        bar.append(labeledButton("straighten","Turn into shape",null,()=>cleanOutline(this,ed,this.renderer)));
     }
     if (!containsFrame && sel.length > 1 && !ed.selectionIsOneGroup) bar.append(labeledButton("group", "Group", "kb:group", () => ed.groupSelection()));
     if (ed.selectionIsGrouped) bar.append(labeledButton("ungroup", "Ungroup", "kb:ungroup", () => ed.ungroupSelection()));
@@ -2081,17 +2102,35 @@ export class WhiteyUI {
       const row = document.createElement("div");
       row.className = "dock-scroll";
       row.append(...bar.childNodes);
-      bar.append(row, done);
+      const page=button("right","More selection tools",null,()=>{
+        const last = row.scrollLeft + row.clientWidth >= row.scrollWidth - 3;
+        row.scrollTo({left:last ? 0 : row.scrollLeft + Math.max(78,row.clientWidth*.84),
+          behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+      },"dock-page");
+      const updatePage=()=>{
+        const last=row.scrollLeft + row.clientWidth >= row.scrollWidth-3;
+        const label=last ? "First selection tools" : "More selection tools";
+        page.setAttribute("aria-label",label);
+        page.dataset.tip=label;
+        page.style.transform=last ? "rotate(180deg)" : "";
+      };
+      row.onscroll=updatePage;
+      bar.append(row, page, done);
+      // Preserve the compact picture controls at 320px. They remain swipeable.
+      if (pictureDock) page.hidden=true;
       document.documentElement.dataset.selecting = "true";
       bar.style.left = "";
       bar.style.top = "";
       bar.hidden = false;
+      if (row.scrollWidth<=row.clientWidth) page.hidden=true;
+      if (oldScroll) row.scrollLeft=oldScroll;
+      updatePage();
       return;
     }
     delete document.documentElement.dataset.selecting;
     bar.hidden = false;
     const { top: minTop, bottom: bottomRoom, left: minLeft, right: rightRoom } = this.chromeInsets();
-    if (topic || writing) bar.style.maxWidth = (window.innerWidth - minLeft - rightRoom) + "px";
+    if (!asDock) bar.style.maxWidth = (window.innerWidth - minLeft - rightRoom) + "px";
     const bw = bar.offsetWidth;
     const bh = bar.offsetHeight;
     if (topic) {

@@ -56,6 +56,8 @@ export const ICONS = {
   hand: svg(
     `<path d="M8 12V6.2a1.4 1.4 0 0 1 2.8 0V11V4.8a1.4 1.4 0 0 1 2.8 0V11V5.8a1.4 1.4 0 0 1 2.8 0V12V8.6a1.4 1.4 0 0 1 2.8 0v5.6c0 3.9-2.7 6.8-6.4 6.8-2.4 0-3.9-.9-5.2-2.6l-3-4a1.5 1.5 0 0 1 2.3-1.9L8 14z" fill="#f6d2ad" stroke="${O}" stroke-width="1.35"/>`,
   ),
+  diamond: svg(`<path d="M12 2.7 22 12 12 21.3 2 12Z" stroke="#6454b2" stroke-width="1.7" fill="#d9ceff"/>`),
+  triangle: svg(`<path d="M12 3 22 20H2Z" stroke="#af6a24" stroke-width="1.7" fill="#ffda88"/>`),
   rect: svg(`<rect x="4" y="5.5" width="16" height="13" rx="2.2" fill="#a9c9f3" stroke="#2f6fc2" stroke-width="1.6"/>`),
   ellipse: svg(`<ellipse cx="12" cy="12" rx="8.5" ry="6.5" fill="#bfe3c9" stroke="#2f8a52" stroke-width="1.6"/>`),
   line: svg(`<path d="M5 19L19 5" stroke="#3b3833" stroke-width="2"/><circle cx="5" cy="19" r="1.6" fill="${O}"/><circle cx="19" cy="5" r="1.6" fill="${O}"/>`),
