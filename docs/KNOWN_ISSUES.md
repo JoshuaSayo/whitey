@@ -1,6 +1,6 @@
 # Known issues and limitations
 
-- **Board files from v0.1.35 need a reader for format 14.** A board link points to a frame or Spot on this board. If you remove the target or copy just the link to another board, choose a new destination. Keep older files for devices still using v0.1.34.
+- **Boards saved in v0.1.36 use format 15.** Frame order is independent of the layer stack. A board link points to a frame or Spot on this board. If you remove the target or copy just the link to another board, choose a new destination. Keep an older copy for devices still using v0.1.35 or earlier.
 - **Frames are named sections.** Their border does not crop drawings. Moving a border around existing items with the resize handles leaves membership unchanged. Use Move to frame or Leave frame. Unlock protected contents before moving the frame.
 - **Ideas to sticky notes** takes up to 50 ideas at a time. Handwriting needs recognition support for the chosen language. You can always type or paste the list offline. Practice copies accept a single picture or a selection of strokes and simple shapes.
 
@@ -23,9 +23,9 @@
 - **Faux styles for some fonts.** Caveat has no italic, and her fonts usually come as one file per style, so Bold and Italic on those are drawn by the browser (slanted or thickened) rather than from a real bold or italic face. Fonts that are two files (Regular and Bold) show as two fonts in her list.
 - **Picture files are never cleaned up.** Deleting a picture from the board leaves its file in `Documents\Whitey\assets` (undo, backups and copied items may still use it). Pasting the same picture again reuses the file. A manual cleanup is safe only for files no board or backup refers to; there is no cleanup tool yet.
 - **Pictures cost memory.** Whitey queues decodes (two on mobile and four on desktop) and releases old images on board changes. A decoded 4096 × 4096 image can still cost about 64 MB, even with a small crop. Many large photos on one board may exhaust device memory.
-- **Copying out of Whitey gives text only.** Ctrl+C on Whitey items puts their notes' and text layers' words on the clipboard for other apps; pictures and drawings can only be pasted back into Whitey. Animated GIFs show their first frame. SVG files are not accepted.
+- **Regular Copy keeps editable items in Whitey and offers text to other apps.** To share pixels, choose Copy as image on Windows or Share as image on Android. If the system clipboard is unavailable or a PNG exceeds the 24 MiB Android sharing limit, save a PNG instead. Animated GIFs show their first frame. SVG files are not accepted.
 - **A stroke inside a Drawing row cannot be dragged out on its own** in Layers (open the row and select it, then use Ctrl+] / Ctrl+[ to move it to the front or back).
-- **No multiple open boards (yet), tray icon or global hotkey.** One board at a time; Recent boards switches between board files by replacing the board (backed up first).
+- **No tray icon or global hotkey.** Use the board switcher for open tabs.
 - **Handwriting search is a best guess.** Find reads handwriting with Windows' own recognizer (English only; Windows has no Filipino recognizer) or, on Android, Google ML Kit (English and Filipino). Neat print reads well; joined-up or messy writing, Taglish, and words written very close to drawings can be misread or missed. Find forgives a letter or two, and searching the start of a word helps.
 - **Windows needs its Handwriting feature.** If Windows has no handwriting recognizer installed (Settings > Time & language > Language & region > Language options > Handwriting), Find searches typed words only and says how to add it.
 - **Very large boards aren't read for handwriting.** Boards with more than 6,000 pen strokes, and single scribbles of more than 300 strokes, are skipped so reading never slows Whitey down.

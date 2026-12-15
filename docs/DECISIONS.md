@@ -462,3 +462,11 @@ Format 14 adds a named rectangle, optional frame membership and an optional dest
 Board tools lives on the current selection. Tidy Up computes preview positions from the original selection and commits once. Connector detours are derived geometry. The review step for handwritten ideas preserves ink by default. Practice works in the separate drawing pad and returns only the strokes the learner chooses to keep.
 
 Keep the GitHub landing page short. The official website hosts the illustrated tour, the in-app manual explains individual tools and the repository links to installation and contributor documentation.
+
+## D65. Make room for ideas (2026-12-15)
+
+Keep the five actions in existing board controls. A preview can move an entire eligible group but never split a stroke. Leave an ordinary connector intact unless the user chooses to continue. Creating the next item and entering its initial text should undo together.
+
+Save frame presentation order separately from layer order in format 15. Migrate format 14 in its existing presentation sequence. Links still resolve by ID even when two frame titles match. Checkboxes and bullets are ordinary editable line prefixes so copying, finding and reopening keep their meaning.
+
+Keep image sharing separate from editable Copy. Always preview the exported area and let the user choose a destination. Android stages a PNG of up to 24 MiB and cleans files older than a day at startup or the next share. Save PNG remains available if the system cannot copy or share.

@@ -2,6 +2,15 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.36
+
+- Make Room opens a gap in a busy board or frame. Drag the divider to preview it, then apply in one step.
+- End a connector on empty space to add a sticky note or text box, or keep the free arrow.
+- Turn lines into a checklist or bullets. Tap boxes with Select or Hand. Ideas to sticky notes can also make one checklist.
+- Find a frame in the mini-map and reorder your presentation without moving layers.
+- Copy a selection as an image on Windows or share it on Android. You can also save a PNG.
+- Boards now use format 15 for frame order. Update your other devices before editing the same board.
+
 ## 0.1.35
 
 - Select your work and open Board tools to name a frame. Move, present or export a whole section together.
