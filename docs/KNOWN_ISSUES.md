@@ -1,5 +1,7 @@
 # Known issues and limitations
 
+- **Boards saved in v0.1.38 use format 17.** Update other devices before editing the same board. Keep an older copy if a device must stay on an earlier version.
+- **Edge stickers** work on one unlocked, ungrouped note or picture at a time, outside panels and mind maps. One reference can stay open while you work. Pinning lasts until you close it or change boards. Tucked items stay in the board file and portable copies even though they disappear from presentations and rendered exports. Remove sensitive items before sharing an editable board.
 - **Boards saved in v0.1.37 use format 16.** Frame order is independent of the layer stack. A board link points to a frame or Spot on this board. If you remove the target or copy just the link to another board, choose a new destination. Keep an older copy for devices still using v0.1.36 or earlier.
 - **Turn into shape** works on one pen outline at a time. If Whitey cannot separate it from other marks, select just the outline. Ungroup it first if needed. Labels can use up to 240 characters. A very small shape can make its label hard to read, so enlarge it or zoom in.
 - **Insert step** needs a connector attached at both ends. It can open a gap to the right or down with Make Room. It stops if it would split a group, cross frames, change protected work or overlap artwork. Move the obstruction or make a wider gap first.

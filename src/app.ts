@@ -206,7 +206,7 @@ export class WhiteyApp implements AppActions {
       toast: (text, ms) => this.ui.toast(text, ms),
       onToolChanged: () => this.onToolPrefsChanged(),
     });
-    this.ui = new WhiteyUI(this.editor, this.renderer, this);
+    this.ui = new WhiteyUI(this.editor, this.renderer, this, this.assets);
     tailHandle(this.comicDeps());
     setupSketch(this.comicDeps(),()=>this.poses());
     this.miniMap = new MiniMap(this.editor, this.renderer, () => this.ui.frameOverview(), id => this.ui.visitFrame(id));
@@ -218,6 +218,8 @@ export class WhiteyApp implements AppActions {
     recordBadge(() => this.openReplay());
     this.quick = new QuickMenu(this.editor, this.ui, () => this.onToolPrefsChanged(), () => this.openPreferences("pen"));
     this.input = new InputController(this.editor, this.renderer, document.getElementById("stage")!, {
+      edgeHint: side => this.ui.edges.hint(side),
+      tuck: (card,side) => this.ui.edges.tuck(card,side),
       offerContinuation: id => offerContinuation(this.ui, this.editor, id, () => this.fonts.newTextFont()),
       editNote: (id) => this.ui.editNote(id),
       commitNoteEdit: () => this.ui.commitNoteEdit(),

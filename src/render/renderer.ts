@@ -1,5 +1,6 @@
 import { shapeVertices } from "../model/geometry";
 import { measuredLabel } from "./shape-label";
+import { photoHeight } from "../model/edge";
 import { checklistLineAt, hasList, layoutNote } from "../model/checklist";
 import { isBoardFrame } from "../model/board-frames";
 import { fadeStrength } from "../model/aids";
@@ -162,7 +163,7 @@ export function resetTextLayout(): void {
 
 /** A note created at high zoom may be narrower than two fixed paper margins. */
 export function notePadding(n: NoteItem): number {
-  return hasList(n) ? Math.min(NOTE_PAD, n.fontSize * .7) : NOTE_PAD;
+  return hasList(n) || n.photo ? Math.min(NOTE_PAD, n.fontSize * .7) : NOTE_PAD;
 }
 
 export function noteLayout(ctx: CanvasRenderingContext2D, n: NoteItem) {
@@ -572,7 +573,7 @@ export class Renderer {
   /** Expand only list notes, keeping the top edge fixed even when turned. */
   fitList(n: NoteItem): NoteItem {
     const { marked, height } = noteLayout(this.measureCtx, n);
-    if (!marked || n.h >= height) return n;
+    if ((!marked && !n.photo) || n.h >= height) return n;
     const half = (height - n.h) / 2;
     const a = n.rot ?? 0;
     return { ...n, h: height, x: n.x - Math.sin(a) * half, y: n.y + (Math.cos(a) - 1) * half };
@@ -670,6 +671,22 @@ export class Renderer {
     ctx.clip();
     ctx.fillStyle = n.topic ? branchInk(n.color) : "rgba(0,0,0,0.045)";
     ctx.fillRect(n.x, n.y, n.w, Math.min(n.topic ? 5 : 10, n.h * 0.12));
+    if (n.photo) {
+      const pad = notePadding(n), h = photoHeight(n,pad), w = n.w - 2*pad;
+      const bmp = this.assets.bitmap(n.photo);
+      if (bmp && w > 0 && h > 0) {
+        const k = Math.min(w / bmp.width, h / bmp.height);
+        ctx.drawImage(bmp, n.x + (n.w - k*bmp.width)/2, n.y + pad + (h-k*bmp.height)/2, k*bmp.width, k*bmp.height);
+      } else if (w > 0) {
+        ctx.fillStyle = "#392c4117";
+        ctx.fillRect(n.x+pad,n.y+pad,w,h);
+        if (this.assets.isMissing(n.photo)) {
+          ctx.fillStyle = "#8a3441";
+          ctx.font = n.fontSize+"px sans-serif";
+          ctx.fillText("Picture not found", n.x+pad, n.y+pad+h/2,w);
+        }
+      }
+    }
     if (!hideText && n.text) {
       ctx.fillStyle = "#3a342e";
       ctx.font = `${n.fontSize}px ${NOTE_FONT}`;

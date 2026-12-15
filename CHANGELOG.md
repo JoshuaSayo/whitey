@@ -2,6 +2,14 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.38
+
+- Drag a sticky note or picture to the left or right edge to tuck it into a sticker. You can also select it and choose Board tools > Tuck to edge.
+- Tap to peek. Keep a reference open while you sketch, pan or zoom. Check off a task without leaving your spot.
+- Use Return to bring a card back to its original spot, or drag the sticker to a new spot.
+- In Board tools, open Note & sticker to add a picture, pick paper and choose a sticker. Try Whitey, Fuji, a letter, cherry blossom or ramen.
+- Tucked cards stay out of presentations and exports. Boards now use format 17. Update your other devices before editing the same board.
+
 ## 0.1.37
 
 - Double-tap a shape to label it. Try a diamond for a decision or a triangle for a warning.

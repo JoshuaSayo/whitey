@@ -482,3 +482,11 @@ Calculate equal gaps against nearby targets during a drag. Allow a temporary Alt
 ## D67. Keep the website in step with app releases (2026-12-15)
 
 Keep the free whiteboard first. Show shipped capabilities in context, with a small editable diagram and real app screenshots for the full tools. Keep examples local to the tab. A single release summary lives beside the downloads and appears only for the matching public tag. Website CI checks browser behavior and the release workflow checks that the summary and changelog match the package version before packaging. Human review still covers the accuracy of examples and images.
+
+## D68. Keep tucked references on their board (2026-12-15)
+
+A note or picture can sit at either edge of the window while the canvas moves. Return restores the original board location. Dropping the sticker on the canvas chooses a new location. Only one preview stays pinned at a time and the pin resets when the board changes.
+
+Use the existing layer, undo and local picture storage. Tucking hides the item and records its side. Presentations and rendered exports already omit hidden items. Layers can always show it again. A board file or portable copy still contains the tucked content, so the feature is not a privacy control. Limit tucking to independent notes and pictures to keep grouped drawings, panels and mind maps intact.
+
+Format 17 adds optional fields for the side, five built-in sticker designs and a note picture. Older boards need no inferred sticker or change to their layout. The format bump protects new fields from being discarded by older editors.

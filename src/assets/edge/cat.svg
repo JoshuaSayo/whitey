@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 151 110" stroke="#2c253a" color="#2c253a" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4" fill="none"><defs><g id="whitey-head">
+          <path fill="#fffdf6" stroke="none" d="M20 43 23 21 27 5 52 22Q70 16 89 22L111 5 120 43C144 83 100 96 66 94 22 93-4 75 20 43Z"/>
+          <!-- Color laid in with the side of the nib. -->
+          <path fill="#373346" stroke="none" d="M89 23 105 9l6-4 3 7 4 12-1 2 3 16-11-6-11 1Z"/>
+          <path stroke="#454053" stroke-width="4" d="M94 25l12-11-8 13 14-13-6 13 7-5-5 8 7-4-3 6 5-1"/>
+          <path stroke="#ffada9" stroke-width="4.8" d="M28 33l3-15 1 11 3-7 2 6 2-2m63 0 6-9-1 9 3-5 2 8"/>
+          <path stroke="#ffada9" stroke-width="4" d="M28 69l5-5-1 7 7-8-2 9 6-7-1 5 3-2m50 1 5-5-1 7 7-8-3 9 7-7-1 6 3-3"/>
+          <!-- Pause at the ears and turn the pen at the bottom of each cheek. -->
+          <path stroke-width="3.4" d="M20 45q-1-10 2-21l1-7 4-11q1-3 5 0l8 6 12 11M48 23q8-3 15-3l7-1 13 1 8 3M88 24l10-10 10-8 4-1q5 9 5 18l2 6v15"/>
+          <path stroke-width="3" d="M22 40C14 47 10 60 12 69q2 10 12 15l7 4q9 4 22 5m-4-1q20 4 40 1l11-2 12-4M109 88q14-5 18-16c5-11-2-22-9-31M90 22l6 12 10 1 5 2 8 6"/>
+          <path fill="currentColor" stroke="none" d="M28 4q-5 8-5 22l-3 18-2 2q0-26 10-42ZM10 60q3 21 24 26l9 3 13 5Q9 91 10 60Zm69 35q36-7 46-21-8 18-46 21ZM110 3q11 5 11 41l-3-6Z"/>
+          <path stroke-width="1.45" d="M17 38q0-15 7-30m8-1 15 10m44 4 14-14m16 26-1-10m6 34q7 16-8 25M19 84q11 9 30 11m15-2 14 2"/>
+          <path stroke-width="2.8" d="M62 70q2 6 8 0 4 6 8-1m-11-5 5-1-2 3Z"/>
+          <path fill="currentColor" stroke="none" d="M22 57Q5 51 0 52l4 3 18 4ZM21 65Q3 67 1 73l19-5Zm97-8q17-7 22-4l-9 2-13 5Zm1 9q13 0 20 7l-19-4Z"/>
+        </g>
+        <g id="whitey-eye" stroke="none">
+          <path d="M-4 1C-5-6 1-9 4-5Q7-1 4 5C0 9-5 5-4 1Z" fill="#2e2835"/>
+          <path d="M0-3q0-2 3-1 2 3-1 3Z" fill="white"/>
+        </g>
+        <g id="whitey-alert">
+          <use href="#whitey-head"/>
+          <g class="eyes"><use href="#whitey-eye" x="48" y="55"/><use href="#whitey-eye" x="92" y="56"/></g>
+        </g>
+        </defs><use href="#whitey-alert"/></svg>

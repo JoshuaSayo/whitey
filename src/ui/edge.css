@@ -1,0 +1,116 @@
+.edge-notes {
+  position: fixed; inset: 0; z-index: 7; pointer-events: none;
+  --edge-size: 59px; --edge-gap: 14px; --edge-bottom: 72px;
+  --edge-top: calc(var(--tabs-h) + 74px);
+}
+[data-presenting="true"] .edge-notes, [data-focus="true"] .edge-notes,
+.edge-notes [hidden], .edge-dialog [hidden] { display: none !important }
+.edge-rail, .edge-peek {
+  position: absolute;
+  top: calc((100% + var(--edge-top) - var(--edge-bottom)) / 2);
+  transform: translateY(-50%);
+  max-height: calc(100% - var(--edge-top) - var(--edge-bottom));
+  pointer-events: auto;
+}
+.edge-rail {
+  display: flex; flex-direction: column; gap: 10px;
+  padding-block: 8px; overflow: auto; scrollbar-width: thin;
+  overscroll-behavior: contain; touch-action: pan-y;
+}
+.edge-rail:empty { display: none }
+.edge-rail[data-side="left"] { left: 0 }
+.edge-rail[data-side="right"] { right: 0 }
+.edge-notes button, .edge-marks button, .edge-colors button {
+  display: inline-flex; justify-content:center; align-items:center; gap:6px; cursor:pointer;
+  font:inherit; font-weight:600; border:0; background:transparent; color:inherit;
+  border-radius:11px; min-height:38px; min-width:38px; padding:4px;
+}
+.edge-notes button:disabled { cursor:default; opacity:.55 }
+.edge-notes button:focus-visible, .edge-dialog button:focus-visible {
+  outline:3px solid var(--accent); outline-offset:-3px;
+}
+.edge-rail button {
+  width:var(--edge-size); height:var(--edge-size); flex:none; touch-action:pan-y;
+  background:var(--paper-color); border:1px solid #4b324a28;
+  box-shadow:0 3px 5px #56314d19;
+}
+.edge-rail[data-side="left"] button { border-left:0; border-radius:0 17px 17px 0; padding-right:8px }
+.edge-rail[data-side="right"] button { border-right:0; border-radius:17px 0 0 17px; padding-left:8px }
+.edge-rail img, .edge-flight { width:84%; height:84%; object-fit:contain; pointer-events:none; transform:rotate(-6deg); filter:drop-shadow(0 2px white) drop-shadow(1px -1px white) drop-shadow(0 2px 2px #35264c32) }
+.edge-rail button[aria-expanded="true"] { outline:2px solid var(--accent); outline-offset:-2px }
+.edge-notes[data-drop]::after {
+  content:"Tuck here"; position:absolute; top:0; height:100%; width:38px; z-index:2;
+  display:grid; place-items:center; writing-mode:vertical-rl; background:var(--accent-soft); color:var(--accent);
+  font-weight:700; letter-spacing:.04em; box-shadow:0 0 18px var(--accent-ring);
+}
+.edge-notes[data-drop="right"]::after { right:0; border-left:2px dashed currentColor }
+.edge-notes[data-drop="left"]::after { left:0; border-right:2px dashed currentColor }
+.edge-peek {
+  display:flex; flex-direction:column; gap:9px; background:var(--surface); box-shadow:var(--shadow);
+  border:1px solid var(--line); padding:10px; border-radius:19px;
+  width:min(306px,calc(100% - var(--edge-size) - var(--edge-gap) - 8px)); z-index:1;
+}
+.edge-peek[data-side="right"] { right:calc(var(--edge-size) + var(--edge-gap)) }
+.edge-peek[data-side="left"] { left:calc(var(--edge-size) + var(--edge-gap)) }
+.edge-peek header, .edge-peek footer { display:flex; align-items:center; gap:5px; flex:none }
+.edge-peek header img { width:34px; height:32px; object-fit:contain; margin-inline:3px }
+.edge-peek header strong { flex:1; font-size:13px }
+.edge-peek header { margin:-5px -4px -3px 0 }
+.edge-peek button svg, .edge-pick svg { width:19px; height:19px; flex:none }
+.edge-peek footer button { flex:1; font-size:13px; background:var(--surface-2) }
+.edge-peek button:hover { background:var(--accent-soft) }
+.edge-peek button[aria-pressed] { flex:1.2; background:var(--accent); color:white }
+.edge-peek button[aria-pressed=true] { background:var(--accent-soft); color:var(--accent); box-shadow:inset 0 0 0 1px currentColor }
+.edge-content {
+  font:19px/1.35 "Ink Free","Segoe Print","Comic Neue",cursive,sans-serif;
+  color:#3a342e; white-space:pre-wrap; overflow-wrap:anywhere; border-radius:10px;
+  overflow:auto; overscroll-behavior:contain; padding:13px; touch-action:pan-y;
+}
+.edge-content canvas,.edge-photo canvas { width:100%; display:block; max-height:38vh; object-fit:contain; border-radius:5px }
+.edge-content div:has(canvas):not(:last-child) { margin-bottom:10px }
+.edge-content label { cursor:pointer; display:flex; gap:10px; min-height:40px; align-items:center }
+.edge-content input { width:20px; height:20px; flex:none; accent-color:#6146bc; margin:0 }
+.edge-content label:has(:checked) { text-decoration:line-through; color:#64564e }
+.edge-content small { display:block; margin-top:9px; font:600 12px system-ui }
+.edge-flight { position:fixed; pointer-events:none; width:50px; height:48px; transform:translate(-50%,-50%); z-index:2 }
+.edge-dialog { width:100%; max-width:100% }
+.edge-dialog h3 { font-size:14px; margin:0 }
+.edge-options:empty { display:none }
+.edge-options label { display:grid; gap:7px; font-weight:600 }
+.edge-options textarea {
+  min-height:80px; width:100%; padding:8px 10px; border:1px solid #71533635; border-radius:9px;
+  font:16px/1.35 "Ink Free","Segoe Print",system-ui; color:#3a342e; resize:vertical; user-select:text;
+}
+.edge-photo { margin-top:8px }
+.edge-photo canvas { max-height:112px; background:var(--surface-2) }
+.edge-pick, .edge-marks, .edge-colors { display:flex; gap:9px; flex-wrap:wrap }
+.edge-pick { margin-top:10px }
+.edge-pick .secondary { display:inline-flex; align-items:center; gap:5px }
+.edge-options small { display:block; margin:6px 0 11px; color:var(--text); font-size:12px }
+.edge-marks button, .edge-colors button { width:44px; height:44px; background:var(--surface-2); border:1px solid #49366222 }
+.edge-colors button { width:35px; height:35px; border-radius:50% }
+.edge-colors { margin-top:8px }
+.edge-marks button[aria-pressed=true], .edge-colors button[aria-pressed=true] { box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent) }
+.edge-marks img { width:100%; height:100%; object-fit:contain }
+.edge-hint { font-size:13px; line-height:1.45 }
+@media (prefers-reduced-motion:no-preference) {
+  .edge-rail img { transition:transform .18s }
+  .edge-tab:hover img { transform:rotate(4deg) scale(1.1) }
+  .edge-peek { animation:edge-in .18s ease-out }
+  @keyframes edge-in { from { transform:translateY(-47%) scale(.96); opacity:0 } }
+}
+@media(max-width:720px) {
+  .edge-notes { --edge-size:46px; --edge-gap:6px; --edge-top:94px; --edge-bottom:108px }
+  .edge-peek { padding:8px }
+  .edge-peek button,.edge-content label { min-height:43px }
+  .edge-dialog .edge-marks, .edge-dialog .edge-colors { gap:7px }
+  .edge-dialog .edge-marks button { width:39px }
+  .edge-options textarea { min-height:68px }
+  .edge-dialog { padding:15px }
+}
+@media(max-height:500px) {
+  .edge-notes { --edge-top:56px; --edge-bottom:54px; --edge-size:44px; --edge-gap:5px }
+  .edge-peek { overflow:auto; padding:6px; gap:4px }
+  .edge-content { min-height:60px; padding:6px }
+  .edge-peek header, .edge-peek footer { position:relative }
+}

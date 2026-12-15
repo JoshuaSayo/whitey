@@ -22,6 +22,8 @@ import {
   topItemAt,
   translateItem,
 } from "../model/geometry";
+import { canTuck, dropSide } from "../model/edge";
+import type { EdgeSide } from "../model/types";
 import { newId } from "../model/ids";
 import { DEFAULT_WHEEL, wheelAction, type WheelMode } from "../model/prefs";
 import { snapArea, snapBox, snapTargets } from "../model/snap";
@@ -115,6 +117,8 @@ export interface InputCallbacks {
   editPose?(id:string):void;
   editShape?(shape:ShapeItem):void;
   openLink?(url: string): void;
+  edgeHint?(side?: EdgeSide): void;
+  tuck?(item: Item, side: EdgeSide): void;
   toast?(message: string): void;
   jumpTo?(id: string): void;
 }
@@ -515,6 +519,17 @@ export class InputController {
     return { kind: "lasso", points: [p.x, p.y], additive: e.shiftKey, startSX: sx, startSY: sy, rect: ed.lassoRect };
   }
 
+  private edgeDrop(g: Extract<Gesture,{kind:"move"}>, e: PointerEvent) {
+    if (!g.moved || g.base.size!==1 || e.altKey || !this.cb.tuck) return;
+    const card = g.base.values().next().value;
+    if (!card || !canTuck(card)) return;
+    const {view,viewportW,viewportH} = this.editor;
+    const {sx,sy}=this.local(e);
+    if (sy<0 || sy>viewportH) return;
+    const side = dropSide((g.start.x-view.x)*view.zoom, sx, viewportW);
+    if (side) return {side,card};
+  }
+
   private startMove(p: Vec): Gesture {
     const ed = this.editor;
     const base = new Map<string, Item>();
@@ -786,7 +801,9 @@ export class InputController {
         let dx = p.x - g.start.x;
         let dy = p.y - g.start.y;
         if (!g.moved && Math.hypot(dx, dy) * ed.view.zoom < TAP_SLOP) break;
+        this.lastTap.time = -Infinity; // A completed drag is never the first tap of an edit.
         g.moved = true;
+        this.cb.edgeHint?.(this.edgeDrop(g,e)?.side);
         // Alignment guides: edges and middles snap to things nearby. Alt moves freely.
         if (!e.altKey && g.targets.length) {
           const b = g.box;
@@ -1003,11 +1020,18 @@ export class InputController {
         if (cancelled) ed.cancelTransient();
         else ed.endTransient("Move connector end");
         break;
-      case "move":
+      case "move": {
         if (ed.live.guides) ed.setLive({});
-        if (cancelled) ed.cancelTransient();
+        this.cb.edgeHint?.();
+        const drop = !cancelled && e && this.edgeDrop(g,e);
+        if (drop) {
+          // Remember the original location, not the last snapped drag position.
+          ed.cancelTransient();
+          this.cb.tuck?.(drop.card,drop.side);
+        } else if (cancelled) ed.cancelTransient();
         else ed.endTransient("Move");
         break;
+      }
       case "rotate":
         ed.setLive({});
         if (cancelled) ed.cancelTransient();

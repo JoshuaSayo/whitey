@@ -1,6 +1,9 @@
 import { cleanOutline, editShapeLabel } from "./diagram";
 import { canLabel } from "../model/shape-label";
 import { openInsertStep } from "./insert-step";
+import { photoSpace } from "../model/edge";
+import type { AssetStore } from "../editor/assets";
+import { EdgeNotes } from "./edge";
 import { BoardTools } from "./board-tools";
 import { isBoardFrame } from "../model/board-frames";
 import { captureInPanel, isPanel } from "../model/masks";
@@ -240,6 +243,7 @@ export class WhiteyUI {
   }
   followBoardLink(id: string) { this.boardTools.follow(id); }
 
+  readonly edges: EdgeNotes;
   readonly maps: MapTools;
   private toolbar = $("#toolbar");
   private contextbar = $("#contextbar");
@@ -300,7 +304,9 @@ export class WhiteyUI {
     private readonly editor: Editor,
     private readonly renderer: Renderer,
     private readonly actions: AppActions,
+    assets: AssetStore,
   ) {
+    this.edges = new EdgeNotes(this,editor,renderer,assets);
     this.boardTools = new BoardTools(this, editor, renderer, actions);
     this.maps = new MapTools(editor, this);
     this.buildToolbar();
@@ -2551,6 +2557,7 @@ export class WhiteyUI {
     ta.style.width = `${note.w * v.zoom}px`;
     ta.style.height = `${note.h * v.zoom}px`;
     ta.style.padding = `${notePadding(note) * v.zoom}px`;
+    ta.style.paddingTop = `${(notePadding(note) + photoSpace(note,notePadding(note))) * v.zoom}px`;
     ta.style.color = "";
     ta.style.fontFamily = "";
     ta.style.lineHeight = "";
