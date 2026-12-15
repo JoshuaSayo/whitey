@@ -67,6 +67,9 @@ export function buildMainMenu(menu: HTMLElement, a: AppActions, options: MenuOpt
   if (!options.readOnly) boards.commands.push({
     icon: "pdf", label: "Add PDF pages", terms: "import document scan reference", run: () => a.insertPdf(),
   });
+  boards.commands.push({
+    icon: "boardFrame", label: "Frames to PDF", terms: "mark up annotate export pages order", run: () => a.reviewPages(),
+  });
   const view: Category = {
     icon: "layers", label: "View & layers",
     commands: [

@@ -1,5 +1,6 @@
 # Known issues and limitations
 
+- **Frames to PDF** exports up to 24 pages at a time, rasterized on white paper. It includes visible frame members within the page, including locked artwork. An overlapping item belonging to a different frame stays out. For a resized picture or frame, check the new page boundaries in the preview. Very large jobs can require fewer pages or a smaller scale. Mark up skips locked frames.
 - **PDF import** places page images in document order. The board carries no original PDF, selectable text, form controls or working links. Choose unlocked files up to 40 MB and up to 12 pages per batch. For small type or detailed scans, add fewer pages together. Check unusual fonts and colours against the source. Cancelled imports can leave unreferenced images for Review files.
 - **Connected boards are local.** Update devices to v0.1.40 or later before moving format 18 files. Links across tabs stay local. Opening a portable copy does not reconnect its sources. If a saved place is deleted or its board is gone, relink or remove the jump.
 - **Find across tabs** checks open boards and available handwriting readings. It skips hidden, tucked, folded and panel-masked text. For a crowded view, use Frame overview to reach names hidden by another frame title.

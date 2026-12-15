@@ -520,3 +520,9 @@ On Android, query the provider's display name after choosing or writing a docume
 Load PDF.js and its worker only when a file is chosen. Ship the renderer’s fonts, maps, colour profiles, decoder fallbacks and licences with the app. Decode local bytes without a remote viewer or document scripts. Four previews per group, sequential renders and a shared pixel budget limit the cost of a long scan.
 
 A page is a white-backed JPEG in a named frame. Keep the original file, password, file name and unselected pages out of the board. Validate the batch and commit it once. The frame order follows the source numbers even when the selection is typed out of sequence. Keep format 18 and the usual picture, undo and portable copy paths. Revisit rasterisation if search or vector fidelity becomes necessary.
+
+## D74. Mark up the board and export its frames (2026-12-16)
+
+Keep the pen, highlighter, eraser, autosave and history on the real canvas. During markup, prefer the active frame for new marks when two frames overlap. The page controls are transient. Measure wrapped toolbars and move controls below them. Restore the previous tool on Done.
+
+Use visible frame members for each PDF page and clip to the page bounds. An unmodified imported sheet fills the page at its own size. A regular frame uses its rectangle. Start in presentation order and keep export reordering temporary. Render one JPEG at a time, bound the number of pages, pixel dimensions and aggregate image bytes, and stop before saving if an asset is missing. No board format change.

@@ -224,3 +224,134 @@ test.describe("PDF on a phone", () => {
     expect(await items(page)).toHaveLength(2);
   });
 });
+
+async function addTwo(p: Page, phone = false) {
+  await start(p, phone);
+  await pick(p, sample(2));
+  await p.locator('.pdf-import [data-page="2"]').click();
+  await p.locator(".pdf-import .primary").click();
+  await expect(p.locator("dialog")).toBeHidden();
+  await p.evaluate(() => (window as any).whitey.exportBoard());
+  await p.getByText("Frames to PDF", { exact: true }).click();
+  await expect(p.locator(".pdf-row")).toHaveCount(2);
+}
+test("annotate on the board, reorder just the PDF, and reopen the ordered pages", async ({ page }) => {
+  await addTwo(page);
+  const original = await items(page);
+  const root = page.locator(".page-pdf");
+  await root.getByText("Select all").click();
+  await root.getByLabel("PDF quality").selectOption("1");
+  await root.getByLabel("Mark up Page 1", { exact: true }).click();
+  await expect(page.locator(".page-review")).toBeVisible();
+  await expect(page.getByLabel("Previous page", { exact: true })).toBeDisabled();
+  const draw = async () => {
+    const at = await page.evaluate(() => {
+      const ed = (window as any).whitey.editor;
+      const i = ed.items.find((i: any) => i.type === "image" && i.frameId === ed.annotationFrame);
+      return [(i.x + i.w / 2 - ed.view.x) * ed.view.zoom, (i.y + i.h / 2 - ed.view.y) * ed.view.zoom];
+    });
+    await page.mouse.move(at[0] - 40, at[1]);
+    await page.mouse.down();
+    await page.mouse.move(at[0] + 42, at[1], { steps: 10 });
+    await page.mouse.up();
+  };
+  await draw();
+  const img = original.filter((i: any) => i.type === "image");
+  expect((await items(page)).at(-1)).toMatchObject({ type: "stroke", highlight: true, frameId: img[0].frameId });
+  await page.keyboard.press("p");
+  await page.evaluate(() => (window as any).whitey.editor.setColor("#d33c67"));
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.querySelector("#toolbar")!.getBoundingClientRect().bottom <=
+          document.querySelector(".page-review")!.getBoundingClientRect().top,
+      ),
+    )
+    .toBe(true);
+  await page.getByLabel("Next page", { exact: true }).click();
+  await page.keyboard.press("p");
+  await draw();
+  expect((await items(page)).at(-1)).toMatchObject({ type: "stroke", frameId: img[1].frameId });
+  await page.keyboard.press("Control+z");
+  expect(await items(page)).toHaveLength(5);
+  await page.keyboard.press("Control+y");
+  expect(await items(page)).toHaveLength(6);
+  await page.getByLabel("Choose PDF pages", { exact: true }).click();
+  await expect(root.getByLabel("Include Page 1")).toBeChecked();
+  await expect(root.getByLabel("PDF quality")).toHaveValue("1");
+  await root.getByLabel("Move Page 2 earlier").click();
+  await expect(root.locator(".pdf-row strong")).toHaveText(["Page 2", "Page 1"]);
+  const file = page.waitForEvent("download");
+  await root.getByText("Save PDF").click();
+  const download = await file;
+  const data = await (await import("node:fs/promises")).readFile(await download.path());
+  const bytes = data.toString("latin1");
+  expect(bytes).toContain("/Count 2");
+  expect(bytes.indexOf("/MediaBox [0 0 300 200]")).toBeGreaterThan(0);
+  expect(bytes.indexOf("/MediaBox [0 0 200 300]")).toBeGreaterThan(bytes.indexOf("/MediaBox [0 0 300 200]"));
+  await page.locator(".review-done").click();
+  expect((await items(page)).slice(0, 4)).toEqual(original);
+  await pick(page, data);
+  await expect
+    .poll(() =>
+      page
+        .locator(".pdf-previews canvas")
+        .evaluateAll((els) => els.map((el) => (el as HTMLCanvasElement).width > (el as HTMLCanvasElement).height)),
+    )
+    .toEqual([true, false]);
+  await page.keyboard.press("Escape");
+});
+test("PDF output waits for a choice, respects cancel, and stops on a missing picture", async ({ page }) => {
+  await addTwo(page);
+  const root = page.locator(".page-pdf");
+  await expect(root.locator("button.primary")).toBeDisabled();
+  await root.getByText("Select all").click();
+  await page.evaluate(() => {
+    (window as any).whitey.platform.saveExportFile = async () => null;
+  });
+  await root.locator("button.primary").click();
+  await expect(root.getByRole("status")).toContainText("cancelled");
+  await page.evaluate(() => {
+    (window as any).whitey.assets.isMissing = () => true;
+  });
+  await root.locator("button.primary").click();
+  await expect(root.getByRole("status")).toContainText("missing");
+  await root.getByText("Cancel").click();
+  expect(await items(page)).toHaveLength(4);
+});
+test.describe("Page review on a phone", () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
+  test("every control stays reachable after rotation and Done restores the pen", async ({ page }) => {
+    await addTwo(page, true);
+    await page.locator(".page-pdf").getByLabel("Mark up Page 2", { exact: true }).tap();
+    const rail = page.locator(".page-review");
+    for (const [width, height] of [
+      [320, 640],
+      [640, 320],
+      [390, 780],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(() =>
+          rail.evaluate((el) => {
+            const b = el.getBoundingClientRect();
+            const overlaps = [...document.querySelectorAll(".dock, .appbar, .boards-btn")].some((other) => {
+              const r = other.getBoundingClientRect();
+              return r.width && b.top < r.bottom && b.bottom > r.top && b.left < r.right && b.right > r.left;
+            });
+            return (
+              !overlaps &&
+              b.left >= 0 &&
+              b.right <= innerWidth &&
+              b.bottom <= innerHeight &&
+              el.scrollWidth <= el.clientWidth + 1
+            );
+          }),
+        )
+        .toBe(true);
+    }
+    await rail.getByText("Done").tap();
+    expect(await page.evaluate(() => (window as any).whitey.editor.tool)).toBe("pen");
+  });
+});

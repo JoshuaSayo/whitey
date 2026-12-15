@@ -371,6 +371,8 @@ export const TOPICS: Topic[] = [
       "Choose an unlocked PDF up to 40 MB. Tap page previews or type numbers like 1, 3–5. Pick up to 12 pages at a time.",
       "Choose a row, column or grid and tap Add. Each selected page becomes a picture in a frame. The original file stays separate.",
       "Drag a frame title to move its page. Zoom out to see the other pages. Undo removes the batch in one step.",
+      "Choose Menu > Export > Frames to PDF. Mark up opens the highlighter on an unlocked frame. Write with your pen, erase ink or undo a mark. Use the arrows for another page. Tap its name to fit it, or Done to leave.",
+      "Tap the PDF button and check up to 24 pages. Use the arrows beside the previews to change the order just for this file. Save PDF makes one picture per page on white paper.",
     ],
   },
   {
@@ -632,6 +634,7 @@ export const TOPICS: Topic[] = [
     keywords: "export download png jpg jpeg svg pdf picture image share print post transparent background selection",
     steps: [
       "Choose Menu > Export or press Ctrl+Shift+E.",
+      "For several pages, choose Frames to PDF. Check the frames, adjust the order and save. Mark up lets you draw on the board first.",
       "Choose what: the whole board, just what you selected with the lasso, or what's on screen now.",
       "Choose the format: PNG for sharing, JPG for a smaller file, SVG to stay sharp at any size (opens in Canva), PDF for printing.",
       "Pick a size (2× is sharp on most screens) and a background: white, paper, or see-through (PNG and SVG).",
@@ -874,6 +877,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   export: {
     steps: [
       "Tap Menu > Export.",
+      "For several pages, tap Frames to PDF. Mark up a frame, or check the frames and set the order for your file.",
       "Choose what: the whole board, what you selected, or what's on screen now.",
       "PNG for sharing, JPG for a smaller file, SVG to stay sharp (opens in Canva), PDF for printing.",
       "Pick a size and a background (white, paper, or see-through), then tap Export and choose where to save it.",

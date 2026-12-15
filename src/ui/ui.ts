@@ -99,6 +99,7 @@ export interface AppActions {
   recentFiles(): readonly { name: string }[];
   showRecent(): void;
   /** PNG, JPG, SVG or PDF of the board or the selection. */
+  reviewPages(): void;
   exportBoard(asImage?: boolean): void;
   /** Hide everything but the board (and step through Spots, if there are any). */
   toggleMiniMap(): void;
@@ -2175,8 +2176,8 @@ export class WhiteyUI {
     const tabs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tabs-h")) || 0;
     let top = (pos === "top" ? 70 : 12) + tabs;
     let bottom = pos === "bottom" ? 120 : 56;
-    const left = pos === "left" ? 76 : 8;
-    const right = pos === "right" ? 76 : 8;
+    let left = pos === "left" ? 76 : 8;
+    let right = pos === "right" ? 76 : 8;
     const dock = this.toolbar.querySelector<HTMLElement>(".dock");
     if (dock && getComputedStyle(dock).position === "fixed") {
       const r = dock.getBoundingClientRect();
@@ -2184,6 +2185,17 @@ export class WhiteyUI {
       top = Math.max(appbar?.getBoundingClientRect().bottom ?? 56, this.boardsBtn?.isConnected ? this.boardsBtn.getBoundingClientRect().bottom : 0) + 8;
       // A dock along the bottom also pushes the status bar up.
       if (r.width > r.height) bottom = window.innerHeight - r.top + 52;
+      else if (r.right < window.innerWidth / 2) left = Math.max(left, r.right + 8);
+      else right = Math.max(right, window.innerWidth - r.left + 8);
+    } else {
+      // A custom swatch, translated label or narrow window can wrap a toolbar.
+      const bar = this.toolbar.getBoundingClientRect();
+      if (bar.width && bar.height) {
+        if (pos === "top") top = Math.max(top, bar.bottom + 6);
+        if (pos === "bottom") bottom = Math.max(bottom, window.innerHeight - bar.top + 6);
+        if (pos === "left") left = Math.max(left, bar.right + 6);
+        if (pos === "right") right = Math.max(right, window.innerWidth - bar.left + 6);
+      }
     }
     return { top, bottom, left, right };
   }

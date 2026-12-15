@@ -2,6 +2,12 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.42
+
+- In Menu > Export, choose Frames to PDF. Tap Mark up to highlight or draw on a page with your usual tools. The arrows move between frames. Tap the page name to fit it again.
+- Your marks stay editable on the whiteboard. Choose up to 24 frames and use the arrows in the export list to set the PDF order without moving anything on the board.
+- Each exported page is a picture on white paper. Hidden layers and notes outside the frame stay out. Check the preview and save the editable board separately.
+
 ## 0.1.41
 
 - Choose Menu > Boards & backups > Add PDF pages, or tap + Add > PDF pages on a phone. On Windows you can also drop a PDF on the board.

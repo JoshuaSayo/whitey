@@ -1,5 +1,5 @@
 import { referencedAssets } from "../model/assets";
-import { frameMembers } from "../model/board-frames";
+import { frameMembers, isBoardFrame } from "../model/board-frames";
 import { forOutput } from "../model/types";
 // The Export dialog: pick what to export (whole board, selection, or what's on
 // screen), the format (PNG, JPG, SVG, PDF), the size and the background, with a
@@ -42,6 +42,7 @@ export interface ExportDeps {
   platform: Platform;
   ui: WhiteyUI;
   /** The choices she made last time. */
+  pages?(): void;
   saved?: Partial<ExportOptions>;
   remember(o: ExportOptions): void;
 }
@@ -297,6 +298,14 @@ export function openExportDialog(d: ExportDeps, asImage = false): void {
         .then(() => { if (active()) render(); })
         .catch(() => { previewBox.textContent = "Could not preview this selection. Try a smaller one."; });
     } else render();
+    if (!asImage && d.pages && items.some(i => isBoardFrame(i) && forOutput(i))) {
+      const pages = document.createElement("button");
+      pages.type = "button";
+      pages.className = "secondary frame-pdf-link";
+      pages.textContent = "Frames to PDF";
+      pages.onclick = () => { if (!controls.inert) d.pages?.(); };
+      root.append(pages);
+    }
     root.append(previewBox, controls, info, status, actions);
   });
 }
