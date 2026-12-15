@@ -99,6 +99,7 @@ export interface AppActions {
   recentFiles(): readonly { name: string }[];
   showRecent(): void;
   /** PNG, JPG, SVG or PDF of the board or the selection. */
+  deviceHandoff(): void;
   organizeBoards(): void;
   reviewPages(): void;
   exportBoard(asImage?: boolean): void;

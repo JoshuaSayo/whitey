@@ -142,3 +142,7 @@ After `npm run build`, run `node website/capture/gestures.cjs` with FFmpeg on PA
 ## Organize boards
 
 Run `node website/capture/library.cjs` after the app build. It opens five sample tabs with original Whitey artwork and checks four incoming references. Inspect Organize > Boards and Backlinks at desktop and phone widths.
+
+## Device handoff
+
+After `npm run build`, run `node website/capture/handoff.cjs`. It saves the sample mood board, reads that download through the incoming picker, compares both codes, captures `media/handoff.jpg` and checks the controls at phone widths. In the Save section, check the handoff, backup and export previews in sequence.

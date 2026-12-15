@@ -1,4 +1,7 @@
 import { Connected } from "./ui/connected";
+import { boardTitle, expectedCode, handoffCopy } from "./model/handoff";
+import { confirmStored } from "./editor/handoff";
+import { openHandoff, type PickedCopy } from "./ui/handoff";
 import { portableItem } from "./model/portable";
 import { openIdeas } from "./ui/ideas";
 import { openPracticeCopy } from "./ui/practice-copy";
@@ -986,6 +989,10 @@ export class WhiteyApp implements AppActions {
    * nothing on her other boards changes. Pictures inside the file are kept.
    */
   private async openBoardJson(file: BoardFileRef, json: string): Promise<boolean> {
+    if (expectedCode(file.name)) {
+      this.deviceHandoff({ ...file, json });
+      return false; // The incoming copy still needs confirmation.
+    }
     try {
       const res = parseDocument(json);
       if (this.tabsFull()) return false;
@@ -1250,6 +1257,39 @@ export class WhiteyApp implements AppActions {
     this.find.step(dir);
   }
 
+  deviceHandoff(received?: PickedCopy): void {
+    const ed = this.editor;
+    if (ed.readOnly || this.switching || ed.presenting) return;
+    this.input.cancel();
+    this.ui.closePopover();
+    this.ui.commitNoteEdit();
+    this.serialize();
+    const board = this.tabs.active, doc = this.doc;
+    const current = () => board === this.tabs.active && !this.switching && !ed.readOnly &&
+      !ed.presenting && !ed.inTransient && ed.items === doc.items;
+    openHandoff(this.ui, this.platform, {
+      title: tabById(this.tabs, board)?.name ?? "Whiteboard",
+      doc,
+      current,
+      saved: (file, copy) => this.rememberRecent(file, "saved", copy.items),
+      receive: async (file, checked, active) => {
+        if (this.tabs.tabs.length >= MAX_TABS) throw Error("Close a tab before opening another board.");
+        const copy = handoffCopy(checked.doc, true);
+        const failed = await this.assets.importAssets(checked.assets);
+        if (failed) throw Error("A picture could not be stored. Check free space and try again.");
+        if (!active()) throw Error("The board changed. Open Device handoff again.");
+        const failedFonts = await this.fonts.importFiles(checked.fonts, copy.items);
+        if (failedFonts) throw Error("A font could not be stored. Check free space and try again.");
+        await confirmStored(checked, this.platform, active);
+        if (!await this.addBoard(boardTitle(file.name), copy, null, true)) {
+          throw Error("The copy could not be saved in a new tab. Your original is unchanged.");
+        }
+        this.rememberRecent(file, "opened", copy.items);
+        this.ui.toast("Opened a separate copy · " + checked.code);
+      },
+    }, received);
+  }
+
   async saveCopy(): Promise<void> {
     try {
       this.ui.commitNoteEdit();
@@ -1273,6 +1313,15 @@ export class WhiteyApp implements AppActions {
       }
       const { assets, missing } = await this.assets.exportAssets(referencedAssets(copy.items));
       const { fonts, missing: missingFonts } = await this.fonts.exportFiles(copy.items);
+      if (missing || missingFonts) {
+        const choice = await this.ui.choose("Missing files",
+          "This copy would be missing " + [missing ? missing + " picture(s)" : "", missingFonts ? missingFonts + " font(s)" : ""].filter(Boolean).join(" and ") +
+          ". Restore those files first if this board is going to another device.", [
+            { label: "Cancel", value: "cancel", kind: "primary" },
+            { label: "Save incomplete copy", value: "save", kind: "secondary" },
+          ]);
+        if (choice !== "save") return;
+      }
       const file = await this.platform.saveBoardFileAs(serializeDocument(copy, new Date(), assets, fonts));
       if (!file) return;
       const name = file.name;

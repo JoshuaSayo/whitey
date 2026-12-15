@@ -63,6 +63,7 @@ export function buildMainMenu(menu: HTMLElement, a: AppActions, options: MenuOpt
   });
   boards.commands.push(
     { icon: "duplicate", label: "Save a copy", key: "saveCopy", terms: "save as", run: () => a.saveCopy() },
+    { icon: "boards", label: "Device handoff", terms: "move transfer receive computer android phone copy check", run: () => a.deviceHandoff() },
     { icon: "backup", label: "Restore a backup", terms: "restore from a backup", run: () => a.showBackups() },
   );
   if (!options.readOnly) boards.commands.push({

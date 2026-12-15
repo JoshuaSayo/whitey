@@ -1,5 +1,6 @@
 # Known issues and limitations
 
+- **Device handoff** checks .whitey copies up to 32 MB. Move the file yourself and compare codes, especially if you rename it or the destination only allows writing. Changes to the two boards are independent. Use Save a copy as… and Open a board file… for larger boards or if file checks are unavailable. Keep your original until you check the copy.
 - **Organize boards** covers open tabs. One collection per board, stored locally alongside stars. Closed tabs do not contribute backlinks. Reopen them to check their links. Hidden, masked and edge-pinned items are skipped.
 - **Pen gestures** use the Pen tool. Stylus only needs a device that reports a pen. All pen input also accepts a mouse or a drawing finger. Gestures skip grouped ink, locked or hidden strokes, highlights, comic panels, page markup and rulers. A scratch needs two real crossings per stroke. Tiny or very dense marks stay as ink.
 - **Frames to PDF** exports up to 24 pages at a time, rasterized on white paper. It includes visible frame members within the page, including locked artwork. An overlapping item belonging to a different frame stays out. For a resized picture or frame, check the new page boundaries in the preview. Very large jobs can require fewer pages or a smaller scale. Mark up skips locked frames.

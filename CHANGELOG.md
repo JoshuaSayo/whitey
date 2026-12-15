@@ -2,6 +2,12 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.45
+
+- Move an editable board between Windows and Android with **Device handoff** in Boards & backups. Whitey checks the pictures and custom fonts before you save. Choose whether to include hidden items.
+- Move the .whitey file by USB or a file app. On your other device, choose **To here** and compare the two file codes. Whitey checks the attachments again and opens a separate tab. The original remains yours to keep.
+- **Save a copy as…** now warns before saving a copy with missing pictures or fonts. Checked handoffs support files up to 32 MB. Larger boards can use the regular copy command.
+
 ## 0.1.44
 
 - Choose Menu > Boards & backups > Organize boards. Star favorite boards or use the folder button to place a board in a collection without moving its tab.

@@ -521,6 +521,7 @@ export const TOPICS: Topic[] = [
       "In Menu > Workspace > Preferences > Saving you can choose to save right away (the default), every 30 seconds, every minute, every 5 minutes or only when you press Save. Whitey always saves when it closes.",
       "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw (Preferences > Saving can make that 5 or 30).",
       "Open Menu > Boards & backups > Restore a backup to see them. Tap one to see a picture of it, what's in it and how it compares with your board now, before you restore it (and you can undo that).",
+      "To switch devices, choose Menu > Boards & backups > Device handoff. Save a handoff, move the .whitey file yourself, then choose To here on the other device. Compare the codes and open a new tab. The copies save independently.",
       "Choose Menu > Boards & backups > Save a copy to keep a separate file. To load the file, choose Menu > Open.",
       "Visible items only leaves hidden layers, folded branches and tucked references out of a shared copy. The original keeps everything.",
       "Preferences > Saving > Review files checks for unused pictures and fonts. Removing them is permanent.",
