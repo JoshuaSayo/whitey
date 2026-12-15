@@ -157,3 +157,11 @@ Drawing, document state, persistence, OS integration and updating are separate m
 - `src/model/academy*.ts` defines lesson paths, progress validation and transfer to ordinary ink. `src/platform/academy.ts` keeps device-local progress. The Academy dialog owns its temporary ink and demonstrations.
 - `src/model/aids.ts` projects pressure samples and reflects strokes in board space. The input controller snapshots the ruler at pen down. `src/ui/aids.ts` projects the handles through the current camera. The board renderer applies guided fading only in its interactive pass.
 - `src/model/posing.ts` solves endpoint constraints, suggests posture adjustments and builds paired scenes. The pose dialog owns session pins and its own history. Placed items use the existing pose and stroke types.
+
+## Board editing and image sharing
+
+- `model/make-room.ts` plans whole-item translations from a stable selection and a divider. `ui/make-room.ts` owns the preview. The renderer can reuse the original stroke cache during translation. Only Apply commits the plan.
+- `editor/continue-connector.ts` replaces the latest matching free connector step when an endpoint becomes a new item. `ui/continue-end.ts` owns the transient choices. A cancelled or stale choice leaves the arrow alone.
+- `model/checklist.ts` parses line prefixes. The renderer, SVG exporter, hit tests and list editor use the same text. A tap checks a box on release so moving the pointer can still start a pan.
+- `model/board-frames.ts` derives the presentation sequence. `ui/frame-overview.ts` indexes membership once per dialog and paints thumbnails as rows enter the viewport. Search and navigation use existing Find and Back behavior.
+- `ui/export.ts` renders the selected bounds. `platform/clipboard.ts` writes a PNG to the system clipboard or sends chunks to Android's `ShareBridge`. The native provider grants read access to a generated cache file through the system chooser. The bridge accepts neither paths nor destination apps.

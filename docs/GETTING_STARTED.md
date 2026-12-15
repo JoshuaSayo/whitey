@@ -20,6 +20,14 @@ Try organizing a scene, a project or a lesson in three steps.
 2. Choose **Frame selection** and name the area. Drag the title to move the contents. Resize the border to make space. **Remove frame only** keeps the work.
 3. Select a note elsewhere, choose **Add a link → Link on this board** and pick the frame or a saved Spot. **Back** restores the previous view and zoom.
 
+### Add a missing step
+
+Select a note and open **Board tools → Make Room**. Drag the divider and preview the gap. Apply it, then drag a **Connector** from that note to the new space. Choose **Sticky note** or **Text box** and start typing. **Keep arrow** leaves the end free.
+
+For a list, select a sticky and choose **Board tools → List style**. Highlight a few lines or format the whole note. Save and tap a box with **Select** or **Hand**. You can also turn pasted or reviewed handwritten ideas into one checklist.
+
+Open **Mini-map → Frame overview** to find a frame. **Back** returns to your last view. Clear the search and use the drag handles or arrows to change slide order. To share part of the board, select it and choose **Board tools → Copy as image** on Windows or **Share as image** on Android. Check the preview or save a PNG.
+
 To practice drawing, select a picture or sketch and choose **Board tools → Practice from this**. Trace the guide on a separate pad, hide the guide and try again. You can bring your own lines back to the board.
 
 For other tools, open **How to use Whitey** in the app. On Windows, press **F1**.
@@ -29,7 +37,7 @@ For other tools, open **How to use Whitey** in the app. On Windows, press **F1**
 - Use **+** to open another board or choose a template. On phones use **Boards**. Closing a tab keeps its file. **Boards & backups → Recently closed tabs** brings it back.
 - On Windows, the first board is `Documents\Whitey\workspace.whitey`. Other boards live in `Documents\Whitey\boards`. Android stores boards inside the app.
 - **Boards & backups → Save a copy** gives you a separate file. Keep a copy outside the app before changing devices or uninstalling. Use **Restore from a backup** to preview an earlier version.
-- Starting with v0.1.35, boards use format 14 for frames and internal links. Update every device that will edit the board. Keep an older copy if you still need to open it with an earlier app.
+- Whitey v0.1.36 saves format 15 for frame order. Opening an older board upgrades it with a backup. Update every device that will edit the board. Keep an older copy if you still need to open it with an earlier app.
 
 ## Check a download
 

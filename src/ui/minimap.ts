@@ -10,6 +10,7 @@ import { ICONS } from "./icons";
 
 export class MiniMap {
   readonly root = document.createElement("aside");
+  private overview = document.createElement("button");
   private canvas = document.createElement("canvas");
   private mark = document.createElement("div");
   private dots = document.createElement("div");
@@ -17,7 +18,7 @@ export class MiniMap {
   private timer?: ReturnType<typeof setTimeout>;
   private drag?: { id: number; start: Vec; offset: Vec; moved: boolean };
 
-  constructor(private ed: Editor, private renderer: Renderer) {
+  constructor(private ed: Editor, private renderer: Renderer, showFrames: () => void, private visitFrame: (id: string) => void) {
     const root = this.root;
     root.id = "mini-map";
     root.hidden = true;
@@ -79,7 +80,12 @@ export class MiniMap {
     };
     area.onlostpointercapture = area.onpointercancel = () => { this.drag = undefined; this.refresh(); };
     area.append(this.canvas, this.mark, this.dots);
-    root.append(area);
+    this.overview.className = "frame-overview-btn";
+    this.overview.onclick = () => {
+      this.toggle();
+      showFrames();
+    };
+    root.append(area, this.overview);
     document.body.append(root);
     new ResizeObserver(() => this.refresh()).observe(area);
     ed.onChange(kinds => {
@@ -139,6 +145,11 @@ export class MiniMap {
     this.viewport();
     this.dots.replaceChildren();
     const frames = frameSlides(items, ed.viewportW, ed.viewportH);
+    this.overview.hidden = frames.length === 0;
+    if (frames.length) {
+      this.overview.innerHTML = ICONS.boardFrame + "Frames (" + frames.length + ")";
+      this.overview.setAttribute("aria-label","Frame overview (" + frames.length + ")");
+    }
     for (const [index, spot] of [...frames, ...ed.spots].entries()) {
       const p = worldToScreen(this.map, spot.x, spot.y);
       const dot = document.createElement("button");
@@ -147,7 +158,7 @@ export class MiniMap {
       dot.setAttribute("aria-label", "Go to " + spot.name);
       dot.style.left = p.x + "px";
       dot.style.top = p.y + "px";
-      dot.onclick = () => ed.glideTo(viewForSpot(spot, ed.viewportW, ed.viewportH), 480);
+      dot.onclick = () => index < frames.length ? this.visitFrame(spot.id) : ed.glideTo(viewForSpot(spot, ed.viewportW, ed.viewportH), 480);
       this.dots.append(dot);
     }
   }

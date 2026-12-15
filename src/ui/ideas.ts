@@ -1,11 +1,12 @@
 import { fitView, screenToWorld } from "../editor/camera";
 import type { Editor } from "../editor/editor";
 import type { InkIndex } from "../editor/ink-index";
+import { checklistIdeas } from "../model/checklist";
 import { noteColorValue } from "../model/document";
 import { itemsBBox } from "../model/geometry";
 import { ideaLines, makeStickyNotes, MAX_IDEAS, reviewedIdeas, type IdeaLine } from "../model/ideas";
 import { canRead, writingRows } from "../model/ink-text";
-import { NOTE_PAD, noteLines, type Renderer } from "../render/renderer";
+import { noteLayout, type Renderer } from "../render/renderer";
 import { ICONS } from "./icons";
 import { addInkChoices, previewInk, readWriting } from "./ink-text";
 import type { WhiteyUI } from "./ui";
@@ -28,12 +29,16 @@ export function openIdeas(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer: Ren
       </div>
       <div class="writing-status" role="status"></div>
       <div class="idea-entry">
-        <p>Type or paste a list. Start a new line for each sticky note.</p>
+        <p>Type or paste a list. Start a new line for each idea.</p>
         <textarea aria-label="Idea list" rows="6" placeholder="Find the letter&#10;Call Bea&#10;Book train tickets"></textarea>
         <small role="status"></small>
       </div>
       <div class="idea-review">
-        <p>Edit any line. Join wrapped lines or clear a line to skip it.</p>
+        <div class="writing-mode idea-output" role="group" aria-label="Create as">
+          <button aria-pressed="true">Separate notes</button>
+          <button aria-pressed="false">One checklist</button>
+        </div>
+        <p>Join wrapped lines or clear a line to skip it.</p>
         <div class="idea-columns">
           <div class="idea-lines"></div>
           <ol aria-label="Sticky note preview" role="list"></ol>
@@ -52,6 +57,8 @@ export function openIdeas(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer: Ren
     const list = entry.querySelector("textarea")!;
     const count = entry.querySelector("small")!;
     const review = root.querySelector<HTMLElement>(".idea-review")!;
+    const [separate, checklist] = root.querySelectorAll<HTMLButtonElement>(".idea-output button");
+    let one = false;
     const fields = root.querySelector<HTMLElement>(".idea-lines")!;
     const cards = root.querySelector("ol")!;
     const label = root.querySelector("label")!;
@@ -99,9 +106,12 @@ export function openIdeas(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer: Ren
       fields.replaceChildren();
       const buttons = new Map<number, HTMLButtonElement>();
       const preview = () => {
-        const ideas = reviewedIdeas(lines);
+        const ideas = reviewedIdeas(one ? checklistIdeas(lines) : lines);
+        separate.setAttribute("aria-pressed", String(!one));
+        checklist.setAttribute("aria-pressed", String(one));
+        cards.classList.toggle("one-checklist", one);
         apply.disabled = !ideas.length;
-        apply.textContent = !ideas.length ? "Create notes" : ideas.length === 1 ? "Create 1 note" : "Create " + ideas.length + " notes";
+        apply.textContent = one ? "Create checklist" : !ideas.length ? "Create notes" : ideas.length === 1 ? "Create 1 note" : "Create " + ideas.length + " notes";
         // Update in place so a horizontal preview on the phone stays scrolled.
         while (cards.childElementCount > ideas.length) cards.lastElementChild!.remove();
         ideas.forEach((idea, i) => {
@@ -117,6 +127,8 @@ export function openIdeas(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer: Ren
           button.setAttribute("aria-pressed", String(!!line.join));
         });
       };
+      separate.onclick = () => { one = false; preview(); };
+      checklist.onclick = () => { one = true; preview(); };
       lines.forEach((line, i) => {
         const section = document.createElement("div");
         section.className = "idea-line";
@@ -171,15 +183,15 @@ export function openIdeas(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer: Ren
       const w = Math.max(100, ed.viewportW - pad.left - pad.right);
       const h = Math.max(100, ed.viewportH - pad.top - pad.bottom - 60);
       const ctx = document.createElement("canvas").getContext("2d")!;
-      const result = makeStickyNotes(board, lines, {
+      const result = makeStickyNotes(board, one ? checklistIdeas(lines) : lines, {
         zoom: ed.view.zoom, aspect: w / h, color, keep: keep.checked,
         center: screenToWorld(ed.view, pad.left + w / 2, pad.top + 60 + h / 2),
-        measure: n => NOTE_PAD * 2 + noteLines(ctx, n).length * n.fontSize * 1.3,
+        measure: n => noteLayout(ctx, n).height,
       });
       if (!result) return;
       close();
       ed.setTool("lasso");
-      ed.commit(result.items, "Ideas to sticky notes", result.notes.map(n => n.id));
+      ed.commit(result.items, one ? "Create checklist" : "Ideas to sticky notes", result.notes.map(n => n.id));
       const view = fitView(itemsBBox(result.notes), w, h, 24, ed.view.zoom);
       ed.setView({ ...view, x: view.x - pad.left / view.zoom, y: view.y - (pad.top + 60) / view.zoom });
     };

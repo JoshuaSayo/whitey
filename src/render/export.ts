@@ -13,7 +13,7 @@ import { FORMAT_INFO, supportsTransparency, type ExportBackground, type ExportFo
 import { connectorPath } from "../model/connector-path";
 import { buildPdf, pdfPageSize } from "../model/pdf";
 import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TextItem } from "../model/types";
-import { HIGHLIGHT_ALPHA, NOTE_FONT, NOTE_PAD, PAPER, TEXT_FONT, TEXT_LINE, clampLines, noteFill, noteLines, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
+import { HIGHLIGHT_ALPHA, NOTE_FONT, PAPER, TEXT_FONT, TEXT_LINE, clampLines, noteFill, noteLayout, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
 import { itemBBox, itemRotation, localBox } from "../model/geometry";
 import { CARD_TEXT_H, CARD_W, siteName } from "../model/links";
 
@@ -220,20 +220,35 @@ const measureCtx = () => (measure ??= document.createElement("canvas").getContex
 
 function noteSvg(n: NoteItem, clipId: string): string {
   const r = Math.min(6, n.w / 2, n.h / 2);
-  const lines = n.text ? noteLines(measureCtx(), n) : [];
   const count = n[branchState] ?? 0;
   const radius = n.fontSize * 0.55;
   const badge = count > 0
     ? `<rect x="${num(n.x + n.w - 4 * radius)}" y="${num(n.y + n.h - 2 * radius)}" width="${num(4 * radius)}" height="${num(2 * radius)}" rx="${num(radius)}" fill="#423562"/>` +
       `<text x="${num(n.x + n.w - 2 * radius)}" y="${num(n.y + n.h - radius)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="sans-serif" font-weight="bold" font-size="${num(1.25 * radius)}">+${count}</text>`
     : "";
-  const lh = n.fontSize * 1.3;
   let text = "";
-  lines.forEach((line, i) => {
-    const y = n.y + NOTE_PAD + i * lh;
-    if (y > n.y + n.h) return;
-    text += `<text x="${num(n.x + NOTE_PAD)}" y="${num(y)}" dominant-baseline="text-before-edge" xml:space="preserve">${esc(line)}</text>`;
-  });
+  if (n.text) {
+    const { rows, progress, left, box } = noteLayout(measureCtx(), n);
+    for (const row of rows) {
+      if (row.y > n.y + n.h) break;
+      const mid = row.y + .55 * n.fontSize;
+      if (row.mark === "•") {
+        text += `<circle cx="${num(left + box / 2)}" cy="${num(mid)}" r="${num(box * .18)}"/>`;
+      } else if (row.mark) {
+        const paint = row.done ? 'fill="#514379"' : `fill="none" stroke="#514379" stroke-width="${num(box * .1)}"`;
+        text += `<rect x="${num(left)}" y="${num(mid - box / 2)}" width="${num(box)}" height="${num(box)}" rx="${num(box * .19)}" ${paint}/>`;
+        if (row.done) {
+          const tick = `M${num(left + box * .22)} ${num(mid)} L${num(left + box * .43)} ${num(mid + box * .2)} L${num(left + box * .79)} ${num(mid - box * .21)}`;
+          text += `<path d="${tick}" fill="none" stroke="#fff" stroke-width="${num(box * .13)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+        }
+      }
+      const strike = row.done ? ' text-decoration="line-through"' : "";
+      text += `<text x="${num(row.x)}" y="${num(row.y)}" dominant-baseline="text-before-edge" xml:space="preserve"${strike}>${esc(row.text)}</text>`;
+    }
+    if (progress) {
+      text += `<text x="${num(progress.x)}" y="${num(progress.y)}" dominant-baseline="text-before-edge" fill="#514379" font-family="sans-serif" font-weight="bold" font-size="${num(progress.size)}">${progress.text}</text>`;
+    }
+  }
   return (
     `<g><clipPath id="${clipId}"><rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}" rx="${num(r)}"/></clipPath>` +
     `<rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}" rx="${num(r)}" fill="${noteFill(n)}" filter="url(#note-shadow)"/>` +

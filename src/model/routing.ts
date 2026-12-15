@@ -61,8 +61,19 @@ export function routeAround(s: ShapeItem, nearby: ReturnType<typeof obstacles>):
       const room=label ? (vertical ? label.maxX-label.minX : label.maxY-label.minY)/2+6 : 10;
       const low=hit.reduce((v,o)=>Math.min(v,vertical?o.box.minX:o.box.minY),Infinity)-room;
       const high=hit.reduce((v,o)=>Math.max(v,vertical?o.box.maxX:o.box.maxY),-Infinity)+room;
-      let best=Infinity;
+      // Adjacent objects can obstruct both nearest lanes. Try their outer
+      // edges too, keeping the number of route candidates bounded.
+      const lanes = new Set([low,high]);
       if (Math.abs(span)>32) for (const y of [low,high]) {
+        const across = segment(turn({x:start.x+lead,y}),turn({x:end.x-lead,y}));
+        for (const block of blocks) if (bboxIntersects(across,block.box)) {
+          const edge = y===low ? (vertical ? block.box.minX : block.box.minY)-room :
+            (vertical ? block.box.maxX : block.box.maxY)+room;
+          if (Math.abs(edge-y) < 240 && lanes.size < 8) lanes.add(edge);
+        }
+      }
+      let best=Infinity;
+      if (Math.abs(span)>32) for (const y of lanes) {
         const x1=start.x+lead, x2=end.x-lead;
         const trial=[{x:x1,y:start.y},{x:x1,y},{x:x2,y},{x:x2,y:end.y}].map(turn);
         const count=collisions([a,...trial,b]).length;
@@ -80,7 +91,21 @@ export function routeAround(s: ShapeItem, nearby: ReturnType<typeof obstacles>):
     const base=center??{x,y};
     const clear=(p:Vec)=>!candidates.some(o=>bboxIntersects(o.box,{minX:p.x-w,maxX:p.x+w,minY:p.y-h,maxY:p.y+h}));
     if (!clear(base)) {
-      for(const offset of [2,4,6,8]) {
+      // Keep the label close to its line, even when both vertical offsets
+      // land inside the same tall note. Test nearest free edges on both axes.
+      const options: Vec[] = [];
+      const labelBox={minX:base.x-w,maxX:base.x+w,minY:base.y-h,maxY:base.y+h};
+      for (const {box} of candidates) {
+        if (!bboxIntersects(box,labelBox)) continue;
+        options.push({x:base.x,y:box.minY-h-2},{x:base.x,y:box.maxY+h+2},
+          {x:box.minX-w-2,y:base.y},{x:box.maxX+w+2,y:base.y});
+        if (options.length>=24) break;
+      }
+      const distance=(p:Vec)=>Math.abs(p.x-base.x)+Math.abs(p.y-base.y);
+      const nearest = options.sort((a,b)=>distance(a)-distance(b))
+        .find(p=>distance(p)<=Math.max(8*h, 128) && clear(p));
+      if (nearest) center=nearest;
+      else for(const offset of [2,4,6,8]) {
         const option=[-1,1].map(dir=>({x:base.x,y:base.y+dir*offset*h})).find(clear);
         if(option){center=option;break;}
       }

@@ -7,6 +7,7 @@ import { canPracticeCopy } from "../model/practice-copy";
 import type { Renderer } from "../render/renderer";
 import type { AppActions, WhiteyUI } from "./ui";
 import { ICONS } from "./icons";
+import { openListStyle } from "./checklist";
 import { openTidy } from "./tidy";
 import "./board-tools.css";
 
@@ -48,11 +49,16 @@ export class BoardTools {
       options.push(
         { icon: "boardFrame", label: "Rename frame", run: () => void this.rename(frame) },
         { icon: "spot", label: "Fit frame", run: () => this.go({kind:"frame",id:frame.id}) },
+        { icon: "minimap", label: "Frame overview", run: () => this.ui.frameOverview() },
         { icon: "present", label: "Present frames", run: () => this.actions.presentFrames(frame.id) },
         { icon: "picture", label: "Export frame", run: () => this.actions.exportBoard() },
         { icon: "ungroup", label: "Remove frame only", run: () => ed.deleteSelection() },
       );
     } else if (!frame) {
+      const note = sel[0];
+      if (sel.length === 1 && note.type === "note" && !note.topic) {
+        options.push({icon:"listMap",label:"List style",run:()=>openListStyle(this.ui,ed,this.renderer,note)});
+      }
       options.push({ icon: "boardFrame", label: "Frame selection", run: () => void this.wrap() });
       if (sel.length > 1) options.push({icon:"tidy", label:"Tidy Up", run:()=>openTidy(this.ui,ed,this.renderer)});
       if (sel.some(i=>i.type==="stroke" && !i.highlight)) {
@@ -64,6 +70,10 @@ export class BoardTools {
     } else {
       options.push({icon:"boardFrame",label:"Select frame only",run:()=>ed.selectExact([frame.id])});
     }
+    options.push(
+      {icon:"tidy",label:"Make Room",run:()=>this.ui.makeRoom()},
+      {icon:"exportImage",label:this.actions.isMobile()?"Share as image":"Copy as image",run:()=>this.actions.exportBoard(true)}
+    );
     this.ui.showMenu(anchor, options);
   }
 
@@ -104,8 +114,9 @@ export class BoardTools {
   }
 
   private chooseFrame() {
-    const frames=this.ed.items.filter(isBoardFrame).filter(f=>!f.locked && !f.hidden);
-    this.choices("Move to frame", frames.map(f=>({label:f.frame,icon:"boardFrame",choose:()=>this.assign(f)})));
+    const names = new Map(this.slides().map(s=>[s.id,s.name]));
+    const frames=this.ed.items.filter(isBoardFrame).filter(f=>!f.locked && names.has(f.id));
+    this.choices("Move to frame", frames.map(f=>({label:names.get(f.id)!,icon:"boardFrame",choose:()=>this.assign(f)})));
   }
 
   private choices(title:string, rows: {label:string;icon:"boardFrame"|"spot";choose:()=>void}[]) {
@@ -152,7 +163,7 @@ export class BoardTools {
     }
   }
 
-  private go(jump: BoardJump) {
+  go(jump: BoardJump) {
     const ed=this.ed;
     const dest=navigationTarget(jump,this.slides(),ed.spots);
     if (!dest) return false;

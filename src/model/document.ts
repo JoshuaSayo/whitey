@@ -76,6 +76,12 @@ export const MIGRATIONS: Record<number, Migration> = {
   12: (doc) => ({ ...doc, version: 13 }),
   // Existing items remain loose. Only new frames claim members.
   13: (doc) => ({ ...doc, version: 14 }),
+  // Preserve the previous reverse paint order, even if a layer is moved later.
+  14: (doc) => ({
+    ...doc, version: 15,
+    items: Array.isArray(doc.items) ? doc.items.map((it: any, i: number) =>
+      it?.type === "shape" && it.frame ? { ...it, frameOrder: doc.items.length - 1 - i } : it) : doc.items,
+  }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -208,6 +214,8 @@ export function sanitizeItem(raw: any): Item | null {
         width: raw.width,
         fill: !frame && !!raw.fill,
         ...(frame ? { frame } : {}),
+        ...(frame && Number.isSafeInteger(raw.frameOrder) && raw.frameOrder >= 0 && raw.frameOrder < 2 ** 40
+          ? { frameOrder: raw.frameOrder as number } : {}),
         ...((raw.kind === "line" || raw.kind === "arrow") && raw.connector ? { connector: cleanConnector(raw.connector) } : {}),
         ...(!frame && (raw.kind === "rect" || raw.kind === "ellipse") ? rot : {}),
         ...ink(raw),

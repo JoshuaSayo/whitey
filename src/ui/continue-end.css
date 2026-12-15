@@ -1,0 +1,12 @@
+.continue-end {
+  position:fixed; z-index:14; padding:5px; display:flex; align-items:center;
+  justify-content:center; gap:3px; background:var(--surface);
+  box-shadow:var(--shadow); border:1px solid var(--line); border-radius:16px;
+  max-width:calc(100vw - 12px);
+}
+.continue-end .btn { font-size:13px; gap:4px; height:42px; padding-inline:9px; white-space:nowrap; }
+.continue-end .btn:first-child { color:#49358b; background:var(--accent-soft); }
+.continue-end .btn:hover { background:#e3defe; }
+@media(max-width:420px) {
+  .continue-end .btn { flex-direction:column; font-size:12px; gap:2px; height:50px; padding:4px 9px; }
+}

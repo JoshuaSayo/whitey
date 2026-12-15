@@ -92,6 +92,8 @@ export interface Connector {
 export interface ShapeItem extends BaseItem {
   /** Named, non-clipping board area. */
   frame?: string;
+  /** Presentation position independent of paint order. */
+  frameOrder?: number;
   panel?: PanelStyle;
   type: "shape";
   kind: ShapeKind;
@@ -287,7 +289,8 @@ export const DOC_FORMAT = "whitey";
 // Format 11 adds optional comic lettering on text layers.
 // Format 12 adds original, articulated references.
 // Format 14 adds board frames, explicit member IDs and same-board navigation.
-export const DOC_VERSION = 14;
+// Format 15 stores frame presentation order independently of layer order.
+export const DOC_VERSION = 15;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

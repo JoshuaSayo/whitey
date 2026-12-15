@@ -97,6 +97,7 @@ export function captureNew(before: readonly Item[], next: readonly Item[]): read
 }
 
 export function resolveFrameIds(items: readonly Item[]): readonly Item[] {
+  items = numberNewFrames(items);
   if (!items.some(it => it.frameId)) return items;
   const ids = new Set(items.filter(isBoardFrame).map(f => f.id));
   if (!items.some(it => it.frameId && (!ids.has(it.frameId) || isBoardFrame(it)))) return items;
@@ -107,9 +108,41 @@ export function resolveFrameIds(items: readonly Item[]): readonly Item[] {
   });
 }
 
+/** Original slides ran back to front. Explicit order survives layer moves. */
+export function orderedFrames(items: readonly Item[]): BoardFrame[] {
+  return items.filter(isBoardFrame).filter(f => !isHidden(f)).reverse()
+    .sort((a, b) => (a.frameOrder ?? Infinity) - (b.frameOrder ?? Infinity));
+}
+
+export function reorderFrames(items: readonly Item[], id: string, destination: string): readonly Item[] {
+  const frames = orderedFrames(items);
+  const from = frames.findIndex(f => f.id === id);
+  const to = frames.findIndex(f => f.id === destination);
+  if (from < 0 || to < 0 || from === to) return items;
+  const slots = frames.map(f => f.frameOrder);
+  const useSlots = slots.every((slot,i) => slot !== undefined && (!i || slot > slots[i-1]!));
+  frames.splice(to, 0, ...frames.splice(from, 1));
+  const order = new Map(frames.map((f, i) => [f.id, useSlots ? slots[i]! : i]));
+  return items.map(it => isBoardFrame(it) && order.has(it.id) && order.get(it.id) !== it.frameOrder
+    ? { ...it, frameOrder: order.get(it.id) } : it);
+}
+
+// A paste, duplicate or new drawing gets a slot after the current slides.
+function numberNewFrames(items: readonly Item[]): readonly Item[] {
+  if (!items.some(it => isBoardFrame(it) && it.frameOrder === undefined)) return items;
+  let next = 0;
+  for (const f of items) if (isBoardFrame(f) && f.frameOrder !== undefined) next = Math.max(next, f.frameOrder + 1);
+  const result = items.slice();
+  for (let i = result.length-1; i >= 0; i--) {
+    const f = result[i];
+    if (isBoardFrame(f) && f.frameOrder === undefined) result[i] = { ...f, frameOrder: next++ };
+  }
+  return result;
+}
+
 // Fit all visible overflow, in a single pass even with many frames.
 export function frameSlides(items: readonly Item[], w: number, h: number): Spot[] {
-  const frames = items.filter(isBoardFrame).filter(f => !isHidden(f));
+  const frames = orderedFrames(items);
   if (!frames.length) return [];
   const bounds = new Map(frames.map(f => [f.id, itemBBox(f)]));
   for (const it of items) {
@@ -117,10 +150,12 @@ export function frameSlides(items: readonly Item[], w: number, h: number): Spot[
     const b = bounds.get(it.frameId);
     if (b) bounds.set(it.frameId, unionBBox(b, itemBBox(it)));
   }
-  return frames.reverse().map(f => {
+  const counts = new Map<string, number>();
+  for (const f of frames) counts.set(f.frame, (counts.get(f.frame) ?? 0) + 1);
+  return frames.map((f, i) => {
     const b = bounds.get(f.id)!;
     const zoom = Math.max(0.05, Math.min(2, (w-64)/Math.max(1,b.maxX-b.minX), (h-Math.min(238,h*0.42))/Math.max(1,b.maxY-b.minY)));
-    return { id: f.id, name: f.frame, zoom, x: (b.minX+b.maxX)/2, y: (b.minY+b.maxY)/2 };
+    return { id: f.id, name: counts.get(f.frame)! > 1 ? f.frame + " · " + (i + 1) : f.frame, zoom, x: (b.minX+b.maxX)/2, y: (b.minY+b.maxY)/2 };
   });
 }
 
