@@ -2,6 +2,15 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.37
+
+- Double-tap a shape to label it. Try a diamond for a decision or a triangle for a warning.
+- Select an ink outline and choose Turn into shape. Preview the result and keep the writing inside.
+- Select an arrow between two items and choose Insert step. Preview Make Room if the gap is tight.
+- Match the gaps between nearby items as you drag. Hold Alt to move freely or turn off Alignment guides in Preferences.
+- Open Find and choose Unchecked to see unfinished lines by frame. Tick a box on the original sticky and use Back to return.
+- Boards now use format 16 for shape labels, diamonds and triangles. Update other devices before editing the same board.
+
 ## 0.1.36
 
 - Make Room opens a gap in a busy board or frame. Drag the divider to preview it, then apply in one step.

@@ -1,6 +1,8 @@
 # Known issues and limitations
 
-- **Boards saved in v0.1.36 use format 15.** Frame order is independent of the layer stack. A board link points to a frame or Spot on this board. If you remove the target or copy just the link to another board, choose a new destination. Keep an older copy for devices still using v0.1.35 or earlier.
+- **Boards saved in v0.1.37 use format 16.** Frame order is independent of the layer stack. A board link points to a frame or Spot on this board. If you remove the target or copy just the link to another board, choose a new destination. Keep an older copy for devices still using v0.1.36 or earlier.
+- **Turn into shape** works on one pen outline at a time. If Whitey cannot separate it from other marks, select just the outline. Ungroup it first if needed. Labels can use up to 240 characters. A very small shape can make its label hard to read, so enlarge it or zoom in.
+- **Insert step** needs a connector attached at both ends. It can open a gap to the right or down with Make Room. It stops if it would split a group, cross frames, change protected work or overlap artwork. Move the obstruction or make a wider gap first.
 - **Frames are named sections.** Their border does not crop drawings. Moving a border around existing items with the resize handles leaves membership unchanged. Use Move to frame or Leave frame. Unlock protected contents before moving the frame.
 - **Ideas to sticky notes** takes up to 50 ideas at a time. Handwriting needs recognition support for the chosen language. You can always type or paste the list offline. Practice copies accept a single picture or a selection of strokes and simple shapes.
 

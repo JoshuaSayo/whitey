@@ -40,7 +40,10 @@ src/                      web layer (runs in WebView2)
     pdf.ts                one-page PDF around a JPEG (hand-written, no library)
     straighten.ts         hold to straighten: a rough stroke recognized as a line, arrow, box, ellipse or triangle
     steady.ts             Steady lines: smooths a stroke while it is drawn (pulled string + easing, ends at the lift point)
-    snap.ts               Canva-style alignment guides: edge/middle snapping while moving
+    snap.ts               Edge, center and equal-gap guides for one drag
+    shape-label.ts        Pure label wrapping and sizing, with measurement supplied by the renderer
+    ink-shape.ts          One-stroke outline recognition and preview conversion
+    insert-step.ts        Preflight a connector split with an optional Make Room plan
     board-frames.ts       non-clipping named sections, membership, slide fits and same-board destinations
     tidy.ts               layout of movable units with group, panel and map constraints
     ideas.ts              reviewed lines and sticky note creation

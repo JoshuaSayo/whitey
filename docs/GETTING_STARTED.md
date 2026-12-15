@@ -28,6 +28,14 @@ For a list, select a sticky and choose **Board tools → List style**. Highlight
 
 Open **Mini-map → Frame overview** to find a frame. **Back** returns to your last view. Clear the search and use the drag handles or arrows to change slide order. To share part of the board, select it and choose **Board tools → Copy as image** on Windows or **Share as image** on Android. Check the preview or save a PNG.
 
+## Sketch a plan
+
+1. Draw an outline with one pen stroke. Select it and choose **Turn into shape**. Pick a preview and apply. Writing inside stays editable as ink.
+2. Double-tap the shape with Select or choose **Edit label**. Try a diamond for “Ready?” and a box for “Publish”.
+3. Join them with **Connector**. Choose **Insert step** on the arrow to add “Review”. Preview **Make Room** if they are too close. One Undo restores the original connection.
+4. Drag a third item nearby. Short guides mark equal gaps. Hold Alt or turn off **Alignment guides** in Preferences for a free move.
+5. Open **Find → Unchecked** to see unfinished sticky lines by frame. Pick a line, tap its box and use **Back** to return.
+
 To practice drawing, select a picture or sketch and choose **Board tools → Practice from this**. Trace the guide on a separate pad, hide the guide and try again. You can bring your own lines back to the board.
 
 For other tools, open **How to use Whitey** in the app. On Windows, press **F1**.
@@ -37,7 +45,7 @@ For other tools, open **How to use Whitey** in the app. On Windows, press **F1**
 - Use **+** to open another board or choose a template. On phones use **Boards**. Closing a tab keeps its file. **Boards & backups → Recently closed tabs** brings it back.
 - On Windows, the first board is `Documents\Whitey\workspace.whitey`. Other boards live in `Documents\Whitey\boards`. Android stores boards inside the app.
 - **Boards & backups → Save a copy** gives you a separate file. Keep a copy outside the app before changing devices or uninstalling. Use **Restore from a backup** to preview an earlier version.
-- Whitey v0.1.36 saves format 15 for frame order. Opening an older board upgrades it with a backup. Update every device that will edit the board. Keep an older copy if you still need to open it with an earlier app.
+- Whitey v0.1.37 saves format 16 for shape labels, diamonds and triangles. Opening an older board upgrades it with a backup. Update every device that will edit the board. Keep an older copy if you still need to open it with an earlier app.
 
 ## Check a download
 

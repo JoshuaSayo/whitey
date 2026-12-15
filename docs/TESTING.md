@@ -1,5 +1,13 @@
 # Testing
 
+## Whitey 0.1.37 · Sketch to plan · 2026-12-15
+
+- Typecheck and production build passed. Vitest passed all 489 tests. Chrome passed all 276 Playwright cases, including Undo, pressure recovery, repeated unchecked lines, protected content, touch, keyboard-height dialogs and rotation. The Android share test holds the chooser in its starting state before confirming it opened.
+- Rust formatting, Clippy with warnings denied, 20 ordinary tests and the separate live fetch test passed.
+- An isolated Windows debug build opened a format 15 fixture, created its pre-upgrade backup and saved format 16. Verified frame reordering, converting ink to a diamond, editing its label, Unchecked search, PNG preview and reopening after relaunch. Separate browser checks covered PNG, PDF and SVG export with rotated and labeled polygons, including XML escaping.
+- Rehearsed the upgrade from the previous production frontend with simulated updater and Android bridges. Checked backup, pinning, 22 original ink strokes and reopening. Checked mobile layouts at 320 × 600, 393 × 851 and 640 × 360.
+- Run the signed Android candidate on a separate test board when available. Check launch, label keyboard, outline cleanup, connector insertion, equal gaps, Unchecked and sharing. Cancel the system chooser. Physical pen pressure, Windows installer elevation and OS update prompts need hands-on verification.
+
 ## Automated
 
 | Suite | Command | What it covers |
