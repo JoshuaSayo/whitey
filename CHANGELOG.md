@@ -2,6 +2,14 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.39
+
+- Pan around big boards with less work in each frame. Pictures use smaller previews while the originals stay available for export.
+- In Preferences > Saving, review unused pictures and fonts before freeing space.
+- On Android, open a board again from Recent boards. If your file provider needs permission again, choose the file right there.
+- Whitey looks through older backups when a save is damaged and stops a restore if it cannot back up your current work.
+- Saving a .whitey copy with hidden items? Choose Visible items only to leave out tucked references and folded branches.
+
 ## 0.1.38
 
 - Drag a sticky note or picture to the left or right edge to tuck it into a sticker. You can also select it and choose Board tools > Tuck to edge.

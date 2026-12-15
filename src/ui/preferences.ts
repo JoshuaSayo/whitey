@@ -57,6 +57,9 @@ import type { PenControls } from "../model/pen-controls";
 import { penPage } from "./pen-settings";
 import { STEADY_HINT, steadyPad, steadySlider, type SteadyTool } from "./steady";
 
+import { isFontFile } from "../model/fonts";
+import type { FileCandidate } from "../platform/platform";
+
 export type PrefsSection = "pen" | "general" | "colors" | "fonts" | "toolbar" | "saving" | "keys";
 
 /** What the Preferences page reads and changes; the app keeps and saves the values. */
@@ -84,6 +87,7 @@ export interface PrefsHooks {
   setAutostart(on: boolean): Promise<void>;
   autosave(): AutosaveMode;
   setAutosave(m: AutosaveMode): void;
+  reviewFiles(reviewed?: FileCandidate[]): Promise<FileCandidate[]>;
   backupMinutes(): BackupMinutes;
   setBackupMinutes(n: BackupMinutes): void;
   /** Show "Save your progress first?" before every new board, not only when something is unsaved. */
@@ -1105,6 +1109,53 @@ function colorsPane(pane: HTMLElement, hooks: PrefsHooks): void {
 
 // ------------------------------------------------------------------- saving
 
+function storageCard(hooks: PrefsHooks) {
+  const card = el("div", "pref-card storage-review");
+  card.append(el("div", "pref-label", "Unused pictures and fonts"));
+  const intro = "Review files unused by Whitey’s local boards, backups and recordings. Copies outside Whitey aren’t checked.";
+  const status = el("p", "pref-hint", intro);
+  status.setAttribute("role", "status");
+  const review = el("button", "pref-ghost", "Review files");
+  const remove = el("button", "pref-ghost", "Remove permanently");
+  const cancel = el("button", "pref-ghost", "Cancel");
+  for (const b of [review, remove, cancel]) b.type = "button";
+  let batch: FileCandidate[] = [];
+  const reset = (message: string) => {
+    batch = [];
+    status.textContent = message;
+    review.hidden = remove.disabled = review.disabled = false;
+    remove.hidden = cancel.hidden = true;
+  };
+  reset(intro);
+  cancel.onclick = () => { reset(intro); review.focus(); };
+  review.onclick = async () => {
+    review.disabled = true;
+    status.textContent = "Checking your saved work…";
+    try {
+      batch = await hooks.reviewFiles();
+      if (!batch.length) return reset("No unused files found. Whitey also protects files added during this session.");
+      const fonts = batch.filter(f => isFontFile(f.name)).length;
+      const bytes = batch.reduce((sum, f) => sum + f.bytes, 0);
+      const size = bytes < 1048576 ? Math.ceil(bytes / 1024) + " KB" : (bytes / 1048576).toFixed(1) + " MB";
+      status.textContent = `Pictures · ${batch.length - fonts}   Fonts · ${fonts}   Space · ${size}. Removing these files cannot be undone. Old clipboard items and external boards without embedded files may need them.`;
+      review.hidden = true;
+      cancel.hidden = remove.hidden = false;
+      cancel.focus();
+    } catch (err) { reset("Could not check every file. " + String(err)); }
+  };
+  remove.onclick = async () => {
+    if (!batch.length) return;
+    cancel.disabled = remove.disabled = true;
+    try {
+      const removed = await hooks.reviewFiles(batch);
+      reset(`Removed ${removed.length} unused file${removed.length === 1 ? "" : "s"}.`);
+    } catch (err) { reset("Cleanup stopped. " + String(err)); }
+    finally { cancel.disabled = false; review.focus(); }
+  };
+  card.append(status, review, cancel, remove);
+  return card;
+}
+
 function saving(pane: HTMLElement, hooks: PrefsHooks): void {
   pane.append(el("h3", "", "Saving"));
 
@@ -1183,7 +1234,7 @@ function saving(pane: HTMLElement, hooks: PrefsHooks): void {
     paintSeg();
   });
 
-  pane.append(card, backups, ask, reset);
+  pane.append(card, backups, ask, storageCard(hooks), reset);
   paint();
   paintSeg();
 }

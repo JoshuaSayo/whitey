@@ -21,78 +21,141 @@ export interface AddedAsset {
 
 export class AssetError extends Error {}
 
-type Entry = { state: "loading"; done: Promise<void> } | { state: "ready"; bitmap: ImageBitmap } | { state: "missing" };
+type Ready = { state: "ready"; bitmap: ImageBitmap; full: boolean; touched: number };
+type Pending = { state: "loading"; done: Promise<void>; original: boolean; preview?: Ready };
+type Entry = Pending | Ready | { state: "missing" };
 
-/**
- * Stores pasted pictures through the platform (Documents\Whitey\assets in the app)
- * and keeps decoded bitmaps for drawing. Pictures load lazily the first time they
- * are drawn; listeners hear when one is ready so the board can redraw.
- */
 export class AssetStore {
   private entries = new Map<string, Entry>();
   private active = 0;
   private waiting: (() => void)[] = [];
-
-  /** Release discarded boards' decoded RGBA buffers. Undo can reload the asset. */
-  retain(names: readonly string[]) {
-    const keep = new Set(names);
-    for (const [name, entry] of this.entries) if (!keep.has(name)) {
-      if (entry.state === "ready") entry.bitmap.close();
-      this.entries.delete(name);
-    }
-  }
   private listeners = new Set<(name: string) => void>();
+  private readonly previewSide: number;
+  private readonly budget: number;
+  private preparing = 0;
 
-  constructor(private readonly platform: Platform) {}
+  constructor(private readonly platform: Platform) {
+    this.previewSide = platform.mobile ? 1024 : 1536;
+    this.budget = (platform.mobile ? 64 : 192) * 1024 * 1024;
+  }
 
   onLoaded(fn: (name: string) => void): void {
     this.listeners.add(fn);
   }
 
-  /** The decoded picture, or null while it loads or when it is missing. Starts loading on first use. */
-  bitmap(name: string): ImageBitmap | null {
+  retain(names: readonly string[]) {
+    const keep = new Set(names);
+    for (const [name, entry] of this.entries) if (!keep.has(name)) {
+      if (entry.state === "ready") entry.bitmap.close();
+      if (entry.state === "loading") entry.preview?.bitmap.close();
+      this.entries.delete(name);
+    }
+  }
+
+  // Evict cold, off-screen pixels only. Keep current references and allow
+  // exports and the crop editor to finish using their source images.
+  trim(visible: ReadonlySet<string>) {
+    if (this.preparing || !this.entries.size) return;
+    const cold: [string, Ready][] = [];
+    let bytes = 0;
+    const cutoff = Date.now() - 1500;
+    for (const [name, entry] of this.entries) {
+      if (entry.state !== "ready") continue;
+      bytes += entry.bitmap.width * entry.bitmap.height * 4;
+      if (!visible.has(name) && entry.touched < cutoff) cold.push([name, entry]);
+    }
+    if (bytes <= this.budget) return;
+    for (const [name, entry] of cold.sort((a,b) => a[1].touched - b[1].touched)) {
+      bytes -= entry.bitmap.width * entry.bitmap.height * 4;
+      entry.bitmap.close();
+      this.entries.delete(name);
+      if (bytes <= this.budget) break;
+    }
+  }
+
+  bitmap(name: string, pixels = 0): ImageBitmap | null {
+    const original = pixels > this.previewSide;
     const e = this.entries.get(name);
-    if (e?.state === "ready") return e.bitmap;
-    if (!e) void this.load(name);
-    return null;
+    if (!e) { void this.load(name, original); return null; }
+    if (e.state === "missing") return null;
+    if (e.state === "loading") {
+      if (original) e.original = true;
+      return e.preview?.bitmap ?? null;
+    }
+    e.touched = Date.now();
+    if (original && !e.full) void this.load(name, true, e);
+    return e.bitmap;
   }
 
   isMissing(name: string): boolean {
     return this.entries.get(name)?.state === "missing";
   }
 
-  /** Wait until these pictures are decoded (or known to be missing), e.g. before an export. */
+  /** Exports and cropping always request the stored pixels, even after a small preview. */
   async whenLoaded(names: readonly string[]): Promise<void> {
-    await Promise.all(
-      names.map((n) => {
-        const e = this.entries.get(n);
-        if (!e) return this.load(n);
-        return e.state === "loading" ? e.done : undefined;
-      }),
-    );
+    this.preparing++;
+    try {
+      await Promise.all(names.map(async name => {
+        const e = this.entries.get(name);
+        if (e?.state === "missing") return;
+        if (e?.state === "loading") {
+          e.original = true;
+          await e.done;
+        } else if (!e?.full) await this.load(name, true, e);
+        const ready = this.entries.get(name);
+        if (ready?.state === "ready") ready.touched = Date.now();
+      }));
+    } finally { this.preparing--; }
   }
 
-  private load(name: string): Promise<void> {
-    // decode() starts with an await, so this entry is in place before it finishes.
-    const entry: Entry = { state: "loading", done: Promise.resolve() };
+  private load(name: string, original: boolean, preview?: Ready): Promise<void> {
+    const entry: Pending = { state: "loading", done: Promise.resolve(), original, preview };
     this.entries.set(name, entry);
     entry.done = this.decode(name, entry);
     return entry.done;
   }
 
-  private async decode(name: string, entry: Entry): Promise<void> {
-    // Keep only two mobile or four desktop decodes in flight, including thumbnails.
+  private async prepare(bitmap: ImageBitmap, entry?: Pending): Promise<Ready> {
+    const k = this.previewSide / Math.max(bitmap.width, bitmap.height);
+    if (k < 1 && !entry?.original) {
+      try {
+        const small = await createImageBitmap(bitmap, {
+          resizeWidth: Math.max(1, Math.round(bitmap.width * k)),
+          resizeHeight: Math.max(1, Math.round(bitmap.height * k)),
+          resizeQuality: "high",
+        });
+        // A zoom or export request may arrive while resizing.
+        if (!entry?.original) {
+          bitmap.close();
+          return { state: "ready", bitmap: small, full: false, touched: Date.now() };
+        }
+        small.close();
+      } catch { /* older WebViews can render the original */ }
+    }
+    return { state: "ready", bitmap, full: true, touched: Date.now() };
+  }
+
+  private async decode(name: string, entry: Pending): Promise<void> {
     if (this.active >= (this.platform.mobile ? 2 : 4)) await new Promise<void>(resume => this.waiting.push(resume));
     else this.active++;
     try {
       if (this.entries.get(name) !== entry) return;
       const bytes = await this.platform.readAsset(name);
+      if (this.entries.get(name) !== entry) return;
       const bitmap = await createImageBitmap(new Blob([bytes as BlobPart], { type: assetMime(name) }));
-      if (this.entries.get(name) !== entry) { bitmap.close(); return; }
-      this.entries.set(name, { state: "ready", bitmap });
+      let ready = await this.prepare(bitmap, entry);
+      if (this.entries.get(name) !== entry) { ready.bitmap.close(); return; }
+      if (entry.original && !ready.full) {
+        ready.bitmap.close();
+        ready = { state: "ready", bitmap: await createImageBitmap(new Blob([bytes as BlobPart])), full: true, touched: Date.now() };
+        if (this.entries.get(name) !== entry) { ready.bitmap.close(); return; }
+      }
+      entry.preview?.bitmap.close();
+      this.entries.set(name, ready);
     } catch (err) {
       if (this.entries.get(name) !== entry) return;
       console.warn("picture could not be loaded", name, err);
+      entry.preview?.bitmap.close();
       this.entries.set(name, { state: "missing" });
     } finally {
       const next = this.waiting.shift();
@@ -134,12 +197,14 @@ export class AssetStore {
       throw new AssetError("That picture is too large to add.");
     }
     const name = `${await digestName(bytes)}.${assetExt(mime)}`;
-    await this.platform.saveAsset(name, bytes);
+    const result = { name, width: bitmap.width, height: bitmap.height };
+    try { await this.platform.saveAsset(name, bytes); }
+    catch (err) { bitmap.close(); throw err; }
+    const ready = await this.prepare(bitmap);
     const prev = this.entries.get(name);
-    if (prev?.state === "ready") bitmap.close();
-    else this.entries.set(name, { state: "ready", bitmap });
-    const ready = this.entries.get(name) as { state: "ready"; bitmap: ImageBitmap };
-    return { name, width: ready.bitmap.width, height: ready.bitmap.height };
+    if (prev?.state === "ready" || prev?.state === "loading") ready.bitmap.close();
+    else this.entries.set(name, ready);
+    return result;
   }
 
   /** Base64 copies of the given pictures, for a board file that carries its pictures. */

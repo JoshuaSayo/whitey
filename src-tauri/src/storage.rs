@@ -9,12 +9,15 @@
 //!   backups\*.whitey           timestamped snapshots (newest `MAX_BACKUPS` kept per board);
 //!                              backups of boards other than "main" end in `~<id>.whitey`
 //!   *.corrupt-*.whitey         an unreadable board moved aside, never deleted
-//!   assets\<hash>.<ext>        pasted pictures, named by a hash of their bytes and never
-//!                              deleted (undo, backups and copies of the board refer to them)
+//!   assets\<hash>.<ext>        pasted pictures, named by a hash of their bytes. The optional
+//!                              cleanup tool checks saved work and session references first.
 //!   fonts\<hash>.<ext>         font files she added (v0.1.18), named and kept the same way
 
+#[path = "cleanup.rs"]
+mod cleanup;
+pub use cleanup::Candidate;
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -65,7 +68,7 @@ pub struct Storage {
     /// Serializes writes so two saves can never interleave.
     write_lock: Mutex<()>,
     /// Serializes picture writes separately, so a big picture never delays a board save.
-    asset_lock: Mutex<()>,
+    asset_lock: Mutex<HashSet<String>>,
 }
 
 pub type Result<T> = std::result::Result<T, String>;
@@ -204,7 +207,7 @@ impl Storage {
             root,
             last_previous: Mutex::new(HashMap::new()),
             write_lock: Mutex::new(()),
-            asset_lock: Mutex::new(()),
+            asset_lock: Mutex::new(HashSet::new()),
         }
     }
 
@@ -252,10 +255,11 @@ impl Storage {
         if data.is_empty() || data.len() > MAX_ASSET_BYTES {
             return Err("picture is empty or too large".into());
         }
-        let _guard = self
+        let mut active = self
             .asset_lock
             .lock()
             .map_err(|_| "storage lock poisoned")?;
+        active.insert(name.to_string());
         if path.is_file() {
             return Ok(());
         }
@@ -281,10 +285,11 @@ impl Storage {
         if data.is_empty() || data.len() > MAX_FONT_BYTES {
             return Err("font file is empty or too large".into());
         }
-        let _guard = self
+        let mut active = self
             .asset_lock
             .lock()
             .map_err(|_| "storage lock poisoned")?;
+        active.insert(name.to_string());
         if path.is_file() {
             return Ok(());
         }
@@ -431,6 +436,10 @@ impl Storage {
     /// end in `~<id>.whitey`, so each board keeps (and prunes) its own.
     pub fn snapshot(&self, json: &str, reason: &str, board: &str) -> Result<String> {
         Self::check_board(board)?;
+        let _guard = self
+            .write_lock
+            .lock()
+            .map_err(|_| "storage lock poisoned")?;
         let dir = self.backup_dir();
         fs::create_dir_all(&dir).map_err(err("create backups folder"))?;
         let tag = if board == MAIN_BOARD {

@@ -126,11 +126,7 @@ export class BrowserPlatform implements Platform {
     const tag = board && board !== "main" ? `~${board}` : "";
     list.push({ name: `${new Date(now).toISOString().replace(/[:.]/g, "-")}-${reason}${tag}.whitey`, modified: now, size: json.length, json });
     while (list.length > 20) list.shift();
-    try {
-      localStorage.setItem(BACKUPS, JSON.stringify(list));
-    } catch {
-      /* storage full: backups are best-effort in the browser stand-in */
-    }
+    localStorage.setItem(BACKUPS, JSON.stringify(list));
   }
   async listBackups() {
     return this.backups()
@@ -142,8 +138,33 @@ export class BrowserPlatform implements Platform {
     if (!b) throw new Error("Backup not found");
     return b.json;
   }
+  private addedThisSession = new Set<string>();
+  async reviewFiles(protectedNames: string[], reviewed?: import("./platform").FileCandidate[]) {
+    const keep = new Set([...protectedNames, ...this.addedThisSession]);
+    const candidates: import("./platform").FileCandidate[] = [];
+    const saved = Object.keys(localStorage).filter(k => k.startsWith("whitey.")).map(k => localStorage.getItem(k) ?? "");
+    const keys = await assetTx("readonly", s => s.getAllKeys());
+    for (const k of keys) {
+      if (typeof k !== "string" || (!isAssetName(k) && !isFontFile(k)) || keep.has(k) || saved.some(s => s.includes(k))) continue;
+      const bytes = await assetTx<Uint8Array>("readonly", s => s.get(k));
+      candidates.push({ name:k, bytes:bytes.byteLength, modified:0 });
+    }
+    if (reviewed) {
+      if (JSON.stringify(reviewed) !== JSON.stringify(candidates)) throw new Error("Review the changed list again.");
+      const db = await openAssetDb();
+      await new Promise<void>((resolve,reject) => {
+        const tx = db.transaction("assets","readwrite");
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+        for (const f of candidates) tx.objectStore("assets").delete(f.name);
+      });
+    }
+    return candidates;
+  }
+
   async saveAsset(name: string, bytes: Uint8Array) {
     if (!isAssetName(name)) throw new Error("invalid picture name");
+    this.addedThisSession.add(name);
     const existing = await assetTx("readonly", (s) => s.count(name));
     if (existing === 0) await assetTx("readwrite", (s) => s.put(bytes.slice(), name));
   }
@@ -156,6 +177,7 @@ export class BrowserPlatform implements Platform {
   // Font files share the pictures' IndexedDB store: their names never overlap.
   async saveFont(name: string, bytes: Uint8Array) {
     if (!isFontFile(name)) throw new Error("invalid font name");
+    this.addedThisSession.add(name);
     const existing = await assetTx("readonly", (s) => s.count(name));
     if (existing === 0) await assetTx("readwrite", (s) => s.put(bytes.slice(), name));
   }
@@ -184,6 +206,7 @@ export class BrowserPlatform implements Platform {
       const input = document.createElement("input");
       input.type = "file";
       input.accept = ".whitey,application/json";
+      input.oncancel = () => resolve(null);
       input.onchange = async () => {
         const f = input.files?.[0];
         if (!f) return resolve(null);

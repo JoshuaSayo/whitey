@@ -3,7 +3,8 @@ name: winget
 # After a release is published, send the new version to the Windows Package Manager
 # (microsoft/winget-pkgs) so `winget install JoshuaSayo.Whitey` and `winget upgrade` get it.
 # Needs the WINGET_TOKEN secret: a classic GitHub token with the public_repo scope, and
-# the first version (packaging/winget/) already accepted. Without the secret it does nothing.
+# the first version (packaging/winget/) already accepted. Without the secret, or before the
+# first version is listed, it skips with a notice instead of failing.
 on:
   release:
     types: [published]
@@ -28,6 +29,18 @@ jobs:
         run: |
           if (-not $env:WINGET_TOKEN) { Write-Host "No WINGET_TOKEN secret; skipping."; exit 0 }
           $v = $env:TAG.TrimStart('v')
+          # winget can only update a package it already lists. Until the first version
+          # (microsoft/winget-pkgs PR #498975) is approved, skip with a notice instead of failing.
+          $listing = "https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/j/JoshuaSayo/Whitey"
+          try {
+            Invoke-RestMethod $listing -Headers @{ Authorization = "Bearer $env:WINGET_TOKEN" } | Out-Null
+          } catch {
+            if ($_.Exception.Response.StatusCode.value__ -eq 404) {
+              Write-Host "::notice title=winget skipped::JoshuaSayo.Whitey is not in winget-pkgs yet (first version still awaiting approval). Run this workflow by hand with version $v once it is listed."
+              exit 0
+            }
+            throw
+          }
           $url = "https://github.com/JoshuaSayo/whitey/releases/download/v$v/Whitey_${v}_x64-setup.exe"
           Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
           .\wingetcreate.exe update JoshuaSayo.Whitey --version $v --urls $url --release-notes-url "https://github.com/JoshuaSayo/whitey/releases/tag/v$v" --submit --token $env:WINGET_TOKEN

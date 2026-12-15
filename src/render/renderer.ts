@@ -21,6 +21,8 @@ import { noteColorValue } from "../model/document";
 import { CLASSIC_STACK, fontStack } from "../model/fonts";
 import { connectorPath } from "../model/connector-path";
 import { isConnector } from "../model/connectors";
+import { referencedAssets } from "../model/assets";
+import { ViewportIndex } from "../model/viewport";
 import { visibleWorldRect, worldToScreen } from "../editor/camera";
 import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox, linkBadgeCenter, localBox } from "../model/geometry";
 import { CARD_TEXT_H, CARD_W, linkKind, siteName } from "../model/links";
@@ -231,6 +233,8 @@ export class Renderer {
   private mainCtx: CanvasRenderingContext2D;
   private overlayCtx: CanvasRenderingContext2D;
   private dpr = 1;
+  private readonly viewport = new ViewportIndex();
+  private branches?: { scene: readonly Item[]; lines: ReturnType<typeof mapLinks> };
   private mainDirty = true;
   private overlayDirty = true;
   private raf = 0;
@@ -324,8 +328,9 @@ export class Renderer {
     const visible = inflate(visibleWorldRect(v, w, h), 4 / v.zoom);
     this.drawBranches(ctx, e.items);
     let linked = false;
-    for (const it of e.items) {
-      if (isHidden(it) || !bboxIntersects(itemBBox(it), visible)) continue;
+    const onscreen = this.viewport.visible(e.items, visible);
+    this.assets.trim(new Set(referencedAssets(onscreen)));
+    for (const it of onscreen) {
       const fade = e.fade;
       if (fade && fade.id === it.id) {
         const marks = e.items.reduce((n, item) => n + Number(item.type === "stroke" && !fade.initial.has(item.id)), 0);
@@ -338,8 +343,7 @@ export class Renderer {
     }
     // Small "open link" buttons on top of everything, the same size at any zoom.
     if (linked) {
-      for (const it of e.items) {
-        if (isHidden(it) || !bboxIntersects(itemBBox(it), visible)) continue;
+      for (const it of onscreen) {
         const c = linkBadgeCenter(it, LINK_BADGE_INSET / v.zoom);
         if (c) drawLinkBadge(ctx, c.x, c.y, LINK_BADGE_PX / v.zoom);
       }
@@ -442,7 +446,8 @@ export class Renderer {
   }
 
   private drawImage(ctx: CanvasRenderingContext2D, im: ImageItem): void {
-    const bmp = this.assets.bitmap(im.src);
+    const side = Math.max(im.w / (im.crop?.w ?? 1), im.h / (im.crop?.h ?? 1));
+    const bmp = this.assets.bitmap(im.src, ctx === this.mainCtx ? side * this.editor.view.zoom * this.dpr : 0);
     if (bmp) {
       ctx.save();
       ctx.imageSmoothingEnabled = true;
@@ -647,7 +652,8 @@ export class Renderer {
 
   private drawBranches(ctx: CanvasRenderingContext2D, items: readonly Item[]): void {
     ctx.save();
-    for (const { d, color, width } of mapLinks(items)) {
+    if (this.branches?.scene !== items) this.branches = { scene: items, lines: mapLinks(items) };
+    for (const { d, color, width } of this.branches.lines) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.stroke(new Path2D(d));
@@ -673,7 +679,7 @@ export class Renderer {
     ctx.fillRect(n.x, n.y, n.w, Math.min(n.topic ? 5 : 10, n.h * 0.12));
     if (n.photo) {
       const pad = notePadding(n), h = photoHeight(n,pad), w = n.w - 2*pad;
-      const bmp = this.assets.bitmap(n.photo);
+      const bmp = this.assets.bitmap(n.photo, ctx === this.mainCtx ? n.w * this.editor.view.zoom * this.dpr : 0);
       if (bmp && w > 0 && h > 0) {
         const k = Math.min(w / bmp.width, h / bmp.height);
         ctx.drawImage(bmp, n.x + (n.w - k*bmp.width)/2, n.y + pad + (h-k*bmp.height)/2, k*bmp.width, k*bmp.height);

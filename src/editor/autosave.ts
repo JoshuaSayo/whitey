@@ -105,13 +105,17 @@ export class Autosaver {
   }
 
   /** Write a timestamped backup of the current (or given) board. */
-  async snapshot(reason: string, json = this.serialize(), board = this.board): Promise<void> {
+  async snapshot(reason: string, json = this.serialize(), board = this.board): Promise<boolean> {
     try {
       await this.platform.snapshotBackup(json, reason, board);
-      this.lastSnapshotAt = Date.now();
-      this.changedSinceSnapshot = false;
+      if (board === this.board) {
+        this.lastSnapshotAt = Date.now();
+        this.changedSinceSnapshot = false;
+      }
+      return true;
     } catch (err) {
       console.warn("backup snapshot failed", err);
+      return false;
     }
   }
 

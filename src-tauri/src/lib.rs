@@ -1,6 +1,7 @@
 //! Whitey desktop shell: window behavior, local storage commands and updates.
 //! The whiteboard itself (drawing, document model, UI) lives in the web layer (../src).
 
+mod board_files;
 mod ink;
 mod storage;
 mod web;
@@ -205,6 +206,23 @@ async fn write_export_file(request: tauri::ipc::Request<'_>) -> Result<(), Strin
 }
 
 #[tauri::command]
+async fn review_files(
+    app: tauri::AppHandle,
+    protected: Vec<String>,
+    reviewed: Option<Vec<storage::Candidate>>,
+) -> Result<Vec<storage::Candidate>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        app.state::<Storage>().review_files(
+            &app.state::<Config>().settings_path,
+            protected,
+            reviewed,
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 fn load_settings(cfg: State<Config>) -> Result<Option<String>, String> {
     match std::fs::read_to_string(&cfg.settings_path) {
         Ok(s) => Ok(Some(s)),
@@ -278,7 +296,9 @@ pub fn run() {
     // Find in handwriting on Android: ML Kit through the Kotlin InkPlugin.
     #[cfg(target_os = "android")]
     {
-        builder = builder.plugin(ink::init());
+        builder = builder
+            .plugin(ink::init())
+            .plugin(board_files::android::init());
     }
 
     builder
@@ -298,7 +318,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            board_files::board_files,
             data_location,
+            review_files,
             load_workspace,
             save_workspace,
             quarantine_workspace,

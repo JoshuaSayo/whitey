@@ -62,7 +62,7 @@ import {
 import { colors } from "./ui/colors";
 import { addRecent, folderOf, removeRecent, sanitizeRecent, timeAgo, RECENT_LIMIT, type RecentFile } from "./model/recent";
 import { backupReason, compareSummaries, describeSummary, summarizeItems } from "./model/summary";
-import { DEFAULT_LOOK, type BBox, type Item, type Vec, type View, type WhiteyDocument } from "./model/types";
+import { DEFAULT_LOOK, isHidden, type BBox, type Item, type Vec, type View, type WhiteyDocument } from "./model/types";
 import { sanitizeFavorites } from "./model/pens";
 import { sanitizeSteady } from "./model/steady";
 import type { BoardFileRef, Platform, Settings, UpdateInfo } from "./platform/platform";
@@ -375,6 +375,7 @@ export class WhiteyApp implements AppActions {
 
     this.settings = await this.platform.loadSettings();
     this.settings.recent = sanitizeRecent(this.settings.recent);
+    this.syncBoardGrants();
     this.fonts.restore(this.settings.fonts, this.settings.textFont);
     this.applyToolSettings();
     this.applySavedPrefs();
@@ -556,7 +557,10 @@ export class WhiteyApp implements AppActions {
       ],
     );
     if (choice === null || choice === "cancel") return false;
-    if (choice === "save") await this.saveNow();
+    if (choice === "save") {
+      await this.saveNow();
+      if (this.autosaver.isDirty) return false;
+    }
     return true;
   }
 
@@ -672,11 +676,15 @@ export class WhiteyApp implements AppActions {
       const unsaved = active ? (this.isUnsaved(id) ? this.serialize() : null) : (session?.unsaved ?? null);
       if (unsaved !== null) {
         // What was not saved is kept as a backup either way, so closing never loses it.
-        if (save) await this.platform.saveWorkspace(unsaved, id).catch((err) => this.ui.toast(`Could not save it: ${String(err)}`, 5000));
-        else await this.autosaver.snapshot("before-close", unsaved, id);
+        if (save) await this.platform.saveWorkspace(unsaved, id);
+        else if (!await this.autosaver.snapshot("before-close", unsaved, id))
+          throw new Error("The backup could not be written.");
       }
       if (active) {
-        if (!this.autosaver.manual) await this.autosaver.flush();
+        if (!this.autosaver.manual) {
+          await this.autosaver.flush();
+          if (this.autosaver.isDirty) throw new Error("The board could not be saved.");
+        }
         this.tabs = setThumb(this.tabs, id, this.boardThumb());
         this.autosaver.detach();
         this.autosaver.enabled = false;
@@ -693,6 +701,8 @@ export class WhiteyApp implements AppActions {
       void this.saveTabList();
       const key = keymap.label("reopenTab");
       this.ui.toast(`Closed “${tab.name}”. ${key ? `${key} opens it again` : "Menu > Boards & backups > Recently closed tabs opens it again"}.`, 3500);
+    } catch (err) {
+      this.ui.toast(`Couldn't close the tab. ${String(err)}`, 5000);
     } finally {
       this.switching = false;
       this.afterTabsChanged();
@@ -766,7 +776,7 @@ export class WhiteyApp implements AppActions {
 
   /**
    * Put a board on screen. Load order: its file, then its previous save, then its
-   * newest backup. An unreadable file is moved aside (never overwritten) before
+   * intact backups, newest first. An unreadable file is moved aside (never overwritten) before
    * anything is saved. `session` brings back what she did there earlier this run.
    */
   private async loadBoard(id: string, session?: BoardSession): Promise<void> {
@@ -799,70 +809,74 @@ export class WhiteyApp implements AppActions {
       this.onSaveStatus("error", err);
       return;
     }
-    if (files.main === null && files.previous !== null) {
-      // The main file is missing but a previous save exists (e.g. it was deleted
-      // by hand): start from the previous save rather than an empty board.
-      files = { main: files.previous, previous: null };
-    }
-    if (files.main === null) {
-      // first run, or a board whose file is gone
-      this.doc = createDocument();
-      this.editor.load([], this.doc.view);
-      this.editor.resetView();
-      this.ui.setSaveState("New board", "saved");
-      return;
-    }
-    try {
-      const res = parseDocument(files.main);
-      this.adopt(res.doc, session?.history);
-      if (res.migratedFrom !== null) {
-        await this.autosaver.snapshot(`before-upgrade-from-v${res.migratedFrom}`, files.main);
-        this.ui.toast("Your board was upgraded to the new format. A backup of the old one was kept.");
+    if (files.main !== null) {
+      try {
+        const res = parseDocument(files.main);
+        this.adopt(res.doc, session?.history);
+        if (res.migratedFrom !== null) {
+          if (!await this.autosaver.snapshot(`before-upgrade-from-v${res.migratedFrom}`, files.main)) {
+            this.editor.readOnly = true;
+            this.autosaver.enabled = false;
+            this.ui.setSaveState("Read-only", "readonly");
+            this.ui.showBanner("Whitey could not back up the original before upgrading. Free some space and reopen this board.");
+            return;
+          }
+          this.ui.toast("Your board was upgraded to the new format. A backup of the old one was kept.");
+        }
+        if (res.droppedItems > 0) this.ui.toast(`${res.droppedItems} damaged item(s) could not be loaded and were skipped.`, 5000);
+        if (first) await this.autosaver.snapshot("session-start", files.main);
+        this.ui.setSaveState(this.isUnsaved(id) ? "Not saved yet" : "Saved", this.isUnsaved(id) ? "pending" : "saved");
+        return;
+      } catch (err) {
+        if (err instanceof DocumentError && err.code === "too-new") {
+          // Never overwrite a board written by a newer Whitey.
+          this.editor.readOnly = true;
+          this.autosaver.enabled = false;
+          this.editor.load([], this.doc.view);
+          this.ui.showBanner(`${err.message} Nothing will be changed until then.`);
+          this.ui.setSaveState("Read-only", "readonly");
+          return;
+        }
+        console.error("board file unreadable", id, err);
       }
-      if (res.droppedItems > 0) this.ui.toast(`${res.droppedItems} damaged item(s) could not be loaded and were skipped.`, 5000);
-      if (first) await this.autosaver.snapshot("session-start", files.main);
-      this.ui.setSaveState(this.isUnsaved(id) ? "Not saved yet" : "Saved", this.isUnsaved(id) ? "pending" : "saved");
-      return;
-    } catch (err) {
-      if (err instanceof DocumentError && err.code === "too-new") {
-        // Never overwrite a board written by a newer Whitey.
+    }
+    // A damaged primary must be kept before any future save can overwrite it.
+    let quarantined: string | null = null;
+    if (files.main !== null) {
+      try { quarantined = await this.platform.quarantineWorkspace(id); }
+      catch (err) { console.warn("Could not preserve damaged board", err); }
+      if (!quarantined) {
         this.editor.readOnly = true;
         this.autosaver.enabled = false;
-        this.editor.load([], this.doc.view);
-        this.ui.showBanner(`${err.message} Nothing will be changed until then.`);
-        this.ui.setSaveState("Read-only", "readonly");
-        return;
+        this.ui.showBanner("Whitey could not put the damaged file aside. This tab is read-only to protect the original.");
       }
-      console.error("board file unreadable", id, err);
     }
-    const quarantined = await this.platform.quarantineWorkspace(id).catch(() => null);
-    const candidates: { label: string; json: () => Promise<string | null> }[] = [
-      { label: "your previous save", json: async () => files.previous },
-      {
-        label: "the newest backup",
-        json: async () => {
-          const list = (await this.platform.listBackups()).filter((b) => backupBoard(b.name) === id);
-          return list.length ? this.platform.readBackup(list[0].name) : null;
-        },
-      },
-    ];
-    for (const c of candidates) {
+    const recover = (json: string, label: string) => {
+      const res = parseDocument(json);
+      if (res.droppedItems) return false;
+      this.adopt(res.doc);
+      if (this.autosaver.enabled) this.autosaver.markDirty(true);
+      else this.ui.setSaveState("Read-only", "readonly");
+      this.ui.toast(`Whitey restored ${label}.${quarantined ? " The damaged file was kept as " + quarantined + "." : ""}`, 8000);
+      return true;
+    };
+    try {
+      if (files.previous && recover(files.previous, "your previous save")) return;
+    } catch { /* continue through this board's snapshots */ }
+    const backups = await this.platform.listBackups().catch(() => []);
+    for (const backup of backups) {
+      if (backupBoard(backup.name) !== id) continue;
       try {
-        const json = await c.json();
-        if (!json) continue;
-        const res = parseDocument(json);
-        this.adopt(res.doc);
-        this.autosaver.markDirty(true);
-        this.ui.toast(`Your board file was damaged, so Whitey restored ${c.label}.${quarantined ? ` The damaged file was kept as ${quarantined}.` : ""}`, 8000);
-        return;
-      } catch {
-        /* try the next candidate */
-      }
+        if (recover(await this.platform.readBackup(backup.name), "a backup from " + friendlyTime(backup.modified))) return;
+      } catch { /* an incomplete snapshot must not mask the rest */ }
     }
     this.doc = createDocument();
     this.editor.load([], this.doc.view);
     this.editor.resetView();
-    this.ui.toast(`Whitey could not read the saved board${quarantined ? ` (kept as ${quarantined})` : ""} and started a fresh one.`, 8000);
+    if (files.main === null && files.previous === null && !backups.some(b => backupBoard(b.name) === id))
+      this.ui.setSaveState("New board", "saved");
+    else if (!this.autosaver.enabled) this.ui.setSaveState("Read-only", "readonly");
+    else this.ui.toast("No intact copy was found. Open Restore from a backup to inspect the saved versions.", 8000);
   }
 
   private adopt(doc: WhiteyDocument, history?: HistoryState): void {
@@ -916,8 +930,8 @@ export class WhiteyApp implements AppActions {
     this.ui.commitNoteEdit();
     this.autosaver.markDirty(true);
     await this.autosaver.flush();
-    await this.autosaver.snapshot("manual");
-    if (this.autosaver.status === "saved") this.ui.toast("Saved, and a backup copy was made");
+    const backedUp = await this.autosaver.snapshot("manual");
+    if (this.autosaver.status === "saved") this.ui.toast(backedUp ? "Saved, and a backup copy was made" : "Board saved, but the backup failed. Check free space and try again.", 5000);
   }
 
   async openBoard(): Promise<void> {
@@ -961,16 +975,24 @@ export class WhiteyApp implements AppActions {
     return this.settings?.recent ?? [];
   }
 
+  private syncBoardGrants(picked?: string) {
+    if (!this.platform.mobile || !this.platform.syncRecent) return;
+    void this.platform.syncRecent(this.recentFiles().map(f => f.path), picked)
+      .catch(err => console.warn("Recent file permission unavailable", err));
+  }
+
   private rememberRecent(file: BoardFileRef, action: RecentFile["action"], items: readonly Item[]): void {
     const entry: RecentFile = { path: file.path, name: file.name, at: Date.now(), action };
     const thumb = thumbnailDataUrl(this.renderer, items);
     if (thumb) entry.thumb = thumb;
     this.settings.recent = addRecent(this.recentFiles(), entry);
+    this.syncBoardGrants(file.path);
     this.scheduleSettingsSave();
   }
 
   private forgetRecent(path: string | null): void {
     this.settings.recent = path === null ? [] : removeRecent(this.recentFiles(), path);
+    this.syncBoardGrants();
     this.scheduleSettingsSave();
   }
 
@@ -981,12 +1003,24 @@ export class WhiteyApp implements AppActions {
       json = await this.platform.readBoardFile(entry.path);
     } catch (err) {
       console.warn("recent board unreadable", err);
-      const remove = await this.ui.confirm(
+      const choice = await this.ui.choose(
         "Whitey can't find this board",
-        `“${entry.name}” may have been moved, renamed or deleted${this.platform.mobile ? ", or Android no longer lets Whitey open it from here. Open it again with Open a board file…" : "."} Remove it from Recent boards?`,
-        "Remove from list",
+        `“${entry.name}” may have moved or access may have expired. Choose the file again to open it in a new tab. Removing it from this list keeps the file.`,
+        [
+          { label: "Cancel", value: "cancel", kind: "secondary" },
+          { label: "Remove from list", value: "remove", kind: "secondary" },
+          { label: "Choose file again", value: "pick", kind: "primary" },
+        ],
       );
-      if (remove) this.forgetRecent(entry.path);
+      if (choice === "remove") this.forgetRecent(entry.path);
+      if (choice === "pick") {
+        try {
+          const file = await this.platform.openBoardFile();
+          if (file && await this.openBoardJson(file, file.json) && file.path !== entry.path && file.name === entry.name) {
+            this.forgetRecent(entry.path);
+          }
+        } catch (err) { this.ui.toast("Could not reopen this file. " + String(err), 5000); }
+      }
       return;
     }
     await this.openBoardJson(entry, json);
@@ -1162,19 +1196,66 @@ export class WhiteyApp implements AppActions {
 
   async saveCopy(): Promise<void> {
     try {
+      this.ui.commitNoteEdit();
+      // Capture the exact scene reviewed here. Do not fetch this.doc again after awaiting a picker.
       this.serialize();
-      // The copy carries its pictures and her fonts, so it opens complete on another computer.
-      const { assets, missing } = await this.assets.exportAssets(referencedAssets(this.editor.items));
-      const { fonts, missing: missingFonts } = await this.fonts.exportFiles(this.editor.items);
-      const file = await this.platform.saveBoardFileAs(serializeDocument(this.doc, new Date(), assets, fonts));
+      let copy = this.doc;
+      const visible = copy.items.filter(it => !isHidden(it));
+      const count = copy.items.length - visible.length;
+      if (count) {
+        const choice = await this.ui.choose(
+          "Include hidden items?",
+          `There ${count === 1 ? "is 1 hidden item" : "are " + count + " hidden items"} on this board. A full copy includes tucked references and folded branches. A visible-only copy leaves them out. Your original stays the same.`,
+          [
+            { label: "Cancel", value: "cancel", kind: "secondary" },
+            { label: "Include everything", value: "all", kind: "secondary" },
+            { label: "Visible items only", value: "visible", kind: "primary" },
+          ],
+        );
+        if (!choice || choice === "cancel") return;
+        if (choice === "visible") copy = { ...copy, items: visible };
+      }
+      const { assets, missing } = await this.assets.exportAssets(referencedAssets(copy.items));
+      const { fonts, missing: missingFonts } = await this.fonts.exportFiles(copy.items);
+      const file = await this.platform.saveBoardFileAs(serializeDocument(copy, new Date(), assets, fonts));
       if (!file) return;
       const name = file.name;
       const left = [missing ? `${missing} picture(s)` : "", missingFonts ? `${missingFonts} font(s)` : ""].filter(Boolean).join(" and ");
       this.ui.toast(left ? `Saved a copy as ${name}, but ${left} were missing and are not in it.` : `Saved a copy as ${name}`);
-      this.rememberRecent(file, "saved", this.editor.items);
+      this.rememberRecent(file, "saved", copy.items);
     } catch (err) {
       this.ui.toast(`Could not save the copy: ${String(err)}`, 5000);
     }
+  }
+
+  private reviewFiles(reviewed?: import("./platform/platform").FileCandidate[]) {
+    if (this.switching || this.storageBroken || this.editor.readOnly || this.editor.inTransient)
+      throw new Error("Finish editing or reopen a writable board first.");
+    const keep = new Set(this.fonts.library.map(f => f.file));
+    const seen = new Set<Item>();
+    const protect = (items: readonly Item[]) => {
+      for (const item of items) {
+        if (seen.has(item)) continue;
+        seen.add(item);
+        if (item.type === "image") keep.add(item.src);
+        if (item.type === "note" && item.photo) keep.add(item.photo);
+        if (item.type === "link" && item.preview) keep.add(item.preview);
+        if (item.type === "text" && item.font) keep.add(item.font);
+      }
+    };
+    const history = (h: HistoryState) => {
+      for (const entry of [...h.undo, ...h.redo]) {
+        protect(entry.before);
+        protect(entry.after);
+      }
+    };
+    protect(this.editor.items);
+    history(this.editor.history.save());
+    for (const session of this.sessions.values()) {
+      if (session.unsaved) protect(parseDocument(session.unsaved).doc.items);
+      history(session.history);
+    }
+    return this.platform.reviewFiles([...keep], reviewed);
   }
 
   async showBackups(): Promise<void> {
@@ -1202,7 +1283,7 @@ export class WhiteyApp implements AppActions {
             : "Whitey keeps automatic copies of your board. Tap one to see what's in it before you restore it.";
         const box = document.createElement("div");
         box.className = "backup-list";
-        if (list.length === 0) box.innerHTML = "<p>No backups yet. One is made each time Whitey starts and every 10 minutes while you draw.</p>";
+        if (list.length === 0) box.innerHTML = `<p>No backups yet. Whitey makes one on startup and every ${sanitizeBackupMinutes(this.settings.backupMinutes)} minutes while you draw.</p>`;
         for (const b of list.slice(0, 60)) {
           const btn = document.createElement("button");
           btn.innerHTML = `<span></span><small></small>`;
@@ -1286,7 +1367,8 @@ export class WhiteyApp implements AppActions {
         restore.onclick = async () => {
           restore.disabled = back.disabled = true;
           try {
-            await this.autosaver.snapshot("before-restore");
+            if (board !== this.tabs.active || this.editor.readOnly) throw new Error("Reopen the board before restoring.");
+            if (!await this.autosaver.snapshot("before-restore")) throw new Error("Could not back up the current board. Nothing was replaced.");
             this.editor.commit(res.doc.items, "Restore backup", []);
             this.editor.setView(res.doc.view);
             this.editor.setLook(res.doc.look ?? DEFAULT_LOOK);
@@ -1562,6 +1644,7 @@ export class WhiteyApp implements AppActions {
             this.settings.askNewBoard = on || undefined;
             this.scheduleSettingsSave();
           },
+          reviewFiles: batch => this.reviewFiles(batch),
           backupMinutes: () => sanitizeBackupMinutes(this.settings.backupMinutes),
           setBackupMinutes: (n: BackupMinutes) => {
             this.settings.backupMinutes = n === 10 ? undefined : n;
@@ -1819,7 +1902,8 @@ export class WhiteyApp implements AppActions {
             status.textContent = "Saving your board…";
             this.ui.commitNoteEdit();
             await this.autosaver.flush();
-            await this.autosaver.snapshot("before-update");
+            if (this.autosaver.isDirty || !await this.autosaver.snapshot("before-update"))
+              throw new Error("Whitey could not save and back up your board. Check free space and try again.");
             await this.saveSettingsNow();
             backedUp = true;
           }

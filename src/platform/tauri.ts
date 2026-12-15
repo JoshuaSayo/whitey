@@ -39,6 +39,9 @@ export class TauriPlatform implements Platform {
   appVersion() {
     return getVersion();
   }
+  reviewFiles(protectedNames: string[], reviewed?: import("./platform").FileCandidate[]) {
+    return invoke<import("./platform").FileCandidate[]>("review_files", { protected: protectedNames, reviewed });
+  }
   dataLocation() {
     return invoke<string>("data_location");
   }
@@ -84,9 +87,14 @@ export class TauriPlatform implements Platform {
     const buf = await invoke<ArrayBuffer | number[]>("read_font", { name });
     return buf instanceof ArrayBuffer ? new Uint8Array(buf) : Uint8Array.from(buf);
   }
+  async syncRecent(paths: string[], picked?: string) {
+    if (this.mobile) await invoke("board_files", {paths, picked});
+  }
   async openBoardFile() {
     // Android's picker filters by file type, and it has none for ".whitey": show all files.
-    const path = await open({ multiple: false, directory: false, filters: this.mobile ? undefined : FILTERS });
+    const path = this.mobile
+      ? (await invoke<{path?: string}>("board_files", {paths:null, picked:null})).path
+      : await open({ multiple: false, directory: false, filters: FILTERS });
     if (typeof path !== "string") return null;
     const json = await this.readBoardFile(path);
     return { path, name: displayName(path), json };
