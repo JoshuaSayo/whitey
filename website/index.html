@@ -1092,10 +1092,15 @@
             <p><b>QuickMenu.</b> Right-click or tap with three fingers for eight shortcuts. Tap Whitey’s paw to swap tools for colors.</p>
             <p><b>Pen feel.</b> Try your pressure, set up your pen buttons and hover to preview the tip. Smooth wobbles with Steady lines and save three favorite pens.</p>
             <p><b>Shape recognition.</b> Hold a rough stroke to straighten it into a line, arrow, box, ellipse, or triangle. Change the dashes, opacity, and color.</p>
-            <p><b>Two ways to erase.</b> Cut a small gap or erase a whole stroke. Undo and redo each gesture without disturbing your sticky notes.</p>
+            <p><b>Pen gestures.</b> Circle Whitey’s face to move the sketch. Scratch across the stray lines to erase them. Tap to confirm or keep drawing. Turn gestures on in Pen and buttons.</p>
+            <p><b>Eraser.</b> Cut a small gap or erase a whole stroke. Undo brings it back.</p>
           </div>
           <div class="reel">
             <div class="screen">
+              <video preload="none" controls muted playsinline poster="/media/gestures-poster.jpg" aria-label="Circle Whitey to select and move the sketch, then scratch out three stray strokes, silent">
+                <source src="/media/gestures.webm" type="video/webm" />
+                <source src="/media/gestures.mp4" type="video/mp4" />
+              </video>
               <video preload="none" controls muted playsinline poster="/media/steady-poster.jpg" aria-label="Steady lines demo, silent">
                 <source src="/media/steady.webm" type="video/webm" />
                 <source src="/media/steady.mp4" type="video/mp4" />
@@ -1111,7 +1116,8 @@
               </video>
             </div>
             <div class="clips" role="group" aria-label="Draw previews" hidden>
-              <button type="button" aria-pressed="true">Steady lines</button>
+              <button type="button" aria-pressed="true">Pen gestures</button>
+              <button type="button" aria-pressed="false">Steady lines</button>
               <button type="button" aria-pressed="false">QuickMenu</button>
               <button type="button" aria-pressed="false">Pen & eraser</button>
               <button type="button" aria-pressed="false">Hold to straighten</button>
@@ -1444,7 +1450,7 @@
       <section class="section shell" id="download">
         <h2>Get Whitey<span>.</span></h2>
         <p class="intro">Free under the MIT license. No sign-up, ads, or subscription.</p>
-          <p id="release-note" data-version="0.1.42" hidden><b>New in v0.1.42</b> Write on a page with your board tools, then choose frames and put them in order for a multi-page PDF. <a href="#collect">See the marked-up study</a></p>
+          <p id="release-note" data-version="0.1.43" hidden><b>New in v0.1.43</b> Circle a sketch to select it or scratch across ink to erase it. You choose when Whitey acts. <a href="#draw">Watch Pen gestures</a></p>
         <div class="downloads platforms">
           <article>
             <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows</h3>

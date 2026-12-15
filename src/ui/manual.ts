@@ -766,11 +766,12 @@ export const TOPICS: Topic[] = [
     id: "quick-menu",
     icon: "pen",
     title: "QuickMenu and pen controls",
-    keywords: "quickmenu radial wheel paw color favorite size button xp pen stylus tablet pressure feel hover",
+    keywords: "quickmenu radial wheel paw color favorite size button xp pen stylus tablet pressure feel hover pen gestures scratch circle erase",
     steps: [
       "Right-click the board, tap the pen side button or tap with three fingers to open QuickMenu. Menu > Workspace > QuickMenu opens it in the center. Drag with the right button to pan.",
       "Tap a tool or a saved pen. Tap the paw for palette colors. Tap outside the wheel to close it.",
       "The settings button opens Pen and buttons. Assign the eight slots clockwise from the top and choose what the pen side button and eraser end do.",
+      "Pen gestures start off. Choose Stylus only or All pen input. Circle loose ink or scratch back and forth across it four times. Tap Select or Erase to accept, or keep drawing to keep the line. Undo restores erased ink. Grouped ink, highlights, rulers, page markup and panels are left alone.",
       "Draw on the test pad to check buttons and pressure. Soft needs a lighter touch than Firm. Hover shows the pen size and color when your device supports it.",
     ],
     actions: [{ label: "Pen and buttons", run: (_e, h) => h.openPreferences("pen"), close: true }],

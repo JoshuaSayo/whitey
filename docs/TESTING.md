@@ -1,5 +1,12 @@
 # Testing
 
+## Whitey 0.1.43 · Optional pen gestures · 2026-12-16
+
+- TypeScript, the production build, 530 unit tests and 307 Chromium tests passed. Rust formatting, Clippy with warnings denied and 22 standard tests passed. One network test was excluded.
+- Verified that gestures start off, a stylus-only setting ignores a mouse and an interrupted stylus keeps partial ink. Checked tiny loops, incomplete scratches, locked and grouped ink, page boundaries, stale suggestions, Keep ink, one-step undo and redo. Checked the preference at 320, 640 and 1280 pixels wide.
+- A Windows debug profile using synthetic pen events saved the stylus preference, erased one stroke, restored it, circled it and reopened the same ink and setting. No physical stylus pressure or driver behavior is inferred from these tests.
+- The new clip used the built app. The capture asserted 15 selected strokes and three erased. The release check and all five site suites passed after updating gallery navigation and verifying video playback.
+
 ## Whitey 0.1.42 · Markup and ordered PDF export · 2026-12-16
 
 - TypeScript and the production build passed. All 526 unit tests and 304 Chromium tests passed. Rust formatting, Clippy with warnings denied and 22 standard Rust tests passed. The network test was excluded.

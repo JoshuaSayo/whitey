@@ -73,6 +73,7 @@ export function penPage(pane: HTMLElement, hooks: PrefsHooks) {
       <span class="pref-hint">Draw here to test pressure without marking your board. Whitey uses the buttons your device reports.</span>
     </div>
     <div class="pref-card pen-bindings"></div>
+    <p class="pref-hint">With the Pen, circle ink to select it or scratch across it four times to erase. Tap the suggestion to confirm. Keep drawing to leave your mark as ink.</p>
     <h3>QuickMenu</h3>
     <p class="pref-hint">Right-click the board or tap with three fingers. Tap the paw for colors. Slots start at the top and run clockwise.</p>
     <div class="pen-slots"></div>
@@ -83,6 +84,7 @@ export function penPage(pane: HTMLElement, hooks: PrefsHooks) {
     select("Pressure feel", { soft: "Soft", normal: "Normal", firm: "Firm" }, prefs.feel, feel => save({ feel })),
     select("Pen side button", penNames, prefs.side, side => save({ side })),
     select("Eraser end", penNames, prefs.end, end => save({ end })),
+    select("Pen gestures", { off: "Off", stylus: "Stylus only", all: "All pen input" }, prefs.gestures, gestures => save({ gestures })),
   );
   for (const [key, text] of [["hover", "Preview pen size on hover"], ["touchMenu", "Three-finger tap for QuickMenu"]] as const) {
     const label = document.createElement("label");

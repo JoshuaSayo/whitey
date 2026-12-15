@@ -526,3 +526,9 @@ A page is a white-backed JPEG in a named frame. Keep the original file, password
 Keep the pen, highlighter, eraser, autosave and history on the real canvas. During markup, prefer the active frame for new marks when two frames overlap. The page controls are transient. Measure wrapped toolbars and move controls below them. Restore the previous tool on Done.
 
 Use visible frame members for each PDF page and clip to the page bounds. An unmodified imported sheet fills the page at its own size. A regular frame uses its rectangle. Start in presentation order and keep export reordering temporary. Render one JPEG at a time, bound the number of pages, pixel dimensions and aggregate image bytes, and stop before saving if an asset is missing. No board format change.
+
+## D75. Suggest actions for intentional pen marks (2026-12-16)
+
+Keep normal Pen input, including interrupted stylus strokes. Recognize a near-closed loop or at least four sweeps across the same region in screen units after pointer release. Offer a count and a choice. Keep the mark until confirmation. Only then replace that exact Draw step with an ink selection or a single undoable deletion. Invalidate the suggestion when the user draws again, changes tools, moves the view or changes boards.
+
+The pen preference defaults to off. Preserve existing side-button handling, hold to straighten, symmetry, rulers, highlighter and page review. Restrict matches to loose strokes in the same frame. Limit the crossing work and refuse partial matches on dense drawings. This is a device setting and leaves format 18 unchanged.

@@ -18,6 +18,7 @@ export interface PenControls {
   side: PenButton;
   end: PenButton;
   feel: Feel;
+  gestures: "off" | "stylus" | "all";
   hover: boolean;
   touchMenu: boolean;
   slots: QuickAction[];
@@ -32,6 +33,7 @@ export function penControls(raw?: Partial<PenControls> | null): PenControls {
     side: own(penNames, raw?.side) ? raw.side : "auto",
     end: own(penNames, raw?.end) ? raw.end : "erase",
     feel: raw?.feel === "soft" || raw?.feel === "firm" ? raw.feel : "normal",
+    gestures: raw?.gestures === "stylus" || raw?.gestures === "all" ? raw.gestures : "off",
     hover: raw?.hover !== false,
     touchMenu: raw?.touchMenu !== false,
     slots: defaults.map((action, i) => own(quickNames, slots[i]) ? slots[i] : action),
