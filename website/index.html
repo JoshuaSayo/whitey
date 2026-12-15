@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Whitey — Free infinite whiteboard for Windows and Android</title>
-    <meta name="description" content="Draw, turn handwriting into text or mind maps, and present ideas on Whitey’s offline whiteboard. Try the drawing tools, preview templates, and download for free." />
+    <meta name="description" content="Sketch flowcharts, organize sticky notes, and turn handwriting into text or mind maps on Whitey’s offline whiteboard. Try the drawing tools, preview templates, and download for free." />
     <meta name="theme-color" content="#fffefa" />
     <script>
       (() => {
@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="/night.css" />
     <link rel="stylesheet" href="/practice.css" />
     <script defer src="/practice.js"></script>
+    <link rel="stylesheet" href="/flowchart.css" />
     <link rel="stylesheet" href="/episode.css" />
     <script type="application/ld+json">
       {
@@ -49,6 +50,7 @@
     <script defer src="/main.js"></script>
     <script defer src="/playground.js"></script>
     <script defer src="/journey.js"></script>
+    <script defer src="/flowchart.js"></script>
     <script defer src="/episode.js"></script>
     <script defer src="/ink.js"></script>
   </head>
@@ -544,6 +546,29 @@
         </div>
         <div class="caption"><span>Web demo</span><span class="instruction" role="status">Enable JavaScript to draw on the sample board.</span></div>
       </section>
+      <dialog id="flow-editor" aria-labelledby="flow-title">
+        <form>
+          <h3 id="flow-title">Draw a shape</h3>
+          <div class="flow-draft">
+            <canvas width="600" height="360" aria-label="Sketch a single outline, or use the shape buttons below"></canvas>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12q9-2 18 0m-7-6 7 6-6 5"/></svg>
+            <div class="flow-preview" aria-hidden="true"></div>
+          </div>
+          <p id="flow-prompt" role="status"></p>
+          <div class="flow-kinds" role="group" aria-label="Choose a shape">
+            <button type="button" data-kind="box">Box</button>
+            <button type="button" data-kind="ellipse">Ellipse</button>
+            <button type="button" data-kind="diamond">Diamond</button>
+            <button type="button" data-kind="triangle">Triangle</button>
+          </div>
+          <label>Shape label<input type="text" required maxlength="24" placeholder="Name this stop" autocomplete="off"></label>
+          <div class="actions">
+            <button type="button" class="remove-stop" hidden>Delete</button>
+            <button type="button" class="btn outline">Cancel</button>
+            <button type="submit" class="btn primary">Add shape</button>
+          </div>
+        </form>
+      </dialog>
       <dialog id="compose">
         <form method="dialog">
           <label for="message" class="dialog-title"></label>
@@ -658,11 +683,13 @@
             <use href="#whitey-paw" transform="translate(104 125) rotate(-8)"/>
           </svg>
         </div>
-        <h2 id="d-title">Go beyond <span>the pen.</span></h2>
-        <p class="intro">Try <a href="#practice">your first sketch</a>, <a href="#episode">make a comic</a> or <a href="#features">watch the tools in action</a>.</p>
+        <h2 id="d-title">One board. <span>Many ideas.</span></h2>
+        <p class="intro"><a href="#flowchart" class="flow-jump" hidden>Build a flowchart</a>, <a href="#practice">practice a sketch</a> or <a href="#episode">make a comic</a>. <a href="#features">Explore all tools</a>.</p>
         <div class="lab">
+          <label class="demo-picker">Try a demo<select aria-label="Interactive demos"></select></label>
           <div class="experiments" role="group" aria-label="Interactive demos">
-            <button aria-pressed="true" aria-controls="demo-connectors">Sticky connectors</button>
+            <button aria-pressed="true" aria-controls="flowchart">Flowchart</button>
+            <button aria-pressed="false" aria-controls="demo-connectors">Sticky connectors</button>
             <button aria-pressed="false" aria-controls="demo-references">Pictures &amp; links</button>
             <button aria-pressed="false" aria-controls="demo-zoom">Infinite canvas</button>
             <button aria-pressed="false" aria-controls="demo-find">Handwriting search</button>
@@ -673,7 +700,41 @@
             <button aria-pressed="false" aria-controls="demo-restore">Autosave & recovery</button>
           </div>
           <div class="scenes">
-            <article id="demo-connectors" aria-label="Sticky connectors sample">
+            <article id="flowchart" aria-label="Flowchart sample">
+              <div class="flow-tools" role="group" aria-label="Flowchart tools">
+                <button data-flow="draw"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>Draw shape</button>
+                <button data-flow="connect" aria-pressed="false"><svg class="icon" aria-hidden="true"><path d="M5 8V5h3m-3 0 14 14m-6 0h6v-6"/><circle cx="5" cy="5" r="3" fill="currentColor"/></svg>Connect</button>
+                <button data-flow="tidy"><svg class="icon" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Tidy up</button>
+                <button data-flow="undo" title="Undo" aria-label="Undo flowchart change" disabled><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+                <button data-flow="redo" title="Redo" aria-label="Redo flowchart change" disabled><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
+                <button data-flow="reset" title="Reset" aria-label="Reset flowchart"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg></button>
+              </div>
+              <div class="flow-paper frame" role="group" aria-label="Whitey’s day trip" aria-describedby="flow-help">
+                <svg class="flow-lines" aria-hidden="true">
+                  <defs><marker id="flow-tip" markerWidth="5" markerHeight="5" refX="6" refY="3" orient="auto" viewBox="0 0 7 6"><path d="M1 .5 6 3 1 5.5" stroke="#6351ab" stroke-width="1.4" fill="none"/></marker></defs>
+                  <g></g>
+                </svg>
+                <div class="flow-steps"></div>
+                <div class="flow-links"></div>
+              </div>
+              <output class="flow-status" aria-live="polite">Tap a shape to edit it. Tap + on an arrow to insert a step.</output>
+              <h3>Will Whitey see Mount Fuji?</h3>
+              <p id="flow-help">Plan the trip on this sample whiteboard. Drag a shape or use its arrow keys. Try drawing a new stop, then choose Connect and pick two shapes. Your edits stay in this tab until you reload.</p>
+              <template id="flow-stickers">
+                <svg data-art="train" viewBox="-15 -13 191 75" aria-hidden="true"><use href="#cab"/><use href="#coach" x="24"/><use href="#cab" transform="translate(161 0) scale(-1 1)"/><path d="M-9 47h180m-163 6H153" stroke="#676098"/></svg>
+                <svg data-art="cat" viewBox="-6 -4 150 106" aria-hidden="true"><use href="#whitey-alert"/></svg>
+                <img data-art="ramen" src="/img/ramen.svg" alt="" draggable="false"/>
+                <svg data-art="fuji" viewBox="0 0 152 90" aria-hidden="true" stroke-width="3.4">
+                  <path fill="#ffb579" d="M80 27c0-25 39-30 43 0 3 25-40 30-43 0Z"/>
+                  <path d="m125 9 6-5m1 17 9-2m-8 13 6 2"/>
+                  <path fill="#a2abe6" d="M6 72q27-12 48-50l26 1q36 42 67 51L9 76Z"/>
+                  <path fill="#fffdf8" d="m33 51 21-29q15 3 26 1l24 26-19-10 3 13-15-15-5 22-6-19-11 13 1-11Z"/>
+                  <path fill="#7fc6a7" d="M4 79q3-14 21-13 11-12 24 3 10-4 21 9m24 0q11-18 20-8 13-21 32 4"/>
+                  <path d="M32 84q48-5 92-1m-56 5 30-1" stroke="#676098"/>
+                </svg>
+              </template>
+            </article>
+            <article id="demo-connectors" aria-label="Sticky connectors sample" hidden>
               <div class="frame story-notes" role="group" aria-label="Whitey’s evening plans" aria-describedby="connector-help">
                 <svg class="map-ink" viewBox="0 0 800 450" aria-hidden="true">
                   <defs><marker id="map-tip" viewBox="0 0 24 24" refX="21" refY="12" markerWidth="5.5" markerHeight="5.5" orient="auto">
@@ -760,7 +821,7 @@
                 <button class="paste-link">Paste sample link</button>
               </div>
               <h3>From photo to sketch.</h3>
-              <p id="fade-help"><strong>New in v0.1.22.</strong> Fade the photo to see the sketch underneath, or flip both together. Paste a sample link, then tap the card to explore the board. <a class="still" href="/media/links.jpg" data-title="Pictures and links · new in v0.1.22">See the app screenshot</a></p>
+              <p id="fade-help"><strong>Flip &amp; trace.</strong> Fade the photo to see the sketch underneath, or flip both together. Paste a sample link, then tap the card to explore the board. <a class="still" href="/media/links.jpg" data-title="Pictures and links · new in v0.1.22">See the app screenshot</a></p>
             </article>
             <article id="demo-zoom" aria-label="Infinite canvas sample" hidden>
               <div class="frame zoom"></div>
@@ -847,7 +908,7 @@
             <button data-pose="running" aria-pressed="false">Run</button>
           </div>
           <p class="practice-tip" aria-live="polite">Make a soft box for the palm. Draw one line for each finger. Try just the thumb first.</p>
-          <p class="practice-more">Try 14 step-by-step lessons in Drawing Academy. In the app, you can also pose two figures together, pin their feet and turn each one in 3D. <a href="#download">Get Whitey</a></p>
+          <p class="practice-more">In the app, select a picture or sketch and choose <b>Practice from this</b> to trace on a separate pad. Drawing Academy also has 14 lessons and two poseable 3D figures. <a href="#download">Get Whitey</a></p>
         </div>
         <div class="practice-book">
           <div class="practice-paper">
@@ -972,10 +1033,11 @@
           <path d="M20 23 10 12m5 27-11-2m168 15 5-9m2 22 12-1m-14 13 8 7" stroke="#7757df" stroke-width="4"/>
         </svg>
         <h2>Whitey <span>in action.</span></h2>
-        <p class="intro">Pick a tool to see recordings and screenshots from the app.</p>
+        <p class="intro">See real boards from the app. Try <a href="#plan">Plan</a> for flowcharts and checklists.</p>
         <nav class="categories" id="all-tools" aria-label="Feature groups">
           <a href="#draw"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>Draw</a>
           <a href="#collect"><svg class="icon" aria-hidden="true"><use href="#i-note"/></svg>Add ideas</a>
+          <a href="#plan"><svg class="icon" aria-hidden="true"><use href="#i-shape"/></svg>Plan</a>
           <a href="#organize"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>Organize</a>
           <a href="#present"><svg class="icon" aria-hidden="true"><use href="#i-board"/></svg>Present</a>
           <a href="#customize"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>Customize</a>
@@ -1018,16 +1080,16 @@
           <div>
             <h3>Keep your references close.</h3>
             <p><b>Notes &amp; text.</b> Tint a sticky note with any color. Pick one of five fonts or add your own. Change size, weight, italics, alignment and color.</p>
+            <p><b>Ideas to sticky notes.</b> Paste a list or select handwriting. Review the lines, then make separate notes or one checklist.</p>
             <p><b>Pictures.</b> Paste a screenshot, drop in a file or use the Picture tool. Resize, rotate or lock it in place.</p>
             <div class="upcoming">
-              <b>New in v0.1.22</b>
               <p><b>Flip &amp; trace.</b> Flip a picture, drawing, shape or group sideways or upside down. Fade a picture with See-through and trace over it.</p>
               <p><b>Link cards.</b> Paste a YouTube, Pinterest, Spotify or AO3 link, or use <b>+ Add → Link</b>. Press Ctrl+K to attach a link to a note, picture, text box or shape.</p>
             </div>
           </div>
           <div class="reel">
             <div class="screen">
-              <a href="/media/links.jpg" class="still"><img src="/media/links.jpg" loading="lazy" alt="New in v0.1.22 · Moonlit Bakery link cards and a flipped picture at 50% opacity" width="1600" height="1111" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
+              <a href="/media/links.jpg" class="still"><img src="/media/links.jpg" loading="lazy" alt="Moonlit Bakery link cards and a flipped picture at 50% opacity" width="1600" height="1111" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
               <video preload="none" controls muted playsinline poster="/media/hero-poster.jpg" aria-label="Build a board demo, silent">
                 <source src="/media/hero.webm" type="video/webm" />
                 <source src="/media/hero.mp4" type="video/mp4" />
@@ -1044,13 +1106,36 @@
             </div>
           </div>
         </article>
+        <article id="plan" class="feature">
+          <div>
+            <h3>From a sketch to a plan.</h3>
+            <p><b>Turn into shape.</b> Select one ink outline. Preview a box, ellipse, triangle or diamond and keep the writing inside. Double-tap a shape to edit its label.</p>
+            <p><b>Insert step.</b> Pick an arrow attached at both ends. Add a box or sticky in the middle and preview Make Room if the gap is tight. Undo restores the whole connection.</p>
+            <p><b>Board frames.</b> Name a section and move its contents together. Link a note to a frame or saved Spot on the same board. Back returns you to your previous view.</p>
+            <p><b>Checklists.</b> Turn lines on a sticky into bullets or checkboxes. In Find, choose Unchecked to see what’s left by frame and tick the original line.</p>
+            <a class="flow-jump" href="#flowchart" hidden>Try the flowchart <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="reel">
+            <div class="screen">
+              <a href="/media/plan-frames.jpg" class="still"><img src="/media/plan-frames.jpg" width="1152" height="720" loading="lazy" alt="Day trip flowchart and packing checklist in two named frames" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
+              <a href="/media/plan-insert.jpg" class="still"><img src="/media/plan-insert.jpg" width="1152" height="720" loading="lazy" alt="Insert step preview making space for Check weather between Tokyo and the decision" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
+              <a href="/media/plan-tasks.jpg" class="still"><img src="/media/plan-tasks.jpg" width="1152" height="720" loading="lazy" alt="Find shows Pack camera and Send postcards under Travel checklist" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
+            </div>
+            <div class="clips" role="group" aria-label="Planning previews" hidden>
+              <button type="button" aria-pressed="true">Board frames</button>
+              <button type="button" aria-pressed="false">Insert step</button>
+              <button type="button" aria-pressed="false">Unchecked</button>
+            </div>
+          </div>
+        </article>
         <article id="organize" class="feature">
           <div>
             <h3>Keep every piece in reach.</h3>
             <p><b>Make it text.</b> Circle handwriting, check the words and turn them into editable text or mind map branches. Keep the ink too if you like.</p>
             <p><b>Mind maps.</b> Grow a sticky note into a story tree. Paste an outline, fold a branch to focus, then copy the map back to a Markdown list.</p>
-            <p><b>Sticky connectors.</b> Map a story, a family tree or a workflow. Label the arrows and move things around. The lines follow along.</p>
+            <p><b>Sticky connectors.</b> Drag between ideas. End an arrow in empty space to continue with a new sticky or text box. The lines follow when you move.</p>
             <p><b>Selection & layers.</b> Lasso just the handwriting over a picture, or pick only pictures, text and notes, or shapes and connectors. Group, align, lock or reorder layers.</p>
+            <p><b>Tidy Up.</b> Preview rows, columns or a grid. For a smaller change, drag one item until the guides show equal gaps. Make Room opens a strip of space without cutting a stroke.</p>
             <p><b>Tabs & history.</b> Keep up to 30 boards open with separate undo histories. Reopen closed tabs for 30 days or pick from eight recent file previews.</p>
             <p><b>Find handwriting.</b> Search typed notes and text with Ctrl+F. With recognition enabled, Find also reads handwriting on your device. Results depend on your language and penmanship.</p>
           </div>
@@ -1082,7 +1167,7 @@
         <article id="present" class="feature">
           <div>
             <h3>Show how the story took shape.</h3>
-            <p><b>Mini-map.</b> Drag the purple frame to explore a big board. Tap a pink dot to return to a saved Spot.</p>
+            <p><b>Mini-map.</b> Find a board frame or saved Spot. Reorder frames for a presentation without changing the layers, then present or export one section at a time.</p>
             <p><b>Time-lapse.</b> Tap Record, then draw. Tap Whitey’s camera to replay your work and save a GIF or video. <a href="/media/replay-4k.mp4" download="Whitey-Fuji-4K.mp4">Download the 4K Fuji sketch</a> (15 seconds, 5.2 MB).</p>
             <p><b>Present mode.</b> Order your Spots like slides. Press F5 on Windows to hide the tools and glide between views with the arrow keys.</p>
             <p><b>Point things out.</b> Guide the eye with a laser or spotlight. Underline a word with ink that fades in two seconds and leaves the board untouched.</p>
@@ -1141,6 +1226,7 @@
         <article id="save" class="feature">
           <div>
             <h3>Pick up where you left off.</h3>
+            <p><b>Share as image.</b> Preview a selection on paper or a transparent background. Copy a PNG on Windows or choose an app on Android. You can also save the PNG.</p>
             <p><b>Local autosave.</b> Work offline without an account. Choose when Whitey saves and how often it makes a backup.</p>
             <p><b>Backup previews.</b> Keep up to 60 snapshots per board. Preview a backup, compare it with your current work, and undo a restore if needed.</p>
             <p><b>Portable copies.</b> Save a .whitey copy with the pictures and fonts your board uses. Move the file to another device and open it there. There’s no automatic cloud sync.</p>
@@ -1299,6 +1385,7 @@
       <section class="section shell" id="download">
         <h2>Get Whitey<span>.</span></h2>
         <p class="intro">Free under the MIT license. No sign-up, ads, or subscription.</p>
+          <p id="release-note" data-version="0.1.37" hidden><b>New in v0.1.37</b> Turn an outline into a labeled shape, insert a step on an arrow and find unfinished tasks. <a href="#plan">See the examples</a></p>
         <div class="downloads platforms">
           <article>
             <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows</h3>

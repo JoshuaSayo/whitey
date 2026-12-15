@@ -82,6 +82,7 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
           return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
         })), "obstructed controls at " + width);
     }
+    assert.equal(await locate("#release-note").isVisible(), false, "offline release summary");
     console.log("12 viewport widths, download fallback and anchors passed");
     await locate(".sheet").scrollIntoViewIfNeeded();
     const rect = await locate(".sheet").boundingBox();
@@ -146,7 +147,7 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
       }
     }
     await locate('.categories a[href="#all-tools"]').click();
-    assert.equal(await locate(".feature:visible").count(), 6);
+    assert.equal(await locate(".feature:visible").count(), 7);
     for (const template of await locate(".template").all()) {
       await template.click();
       await locate("#preview img").evaluate((img) => img.decode());
@@ -170,6 +171,7 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     assert.match(await phone.locator(".hero .primary").getAttribute("href"), /android\.apk$/);
     assert.match(await phone.locator("[data-apk32]").getAttribute("href"), /32bit\.apk$/);
     assert.equal(await phone.locator("#digest code").textContent(), "a".repeat(64));
+    assert.equal(await phone.locator("#release-note").isVisible(), false, "mismatched release summary");
     await phone.locator(".menu").tap();
     await phone.locator('#nav a[href="#features"]').tap();
     await phone.locator("#nav").waitFor({ state: "hidden" });
@@ -179,7 +181,7 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     await phone.locator('[value="add"]').tap();
     await phone.locator(".addition").waitFor();
     const basic = await open({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
-    assert.equal(await basic.locator(".feature:visible").count(), 6);
+    assert.equal(await basic.locator(".feature:visible").count(), 7);
     assert.equal(await basic.locator("#nav a:visible").count(), 5);
     await basic.setViewportSize({width:320,height:740});
     assert.ok(await basic.evaluate(()=>document.body.scrollWidth<=innerWidth));

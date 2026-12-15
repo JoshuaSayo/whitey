@@ -78,6 +78,8 @@ async function updateDownloads() {
     const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`);
     if (!res.ok) return;
     const release = await res.json();
+    const highlight = $("#release-note");
+    if (highlight && release.tag_name === "v" + highlight.dataset.version) highlight.hidden = false;
     const patterns = { exe: /x64-setup\.exe$/i, apk: /android\.apk$/i, apk32: /android-32bit\.apk$/i };
     for (const [type, pattern] of Object.entries(patterns)) {
       const file = release.assets.find((asset) => pattern.test(asset.name));
@@ -137,7 +139,10 @@ function showGroup(selected) {
 }
 function groupFromHash() {
   const link = groups.find((group) => group.hash === location.hash);
-  if (link) showGroup(link);
+  if (link) {
+    showGroup(link);
+    $(link.hash).scrollIntoView({ block: "start" });
+  }
 }
 for (const group of groups) {
   group.addEventListener("click", (event) => {

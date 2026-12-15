@@ -1,0 +1,36 @@
+name: Website
+on:
+  pull_request:
+    paths: ["website/**", "package.json", "package-lock.json", "CHANGELOG.md", ".github/workflows/website.yml"]
+  push:
+    branches: [main]
+    paths: ["website/**", "package.json", "package-lock.json", "CHANGELOG.md", ".github/workflows/website.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  website:
+    name: Website demos and release notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: node website/capture/release.cjs
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Check the static site in Chromium
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory website > "$RUNNER_TEMP/site.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused --fail --silent --output /dev/null http://127.0.0.1:8080/
+          node website/capture/check.cjs
+          node website/capture/flowchart.cjs
+          node website/capture/journey.cjs
+          node website/capture/ink.cjs

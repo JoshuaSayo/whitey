@@ -2,6 +2,16 @@
 
 Reviewed [the public page](https://whitey-app.vercel.app/) in Chrome on 13 December 2026 and compared it with the v0.1.21 app, its manual and templates.
 
+## Board tools audit · 15 December 2026
+
+Compared the page with the public releases through v0.1.37 before adding the new examples.
+
+- The site still called v0.1.22 new. The download summary now appears only when the GitHub release matches the version on the page. If the GitHub API is unavailable the download button still links to the releases page.
+- At 320 px the demo choices occupied 216 px of height, with 40 px controls. A 46 px selector now leaves space for the board on narrow screens.
+- The first playground still opens on a free whiteboard. The next interactive example follows one decision on a trip, with arrows that stay connected as visitors edit the plan. At small widths the two answers sit on separate sides of their arrows and the Top control clears the sample.
+- Fifteen features from v0.1.35–37 now appear in the relevant board, sharing and practice examples. Three app captures show the day trip, an insertion preview and unfinished tasks. The gallery and demo link to each other.
+- Every release now gets a website review and a version check. The browser checks cover the compact selector, direct links, editing, motion and fallback behavior.
+
 ## What got in the way
 
 1. **The opening frame hid the product.** At 1440 × 940, the first video frame showed a nearly empty board. At 390 × 850, the entire board was below the first screen. The introductory copy repeated benefits already shown in badges, and the support action took as much space as a download on the phone.

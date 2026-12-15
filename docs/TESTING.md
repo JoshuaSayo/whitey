@@ -8,6 +8,12 @@
 - Rehearsed the upgrade from the previous production frontend with simulated updater and Android bridges. Checked backup, pinning, 22 original ink strokes and reopening. Checked mobile layouts at 320 × 600, 393 × 851 and 640 × 360.
 - On an Android phone, the first signed candidate updated in place from v0.1.36. Verified a cold launch, outline conversion, a label with the keyboard open, dragging to match gaps, Insert step with Make Room, Unchecked and Back. The first small transparent PNG took over eight seconds to reach the chooser. A repeat opened within one second. Both were cancelled. The keyboard also left a result partially covering its checkbox. Added regressions for a stalled encoder and resizing after selecting a task. The revised build encodes small Android shares directly and re-aims the view as the keyboard closes. Physical pen pressure, Windows installer elevation and OS update prompts still need hands-on verification.
 
+## Website · Flowchart and board examples · 2026-12-15
+
+- Chrome on Windows, served locally. Checked 12 viewport widths, 15 header widths, keyboard navigation, Android touch emulation, reduced motion, no JavaScript, artwork revisions and download fallback. The release summary was visible for matching metadata and hidden for mismatched or unavailable metadata.
+- Flowchart at 320, 390 and 1280 px plus landscape. Checked dragging, keyboard movement, inserting on an arrow, undo and redo, drawing a diamond, editing, connecting, deleting, reset and links between the demo and three real app screenshots. Reviewed the narrow layout after insertion.
+- App regression checks passed. TypeScript, 489 unit tests, 278 browser tests, Rust formatting, strict Clippy, 20 Rust tests and the separately run live check. No installer or physical device changes for this website update.
+
 ## Automated
 
 | Suite | Command | What it covers |

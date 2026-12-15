@@ -478,3 +478,7 @@ Keep the board as the workspace. Store an optional label on the shape itself so 
 Offer ink cleanup as an explicit preview. Replace a single outline in place and keep its identity. Interior strokes retain their original data. For a connector split, plan both new connections and the optional gap before committing. Keep the original label on the first segment only.
 
 Calculate equal gaps against nearby targets during a drag. Allow a temporary Alt bypass and a persistent Alignment guides switch for touch users. Derive Unchecked results from sticky text and frame membership. Each result refers to a line on the original note, so repeated wording stays unambiguous.
+
+## D67. Keep the website in step with app releases (2026-12-15)
+
+Keep the free whiteboard first. Show shipped capabilities in context, with a small editable diagram and real app screenshots for the full tools. Keep examples local to the tab. A single release summary lives beside the downloads and appears only for the matching public tag. Website CI checks browser behavior and the release workflow checks that the summary and changelog match the package version before packaging. Human review still covers the accuracy of examples and images.
