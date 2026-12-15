@@ -205,8 +205,8 @@ export class ReferenceView {
       root.classList.add("connected", "clipping");
       root.innerHTML = `<header><h2>Clip a detail</h2></header>
         <div class="crop-area"><div class="crop-paper"><div class="crop-selection"></div></div></div>
-        <div class="crop-settings"><label><input type="checkbox" checked> Dim for tracing</label>
-        <label><input type="checkbox"> Link to source</label></div>
+        <div class="crop-settings"><label><input type="checkbox" aria-label="Dim for tracing" checked> Dim for tracing</label>
+        <label><input type="checkbox" aria-label="Link to source"> Link to source</label></div>
         <small>Drag a box or use the arrow keys. Shift resizes it. The copy stays on this board even if the source changes.</small>
         <footer></footer>`;
       const [dim, linked] = root.querySelectorAll("input");

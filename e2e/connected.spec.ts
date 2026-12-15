@@ -252,3 +252,56 @@ test("a pin is private during presentations and disappears when its tab closes",
   await p.evaluate(() => (window as any).whitey.closeTab("ref2"));
   await expect(pin).toHaveCount(0);
 });
+
+test.describe("Phone reference controls", () => {
+  test.use({ hasTouch: true });
+  test("pin, Back and board switcher stay separate on either edge after rotating", async ({ page: p }) => {
+    await p.setViewportSize({ width: 360, height: 732 });
+    await setup(p, true);
+    await search(p, "Station");
+    await p.locator(".scope-hit").tap();
+    await btn(p, "Pin").tap();
+    const pin = p.locator(".reference-pin");
+    await pin.getByTitle("Go to source").tap();
+    await expect(p.locator(".board-back")).toBeVisible();
+    await expect(pin.locator("canvas")).toBeVisible();
+    for (const [width, height] of [
+      [320, 610],
+      [360, 732],
+      [640, 320],
+      [390, 780],
+    ]) {
+      await p.setViewportSize({ width, height });
+      for (let side = 0; side < 2; side++) {
+        await expect
+          .poll(() =>
+            p.evaluate(() => {
+              const areas = [".reference-pin", ".appbar .boards-btn", ".board-back", ".dock"].map((s) =>
+                document.querySelector(s)!.getBoundingClientRect(),
+              );
+              return areas.every(
+                (a, i) =>
+                  a.top >= 0 &&
+                  a.left >= 0 &&
+                  a.right <= innerWidth &&
+                  a.bottom <= innerHeight &&
+                  areas
+                    .slice(i + 1)
+                    .every((b) => b.right <= a.left || a.right <= b.left || b.bottom <= a.top || a.bottom <= b.top),
+              );
+            }),
+          )
+          .toBe(true);
+        await pin.getByTitle("Switch side").tap();
+      }
+    }
+    await p.locator(".board-back").tap();
+    await expect.poll(async () => (await read(p)).id).toBe("main");
+    await pin.getByTitle("Clip", { exact: true }).tap();
+    const link = p.getByRole("checkbox", { name: "Link to source" });
+    await link.tap();
+    await expect(link).toBeChecked();
+    await btn(p, "Place copy").tap();
+    await expect.poll(async () => (await read(p)).items[1]?.jump?.board).toBe("ref2");
+  });
+});
