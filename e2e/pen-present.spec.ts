@@ -263,3 +263,148 @@ test.describe("touch shortcuts", () => {
     await expect(page.getByRole("button", { name: /Stop presenting/ })).toBeInViewport({ ratio: 1 });
   });
 });
+
+const circle = Array.from({ length: 33 }, (_, i) => [
+  162 + 85 * Math.cos((i * Math.PI) / 16),
+  248 + 82 * Math.sin((i * Math.PI) / 16),
+]);
+const scratch = [
+  [104, 218],
+  [226, 233],
+  [105, 244],
+  [227, 255],
+  [105, 270],
+];
+async function penPath(page: Page, points: number[][], pointerType = "pen", cancel = false) {
+  await page.evaluate(
+    ({ points, pointerType, cancel }) => {
+      const stage = document.getElementById("stage")!;
+      points.forEach(([x, y], i) =>
+        stage.dispatchEvent(
+          new PointerEvent(i ? "pointermove" : "pointerdown", {
+            pointerId: 41,
+            pointerType,
+            isPrimary: true,
+            button: i ? -1 : 0,
+            buttons: 1,
+            clientX: x,
+            clientY: y,
+            pressure: 0.5,
+            bubbles: true,
+            cancelable: true,
+          }),
+        ),
+      );
+      const [x, y] = points.at(-1)!;
+      stage.dispatchEvent(
+        new PointerEvent(cancel ? "pointercancel" : "pointerup", {
+          pointerId: 41,
+          pointerType,
+          isPrimary: true,
+          button: 0,
+          buttons: 0,
+          clientX: x,
+          clientY: y,
+          pressure: 0,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    },
+    { points, pointerType, cancel },
+  );
+}
+const suggestion = (page: Page) => page.getByRole("group", { name: "Pen gesture", exact: true });
+
+test("pen gestures require consent and reject a stale action after another stroke or board", async ({ page }) => {
+  await open(page);
+  await penPath(page, [
+    [160, 200],
+    [160, 285],
+  ]);
+  await penPath(page, circle);
+  await expect(suggestion(page)).toHaveCount(0);
+  await page.evaluate(() => {
+    const a = (window as any).whitey;
+    a.editor.undo();
+    a.openPreferences("pen");
+  });
+  const choice = page.getByLabel("Pen gestures", { exact: true });
+  await expect(choice).toHaveValue("off");
+  await choice.selectOption("stylus");
+  await page.keyboard.press("Escape");
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("whitey.settings")!).penControls?.gestures))
+    .toBe("stylus");
+  await page.reload();
+  await expect(page.locator(".save-state")).toHaveText(/Saved|New board/);
+  await penPath(page, circle, "mouse");
+  await expect(suggestion(page)).toHaveCount(0);
+  await page.evaluate(() => (window as any).whitey.editor.undo());
+  await penPath(page, scratch);
+  await expect(suggestion(page)).toBeVisible();
+  await penPath(page, [
+    [415, 295],
+    [435, 308],
+  ]);
+  await expect(suggestion(page)).toHaveCount(0);
+  expect(await ink(page)).toHaveLength(3);
+  await penPath(page, circle);
+  await expect(suggestion(page)).toBeVisible();
+  await page.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    ed.load([], ed.view);
+  });
+  await expect(suggestion(page)).toHaveCount(0);
+  expect(await ink(page)).toEqual([]);
+});
+test("scratch requires a tap and undo restores only crossed ink", async ({ page }) => {
+  await open(page, { penControls: { gestures: "stylus" } });
+  await penPath(page, [
+    [160, 200],
+    [160, 285],
+  ]);
+  await penPath(page, [
+    [295, 200],
+    [295, 285],
+  ]);
+  const original = await ink(page);
+  expect(original).toHaveLength(2);
+  // An OS interruption keeps any ink already drawn but must never erase anything.
+  await penPath(page, scratch, "pen", true);
+  await expect(suggestion(page)).toHaveCount(0);
+  expect((await ink(page)).slice(0, 2)).toEqual(original);
+  expect(await ink(page)).toHaveLength(3);
+  await page.evaluate(() => (window as any).whitey.editor.undo());
+  await penPath(page, scratch);
+  expect(await ink(page)).toHaveLength(3);
+  await suggestion(page).getByText("Keep ink").click();
+  expect(await ink(page)).toHaveLength(3);
+  await page.evaluate(() => (window as any).whitey.editor.undo());
+  await penPath(page, scratch);
+  await suggestion(page).getByText("Erase 1 stroke").click();
+  expect(await ink(page)).toEqual([original[1]]);
+  await page.evaluate(() => (window as any).whitey.editor.undo());
+  expect(await ink(page)).toEqual(original);
+  await page.evaluate(() => (window as any).whitey.editor.redo());
+  expect(await ink(page)).toEqual([original[1]]);
+});
+test("circle selects with all pen input on a short phone without leaving a ring", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 530 });
+  await open(page, { penControls: { gestures: "all" } }, true);
+  await penPath(
+    page,
+    [
+      [160, 200],
+      [160, 285],
+    ],
+    "mouse",
+  );
+  const before = await ink(page);
+  await penPath(page, circle, "mouse");
+  await expect(suggestion(page)).toBeInViewport({ ratio: 1 });
+  await suggestion(page).getByText("Select 1 stroke").click();
+  expect(await tool(page)).toBe("lasso");
+  expect(await ink(page)).toEqual(before);
+  expect(await page.evaluate(() => Array.from((window as any).whitey.editor.selection))).toEqual([before[0].id]);
+});

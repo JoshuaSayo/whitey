@@ -134,3 +134,7 @@ The opening scene, three-layer demo and closing landscape share SVG drawings in 
 The sample uses original SVG and CSS illustrations, self-hosted Inter and Caveat, and [fuji.jpg](img/fuji.jpg) generated with the built-in image tool. The generation prompt was
 
 > Create a single edge-to-edge photographic asset, 3:2 landscape travel snapshot for a Japanese travel scrapbook. Spring in Fujiyoshida, Japan. Close fresh pink cherry blossom branches across upper left and along lower foreground, a very clear dramatic snow-white snow cap on a big blue Mount Fuji at center-left, vermilion red traditional Chureito pagoda with dark graceful eaves rising along right third, town and foothills in distance, luminous pale cyan blue sky, bright daylight. Classic editorial travel photography, clean natural contrast, slightly nostalgic analog film colors. Beautiful and vibrant, legible iconic silhouettes even if shown as a small thumbnail. Image itself only, full bleed, absolutely no writing, no text, no people, no borders, no frame, no tape, no graphics, no white margin.
+
+## Pen gestures
+
+After `npm run build`, run `node website/capture/gestures.cjs` with FFmpeg on PATH or set `FFMPEG` to the executable. This captures the Pen tool on a disposable drawing, verifies the selection and erasure, and writes the poster and two silent videos. Check Draw > Pen gestures with the keyboard and at phone width.

@@ -2,6 +2,12 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.43
+
+- Open Preferences > Pen and buttons to try Pen gestures. Choose Stylus only or All pen input. They start off.
+- With the Pen, circle loose ink and tap Select to move it. Scratch across a stroke four times and tap Erase to clear it. Undo brings the erased strokes back.
+- Keep drawing or tap Keep ink to leave your line alone. Highlights, locked layers, groups and comic panels stay out of these shortcuts.
+
 ## 0.1.42
 
 - In Menu > Export, choose Frames to PDF. Tap Mark up to highlight or draw on a page with your usual tools. The arrows move between frames. Tap the page name to fit it again.

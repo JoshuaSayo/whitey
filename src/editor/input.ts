@@ -101,6 +101,7 @@ export interface InputCallbacks {
   penAction(action: QuickAction): void;
   point(phase: "start" | "move" | "end" | "leave" | "cancel", x: number, y: number): boolean;
   /** Open the inline editor for a sticky note or a text layer. */
+  offerInkGesture?(id: string): void;
   offerContinuation?(id: string): void;
   editNote(id: string): void;
   /** Commit the open note editor (called before most other interactions). */
@@ -996,6 +997,11 @@ export class InputController {
             const stroke = { ...g.stroke, points: this.finishedPoints(g) };
             const twin = this.twin(g, stroke);
             ed.commit(twin ? [...ed.items, stroke, twin] : [...ed.items, stroke], twin ? "Draw with symmetry" : "Draw");
+            const mode = ed.penControls.gestures;
+            if (!twin && !stroke.highlight && !ed.ruler && e?.type === "pointerup" &&
+                (mode === "all" || (mode === "stylus" && e.pointerType === "pen"))) {
+              this.cb.offerInkGesture?.(stroke.id);
+            }
           }
         }
         ed.setLive({});

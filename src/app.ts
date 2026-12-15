@@ -72,6 +72,7 @@ import { Renderer, setTextFamilies } from "./render/renderer";
 import { LinkController } from "./ui/links";
 import { importPdf } from "./ui/pdf-import";
 import { ClipboardController } from "./ui/clipboard";
+import { offerInkGesture } from "./ui/ink-gesture";
 import { offerContinuation } from "./ui/continue-end";
 import { PageReview } from "./ui/page-review";
 import { openExportDialog } from "./ui/export";
@@ -227,6 +228,7 @@ export class WhiteyApp implements AppActions {
     this.input = new InputController(this.editor, this.renderer, document.getElementById("stage")!, {
       edgeHint: side => this.ui.edges.hint(side),
       tuck: (card,side) => this.ui.edges.tuck(card,side),
+      offerInkGesture: id => offerInkGesture(this.ui, this.editor, id),
       offerContinuation: id => offerContinuation(this.ui, this.editor, id, () => this.fonts.newTextFont()),
       editNote: (id) => this.ui.editNote(id),
       commitNoteEdit: () => this.ui.commitNoteEdit(),
