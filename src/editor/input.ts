@@ -1,3 +1,4 @@
+import { canLabel } from "../model/shape-label";
 import { frameItems, frameMembers, isBoardFrame, makeFrame } from "../model/board-frames";
 import { aidProjector, mirrorInk, type Ruler } from "../model/aids";
 import { bindPanel, captureInPanel, withContents } from "../model/masks";
@@ -8,6 +9,7 @@ import { toggleCheck } from "../model/checklist";
 import { connectShape, dragEnd, isConnector, type Connected } from "../model/connectors";
 import { eraseAlong } from "../model/erase";
 import {
+  hitTest,
   isPickable,
   itemInLasso,
   itemRotation,
@@ -111,6 +113,7 @@ export interface InputCallbacks {
   pickColor?(at: Vec, sx: number, sy: number): void;
   /** The round link button on a card, note, text, picture or shape was tapped. */
   editPose?(id:string):void;
+  editShape?(shape:ShapeItem):void;
   openLink?(url: string): void;
   toast?(message: string): void;
   jumpTo?(id: string): void;
@@ -463,6 +466,21 @@ export class InputController {
         this.cb.editNote(hit.id);
         return { kind: "pan", lastX: sx, lastY: sy, inert: true }; // nothing until release
       }
+      // Hollow shapes allow lassoing through the center on single taps.
+      // Only use their interior as a fallback on a deliberate double-tap.
+      if (this.cb.editShape && !ed.readOnly) {
+        let shape = hit;
+        for (let i = candidates.length - 1; !shape && i >= 0; i--) {
+          const candidate = candidates[i];
+          if (isPickable(candidate) && canLabel(candidate) && hitTest({ ...candidate, fill: true }, p, tol)) shape = candidate;
+        }
+        if (canLabel(shape) && !shape.groupId) {
+          this.lastTap.time=-Infinity;
+          ed.selectWithLasso([shape.id]);
+          this.cb.editShape(shape);
+          return { kind:"pan",lastX:sx,lastY:sy,inert:true };
+        }
+      }
       if(hit?.type==="pose"&&this.cb.editPose){
         this.lastTap.time=-Infinity;
         this.cb.editPose(hit.id);
@@ -513,7 +531,9 @@ export class InputController {
     for (const it of ed.items) if (moving.has(it.id)) base.set(it.id, it);
     ed.beginTransient();
     const area = snapArea(visibleWorldRect(ed.view, ed.viewportW, ed.viewportH), 200 / ed.view.zoom);
-    return { kind: "move", start: p, base, moved: false, box: itemsBBox(sel), targets: snapTargets(ed.items, moving, area) };
+    const aligned = sel.filter(it=>!isConnector(it) && (it.type !== "stroke" || it.groupId));
+    return { kind: "move", start: p, base, moved: false, box: itemsBBox(aligned.length ? aligned : sel),
+      targets: ed.alignmentGuides && aligned.length ? snapTargets(ed.items, moving, area) : [] };
   }
 
   /** Turn the selection around its middle with the round handle under the selection box. */
@@ -527,7 +547,7 @@ export class InputController {
     for (const it of ed.items) if (ids.has(it.id)) base.set(it.id, it);
     ed.beginTransient();
     const one = sel.length === 1 ? sel[0] : null;
-    const boxLike = one && (one.type === "note" || one.type === "image" || one.type === "pose" || one.type === "link" || one.type === "text" || (one.type === "shape" && (one.kind === "rect" || one.kind === "ellipse")));
+    const boxLike = one && (one.type === "note" || one.type === "image" || one.type === "pose" || one.type === "link" || one.type === "text" || (one.type === "shape" && one.kind !== "line" && one.kind !== "arrow"));
     return {
       kind: "rotate",
       pivot,

@@ -28,7 +28,7 @@ export function cleanConnector(raw: unknown): Connector | undefined {
 
 // Connect to a member by ID. Outside a group it stands for the whole group.
 // Inside the same group, the two members remain separate targets.
-type Target = { x: number; y: number; w: number; h: number; rot: number; ellipse: boolean };
+type Target = { x: number; y: number; w: number; h: number; rot: number; ellipse: boolean; kind?: ShapeItem['kind'] };
 function boxTarget(b: BBox): Target {
   return { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2, w: b.maxX - b.minX, h: b.maxY - b.minY, rot: 0, ellipse: false };
 }
@@ -37,7 +37,7 @@ function targetBox(item: Item, groups: Map<string, BBox>, other?: Item): Target 
   if (item.groupId && item.groupId !== other?.groupId) return boxTarget(groups.get(item.groupId)!);
   if (item.type === "stroke" || (item.type === "shape" && (item.kind === "line" || item.kind === "arrow"))) return boxTarget(itemBBox(item));
   const { cx, cy, w, h } = localBox(item);
-  return { x: cx, y: cy, w, h, rot: itemRotation(item), ellipse: item.type === "shape" && item.kind === "ellipse" };
+  return { x: cx, y: cy, w, h, rot: itemRotation(item), kind: item.type === "shape" ? item.kind : undefined, ellipse: item.type === "shape" && item.kind === "ellipse" };
 }
 
 // Cast a ray in the unturned frame so attachment points follow rotation too.
@@ -49,7 +49,10 @@ function boundary(t: Target, towards: Vec, axis: Connector["elbowAxis"], fallbac
   const d = rotatePoint(dx, dy, 0, 0, -t.rot);
   const u = Math.abs(d.x) / Math.max(t.w / 2, 0.5);
   const v = Math.abs(d.y) / Math.max(t.h / 2, 0.5);
-  const scale = 1 / (t.ellipse ? Math.hypot(u, v) : Math.max(u, v));
+  const signedY = d.y < 0 ? -v : v;
+  const scale = 1 / (t.kind === "diamond" ? u + v :
+    t.kind === "triangle" ? Math.max(signedY, 2*u - signedY) :
+    t.ellipse ? Math.hypot(u, v) : Math.max(u, v));
   return { x: t.x + dx * scale, y: t.y + dy * scale };
 }
 
@@ -109,7 +112,7 @@ function targetAt(items: readonly Item[], at: Vec, reach: number, skip?: string)
     const it = items[i];
     if (isBoardFrame(it) || it.id === skip || isHidden(it) || isConnector(it) || (it.type === "stroke" && !it.groupId)) continue;
     if (!bboxContainsPoint(inflate(itemBBox(it), reach), at)) continue;
-    if (it.type === "shape" && (it.kind === "rect" || it.kind === "ellipse")) {
+    if (it.type === "shape" && it.kind !== "line" && it.kind !== "arrow") {
       if (hitTest({ ...it, fill: true }, at, reach)) return it;
     } else if (hitTest(it, at, reach)) return it;
   }

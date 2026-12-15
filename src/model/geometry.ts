@@ -277,6 +277,11 @@ export function samplePoints(item: Item): Vec[] {
         for (let t = 0; t <= 1.0001; t += 0.125) out.push({ x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t });
         return out;
       }
+      const vertices = shapeVertices(item);
+      if (vertices) return vertices.flatMap((a,i) => {
+        const b = vertices[(i+1)%vertices.length];
+        return [a, {x:(a.x+b.x)/2,y:(a.y+b.y)/2}];
+      });
       if (item.kind === "ellipse") {
         const cx = (x1 + x2) / 2;
         const cy = (y1 + y2) / 2;
@@ -339,6 +344,16 @@ function strokeHit(s: StrokeItem, p: Vec, tol: number): boolean {
   return false;
 }
 
+/** Unrotated polygon vertices shared by selection, canvas and SVG. */
+export function shapeVertices(s: ShapeItem): Vec[] | undefined {
+  if (s.kind !== "diamond" && s.kind !== "triangle") return;
+  const {cx,cy,w,h} = localBox(s);
+  const apex = { x:cx, y:cy-h/2 };
+  return s.kind === "diamond"
+    ? [apex, {x:cx+w/2,y:cy}, {x:cx,y:cy+h/2}, {x:cx-w/2,y:cy}]
+    : [apex, {x:cx+w/2,y:cy+h/2}, {x:cx-w/2,y:cy+h/2}];
+}
+
 function shapeHit(s: ShapeItem, p: Vec, tol: number): boolean {
   const r = s.width / 2 + tol;
   const { x1, y1, x2, y2 } = s;
@@ -353,10 +368,15 @@ function shapeHit(s: ShapeItem, p: Vec, tol: number): boolean {
   const maxX = Math.max(x1, x2);
   const minY = Math.min(y1, y2);
   const maxY = Math.max(y1, y2);
+  const vertices = shapeVertices(s);
+  if (vertices) {
+    if ((s.label || s.fill) && pointInPolygon(p.x, p.y, vertices.flatMap(v => [v.x, v.y]))) return true;
+    return vertices.some((v, i) => distToSegmentSq(p, v, vertices[(i+1)%vertices.length]) <= r*r);
+  }
   if (s.kind === "rect") {
     const inside = p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY;
     if (s.frame && inside && p.y < minY + 32) return true;
-    if (s.fill && inside) return true;
+    if ((s.fill || s.label) && inside) return true;
     const outer = p.x >= minX - r && p.x <= maxX + r && p.y >= minY - r && p.y <= maxY + r;
     const inner = p.x > minX + r && p.x < maxX - r && p.y > minY + r && p.y < maxY - r;
     return outer && !inner;
@@ -369,7 +389,7 @@ function shapeHit(s: ShapeItem, p: Vec, tol: number): boolean {
   const nx = (p.x - cx) / rx;
   const ny = (p.y - cy) / ry;
   const d = Math.sqrt(nx * nx + ny * ny);
-  if (s.fill && d <= 1) return true;
+  if ((s.fill || s.label) && d <= 1) return true;
   // approximate distance to outline in world units
   return Math.abs(d - 1) * Math.min(rx, ry) <= r;
 }
@@ -603,7 +623,7 @@ export function flipItem(item: Item, axis: FlipAxis, at: number): Item {
     }
     case "shape": {
       const moved = { ...item, x1: mx(item.x1), y1: my(item.y1), x2: mx(item.x2), y2: my(item.y2) };
-      return item.kind === "line" || item.kind === "arrow" ? moved : withRot(moved, -itemRotation(item));
+      return item.kind === "line" || item.kind === "arrow" ? moved : withRot(moved, (item.kind === "triangle" && axis === "y" ? Math.PI : 0) - itemRotation(item));
     }
     case "pose":
     case "image": {

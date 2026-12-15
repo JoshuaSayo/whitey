@@ -82,6 +82,8 @@ export const MIGRATIONS: Record<number, Migration> = {
     items: Array.isArray(doc.items) ? doc.items.map((it: any, i: number) =>
       it?.type === "shape" && it.frame ? { ...it, frameOrder: doc.items.length - 1 - i } : it) : doc.items,
   }),
+  // Shape labels and polygon kinds are opt-in. Preserve existing text and frame membership.
+  15: (doc) => ({ ...doc, version: 16 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -199,7 +201,7 @@ export function sanitizeItem(raw: any): Item | null {
     case "shape": {
       const panel = cleanPanel(raw.panel);
       if (raw.panel && (!panel || !["rect", "ellipse"].includes(raw.kind))) return null;
-      if (!["rect", "ellipse", "line", "arrow"].includes(raw.kind)) return null;
+      if (!["rect", "ellipse", "diamond", "triangle", "line", "arrow"].includes(raw.kind)) return null;
       if (![raw.x1, raw.y1, raw.x2, raw.y2, raw.width].every(isNum) || typeof raw.color !== "string") return null;
       return {
         ...base,
@@ -217,7 +219,10 @@ export function sanitizeItem(raw: any): Item | null {
         ...(frame && Number.isSafeInteger(raw.frameOrder) && raw.frameOrder >= 0 && raw.frameOrder < 2 ** 40
           ? { frameOrder: raw.frameOrder as number } : {}),
         ...((raw.kind === "line" || raw.kind === "arrow") && raw.connector ? { connector: cleanConnector(raw.connector) } : {}),
-        ...(!frame && (raw.kind === "rect" || raw.kind === "ellipse") ? rot : {}),
+        ...(!frame && raw.kind !== "line" && raw.kind !== "arrow" ? rot : {}),
+        ...(!frame && !panel && raw.kind !== "line" && raw.kind !== "arrow" &&
+          typeof raw.label === "string" && raw.label.trim()
+          ? { label: Array.from(raw.label.trim()).slice(0, 240).join("") } : {}),
         ...ink(raw),
         ...link(raw),
       };

@@ -66,6 +66,8 @@ export interface PrefsHooks {
   mobile: boolean;
   fingerDraws(): boolean;
   setFingerDraws(on: boolean): void;
+  alignmentGuides(): boolean;
+  setAlignmentGuides(on: boolean): void;
   straighten(): boolean;
   setStraighten(on: boolean): void;
   /** Steady lines (0 to 10) for the pen and the highlighter. */
@@ -255,6 +257,13 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
       hooks.straighten(),
       (on) => hooks.setStraighten(on),
       "straighten",
+    ),
+    switchRow(
+      "Alignment guides",
+      "Snap items to nearby edges, centers and equal gaps as you move them.",
+      hooks.alignmentGuides(),
+      (on) => hooks.setAlignmentGuides(on),
+      "alignment-guides",
     ),
   );
   // Steady lines: one level for the pen, one for the highlighter, and a pad to try the last one moved.

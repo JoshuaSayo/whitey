@@ -21,7 +21,7 @@ export function studio(d: StudioDeps, mode: "crop" | "panel" | "reader") {
   const frame = sel.find(isPanel);
   if (!frame && sel.every((i) => i.panelId)) return membership(d, sel);
   const container =
-    frame ?? sel.find((i) => i.type === "shape" && !i.panelId && (i.kind === "rect" || i.kind === "ellipse"));
+    frame ?? sel.find((i) => i.type === "shape" && !i.panelId && !i.label && (i.kind === "rect" || i.kind === "ellipse"));
   if (container?.type === "shape") return editPanel(d, container, sel);
   d.ui.toast("Select a panel border, rectangle or ellipse with the artwork to clip.");
 }

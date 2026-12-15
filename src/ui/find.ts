@@ -5,12 +5,14 @@ import { openAncestors } from "../model/mindmap";
 // one and a ring pops around it so her eye lands on it. Enter / Next and
 // Shift+Enter / Previous walk through the matches in reading order.
 
-import { fitView, worldToScreen } from "../editor/camera";
+import { clampZoom, fitView, worldToScreen } from "../editor/camera";
 import { actionForCombo, comboFromEvent } from "../model/keybinds";
 import { keymap } from "./keymap";
-import type { Editor } from "../editor/editor";
+import type { Editor, Tool } from "../editor/editor";
 import type { InkIndex } from "../editor/ink-index";
-import { findMatches, stepMatch, type FindMatch } from "../model/find";
+import { noteLayout } from "../render/renderer";
+import "./unchecked.css";
+import { findMatches, stepMatch, uncheckedMatches, type FindMatch, type UncheckedMatch } from "../model/find";
 import { inflate } from "../model/geometry";
 import type { BBox, Item, View } from "../model/types";
 import { ICONS } from "./icons";
@@ -59,6 +61,15 @@ export class FindBar {
   private readonly nextBtn: HTMLButtonElement;
   private readonly hintText: HTMLElement;
   private readonly hintActions: HTMLElement;
+  private readonly filter: HTMLButtonElement;
+  private readonly panel = document.createElement("div");
+  private readonly tip = document.createElement("span");
+  private readonly list = document.createElement("div");
+  private readonly back = document.createElement("button");
+  private readonly measure = document.createElement("canvas").getContext("2d")!;
+  private tasks: UncheckedMatch[] | null = null;
+  private previousTool?: Tool;
+  private previousView?: View;
   private matches: FindMatch[] = [];
   private current: string | null = null;
   /** "Not now" on the handwriting download offer hides it until Whitey restarts. */
@@ -99,7 +110,25 @@ export class FindBar {
     this.prevBtn = mk("up", "Previous match", "Shift+Enter", () => this.step(-1));
     this.nextBtn = mk("down", "Next match", "Enter", () => this.step(1));
     const close = mk("close", "Close find", "Esc", () => this.close(), "find-close");
-    this.bar.append(this.prevBtn, this.nextBtn, close);
+    this.filter = document.createElement("button");
+    this.filter.type = "button";
+    this.filter.className = "btn find-unchecked";
+    this.filter.textContent = "Unchecked";
+    this.filter.setAttribute("aria-pressed", "false");
+    this.filter.addEventListener("pointerdown", e => e.preventDefault());
+    this.filter.addEventListener("click", () => this.setUnchecked(this.panel.hidden));
+    this.panel.className = "find-tasks";
+    this.panel.hidden = true;
+    const header = document.createElement("header");
+    this.tip.setAttribute("aria-live", "polite");
+    this.back.type = "button";
+    this.back.textContent = "Back to last view";
+    this.back.hidden = true;
+    this.back.addEventListener("click", () => this.goBack());
+    header.append(this.tip, this.back);
+    this.list.className = "find-task-list";
+    this.panel.append(header, this.list);
+    this.bar.append(this.filter, this.prevBtn, this.nextBtn, close, this.panel);
     this.hint = document.createElement("div");
     this.hint.className = "find-hint";
     this.hint.hidden = true;
@@ -112,6 +141,7 @@ export class FindBar {
 
     this.field.addEventListener("input", () => {
       this.refresh();
+      if (this.tasks) return; // Filter the list without moving the board until she chooses a line.
       // Glide once she pauses, not on every letter.
       if (this.typeTimer) clearTimeout(this.typeTimer);
       this.typeTimer = setTimeout(() => this.show(this.firstFromHere()), 260);
@@ -144,12 +174,29 @@ export class FindBar {
     });
     editor.onChange((kinds) => {
       if (this.bar.hidden) return;
+      if (kinds.has("load") && this.tasks) return this.close();
+      if (kinds.has("tool") && this.editor.tool !== "hand") this.previousTool = undefined;
       if (kinds.has("items")) this.refresh();
       if (kinds.has("view") || kinds.has("items")) this.placePing();
     });
-    window.addEventListener("resize", () => this.placePing());
+    window.addEventListener("resize", () => {
+      if (this.open) this.position();
+      this.placePing();
+      // Android resizes the board after the tapped result blurs its keyboard.
+      // Re-aim only while visiting a line. A later pan or Back wins.
+      const id = this.current;
+      if (!id || !this.tasks || (!this.editor.gliding && !this.ping)) return;
+      requestAnimationFrame(() => {
+        if (id !== this.current || !this.open || this.editor.tool !== "hand") return;
+        const task = this.tasks?.find(t => t.id === id);
+        if (task && (this.editor.gliding || this.ping)) this.aimAtTask(task, 120);
+      });
+    });
+    document.getElementById("stage")!.addEventListener("pointerdown", () => {
+      if (this.tasks) this.field.blur(); // Hand Undo back to the board when checking a box.
+    });
     ink?.onChange(() => {
-      if (this.bar.hidden) return;
+      if (this.bar.hidden || this.tasks) return;
       // New handwriting was read: if she was waiting on "No matches", jump to the first one.
       const hadNone = this.matches.length === 0;
       this.refresh();
@@ -165,11 +212,9 @@ export class FindBar {
   openBar(): void {
     if (!this.open) {
       this.hooks.onOpen();
-      const top = this.hooks.insets().top;
-      this.bar.style.top = `${top}px`;
-      this.hint.style.top = `${top + 56}px`;
       this.bar.hidden = false;
-      if (this.field.value) this.refresh();
+      this.position();
+      this.refresh();
     }
     this.field.focus();
     this.field.select();
@@ -178,11 +223,13 @@ export class FindBar {
   close(): void {
     if (!this.open) return;
     this.bar.hidden = true;
+    if (this.tasks) this.setUnchecked(false);
     this.hint.hidden = true;
     this.current = null;
     this.matches = [];
     this.removePing();
     if (this.typeTimer) clearTimeout(this.typeTimer);
+    this.typeTimer = null;
     this.editor.setFound(null);
     this.field.blur();
   }
@@ -194,22 +241,148 @@ export class FindBar {
     if (i >= 0) this.show(this.matches[i].id);
   }
 
+  private position(): void {
+    const { top } = this.hooks.insets();
+    this.bar.style.top = `${top}px`;
+    this.hint.style.top = `${top + this.bar.offsetHeight + 10}px`;
+  }
+
+  private setUnchecked(on: boolean): void {
+    if (this.typeTimer) clearTimeout(this.typeTimer);
+    this.typeTimer = null;
+    this.current = null;
+    this.removePing();
+    this.filter.setAttribute("aria-pressed", String(on));
+    this.panel.hidden = !on;
+    this.field.placeholder = on ? "Filter unchecked lines" : "Find words on the board";
+    this.field.setAttribute("aria-label", on ? "Filter unchecked lines" : "Find words in notes, text boxes and handwriting");
+    if (on) {
+      this.hint.hidden = true;
+    } else {
+      this.restoreTool();
+      this.back.hidden = true;
+      this.previousView = undefined;
+      this.list.replaceChildren();
+      this.tasks = null;
+    }
+    if (this.open) this.refresh();
+  }
+
+  private restoreTool(): void {
+    if (this.previousTool && this.editor.tool === "hand") this.editor.setTool(this.previousTool);
+    this.previousTool = undefined;
+  }
+
+  private showTasks(tasks: UncheckedMatch[]): void {
+    const rows = document.createDocumentFragment();
+    let group: HTMLElement | undefined;
+    let frameId: string | undefined;
+    for (const task of tasks) {
+      if (!group || frameId !== task.frame?.id) {
+        frameId = task.frame?.id;
+        group = document.createElement("section");
+        const heading = document.createElement("h3");
+        heading.textContent = task.frame?.frame ?? "Unframed";
+        group.append(heading);
+        rows.append(group);
+      }
+      const button = document.createElement("button");
+      button.type = "button";
+      button.innerHTML = "<span></span><small></small>";
+      button.querySelector("span")!.textContent = task.snippet || "Untitled task";
+      button.querySelector("small")!.textContent = `Line ${task.line + 1}${task.note.locked ? " · Locked" : ""}`;
+      button.addEventListener("click", () => {
+        this.field.blur();
+        this.show(task.id);
+      });
+      group.append(button);
+    }
+    this.list.replaceChildren(rows);
+    this.list.hidden = !tasks.length;
+    this.markTask();
+  }
+
+  private markTask(): void {
+    if (!this.tasks) return;
+    this.list.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    const index = this.tasks.findIndex(m => m.id === this.current);
+    const active = this.tasks[index];
+    if (active) {
+      const row = this.list.querySelectorAll("button")[index];
+      row.setAttribute("aria-current", "true");
+      row.scrollIntoView({ block: "nearest" });
+    }
+    let message = active ? "Tap the box on the sticky." : "Pick a line to visit its sticky.";
+    if (!this.tasks.length) {
+      message = this.field.value.trim() ? "No unchecked lines match." : "No unchecked lines on this board.";
+    } else if (this.editor.readOnly) message = "Read-only board";
+    else if (active?.note.locked) message = "Sticky is locked";
+    this.tip.textContent = message;
+  }
+
+  private visitTask(task: UncheckedMatch): void {
+    const ed = this.editor;
+    this.previousView ??= ed.view;
+    this.back.hidden = false;
+    if (ed.tool !== "hand") {
+      this.previousTool = ed.tool;
+      ed.setTool("hand");
+    }
+    this.markTask();
+    this.aimAtTask(task, 400);
+  }
+
+  private aimAtTask(task: UncheckedMatch, duration: number): void {
+    const ed = this.editor;
+    // Aim at the checkbox itself, below the results, even on a very tall sticky.
+    const { top, bottom } = this.hooks.insets();
+    const start = top + this.bar.offsetHeight + this.panel.offsetHeight + 6;
+    const { minX, maxX, minY, maxY } = task.bbox;
+    const zoom = clampZoom(24 / task.note.fontSize);
+    const x = (minX + maxX) / 2 - ed.viewportW / 2 / zoom;
+    const y = (minY + maxY) / 2 - (start + ed.viewportH - bottom) / 2 / zoom;
+    ed.glideTo({ x, y, zoom }, duration, () => this.startPing());
+  }
+
+  private goBack(): void {
+    if (!this.previousView) return;
+    this.editor.glideTo(this.previousView, 300);
+    this.previousView = undefined;
+    this.back.hidden = true;
+    this.restoreTool();
+    this.current = null;
+    this.removePing();
+    this.updateCount();
+    this.markMatches();
+    this.markTask();
+  }
+
   private refresh(): void {
     const q = this.field.value;
-    this.matches = findMatches(this.editor.items, q, this.ink?.readings() ?? []);
+    const old = this.tasks?.find(m => m.id === this.current);
+    this.tasks = this.panel.hidden ? null : uncheckedMatches(this.editor.items, q, n => noteLayout(this.measure, n));
+    this.matches = this.tasks ?? findMatches(this.editor.items, q, this.ink?.readings() ?? []);
+    if (old && this.tasks?.find(m => m.id === old.id)?.note.text !== old.note.text) this.current = null;
     if (this.current && !this.matches.some((m) => m.id === this.current)) this.current = null;
-    if (this.matches.length === 0) this.current = null;
     const searching = q.trim().length > 0;
     this.bar.classList.toggle("none", searching && this.matches.length === 0);
     this.prevBtn.disabled = this.nextBtn.disabled = this.matches.length === 0;
     this.updateCount();
     this.markMatches();
-    this.updateHint(searching);
+    if (this.tasks) this.showTasks(this.tasks);
+    else this.updateHint(searching);
     if (!this.current) this.removePing();
   }
 
   private markMatches(): void {
     if (this.matches.length === 0) return this.editor.setFound(null);
+    if (this.tasks) {
+      // Several lines of the same sticky share a single highlight on the board.
+      const ids = [...new Set(this.tasks.map(m => m.note.id))];
+      const active = this.tasks.find(m => m.id === this.current);
+      this.editor.setFound({ groups: ids.map(id => [id]), current: active ? ids.indexOf(active.note.id) : -1 });
+      return;
+    }
     const current = this.matches.findIndex((m) => m.id === this.current);
     this.editor.setFound({ groups: this.matches.map((m) => m.ids), current });
   }
@@ -292,7 +465,7 @@ export class FindBar {
 
   private updateCount(): void {
     const n = this.matches.length;
-    if (!this.field.value.trim()) this.count.textContent = "";
+    if (!this.tasks && !this.field.value.trim()) this.count.textContent = "";
     else if (n === 0) this.count.textContent = "No matches";
     else {
       const i = this.matches.findIndex((m) => m.id === this.current);
@@ -312,13 +485,17 @@ export class FindBar {
     if (!id) return;
     const m = this.matches.find((x) => x.id === id);
     if (!m) return;
-    const revealed = openAncestors(this.editor.items, id);
-    if (revealed !== this.editor.items) this.editor.commit(revealed, "Reveal topic");
+    const task = this.tasks?.find(t => t.id === id);
+    if (!task) {
+      const revealed = openAncestors(this.editor.items, id);
+      if (revealed !== this.editor.items) this.editor.commit(revealed, "Reveal topic");
+    }
     this.current = id;
     this.updateCount();
     this.markMatches();
     this.removePing();
     const ed = this.editor;
+    if (task) return this.visitTask(task);
     const target = viewForMatch(m.bbox, matchLetterSize(m, ed.items), ed.view, ed.viewportW, ed.viewportH, this.hooks.insets());
     if (target) ed.glideTo(target, 560, () => this.startPing());
     else this.startPing();
@@ -327,6 +504,7 @@ export class FindBar {
   // ----- the "found it" ring ---------------------------------------------------
 
   private startPing(): void {
+    if (!this.current) return;
     this.removePing();
     const p = document.createElement("div");
     p.className = "find-ping";

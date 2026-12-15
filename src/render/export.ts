@@ -1,3 +1,5 @@
+import { shapeVertices } from "../model/geometry";
+import { measuredLabel } from "./shape-label";
 import {forOutput} from "../model/types";
 import { checkedSurface } from "./capacity";
 import { branchInk, mapLinks } from "../model/mindmap";
@@ -45,6 +47,24 @@ export async function canvasBytes(canvas: HTMLCanvasElement, mime: string, quali
     if (!blob) throw new Error("The picture is too big to make. Try a smaller size.");
     return new Uint8Array(await blob.arrayBuffer());
   } finally { canvas.width = canvas.height = 0; }
+}
+
+// A cold Android WebView can leave a small selection waiting for the
+// asynchronous PNG callback. Bound the synchronous work and base64 overhead
+// to a 1 MiB RGBA surface. Larger exports keep the asynchronous, binary path.
+function sharePng(canvas: HTMLCanvasElement): Uint8Array | Promise<Uint8Array> {
+  if (canvas.width * canvas.height > 512 * 512) return canvasBytes(canvas, "image/png");
+  try {
+    const data = canvas.toDataURL("image/png");
+    const prefix = "data:image/png;base64,";
+    if (!data.startsWith(prefix)) throw Error("The picture could not be encoded.");
+    const binary = atob(data.slice(prefix.length));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
 }
 
 function needsBaking(i: Item) {
@@ -96,6 +116,7 @@ export interface ExportJob {
   paper?: string;
   /** Fonts the text uses: waited for before drawing, and put inside an SVG. */
   fonts?: FontStore;
+  androidShare?: boolean;
 }
 
 /** The finished file's bytes. Waits for pictures on the board to load first. */
@@ -106,8 +127,10 @@ export async function exportBytes(job: ExportJob): Promise<Uint8Array> {
   await job.fonts?.whenReady(job.items);
   const bg = backgroundColor(job.background, job.format, job.paper);
   switch (job.format) {
-    case "png":
-      return canvasBytes(rasterize(job.renderer, job.items, job.bbox, job.w, job.h, bg), FORMAT_INFO.png.mime);
+    case "png": {
+      const canvas = rasterize(job.renderer, job.items, job.bbox, job.w, job.h, bg);
+      return job.androidShare ? sharePng(canvas) : canvasBytes(canvas, FORMAT_INFO.png.mime);
+    }
     case "jpg":
       return canvasBytes(rasterize(job.renderer, job.items, job.bbox, job.w, job.h, bg), FORMAT_INFO.jpg.mime, 0.92);
     case "pdf": {
@@ -167,7 +190,7 @@ function shapeSvg(s: ShapeItem): string {
   const minY = Math.min(s.y1, s.y2);
   const w = Math.abs(s.x2 - s.x1);
   const h = Math.abs(s.y2 - s.y1);
-  const fill = s.fill && (s.kind === "rect" || s.kind === "ellipse") ? `fill="${esc(s.color)}" fill-opacity="0.16"` : `fill="none"`;
+  const fill = s.fill && s.kind !== "line" && s.kind !== "arrow" ? `fill="${esc(s.color)}" fill-opacity="0.16"` : `fill="none"`;
   if (s.frame) {
     const color=esc(s.color), bar=Math.min(32,h);
     const ctx=document.createElement("canvas").getContext("2d")!;
@@ -201,11 +224,23 @@ function shapeSvg(s: ShapeItem): string {
     }
     return parts.join("");
   }
+  let label = "";
+  if (s.label) {
+    const ctx = measureCtx();
+    const layout = measuredLabel(ctx,s);
+    ctx.font = "600 "+layout.size+"px sans-serif";
+    label = layout.lines.map((text,i)=>{
+      const length = Math.min(layout.width,ctx.measureText(text).width);
+      return text ? `<text x="${num(layout.x)}" y="${num(layout.top+i*layout.step)}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-weight="600" font-size="${num(layout.size)}" fill="${esc(s.color)}" textLength="${num(length)}" lengthAdjust="spacingAndGlyphs"${see}>${esc(text)}</text>` : "";
+    }).join("");
+  }
+  const vertices = shapeVertices(s);
+  if (vertices) return `<polygon points="${vertices.map(p=>num(p.x)+","+num(p.y)).join(" ")}" ${fill} ${line}/>` + label;
   if (s.kind === "rect") {
     const r = Math.max(0, Math.min(10, w / 6, h / 6));
-    return `<rect x="${num(minX)}" y="${num(minY)}" width="${num(w)}" height="${num(h)}" rx="${num(r)}" ${fill} ${line}/>`;
+    return `<rect x="${num(minX)}" y="${num(minY)}" width="${num(w)}" height="${num(h)}" rx="${num(r)}" ${fill} ${line}/>` + label;
   }
-  if (s.kind === "ellipse") return `<ellipse cx="${num(minX + w / 2)}" cy="${num(minY + h / 2)}" rx="${num(w / 2)}" ry="${num(h / 2)}" ${fill} ${line}/>`;
+  if (s.kind === "ellipse") return `<ellipse cx="${num(minX + w / 2)}" cy="${num(minY + h / 2)}" rx="${num(w / 2)}" ry="${num(h / 2)}" ${fill} ${line}/>` + label;
   let d = `M${num(s.x1)} ${num(s.y1)}L${num(s.x2)} ${num(s.y2)}`;
   if (s.kind === "arrow") {
     const ang = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);

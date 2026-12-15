@@ -1,5 +1,13 @@
 # Testing
 
+## Whitey 0.1.37 · Sketch to plan · 2026-12-15
+
+- Typecheck and production build passed. Vitest passed all 489 tests. Chrome passed all 278 Playwright cases, including Undo, pressure recovery, repeated unchecked lines, protected content, touch, keyboard-height dialogs and rotation. The Android share test holds the chooser in its starting state before confirming it opened.
+- Rust formatting, Clippy with warnings denied, 20 ordinary tests and the separate live fetch test passed.
+- An isolated Windows debug build opened a format 15 fixture, created its pre-upgrade backup and saved format 16. Verified frame reordering, converting ink to a diamond, editing its label, Unchecked search, PNG preview and reopening after relaunch. A second Windows build inserted a step, undid and redid it, and kept both attached arrows across relaunch. Separate browser checks covered PNG, PDF and SVG export with rotated and labeled polygons, including XML escaping.
+- Rehearsed the upgrade from the previous production frontend with simulated updater and Android bridges. Checked backup, pinning, 22 original ink strokes and reopening. Checked mobile layouts at 320 × 600, 393 × 851 and 640 × 360.
+- On an Android phone, the first signed candidate updated in place from v0.1.36. Verified a cold launch, outline conversion, a label with the keyboard open, dragging to match gaps, Insert step with Make Room, Unchecked and Back. The first small transparent PNG took over eight seconds to reach the chooser. A repeat opened within one second. Both were cancelled. The keyboard also left a result partially covering its checkbox. Added regressions for a stalled encoder and resizing after selecting a task. The revised build encodes small Android shares directly and re-aims the view as the keyboard closes. Physical pen pressure, Windows installer elevation and OS update prompts still need hands-on verification.
+
 ## Automated
 
 | Suite | Command | What it covers |

@@ -470,3 +470,11 @@ Keep the five actions in existing board controls. A preview can move an entire e
 Save frame presentation order separately from layer order in format 15. Migrate format 14 in its existing presentation sequence. Links still resolve by ID even when two frame titles match. Checkboxes and bullets are ordinary editable line prefixes so copying, finding and reopening keep their meaning.
 
 Keep image sharing separate from editable Copy. Always preview the exported area and let the user choose a destination. Android stages a PNG of up to 24 MiB and cleans files older than a day at startup or the next share. Save PNG remains available if the system cannot copy or share.
+
+## D66. Sketch to plan (2026-12-15)
+
+Keep the board as the workspace. Store an optional label on the shape itself so one selection, transform, copy or undo keeps them together. Format 16 adds diamonds and triangles. The format 15 migration preserves frame order, links and existing geometry. Searchable labels share the renderer's text layout with SVG output.
+
+Offer ink cleanup as an explicit preview. Replace a single outline in place and keep its identity. Interior strokes retain their original data. For a connector split, plan both new connections and the optional gap before committing. Keep the original label on the first segment only.
+
+Calculate equal gaps against nearby targets during a drag. Allow a temporary Alt bypass and a persistent Alignment guides switch for touch users. Derive Unchecked results from sticky text and frame membership. Each result refers to a line on the original note, so repeated wording stays unambiguous.

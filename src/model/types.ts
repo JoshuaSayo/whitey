@@ -73,7 +73,7 @@ export interface StrokeItem extends BaseItem {
   opacity?: number;
 }
 
-export type ShapeKind = "rect" | "ellipse" | "line" | "arrow";
+export type ShapeKind = "rect" | "ellipse" | "diamond" | "triangle" | "line" | "arrow";
 
 /** A connector stores target item IDs and keeps the last endpoints if a target goes away. */
 export const routeHint = Symbol("routeHint");
@@ -97,6 +97,8 @@ export interface ShapeItem extends BaseItem {
   panel?: PanelStyle;
   type: "shape";
   kind: ShapeKind;
+  /** Editable text centered inside an ordinary closed shape. */
+  label?: string;
   /** Only lines and arrows can be sticky (format 8). */
   connector?: Connector;
   x1: number;
@@ -290,7 +292,7 @@ export const DOC_FORMAT = "whitey";
 // Format 12 adds original, articulated references.
 // Format 14 adds board frames, explicit member IDs and same-board navigation.
 // Format 15 stores frame presentation order independently of layer order.
-export const DOC_VERSION = 15;
+export const DOC_VERSION = 16;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;
