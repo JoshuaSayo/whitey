@@ -91,6 +91,23 @@ test("edits refresh open lines and a locked original stays locked", async ({ pag
 test.describe("Unchecked at 320px", () => {
   test.use({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
 
+  test("the original checkbox stays below results after the keyboard closes", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const bar = await open(page, true);
+    await page.setViewportSize({ width: 320, height: 400 });
+    await bar.getByRole("button", { name: /Café/ }).first().tap();
+    await page.setViewportSize({ width: 320, height: 640 });
+    const ping = page.locator(".find-ping");
+    await expect.poll(async () => {
+      const box = await ping.boundingBox();
+      const panel = await bar.locator(".find-tasks").boundingBox();
+      return box && panel ? box.y - panel.y - panel.height : -1;
+    }).toBeGreaterThan(16);
+    const ring = (await ping.boundingBox())!;
+    await page.touchscreen.tap(ring.x + ring.width / 2, ring.y + ring.height / 2);
+    await expect.poll(async () => (await board(page)).text).toBe("Launch\n☑ Book\n☑ Café\n☐ Café");
+  });
+
   test("a touch on the highlighted box checks it without the results covering it", async ({ page }) => {
     const bar = await open(page, true);
     await bar.getByRole("button", { name: /Café/ }).first().tap();

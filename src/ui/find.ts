@@ -182,6 +182,15 @@ export class FindBar {
     window.addEventListener("resize", () => {
       if (this.open) this.position();
       this.placePing();
+      // Android resizes the board after the tapped result blurs its keyboard.
+      // Re-aim only while visiting a line. A later pan or Back wins.
+      const id = this.current;
+      if (!id || !this.tasks || (!this.editor.gliding && !this.ping)) return;
+      requestAnimationFrame(() => {
+        if (id !== this.current || !this.open || this.editor.tool !== "hand") return;
+        const task = this.tasks?.find(t => t.id === id);
+        if (task && (this.editor.gliding || this.ping)) this.aimAtTask(task, 120);
+      });
     });
     document.getElementById("stage")!.addEventListener("pointerdown", () => {
       if (this.tasks) this.field.blur(); // Hand Undo back to the board when checking a box.
@@ -320,6 +329,11 @@ export class FindBar {
       ed.setTool("hand");
     }
     this.markTask();
+    this.aimAtTask(task, 400);
+  }
+
+  private aimAtTask(task: UncheckedMatch, duration: number): void {
+    const ed = this.editor;
     // Aim at the checkbox itself, below the results, even on a very tall sticky.
     const { top, bottom } = this.hooks.insets();
     const start = top + this.bar.offsetHeight + this.panel.offsetHeight + 6;
@@ -327,7 +341,7 @@ export class FindBar {
     const zoom = clampZoom(24 / task.note.fontSize);
     const x = (minX + maxX) / 2 - ed.viewportW / 2 / zoom;
     const y = (minY + maxY) / 2 - (start + ed.viewportH - bottom) / 2 / zoom;
-    ed.glideTo({ x, y, zoom }, 400, () => this.startPing());
+    ed.glideTo({ x, y, zoom }, duration, () => this.startPing());
   }
 
   private goBack(): void {

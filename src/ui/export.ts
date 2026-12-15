@@ -245,6 +245,7 @@ export function openExportDialog(d: ExportDeps, asImage = false): void {
           renderer: d.renderer,
           assets: d.assets,
           fonts: d.fonts,
+          androidShare: send && mobile,
           items: r.items,
           bbox: r.bbox,
           format: opts.format,

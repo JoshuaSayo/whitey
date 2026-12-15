@@ -139,3 +139,34 @@ test("a phone previews the selection, cancels cleanly and opens the chooser only
     return { pixel, selection: [...ed.selection], edits: ed.history.save().undo.length };
   })).toEqual({ pixel: [248, 245, 239, 255], selection: ["clipped"], edits: 0 });
 });
+
+test("a small transparent Android PNG does not wait for a stalled canvas encoder callback", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 716 });
+  await page.addInitScript(() => {
+    (window as any).WhiteyShare = {
+      chooserState() { return "opened"; },
+      appendPng(data: string, first: boolean, last: boolean) {
+        if (first) (window as any).data = "";
+        (window as any).data += atob(data);
+        if (last) (window as any).opens = ((window as any).opens ?? 0) + 1;
+        return true;
+      },
+    };
+  });
+  await openBoard(page, true);
+  const dialog = await openImage(page, true);
+  await dialog.getByRole("radio", { name: "1×" }).click();
+  await dialog.getByRole("radio", { name: "Paper" }).click();
+  await dialog.getByRole("radio", { name: "See-through" }).click();
+  await page.evaluate(() => { HTMLCanvasElement.prototype.toBlob = () => {}; });
+  await dialog.getByRole("button", { name: "Share PNG" }).click();
+  await expect(dialog).toBeHidden({ timeout: 3000 });
+  expect(await page.evaluate(async () => {
+    const png = Uint8Array.from((window as any).data as string, c => c.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([png], { type: "image/png" }));
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    image.close();
+    return { alpha: ctx.getImageData(0, 0, 1, 1).data[3], opens: (window as any).opens };
+  })).toEqual({ alpha: 0, opens: 1 });
+});

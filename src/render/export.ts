@@ -49,6 +49,24 @@ export async function canvasBytes(canvas: HTMLCanvasElement, mime: string, quali
   } finally { canvas.width = canvas.height = 0; }
 }
 
+// A cold Android WebView can leave a small selection waiting for the
+// asynchronous PNG callback. Bound the synchronous work and base64 overhead
+// to a 1 MiB RGBA surface. Larger exports keep the asynchronous, binary path.
+function sharePng(canvas: HTMLCanvasElement): Uint8Array | Promise<Uint8Array> {
+  if (canvas.width * canvas.height > 512 * 512) return canvasBytes(canvas, "image/png");
+  try {
+    const data = canvas.toDataURL("image/png");
+    const prefix = "data:image/png;base64,";
+    if (!data.startsWith(prefix)) throw Error("The picture could not be encoded.");
+    const binary = atob(data.slice(prefix.length));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
+}
+
 function needsBaking(i: Item) {
   return i.type==="pose" || !!i.panelId || (i.type === "text" && !!i.letter) || (i.type === "image" && !!i.crop) || (i.type === "shape" && !!i.panel);
 }
@@ -98,6 +116,7 @@ export interface ExportJob {
   paper?: string;
   /** Fonts the text uses: waited for before drawing, and put inside an SVG. */
   fonts?: FontStore;
+  androidShare?: boolean;
 }
 
 /** The finished file's bytes. Waits for pictures on the board to load first. */
@@ -108,8 +127,10 @@ export async function exportBytes(job: ExportJob): Promise<Uint8Array> {
   await job.fonts?.whenReady(job.items);
   const bg = backgroundColor(job.background, job.format, job.paper);
   switch (job.format) {
-    case "png":
-      return canvasBytes(rasterize(job.renderer, job.items, job.bbox, job.w, job.h, bg), FORMAT_INFO.png.mime);
+    case "png": {
+      const canvas = rasterize(job.renderer, job.items, job.bbox, job.w, job.h, bg);
+      return job.androidShare ? sharePng(canvas) : canvasBytes(canvas, FORMAT_INFO.png.mime);
+    }
     case "jpg":
       return canvasBytes(rasterize(job.renderer, job.items, job.bbox, job.w, job.h, bg), FORMAT_INFO.jpg.mime, 0.92);
     case "pdf": {
