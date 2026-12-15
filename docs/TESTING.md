@@ -1,5 +1,13 @@
 # Testing
 
+## Whitey 0.1.45 · Device handoff · 2026-12-16
+
+- TypeScript, the production build, 534 unit tests and all 315 Chromium tests passed. Rust fmt, Clippy with warnings denied and 22 standard Rust tests passed. The separate network test was excluded.
+- Transferred a picture and a custom font between isolated browser profiles. Confirmed the file code independently, tested hidden content, links, cancellation, a changed board, damaged input, failed writes and readback, and checked both tabs after restart. Oversized ASCII and UTF-8 files and broken JSON left the receiving board intact.
+- Imported two sample PDF pages on desktop, highlighted the first and transferred the board to a simulated 360 px phone. After reload, the frames and stroke retained their IDs. Reversed the pages on export and compared both pages to rendered originals using an independent PDF reader.
+- A Windows debug profile supplied a disposable file path in place of the picker. The real file writer, attachment storage, code check and separate edit passed. Restarting the app preserved the two boards and picture. The website capture passed at four sizes, followed by all five website suites and the release check.
+- The signed installers, OS pickers and physical Android interactions require separate release checks.
+
 ## Whitey 0.1.44 · Organize boards and follow backlinks · 2026-12-16
 
 - TypeScript, production build, all 532 unit and 310 Chromium tests passed on the final run. The first run timed out preparing a page on the short phone layout. Five isolated repeats and the final suite passed with the original timeout. Rust fmt, Clippy with warnings denied and 22 standard tests passed. The separate network test was excluded.

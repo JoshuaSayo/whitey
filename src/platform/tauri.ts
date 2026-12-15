@@ -125,9 +125,9 @@ export class TauriPlatform implements Platform {
     await invoke<void>("write_export_file", bytes, { headers: { "x-path": encodeURIComponent(path) } });
     return displayName(path);
   }
-  async saveBoardFileAs(json: string) {
+  async saveBoardFileAs(json: string, suggestedName?: string) {
     const stamp = new Date().toISOString().slice(0, 10);
-    const defaultPath = `Whiteboard ${stamp}.whitey`;
+    const defaultPath = suggestedName ?? `Whiteboard ${stamp}.whitey`;
     const path = await save({ defaultPath, filters: this.mobile ? undefined : FILTERS });
     if (!path) return null;
     if (this.mobile) {

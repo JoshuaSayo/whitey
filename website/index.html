@@ -1295,19 +1295,22 @@
         <article id="save" class="feature">
           <div>
             <h3>Pick up where you left off.</h3>
+            <p><b>Device handoff.</b> Sketch on your phone and keep drawing on Windows. Save the board, move the file by USB or a file app, then compare the code on both screens. Whitey checks the pictures and custom fonts before opening a separate tab.</p>
             <p><b>Share as image.</b> Preview a selection on paper or a transparent background. Copy a PNG on Windows or choose an app on Android. You can also save the PNG.</p>
             <p><b>Storage.</b> Check how much space unused pictures and fonts take up. Review them in Preferences → Saving before removing anything.</p>
             <p><b>Local autosave.</b> Work offline without an account. Choose when Whitey saves and how often it makes a backup.</p>
             <p><b>Backup previews.</b> Keep up to 60 snapshots per board. Preview a backup and compare it with your board. If the last save is damaged, Whitey looks for an intact copy, even in older backups.</p>
-            <p><b>Portable copies.</b> Keep everything or leave hidden items and tucked references out of a shared .whitey file. Pictures and fonts travel with the items you include.</p>
+            <p><b>Portable copies.</b> Leave hidden items and tucked references out of a shared .whitey file. If pictures or fonts are missing, Whitey warns you before you save.</p>
           </div>
           <div class="reel">
             <div class="screen">
+              <a href="/media/handoff.jpg" class="still"><img src="/media/handoff.jpg" loading="lazy" alt="Device handoff shows the incoming board, file size and comparison code before you open a new tab" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
               <a href="/media/backup.jpg" class="still"><img src="/media/backup.jpg" loading="lazy" alt="Preview and compare a saved backup" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
               <a href="/media/export.jpg" class="still"><img src="/media/export.jpg" loading="lazy" alt="Export your board as a picture or PDF" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
             </div>
             <div class="clips" role="group" aria-label="Save & restore previews" hidden>
-              <button type="button" aria-pressed="true">Backup preview</button>
+              <button type="button" aria-pressed="true">Device handoff</button>
+              <button type="button" aria-pressed="false">Backup preview</button>
               <button type="button" aria-pressed="false">Export options</button>
             </div>
           </div>
@@ -1455,7 +1458,7 @@
       <section class="section shell" id="download">
         <h2>Get Whitey<span>.</span></h2>
         <p class="intro">Free under the MIT license. No sign-up, ads, or subscription.</p>
-          <p id="release-note" data-version="0.1.44" hidden><b>New in v0.1.44</b> Group your open boards by project and use Backlinks to follow an idea to its source. <a href="#organize">See Organize boards</a></p>
+          <p id="release-note" data-version="0.1.45" hidden><b>New in v0.1.45</b> Move an editable board between devices and compare file codes before you open it. <a href="#save">See Device handoff</a></p>
         <div class="downloads platforms">
           <article>
             <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows</h3>
@@ -1497,7 +1500,7 @@
             <p>Your boards work offline. You’ll need a connection for downloads, update checks, and optional handwriting language files. Whitey asks before installing updates. The release notes and searchable Help guide are available inside the app.</p>
           </details>
           <details><summary>Where do my boards live?</summary>
-            <p>On Windows, look in <code>Documents\Whitey</code>. On Android, boards live in the app’s storage. Save a copy outside the app before uninstalling. To move a board between devices, transfer the <code>.whitey</code> file using <b>Save a copy as…</b> and <b>Open a board file…</b>.</p>
+            <p>On Windows, look in <code>Documents\Whitey</code>. On Android, boards live in the app’s storage. Save a copy outside the app before uninstalling. To move a board, choose <b>Boards &amp; backups → Device handoff</b>. Transfer the <code>.whitey</code> file yourself, then choose <b>To here</b> on your other device. Each copy saves separately. For files over 32 MB, use <b>Save a copy as…</b> and <b>Open a board file…</b>.</p>
           </details>
           <details><summary>Can I use my drawing tablet?</summary>
             <p>Whitey uses Windows Ink for pressure input. Check that Windows Ink is enabled in your tablet driver. A mouse draws at a consistent width. Android supports touch and styluses such as the S Pen.</p>

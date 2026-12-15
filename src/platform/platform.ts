@@ -191,7 +191,7 @@ export interface Platform {
   syncRecent?(paths: string[], picked?: string): Promise<void>;
   openBoardFile(): Promise<(BoardFileRef & { json: string }) | null>;
   /** Ask for a destination and write the board there. Returns where it went, or null. */
-  saveBoardFileAs(json: string): Promise<BoardFileRef | null>;
+  saveBoardFileAs(json: string, suggestedName?: string): Promise<(BoardFileRef & { downloadOnly?: boolean }) | null>;
   /** Read a board file again from a path it was opened from or saved to (Recent boards). */
   readBoardFile(path: string): Promise<string>;
   /** Ask where to save an exported picture or PDF and write it there. Returns the file name, or null. */

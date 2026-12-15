@@ -315,11 +315,11 @@ export interface WhiteyDocument {
   /** Saved places, in her order. Left out when there are none. */
   spots?: Spot[];
   /**
-   * Picture files embedded as base64, keyed by asset name. Only "Save a copy as…"
+   * Picture files embedded as base64, keyed by asset name. Saving a copy or a handoff
    * writes this, so a copied board file carries its pictures; the workspace does not.
    */
   assets?: Record<string, string>;
-  /** Her font files the board's text uses, embedded as base64 by "Save a copy as…" (like `assets`). */
+  /** Her font files the board's text uses, embedded as base64 in portable copies (like `assets`). */
   fonts?: Record<string, string>;
   meta: {
     created: string;

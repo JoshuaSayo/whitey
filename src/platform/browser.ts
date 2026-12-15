@@ -217,15 +217,14 @@ export class BrowserPlatform implements Platform {
       input.click();
     });
   }
-  async saveBoardFileAs(json: string) {
-    const name = "whiteboard.whitey";
+  async saveBoardFileAs(json: string, name = "whiteboard.whitey") {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
     a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     this.keepFile(name, json);
-    return { path: name, name };
+    return { path: name, name, downloadOnly: true };
   }
   async readBoardFile(path: string) {
     const json = this.files()[path];

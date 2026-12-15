@@ -132,7 +132,10 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
       await page.locator('#collect .still:not([hidden]) img[src="/media/edge-notes.jpg"]').evaluate(img => img.decode());
       await page.locator('.categories a[href="#save"]').click();
       await page.locator("#save").waitFor();
-      await page.locator("#save .still:not([hidden]) img").evaluate(img=>img.decode());
+      for (const [label,file] of [["Device handoff","handoff"],["Backup preview","backup"],["Export options","export"]]) {
+        await page.locator("#save .clips").getByText(label,{exact:true}).click();
+        await page.locator('#save .still:not([hidden]) img[src="/media/'+file+'.jpg"]').evaluate(img=>img.decode());
+      }
       await page.locator('.categories a[href="#collect"]').click();
       await page.locator("#collect .still:not([hidden]) img").evaluate(img=>img.decode());
       await page.locator('.categories a[href="#plan"]').click();
