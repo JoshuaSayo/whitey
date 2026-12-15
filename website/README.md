@@ -22,6 +22,10 @@ node website/capture/ink.cjs
 
 Set `PW_CHANNEL=chrome` to use installed Chrome. In PowerShell use `$env:PW_CHANNEL = "chrome"`. Set `SITE_URL` to change the preview origin, including the trailing slash. The checks stub the GitHub response, including offline behavior. They never run an installer.
 
+### Image previews
+
+Use a normal link to an image in `/media/` and set a short `data-title` on text links. The shared preview in `main.js` gives those links Zoom, Close, Escape and focus restoration. Explicit downloads and modified clicks retain browser behavior. `capture/flowchart.cjs` covers lettering, phone reader and the Android screenshot at desktop and phone widths.
+
 ### Every release
 
 Read the latest changelog entry alongside the page. Lead with the whiteboard and show new tools in context. Update affected examples, controls, captions, images and alternatives. Check the page with a keyboard, at phone width, with reduced motion and without JavaScript. Update the short `#release-note` in `index.html` for every version, even a bug fix. Keep its `data-version` and visible version in sync with `package.json`. The note appears only when the public release matches. The Website workflow runs the checks above. Tag builds also check the summary, changelog and local links before packaging.

@@ -26,7 +26,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href="/fonts/caveat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=39" />
     <link rel="stylesheet" href="/sketchbook.css" />
     <link rel="stylesheet" href="/journey.css" />
     <link rel="stylesheet" href="/night.css" />
@@ -47,7 +47,7 @@
         "codeRepository": "https://github.com/JoshuaSayo/whitey"
       }
     </script>
-    <script defer src="/main.js"></script>
+    <script defer src="/main.js?v=39"></script>
     <script defer src="/playground.js"></script>
     <script defer src="/journey.js"></script>
     <script defer src="/flowchart.js"></script>
@@ -954,7 +954,7 @@
             <button type="button" class="ep-read" aria-pressed="false">Read the strip</button>
             <button type="button" class="ep-reset">Reset</button>
           </div>
-          <p class="ep-info">In Whitey, <a href="/media/lettering.png">drag lines from your script</a> into panels. Add a sound effect or reuse a favorite pose from My Stuff. The <a href="/media/reader.png">phone reader</a> helps you check the pacing and adjust each cut before exporting numbered PNGs.</p>
+          <p class="ep-info">In Whitey, <a href="/media/lettering.png" data-title="Script to panels">drag lines from your script</a> into panels. Add a sound effect or reuse a favorite pose from My Stuff. The <a href="/media/reader.png" data-title="Phone reader">phone reader</a> helps you check the pacing and adjust each cut before exporting numbered PNGs.</p>
         </div>
         <div class="ep-page">
           <div class="ep-reel" tabindex="0" role="region" aria-label="Whitey’s trip. Use the arrow keys to move the photo.">
@@ -1079,6 +1079,7 @@
         <article id="collect" class="feature">
           <div>
             <h3>Keep your references close.</h3>
+            <p><b>Big boards.</b> Pan across a wall of sketches and reference photos. Whitey draws what’s in view and uses smaller previews while you work.</p>
             <p><b>Edge stickers.</b> Drag a note or picture to either side of the board. Tap the sticker to peek, tick a task or keep a reference in sight as you draw and zoom. Pick Return to go back to its original spot.</p>
             <p><b>Notes &amp; text.</b> Open Board tools → Note &amp; sticker to add a picture, choose the paper and pick a sticker. For text boxes, use one of five fonts or add your own.</p>
             <p><b>Ideas to sticky notes.</b> Paste a list or select handwriting. Review the lines, then make separate notes or one checklist.</p>
@@ -1235,9 +1236,10 @@
           <div>
             <h3>Pick up where you left off.</h3>
             <p><b>Share as image.</b> Preview a selection on paper or a transparent background. Copy a PNG on Windows or choose an app on Android. You can also save the PNG.</p>
+            <p><b>Storage.</b> Check how much space unused pictures and fonts take up. Review them in Preferences → Saving before removing anything.</p>
             <p><b>Local autosave.</b> Work offline without an account. Choose when Whitey saves and how often it makes a backup.</p>
-            <p><b>Backup previews.</b> Keep up to 60 snapshots per board. Preview a backup, compare it with your current work, and undo a restore if needed.</p>
-            <p><b>Portable copies.</b> Save a .whitey copy with the pictures and fonts your board uses. Move the file to another device and open it there. There’s no automatic cloud sync.</p>
+            <p><b>Backup previews.</b> Keep up to 60 snapshots per board. Preview a backup and compare it with your board. If the last save is damaged, Whitey looks for an intact copy, even in older backups.</p>
+            <p><b>Portable copies.</b> Keep everything or leave hidden items and tucked references out of a shared .whitey file. Pictures and fonts travel with the items you include.</p>
           </div>
           <div class="reel">
             <div class="screen">
@@ -1393,7 +1395,7 @@
       <section class="section shell" id="download">
         <h2>Get Whitey<span>.</span></h2>
         <p class="intro">Free under the MIT license. No sign-up, ads, or subscription.</p>
-          <p id="release-note" data-version="0.1.38" hidden><b>New in v0.1.38</b> Tuck notes and pictures into edge stickers. Keep one open while you draw, or add a picture to a checklist. <a href="#collect">See the board</a></p>
+          <p id="release-note" data-version="0.1.39" hidden><b>New in v0.1.39</b> Move around large boards more smoothly, recover from an older backup and choose what goes in a shared copy. <a href="#save">See saving and sharing</a></p>
         <div class="downloads platforms">
           <article>
             <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows</h3>
@@ -1412,7 +1414,7 @@
             <small>Android 7 or newer · ARM64 <span data-meta="apk"></span></small>
             <details><summary>Installing the APK and older phones</summary>
               <p>Whitey is distributed on GitHub. Open the downloaded APK on your Android device and follow the system installer. For older ARM devices, use the <a href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk32>32-bit APK</a>.</p>
-              <a href="/media/phone.jpg">See Whitey on a phone <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+              <a href="/media/phone.jpg" data-title="Whitey on Android">See Whitey on a phone <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
             </details>
           </article>
         </div>

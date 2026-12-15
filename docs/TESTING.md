@@ -1,5 +1,13 @@
 # Testing
 
+## Whitey 0.1.39 · Large boards, storage and recovery · 2026-12-15
+
+- Typecheck, build and 500 Vitest tests passed. The 289 Chromium tests cover older backup recovery, failed safety copies, copy privacy, temporary Android access and storage review at 320 px. Rust formatting, Clippy with warnings denied, 22 ordinary tests and a separate live fetch passed.
+- Compared v0.1.38 and v0.1.39 production bundles in Chrome on Windows. Two runs per build, 20,000 synthetic ink and shape layers, 260 measured pans after warm-up. Median main canvas render time was 6.0 ms and 0.8 ms respectively. The 95th percentile was 9.1 ms and 1.2 ms. Confirmed changed frames during each pan and the same final canvas hash between builds. These are local CPU measurements, not end-to-end device latency.
+- An isolated Windows debug build revealed the theme could expose a disabled cleanup action early. Fixed the hidden state, repeated the test, confirmed cleanup of a generated test file, verified the hidden-copy prompt and reopened the original picture and task after a normal native close. Both launches exited cleanly.
+- Rehearsed v0.1.38 to v0.1.39 using production bundles and simulated updater responses. Verified the pre-update snapshot, all 22 sample strokes and unchanged format 17. Both Android download choices passed at 320 × 600, 393 × 851 and 640 × 360. No physical Android or pen hardware was available. Windows installer elevation and native update prompts were not exercised.
+- Local website checks covered script lettering, the phone reader and Android screenshot previews, keyboard and touch dismissal, focus, rotation and zoom. All three now stay on the page. Release, site, flowchart, journey and ink checks passed.
+
 ## Whitey 0.1.38 · Sticky Notes & References · 2026-12-15
 
 - Typecheck, production build and all 496 Vitest tests passed. Chrome on Windows passed all 284 Playwright tests. Six new cases cover tucking by mouse and touch, cancellation, Alt, checklists, pinning, Return, undo, opening another board, missing images, locks, picture changes, narrow screens and rotation. A drag now clears tap history so a quick tap afterward cannot start editing accidentally.

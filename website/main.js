@@ -208,16 +208,25 @@ if (preview.showModal) {
     picture.scrollTo(0, 0);
   }
   magnify.onclick = () => zoomPreview(!picture.classList.contains("full-size"));
-  for (const link of all(".template, .still, .album-view")) {
+  let opener;
+  preview.addEventListener("close", () => {
+    opener?.focus({ preventScroll: true });
+    opener = null;
+  });
+  for (const link of all(".template, .still, .album-view, a[href^='/media/']:not([download])")) {
+    if (!/\.(?:png|jpe?g|webp|gif)$/i.test(link.pathname)) continue;
+    link.setAttribute("aria-haspopup", "dialog");
     link.addEventListener("click", (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      const title = link.dataset.title || $("h3", link)?.textContent || $("img", link).alt;
+      opener = link;
+      const title = link.dataset.title || $("h3", link)?.textContent || $("img", link)?.alt || link.textContent.trim();
       $("#template-name").textContent = title;
       $("img", preview).src = link.href;
       $("img", preview).alt = $("p", link)?.textContent || title;
       zoomPreview(false);
       preview.showModal();
+      $('[aria-label="Close preview"]', preview).focus({ preventScroll: true });
     });
   }
   $('[aria-label="Close preview"]', preview).addEventListener("click", () => preview.close());

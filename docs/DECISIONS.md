@@ -490,3 +490,17 @@ A note or picture can sit at either edge of the window while the canvas moves. R
 Use the existing layer, undo and local picture storage. Tucking hides the item and records its side. Presentations and rendered exports already omit hidden items. Layers can always show it again. A board file or portable copy still contains the tucked content, so the feature is not a privacy control. Limit tucking to independent notes and pictures to keep grouped drawings, panels and mind maps intact.
 
 Format 17 adds optional fields for the side, five built-in sticker designs and a note picture. Older boards need no inferred sticker or change to their layout. The format bump protects new fields from being discarded by older editors.
+
+## D69. Improve large-board navigation without changing the file (2026-12-15)
+
+Keep format 17. Use the current immutable board to accelerate repeated viewport queries and preserve layer order. Avoid rebuilding a spatial index on each transient move. Keep preview resolution separate from original files. Phone previews use up to 1024 pixels on the long side and desktop previews up to 1536. High zoom and export can request original pixels.
+
+## D70. Protect work before removal, recovery and sharing (2026-12-15)
+
+Storage review is manual. Show a count and size before asking for permanent removal. Recheck at confirmation and refuse cleanup if a saved file cannot be inspected or the proposed list changed. Keep current and inactive tabs, history, pictures, fonts, settings, replays and backups in scope. Never delete a board or a backup through this tool.
+
+Stop a restore, upgrade or update if its safety copy cannot be written. On startup try older intact snapshots for this board if the previous save and most recent backup are damaged. Keep the tab open on a failed save. Let people explicitly exclude hidden items from an editable copy. A rendered export is safer when sharing a cropped photograph.
+
+## D71. Recent boards on Android (2026-12-15)
+
+Request a persistent read grant through Android’s document picker for a selected board. Release grants that Whitey obtained when their entries leave the list. If access expires, offer to choose the file again. Open it in its own tab and retain the original board. No broad storage permission.

@@ -138,7 +138,14 @@ export interface FetchedPage {
   text: string;
 }
 
+export interface FileCandidate {
+  name: string;
+  bytes: number;
+  modified: number;
+}
+
 export interface Platform {
+  reviewFiles(protectedNames: string[], reviewed?: FileCandidate[]): Promise<FileCandidate[]>;
   readonly kind: "tauri" | "browser";
   /**
    * The Android app: one full-screen window, so no pinning on top and no window
@@ -180,6 +187,7 @@ export interface Platform {
   readFont(name: string): Promise<Uint8Array>;
 
   /** Ask for a file and return its contents, or null when cancelled. */
+  syncRecent?(paths: string[], picked?: string): Promise<void>;
   openBoardFile(): Promise<(BoardFileRef & { json: string }) | null>;
   /** Ask for a destination and write the board there. Returns where it went, or null. */
   saveBoardFileAs(json: string): Promise<BoardFileRef | null>;

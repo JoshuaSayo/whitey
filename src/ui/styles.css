@@ -1221,6 +1221,10 @@ dialog:has(.prefs-dlg) { width: min(820px, calc(100vw - 24px)); height: min(640p
   display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font: inherit; font-weight: 600; font-size: 13px;
   padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer;
 }
+.storage-review .pref-ghost[hidden] { display: none; }
+.storage-review .pref-ghost { min-height: 42px; margin: 4px 0; }
+.storage-review .pref-ghost:last-child { color: var(--danger); }
+.storage-review .pref-hint { overflow-wrap: anywhere; }
 .pref-ghost svg { width: 18px; height: 18px; }
 .pref-ghost:hover { background: var(--surface-2); }
 .pref-ghost:disabled { opacity: 0.45; cursor: default; }
