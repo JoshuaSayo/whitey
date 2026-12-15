@@ -1,5 +1,12 @@
 # Testing
 
+## Whitey 0.1.44 · Organize boards and follow backlinks · 2026-12-16
+
+- TypeScript, production build, all 532 unit and 310 Chromium tests passed on the final run. The first run timed out preparing a page on the short phone layout. Five isolated repeats and the final suite passed with the original timeout. Rust fmt, Clippy with warnings denied and 22 standard tests passed. The separate network test was excluded.
+- Checked duplicate board names, filtering, starring, renaming, closing and reopening, stale asynchronous reads and filtering hidden sources. Followed a backlink to another tab and used Back to restore the original view. Edited and filtered the last of 30 boards at 320, 640 and 1100 pixels wide.
+- A Windows debug profile created two disposable boards, followed a link back to its source, returned and reopened the saved collection, star and backlink. The release check and five website suites passed. The playback test waits for the clip to be in view so automatic pause does not interrupt it.
+- Physical phone interaction and the signed builds are separate release checks.
+
 ## Whitey 0.1.43 · Optional pen gestures · 2026-12-16
 
 - TypeScript, the production build, 530 unit tests and 307 Chromium tests passed. Rust formatting, Clippy with warnings denied and 22 standard tests passed. One network test was excluded.

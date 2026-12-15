@@ -13,6 +13,7 @@ export interface BoardFileRef {
 }
 
 export interface Settings {
+  boardLabels?: import("../model/library").Labels;
   penControls?: import("../model/pen-controls").PenControls;
   alwaysOnTop: boolean;
   tool?: string;

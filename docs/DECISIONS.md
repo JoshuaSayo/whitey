@@ -532,3 +532,7 @@ Use visible frame members for each PDF page and clip to the page bounds. An unmo
 Keep normal Pen input, including interrupted stylus strokes. Recognize a near-closed loop or at least four sweeps across the same region in screen units after pointer release. Offer a count and a choice. Keep the mark until confirmation. Only then replace that exact Draw step with an ink selection or a single undoable deletion. Invalidate the suggestion when the user draws again, changes tools, moves the view or changes boards.
 
 The pen preference defaults to off. Preserve existing side-button handling, hold to straighten, symmetry, rulers, highlighter and page review. Restrict matches to loose strokes in the same frame. Limit the crossing work and refuse partial matches on dense drawings. This is a device setting and leaves format 18 unchanged.
+
+## D76. Organize open boards and follow backlinks (2026-12-16)
+
+Keep stars and collections in device settings, keyed by board ID. They follow a renamed or recently reopened tab without reordering the strip. Reuse the open-board loader and navigation trail. Resolve a backlink by board, destination kind and ID. Include visible sources in the current tab, scan other open tabs only on request and ignore responses from a closed or superseded view. Never cache a library of text on disk. Format 18 is unchanged.

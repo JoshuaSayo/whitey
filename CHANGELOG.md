@@ -2,6 +2,12 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.44
+
+- Choose Menu > Boards & backups > Organize boards. Star favorite boards or use the folder button to place a board in a collection without moving its tab.
+- Open Backlinks to see which notes, pictures and shapes point to a frame or saved Spot on this board. Tap a source, then Back to return to your drawing.
+- Collections and stars stay on this device. Only open tabs are checked. Reopen a closed tab to see its links again.
+
 ## 0.1.43
 
 - Open Preferences > Pen and buttons to try Pen gestures. Choose Stylus only or All pen input. They start off.
