@@ -1,0 +1,88 @@
+dialog:has(.insert-step) {
+  width: min(580px, calc(100vw - 20px));
+  max-width: calc(100vw - 16px);
+  inset-block: var(--step-top, 0px) var(--step-bottom, 0px);
+  max-height: calc(100vh - var(--step-top, 0px) - var(--step-bottom, 0px) - 16px);
+  overscroll-behavior: contain;
+}
+.dlg.insert-step { gap: 12px; }
+.insert-step header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.insert-step .step-zoom {
+  border: none;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: #503c99;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.step-stage {
+  position: relative;
+  height: clamp(130px, 30dvh, 250px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.step-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-image: radial-gradient(#65584b20 .8px, transparent 1px);
+  background-size: 14px 14px;
+}
+.step-fields, .step-text { display: flex; flex-direction: column; gap: 9px; }
+.step-fields [role=group] { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.step-fields [data-kind], .step-text input {
+  min-width: 0;
+  min-height: 42px;
+  color: var(--text);
+  font: inherit;
+  border-radius: 10px;
+  border: 1px solid #dcd2c4;
+  background: white;
+}
+.step-fields [data-kind] {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.step-fields svg { width: 22px; height: 22px; }
+.step-fields button[aria-pressed=true] {
+  color: #503c99;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 .5px var(--accent);
+}
+.step-text, .step-room { font-size: 13px; font-weight: 600; gap: 5px; }
+.step-text input { padding: 0 10px; width: 100%; font-size: 16px; font-weight: 400; }
+.step-room:not([hidden]) { display: flex; align-items: center; min-height: 36px; cursor: pointer; }
+.step-room input { width: 19px; height: 19px; margin: 0 3px 0 0; accent-color: var(--accent); }
+.insert-step [role=status] { color: #675d51; font-size: 13px; line-height: 1.35; }
+.insert-step .step-error[role=status] { color: #a43645; }
+.insert-step :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.insert-step .actions button { min-height: 42px; }
+.insert-step .actions .primary { background: #6651c9; }
+@media (max-width: 510px) {
+  .dlg.insert-step { padding: 13px; gap: 10px; }
+  .insert-step .actions button { flex: 1; }
+}
+.dlg.insert-step.step-compact { gap: 6px; padding: 8px 12px; }
+.step-compact .step-fields { gap: 4px; }
+.step-compact .step-stage {
+  height: clamp(50px, calc(100vh - var(--step-top, 0px) - var(--step-bottom, 0px) - 270px), 120px);
+}
+.step-compact .step-room:not([hidden]) { min-height: 30px; }
+.step-compact .actions { margin-top: 0; }
+.step-compact .step-text { font-size: 0; gap: 0; }
+@media (min-width: 530px) {
+  .dlg.insert-step.step-compact { display: grid; grid-template-columns: minmax(0, 1fr) 245px; gap: 8px 12px; }
+  .step-compact header, .step-compact .actions { grid-column: 1/-1; }
+  .step-compact .step-stage { height: auto; min-height: 130px; }
+}
