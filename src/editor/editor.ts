@@ -1,3 +1,4 @@
+import { captureNew, frameMembers, isBoardFrame } from "../model/board-frames";
 import type { Ruler } from "../model/aids";
 import { withContents } from "../model/masks";
 import { branchIds } from "../model/mindmap";
@@ -123,7 +124,7 @@ export class Editor {
   look: BoardLook = { ...DEFAULT_LOOK };
   /** Saved places on the board, in her order (saved with the board). */
   spots: readonly Spot[] = [];
-  shapeKind: ShapeKind | "connector" = "rect";
+  shapeKind: ShapeKind | "connector" | "boardFrame" = "rect";
   shapeFill = false;
   /** The select tool drags a rectangle instead of drawing a freeform lasso. */
   lassoRect = false;
@@ -222,7 +223,7 @@ export class Editor {
   /** Replace the item list as one undoable step. */
   commit(next: readonly Item[], label: string, selectionAfter?: Iterable<string>): void {
     if (this.readOnly) return;
-    next = followTargets(next);
+    next = followTargets(captureNew(this.items, next));
     const selBefore = [...this.selection];
     const selAfter = selectionAfter ? [...selectionAfter] : this.pruneSelection(next, this.selection);
     if (next === this.items && sameIds(selBefore, selAfter)) return;
@@ -363,6 +364,7 @@ export class Editor {
   }
 
   groupSelection(): void {
+    if (this.selectedItems().some(isBoardFrame)) return;
     this.commit(groupItems(this.items, this.selection), "Group");
   }
 
@@ -400,7 +402,7 @@ export class Editor {
 
   duplicateSelection(): void {
     const off = 24 / this.view.zoom;
-    const r = duplicateItems(this.items, withContents(this.items, branchIds(this.items, this.selection)), off);
+    const r = duplicateItems(this.items, frameMembers(this.items, this.selection), off);
     this.commit(r.items, "Duplicate", r.items.slice(this.items.length).filter(isPickable).map(i => i.id));
   }
 
@@ -408,7 +410,7 @@ export class Editor {
   rotateSelection(angle: number): void {
     const sel = this.selectedItems();
     const b = itemsBBox(sel);
-    if (isEmptyBBox(b) || angle === 0) return;
+    if (sel.some(isBoardFrame) || isEmptyBBox(b) || angle === 0) return;
     const cx = (b.minX + b.maxX) / 2;
     const cy = (b.minY + b.maxY) / 2;
     const ids = withContents(this.items, this.selection);
@@ -424,6 +426,7 @@ export class Editor {
    * readable and only move to the mirrored place. Returns false when nothing could change.
    */
   flipSelection(axis: FlipAxis): boolean {
+    if (this.selectedItems().some(isBoardFrame)) return false;
     const sel = this.selectedItems();
     if (!canFlip(sel)) return false;
     const next = flipItems(this.items, withContents(this.items, this.selection), axis);
@@ -441,9 +444,9 @@ export class Editor {
     const next = this.items.map((it) => {
       if (!want.has(it.id) || it.type === "stroke" || it.type === "pose") return it;
       if (it.type === "link") return url && url !== it.url ? { ...it, url } : it;
-      if ((it.link ?? null) === url) return it;
-      if (url) return { ...it, link: url };
-      const { link: _gone, ...rest } = it;
+      if (!it.jump && (it.link ?? null) === url) return it;
+      const { link: _gone, jump: _jump, ...rest } = it;
+      if (url) return { ...rest, link: url };
       return rest as Item;
     });
     if (next.some((it, i) => it !== this.items[i])) this.commit(next, url ? "Add link" : "Remove link");

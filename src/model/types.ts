@@ -38,7 +38,11 @@ export function isHidden(item: Item): boolean {
   return !!item.hidden || item[branchState] === -1 || !!item[frameState]?.hidden;
 }
 
+export interface BoardJump { kind: "frame" | "spot"; id: string }
+
 interface BaseItem {
+  frameId?: string;
+  jump?: BoardJump;
   panelId?: string;
   bleed?: true;
   [frameState]?: Panel;
@@ -72,7 +76,9 @@ export interface StrokeItem extends BaseItem {
 export type ShapeKind = "rect" | "ellipse" | "line" | "arrow";
 
 /** A connector stores target item IDs and keeps the last endpoints if a target goes away. */
+export const routeHint = Symbol("routeHint");
 export interface Connector {
+  [routeHint]?: { bends?: Vec[]; center?: Vec };
   from?: string;
   to?: string;
   route: "straight" | "curved" | "elbow";
@@ -84,6 +90,8 @@ export interface Connector {
 
 /** Geometric organizer. Rect/ellipse use the two corners; line/arrow go from (x1,y1) to (x2,y2). */
 export interface ShapeItem extends BaseItem {
+  /** Named, non-clipping board area. */
+  frame?: string;
   panel?: PanelStyle;
   type: "shape";
   kind: ShapeKind;
@@ -278,7 +286,8 @@ export const DOC_FORMAT = "whitey";
 // Format 10 adds optional source crops and panel membership.
 // Format 11 adds optional comic lettering on text layers.
 // Format 12 adds original, articulated references.
-export const DOC_VERSION = 13;
+// Format 14 adds board frames, explicit member IDs and same-board navigation.
+export const DOC_VERSION = 14;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

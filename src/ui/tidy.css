@@ -1,0 +1,89 @@
+dialog:has(.tidy) {
+  width: min(528px, calc(100vw - 24px));
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 24px);
+  overscroll-behavior: contain;
+}
+.dlg.tidy { gap: 10px; }
+.tidy [hidden] { display: none; }
+.tidy h2 span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5844a5;
+  background: var(--accent-soft);
+  border-radius: 16px;
+  padding: 4px 9px;
+}
+.tidy-modes {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 3px;
+}
+.tidy-modes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 5px 2px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+}
+.tidy-modes button:hover { background: var(--surface-2); }
+.tidy-modes button[aria-pressed=true] {
+  color: #49358b;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 .5px var(--accent);
+}
+.tidy :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tidy-options {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tidy-options label { display: flex; flex: 1; align-items: center; gap: 8px; }
+.tidy-options input {
+  width: 86px;
+  min-height: 38px;
+  padding: 5px 8px;
+  font: inherit;
+  color: var(--text);
+  border-radius: 9px;
+  border: 1px solid #cec4b4;
+  background: white;
+}
+.tidy-options input:invalid { border-color: var(--danger); }
+.tidy .tidy-hint, .tidy .tidy-skipped { color: #675e53; font-size: 13px; }
+.tidy figure {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.tidy figcaption {
+  padding: 6px 12px;
+  background: var(--surface-2);
+  color: #675e53;
+  font-size: 12px;
+  font-weight: 600;
+}
+.tidy canvas { display: block; width: 100%; max-height: 31dvh; object-fit: contain; }
+.tidy .actions button { min-height: 42px; }
+.tidy .actions button.primary { background: #6752ca; }
+@media (max-width: 470px) {
+  .dlg.tidy { padding: 15px; }
+  .tidy-modes button { flex-direction: column; font-size: 12px; min-height: 58px; gap: 2px; }
+  .tidy-options label { flex-direction: column; align-items: start; gap: 4px; min-width: 0; }
+  .tidy-options input { width: 100%; font-size: 16px; }
+  .tidy .actions button { flex: 1; }
+}

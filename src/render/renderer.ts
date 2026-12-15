@@ -1,3 +1,4 @@
+import { isBoardFrame } from "../model/board-frames";
 import { fadeStrength } from "../model/aids";
 import { drawPose } from "./pose";
 import { lettered, insideWidth, letterHeight } from "../model/lettering";
@@ -827,7 +828,7 @@ export class Renderer {
         ctx.strokeStyle = ACCENT;
         ctx.stroke();
       }
-      if (!e.readOnly) drawRotateHandle(ctx, sb);
+      if (!e.readOnly && !e.selectedItems().some(isBoardFrame)) drawRotateHandle(ctx, sb);
     }
     if (live.angle) {
       // The angle while turning, in a small pill next to the pointer.
@@ -1023,6 +1024,30 @@ export function shapeDash(s: ShapeItem): number[] {
 }
 
 export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
+  if (s.frame) {
+    const x = Math.min(s.x1,s.x2), y = Math.min(s.y1,s.y2);
+    const w = Math.abs(s.x2-s.x1), h = Math.abs(s.y2-s.y1);
+    const bar = Math.min(h,32);
+    ctx.save();
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 2;
+    roundRect(ctx,x,y,w,h,Math.min(12,w/2,h/2));
+    ctx.stroke();
+    ctx.clip();
+    ctx.fillStyle = "#fffdf9";
+    ctx.fillRect(x,y,w,bar);
+    ctx.fillStyle = s.color;
+    ctx.globalAlpha *= 0.17;
+    ctx.fillRect(x,y,w,bar);
+    ctx.globalAlpha = 1;
+    ctx.fillRect(x+10,y+9,4,14);
+    ctx.font = "bold 16px sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#352e49";
+    if (w>34) ctx.fillText(s.frame,x+22,y+bar/2, w-34);
+    ctx.restore();
+    return;
+  }
   if (isPanel(s)) {
     if (s.width <= 0) return;
     ctx.save();

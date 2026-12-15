@@ -168,6 +168,15 @@ function shapeSvg(s: ShapeItem): string {
   const w = Math.abs(s.x2 - s.x1);
   const h = Math.abs(s.y2 - s.y1);
   const fill = s.fill && (s.kind === "rect" || s.kind === "ellipse") ? `fill="${esc(s.color)}" fill-opacity="0.16"` : `fill="none"`;
+  if (s.frame) {
+    const color=esc(s.color), bar=Math.min(32,h);
+    const ctx=document.createElement("canvas").getContext("2d")!;
+    ctx.font="bold 16px sans-serif";
+    const len=Math.min(w-34,ctx.measureText(s.frame).width);
+    return `<g transform="translate(${minX} ${minY})"><rect width="${w}" height="${h}" rx="12" fill="none" stroke="${color}" stroke-width="2"/>` +
+      `<rect width="${w}" height="${bar}" rx="10" fill="${color}" opacity=".17"/><rect x="10" y="9" width="4" height="14" fill="${color}"/>` +
+      (len>0 ? `<text x="22" y="${bar/2}" font-size="16" font-weight="bold" font-family="sans-serif" fill="#352e49" dominant-baseline="central" textLength="${len}" lengthAdjust="spacingAndGlyphs">${esc(s.frame)}</text>` : "") + "</g>";
+  }
   const dash = shapeDash(s);
   const see = s.opacity !== undefined && s.opacity < 1 ? ` opacity="${num(s.opacity)}"` : "";
   const line =

@@ -121,6 +121,7 @@ export function itemLabel(it: Item): string {
     case "stroke":
       return it.highlight ? "Highlight" : "Drawing";
     case "shape":
+      if(it.frame) return "Frame · " + it.frame;
       if(isPanel(it))return "Panel border";
       return it.connector ? (it.connector.label ? "Connector · " + it.connector.label : "Connector") : SHAPE_NAMES[it.kind];
     case "note": {

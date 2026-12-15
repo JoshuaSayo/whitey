@@ -1,3 +1,5 @@
+import { frameSlides } from "../model/board-frames";
+import type { Spot } from "../model/types";
 // Present (F5): the toolbar, status bar and panels go away, the window fills the
 // screen, and if the board has Spots they become the slides: arrow keys or the
 // small bar at the bottom glide from one spot to the next. Esc ends it and puts
@@ -29,6 +31,7 @@ export class Presenter {
   private nextBtn: HTMLButtonElement;
   private before: View | null = null;
   private index = -1;
+  private slides: readonly Spot[] = [];
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private startTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -77,7 +80,7 @@ export class Presenter {
         else if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown" || k === "Enter") this.step(1);
         else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp") this.step(-1);
         else if (k === "Home") this.go(0);
-        else if (k === "End") this.go(this.editor.spots.length - 1);
+        else if (k === "End") this.go(this.slides.length - 1);
         else if (keymap.current.present?.includes(comboFromEvent(e) ?? "")) this.stop();
         else handled = false;
         if (handled) {
@@ -100,7 +103,7 @@ export class Presenter {
     else this.start();
   }
 
-  start(): void {
+  start(frameId?: string): void {
     if (this.active) return;
     const ed = this.editor;
     this.hooks.clearPanels();
@@ -108,6 +111,9 @@ export class Presenter {
     ed.setLive({});
     this.effects.set("pan");
     this.before = ed.view;
+    this.index = -1;
+    const useFrames = !!frameId || !ed.spots.length;
+    this.slides = useFrames ? frameSlides(ed.items,ed.viewportW,ed.viewportH) : ed.spots;
     this.active = true;
     ed.presenting = true;
     document.documentElement.dataset.presenting = "true";
@@ -117,7 +123,8 @@ export class Presenter {
     this.startTimer = setTimeout(() => {
       this.startTimer = null;
       if (!this.active) return;
-      if (ed.spots.length) this.go(0);
+      if (useFrames) this.slides = frameSlides(ed.items,ed.viewportW,ed.viewportH);
+      if (this.slides.length) this.go(Math.max(0,this.slides.findIndex(s=>s.id===frameId)));
       else ed.fitToContent();
     }, 80);
     this.refresh();
@@ -144,7 +151,7 @@ export class Presenter {
 
   /** Next (+1) or previous (-1) spot. Without spots, the arrows do nothing. */
   step(dir: 1 | -1): void {
-    const n = this.editor.spots.length;
+    const n = this.slides.length;
     if (!n) return;
     const from = this.index >= 0 ? this.index : dir === 1 ? -1 : n;
     this.go(Math.max(0, Math.min(n - 1, from + dir)));
@@ -154,7 +161,7 @@ export class Presenter {
     const ed = this.editor;
     if (this.startTimer) clearTimeout(this.startTimer);
     this.startTimer = null;
-    const spot = ed.spots[i];
+    const spot = this.slides[i];
     if (!spot) return;
     this.effects.clear();
     this.index = i;
@@ -164,16 +171,16 @@ export class Presenter {
 
   private refresh(): void {
     const ed = this.editor;
-    const n = ed.spots.length;
+    const n = this.slides.length;
     if (!ed.gliding) {
-      const at = currentSpotIndex(ed.spots, ed.view, ed.viewportW, ed.viewportH);
+      const at = currentSpotIndex(this.slides, ed.view, ed.viewportW, ed.viewportH);
       if (at >= 0) this.index = at;
     }
     this.prevBtn.hidden = this.nextBtn.hidden = n === 0;
     if (n === 0) this.label.textContent = "Presenting · Esc to stop";
     else {
       const i = Math.max(0, this.index);
-      this.label.textContent = `${i + 1} / ${n} · ${ed.spots[i].name}`;
+      this.label.textContent = `${i + 1} / ${n} · ${this.slides[i].name}`;
       this.prevBtn.disabled = i <= 0;
       this.nextBtn.disabled = i >= n - 1;
     }

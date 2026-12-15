@@ -41,6 +41,11 @@ src/                      web layer (runs in WebView2)
     straighten.ts         hold to straighten: a rough stroke recognized as a line, arrow, box, ellipse or triangle
     steady.ts             Steady lines: smooths a stroke while it is drawn (pulled string + easing, ends at the lift point)
     snap.ts               Canva-style alignment guides: edge/middle snapping while moving
+    board-frames.ts       non-clipping named sections, membership, slide fits and same-board destinations
+    tidy.ts               layout of movable units with group, panel and map constraints
+    ideas.ts              reviewed lines and sticky note creation
+    practice-copy.ts      isolated reference and learner stroke transforms
+    routing.ts            spatial index, connector detours and label clearance
     spots.ts              Spots (saved places): names, view for a spot, reorder, which spot is on screen
     pens.ts               My pens: the three saved pen/highlighter presets
     replay.ts             local time-lapse deltas, validation, layer replay and seeking

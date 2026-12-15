@@ -1,3 +1,4 @@
+import { routeHint } from "./types";
 import type { BBox, ShapeItem, Vec } from "./types";
 
 // Geometry shared by the canvas, export, hit tests, the lasso and the eraser.
@@ -34,7 +35,8 @@ export function connectorPath(s: ShapeItem): ConnectorPath {
       points.push({ x: u*u*a.x + 2*u*t*control.x + t*t*b.x, y: u*u*a.y + 2*u*t*control.y + t*t*b.y });
     }
   } else {
-    if (c.route === "elbow" && dx && dy) {
+    if (c.route === "elbow" && c[routeHint]?.bends) points.push(...c[routeHint].bends);
+    else if (c.route === "elbow" && dx && dy) {
       const horizontal = c.elbowAxis ? c.elbowAxis === "x" : Math.abs(dx) >= Math.abs(dy);
       if (horizontal) points.push({ x: mid.x, y: a.y }, { x: mid.x, y: b.y });
       else points.push({ x: a.x, y: mid.y }, { x: b.x, y: mid.y });
@@ -57,6 +59,7 @@ export function connectorPath(s: ShapeItem): ConnectorPath {
   const fontSize = Math.max(14, Math.min(36, 11 + s.width * 1.7));
   const result: ConnectorPath = { d, points, heads, fontSize };
   if (c.label) {
+    if (c[routeHint]?.center) Object.assign(mid, c[routeHint].center);
     const em = Array.from(c.label).reduce((sum, ch) => sum + (/[^\x00-\xff]/.test(ch) ? 1 : 0.59), 0);
     const half = fontSize * (0.58 + em / 2);
     result.label = { minX: mid.x - half, maxX: mid.x + half, minY: mid.y - fontSize * 0.84, maxY: mid.y + fontSize * 0.84 };

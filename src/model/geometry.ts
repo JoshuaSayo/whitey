@@ -355,6 +355,7 @@ function shapeHit(s: ShapeItem, p: Vec, tol: number): boolean {
   const maxY = Math.max(y1, y2);
   if (s.kind === "rect") {
     const inside = p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY;
+    if (s.frame && inside && p.y < minY + 32) return true;
     if (s.fill && inside) return true;
     const outer = p.x >= minX - r && p.x <= maxX + r && p.y >= minY - r && p.y <= maxY + r;
     const inner = p.x > minX + r && p.x < maxX - r && p.y > minY + r && p.y < maxY - r;
@@ -656,7 +657,7 @@ export function linkOf(item: Item): string | undefined {
  * arrow. `inset` (board units) keeps it clear of the selection's resize handles.
  */
 export function linkBadgeCenter(item: Item, inset = 0): Vec | null {
-  if (!linkOf(item)) return null;
+  if (!item.jump && !linkOf(item)) return null;
   if (item.type === "stroke") return null;
   if (item.type === "shape" && (item.kind === "line" || item.kind === "arrow")) {
     const len = Math.hypot(item.x2 - item.x1, item.y2 - item.y1);

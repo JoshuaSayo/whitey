@@ -74,6 +74,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   11: (doc) => ({ ...doc, version: 12 }),
   // Unmarked poses retain the original contours under existing strokes.
   12: (doc) => ({ ...doc, version: 13 }),
+  // Existing items remain loose. Only new frames claim members.
+  13: (doc) => ({ ...doc, version: 14 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -156,10 +158,18 @@ function textFont(raw: any): { font?: string; fontName?: string } {
 export function sanitizeItem(raw: any): Item | null {
   if (!raw || typeof raw !== "object" || typeof raw.id !== "string") return null;
   const groupId = typeof raw.groupId === "string" ? raw.groupId : undefined;
+  const frame = raw.type === "shape" && raw.kind === "rect" && !raw.panel && typeof raw.frame === "string"
+    ? raw.frame.replace(/\s+/g, " ").trim().slice(0, 60) : "";
+  const target = raw.jump;
+  const jump = !raw.link && ["shape", "image", "note", "text"].includes(raw.type) &&
+    (target?.kind === "frame" || target?.kind === "spot") && typeof target.id === "string" && target.id && target.id.length <= 256
+    ? { kind: target.kind, id: target.id } : undefined;
   const base = {
     id: raw.id as string,
-    ...(groupId ? { groupId } : {}),
-    ...(typeof raw.panelId === "string" && raw.panelId && !raw.panel && raw.panelId !== raw.id
+    ...(groupId && !frame ? { groupId } : {}),
+    ...(jump ? { jump } : {}),
+    ...(!frame && typeof raw.frameId === "string" && raw.frameId ? {frameId: raw.frameId as string} : {}),
+    ...(!frame && typeof raw.panelId === "string" && raw.panelId && !raw.panel && raw.panelId !== raw.id
       ? { panelId: raw.panelId as string, ...(raw.bleed === true ? { bleed: true as const } : {}) } : {}),
     ...(raw.hidden === true ? { hidden: true as const } : {}),
     ...(raw.locked === true ? { locked: true as const } : {}),
@@ -196,9 +206,10 @@ export function sanitizeItem(raw: any): Item | null {
         y2: raw.y2,
         color: raw.color,
         width: raw.width,
-        fill: !!raw.fill,
+        fill: !frame && !!raw.fill,
+        ...(frame ? { frame } : {}),
         ...((raw.kind === "line" || raw.kind === "arrow") && raw.connector ? { connector: cleanConnector(raw.connector) } : {}),
-        ...(raw.kind === "rect" || raw.kind === "ellipse" ? rot : {}),
+        ...(!frame && (raw.kind === "rect" || raw.kind === "ellipse") ? rot : {}),
         ...ink(raw),
         ...link(raw),
       };

@@ -454,3 +454,11 @@ Pose constraints use model coordinates, so camera changes do not move pins. One 
 On Android 16, v0.1.33 died in WorkManagerInitializer before MainActivity. Room loads WorkDatabase_Impl by name. Both optimized APKs contained the class without its public zero-argument constructor. Keep the database name and the generated implementation with that constructor, and verify the compiled code in both APKs before upload. This follows the [R8 guidance on reflective construction](https://developer.android.com/topic/performance/app-optimization/full-mode). Keep shrinking enabled and let WorkManager initialize normally. No change to board storage or format 13.
 
 The first signed repair opened the board but both ML Kit registrars also lacked constructors. Keep their public no-argument constructors explicitly and check all three classes in each optimized APK. This leaves model downloads opt-in.
+
+## D64. Organize the existing whiteboard (2026-12-15)
+
+Format 14 adds a named rectangle, optional frame membership and an optional destination by frame or Spot ID. Format 13 migrates without inferring membership from existing rectangles. The standard pre-upgrade snapshot preserves the original. Frames can move, export and present a section together without clipping artwork. Their stable identifiers survive renames. A deleted destination remains repairable. Back holds up to 32 views in memory and clears on board load.
+
+Board tools lives on the current selection. Tidy Up computes preview positions from the original selection and commits once. Connector detours are derived geometry. The review step for handwritten ideas preserves ink by default. Practice works in the separate drawing pad and returns only the strokes the learner chooses to keep.
+
+Keep the GitHub landing page short. The official website hosts the illustrated tour, the in-app manual explains individual tools and the repository links to installation and contributor documentation.

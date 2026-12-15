@@ -1,9 +1,9 @@
+import { frameMembers } from "../model/board-frames";
 import { screenToWorld } from "../editor/camera";
 import { referencedAssets } from "../model/assets";
 import { itemsBBox, isPickable } from "../model/geometry";
 import { lettered, parseScript, styles } from "../model/lettering";
-import { branchIds } from "../model/mindmap";
-import { bindPanel, captureInPanel, isPanel, resolvePanels, withContents } from "../model/masks";
+import { bindPanel, captureInPanel, isPanel, resolvePanels } from "../model/masks";
 import { newId } from "../model/ids";
 import { parseClip, serializeClip, translateAll, withNewIds } from "../model/paste";
 import type { Vec } from "../model/types";
@@ -337,7 +337,7 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
     }
     store.onclick = async () => {
       if (!ed.selection.size || saving) return;
-      const ids = withContents(ed.items, branchIds(ed.items, ed.selection));
+      const ids = frameMembers(ed.items, ed.selection);
       const original = ed.items.filter((i) => ids.has(i.id));
       const items = resolvePanels(original.map((i) => (i.panelId && !ids.has(i.panelId) ? bindPanel(i) : i)));
       const entry: LibraryEntry = {

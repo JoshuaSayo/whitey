@@ -6,7 +6,7 @@ import { colors } from "./colors";
 import { ICONS } from "./icons";
 import type { WhiteyUI } from "./ui";
 
-function preview(row: WritingRow, renderer: Renderer): HTMLCanvasElement {
+export function previewInk(row: WritingRow, renderer: Renderer): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = 420;
   canvas.height = 116;
@@ -19,6 +19,19 @@ function preview(row: WritingRow, renderer: Renderer): HTMLCanvasElement {
   ctx.translate(-b.minX, -b.minY);
   renderer.drawItemsAt(ctx, row.strokes, k);
   return canvas;
+}
+
+export function addInkChoices(parent: HTMLElement, guesses: string[] | undefined, select: (text: string) => void) {
+  if (!guesses || guesses.length < 2) return;
+  const options = document.createElement("div");
+  options.className = "writing-options";
+  for (const guess of guesses.slice(0, 4)) {
+    const alt = document.createElement("button");
+    alt.textContent = guess;
+    alt.onclick = () => select(guess);
+    options.append(alt);
+  }
+  parent.append(options);
 }
 
 export function reviewWriting(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer: Renderer) {
@@ -99,67 +112,11 @@ export function reviewWriting(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer:
         field.oninput = () => { row.text = field.value; refresh(); };
         const entry = document.createElement("div");
         entry.append(field);
-        if (guesses[i]?.length > 1) {
-          const options = document.createElement("div");
-          options.className = "writing-options";
-          for (const guess of guesses[i].slice(0, 4)) {
-            const alt = document.createElement("button");
-            alt.textContent = guess;
-            alt.onclick = () => { row.text = field.value = guess; refresh(); };
-            options.append(alt);
-          }
-          entry.append(options);
-        }
-        section.append(preview(row, renderer), entry);
+        addInkChoices(entry, guesses[i], guess => { row.text = field.value = guess; refresh(); });
+        section.append(previewInk(row, renderer), entry);
         lines.append(section);
       });
       refresh();
-    }
-
-    function manual(message: string) {
-      review([], (message + " Type what you see. Empty lines stay in ink.").trim());
-    }
-    async function read(download = false) {
-      status.textContent = download ? "Downloading the reader…" : "Reading your handwriting on this device…";
-      try {
-        if (download) await ink.download();
-        else await ink.start();
-        if (!live()) return;
-        if (ink.status?.needsDownload) {
-          if (ink.state === "downloading") {
-            manual("The reader is downloading. Reopen when it’s ready.");
-            return;
-          }
-          const size = ink.status.downloadSize;
-          status.textContent = (ink.error ? "Download failed. Try again when online. " : "") +
-            "Download the English and Filipino reader" + (size ? " (" + size + ")" : "") +
-            " once to read handwriting offline. Your writing stays here.";
-          const yes = document.createElement("button");
-          yes.className = "secondary";
-          yes.textContent = ink.error ? "Retry download" : "Download reader";
-          yes.onclick = () => void read(true);
-          const skip = document.createElement("button");
-          skip.className = "secondary";
-          skip.textContent = "Type it myself";
-          skip.onclick = () => manual("");
-          status.append(document.createElement("br"), yes, skip);
-          return;
-        }
-        if (!ink.status?.available) {
-          manual(ink.status?.reason === "no-recognizer"
-            ? "Install Handwriting in Windows language options for automatic reading."
-            : "Automatic reading is unavailable here.");
-          return;
-        }
-        const guesses = await ink.readSelection(rows, live);
-        review(guesses, guesses.some(g => g.length)
-          ? "Check the words or edit them. Empty lines stay in ink."
-          : "No words found. Type what you see or try a smaller selection.");
-      } catch {
-        if (!live()) return;
-        if (download && ink.status?.needsDownload) void read();
-        else manual("Whitey couldn’t read the selection.");
-      }
     }
 
     apply.onclick = () => {
@@ -182,6 +139,59 @@ export function reviewWriting(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer:
       if (mapping) ui.maps.showMap();
       else ed.revealItems([result.selected]);
     };
-    void read();
+    readWriting(ink, rows, status, live, review);
   });
+}
+
+/** Shared on-device reader, explicit download consent and manual fallback for handwriting dialogs. */
+export function readWriting(
+  ink: InkIndex, rows: WritingRow[], status: HTMLElement, live: () => boolean,
+  review: (guesses: string[][], message: string) => void,
+) {
+  function manual(message: string) {
+    review([], (message + " Type what you see. Empty lines stay in ink.").trim());
+  }
+  async function read(download = false) {
+    status.textContent = download ? "Downloading the reader…" : "Reading your handwriting on this device…";
+    try {
+      if (download) await ink.download();
+      else await ink.start();
+      if (!live()) return;
+      if (ink.status?.needsDownload) {
+        if (ink.state === "downloading") {
+          manual("The reader is downloading. Reopen when it’s ready.");
+          return;
+        }
+        const size = ink.status.downloadSize;
+        status.textContent = (ink.error ? "Download failed. Try again when online. " : "") +
+          "Download the English and Filipino reader" + (size ? " (" + size + ")" : "") +
+          " once to read handwriting offline. Your writing stays here.";
+        const yes = document.createElement("button");
+        yes.className = "secondary";
+        yes.textContent = ink.error ? "Retry download" : "Download reader";
+        yes.onclick = () => void read(true);
+        const skip = document.createElement("button");
+        skip.className = "secondary";
+        skip.textContent = "Type it myself";
+        skip.onclick = () => manual("");
+        status.append(document.createElement("br"), yes, skip);
+        return;
+      }
+      if (!ink.status?.available) {
+        manual(ink.status?.reason === "no-recognizer"
+          ? "Install Handwriting in Windows language options for automatic reading."
+          : "Automatic reading is unavailable here.");
+        return;
+      }
+      const guesses = await ink.readSelection(rows, live);
+      review(guesses, guesses.some(g => g.length)
+        ? "Check the words or edit them. Empty lines stay in ink."
+        : "No words found. Type what you see or try a smaller selection.");
+    } catch {
+      if (!live()) return;
+      if (download && ink.status?.needsDownload) void read();
+      else manual("Whitey couldn’t read the selection.");
+    }
+  }
+  void read();
 }

@@ -65,10 +65,21 @@ function demonstration(svg: SVGSVGElement, hint: HTMLElement) {
   return { play, stop };
 }
 
-type Draft = { ink: StrokeItem[]; step: number; beforeRetry?: StrokeItem[] };
+export type PracticeDraft = { ink: StrokeItem[]; beforeRetry?: StrokeItem[] };
+type Draft = PracticeDraft & { step: number };
 
-function practicePad(canvas: HTMLCanvasElement, editor: StudioDeps["editor"], demo: ReturnType<typeof demonstration>,
-                     draft: () => Draft, changed: () => void) {
+/** Both guided lessons and board references use the same pointer handling and local undo. */
+export function practicePad(root: HTMLElement, { editor, ui }: Pick<StudioDeps, "editor" | "ui">,
+                            draft: () => PracticeDraft, onStart?: () => void) {
+  const canvas = root.querySelector<HTMLCanvasElement>(".academy-ink")!;
+  const undo = root.querySelector<HTMLButtonElement>(".academy-undo")!;
+  const retry = root.querySelector<HTMLButtonElement>(".academy-retry")!;
+  const add = root.querySelector<HTMLButtonElement>(".academy-add")!;
+  function controls() {
+    const current = draft();
+    undo.disabled = !current.ink.length && !current.beforeRetry;
+    add.disabled = retry.disabled = !current.ink.length;
+  }
   // Use a fixed logical sheet so the guide, pen samples and ink stay aligned across rotations.
   const scale = 3;
   canvas.width = SHEET.width * scale;
@@ -109,7 +120,7 @@ function practicePad(canvas: HTMLCanvasElement, editor: StudioDeps["editor"], de
     if (active || e.button !== 0 || !e.isPrimary) return;
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
-    demo.stop();
+    onStart?.();
     active = { pointer: e.pointerId, stroke: {
       type: "stroke", id: "practice", width: 3.6, pressure: e.pointerType === "pen", color: "#2f3047", points: [],
     }};
@@ -126,12 +137,42 @@ function practicePad(canvas: HTMLCanvasElement, editor: StudioDeps["editor"], de
     current.beforeRetry = undefined;
     active = undefined;
     paint();
-    changed();
+    controls();
   };
   canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
     if (active?.pointer === e.pointerId) cancel();
   };
-  return cancel;
+  function refresh() {
+    cancel();
+    controls();
+  }
+  undo.onclick = () => {
+    const current = draft();
+    current.ink = current.beforeRetry ?? current.ink.slice(0, -1);
+    current.beforeRetry = undefined;
+    refresh();
+  };
+  retry.onclick = () => {
+    const current = draft();
+    current.beforeRetry = current.ink;
+    current.ink = [];
+    refresh();
+  };
+  // Clearing a sheet disables Retry, moving focus out of the controls in WebView2.
+  function keydown(e: KeyboardEvent) {
+    if (!root.isConnected || !ui.dialog.open) return;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      undo.click();
+    }
+  }
+  document.addEventListener("keydown", keydown);
+  function dispose() {
+    document.removeEventListener("keydown", keydown);
+    cancel();
+    canvas.width = 0;
+  }
+  return { refresh, dispose };
 }
 
 export function openAcademy({ ui, editor }: StudioDeps) {
@@ -152,7 +193,7 @@ export function openAcademy({ ui, editor }: StudioDeps) {
       </div>
       <div class="academy-paper">
         <svg class="academy-guide" aria-hidden="true" viewBox="${box}"></svg>
-        <canvas aria-label="Practice pad"></canvas>
+        <canvas class="academy-ink" aria-label="Practice pad"></canvas>
         <small class="academy-hint" role="status"></small>
       </div>
       <div class="academy-tools">
@@ -173,8 +214,6 @@ export function openAcademy({ ui, editor }: StudioDeps) {
     const toggle = find(".academy-toggle");
     const guide = find<SVGSVGElement>(".academy-guide");
     const fade = find<HTMLInputElement>("input");
-    const undo = find(".academy-undo");
-    const retry = find(".academy-retry");
     const replay = find(".academy-replay");
     const back = find(".academy-back");
     const next = find(".academy-next");
@@ -187,13 +226,9 @@ export function openAcademy({ ui, editor }: StudioDeps) {
     let draft: Draft;
     let warned = false;
     let practiceOpacity = fade.value;
-    const cancel = practicePad(find<HTMLCanvasElement>("canvas"), editor, demo, () => draft, controls);
+    const pad = practicePad(root, { editor, ui }, () => draft, demo.stop);
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
-    function controls() {
-      undo.disabled = !draft.ink.length && !draft.beforeRetry;
-      add.disabled = retry.disabled = !draft.ink.length;
-    }
     function save(current = lesson.id) {
       if (!saveAcademy({ ...progress, current }) && !warned) {
         warned = true;
@@ -239,7 +274,7 @@ export function openAcademy({ ui, editor }: StudioDeps) {
       });
     }
     function step(index: number) {
-      cancel();
+      pad.refresh();
       draft.step = index;
       const review = index === lesson.steps.length;
       const done = review && !nextLesson(progress);
@@ -253,7 +288,6 @@ export function openAcademy({ ui, editor }: StudioDeps) {
       fade.value = review && draft.ink.length ? "0" : practiceOpacity;
       demo.play(lesson, index, !review && !motion.matches && Number(fade.value) > 0);
       showGuide();
-      controls();
     }
     function choose(choice: Lesson) {
       lesson = choice;
@@ -297,27 +331,6 @@ export function openAcademy({ ui, editor }: StudioDeps) {
       }
       step(draft.step + 1);
     };
-    undo.onclick = () => {
-      draft.ink = draft.beforeRetry ?? draft.ink.slice(0, -1);
-      draft.beforeRetry = undefined;
-      cancel();
-      controls();
-    };
-    // Clearing a sheet disables Retry, moving focus out of the controls in WebView2.
-    function keydown(e: KeyboardEvent) {
-      if (!root.isConnected || !ui.dialog.open) return;
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        undo.click();
-      }
-    }
-    document.addEventListener("keydown", keydown);
-    retry.onclick = () => {
-      draft.beforeRetry = draft.ink;
-      draft.ink = [];
-      cancel();
-      controls();
-    };
     add.onclick = () => {
       if (editor.readOnly || editor.presenting || editor.inTransient || !draft.ink.length || !ui.dialog.open) return;
       const ink = academyInk(draft.ink, editor.view, editor.viewportW, editor.viewportH);
@@ -328,12 +341,10 @@ export function openAcademy({ ui, editor }: StudioDeps) {
     function cleanup() {
       if (root.isConnected && ui.dialog.open) return;
       ui.dialog.removeEventListener("close", cleanup);
-      document.removeEventListener("keydown", keydown);
       demo.stop();
-      cancel();
+      pad.dispose();
       drafts.clear();
       draft = { ink: [], step: 0 };
-      find<HTMLCanvasElement>("canvas").width = 0;
     }
     ui.dialog.addEventListener("close", cleanup);
     choose(lesson);

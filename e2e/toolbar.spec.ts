@@ -224,7 +224,7 @@ test.describe("phone dock", () => {
     await expect(sheet).toHaveCount(0);
 
     await page.click(".add-btn");
-    await sheet.locator('.sheet-tile:has-text("Sticky note")').click();
+    await sheet.getByRole("button", { name: "Sticky note", exact: true }).click();
     const all = await items(page);
     expect(all).toHaveLength(1);
     expect(all[0].type).toBe("note");
@@ -252,7 +252,7 @@ test.describe("phone dock", () => {
     await expect(strip).toHaveCount(0);
 
     await page.click(".add-btn");
-    await page.locator('.sheet-tile:has-text("Sticky note")').click();
+    await page.getByRole("button", { name: "Sticky note", exact: true }).click();
     await page.keyboard.type("hi");
     await page.evaluate(() => {
       const ed = (window as any).whitey.editor;
