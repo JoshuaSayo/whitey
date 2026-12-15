@@ -1,0 +1,43 @@
+dialog:has(.list-style) {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+}
+.list-style .list-options {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 6px;
+}
+.list-options button {
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  min-height: 42px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #49358b;
+  background: var(--accent-soft);
+}
+.list-options button:hover { border-color: var(--accent); }
+.list-options button:active { color: white; background: var(--accent); }
+.list-style textarea {
+  width: 100%;
+  min-height: 6em;
+  max-height: 42dvh;
+  padding: 12px;
+  font: 17px/1.5 "Segoe UI", sans-serif;
+  color: #3a342e;
+  border-radius: 10px;
+  border: 1px solid #0002;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+.list-style :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.list-style small { color: #665e53; font-size: 13px; }
+@media (max-width: 420px), (max-height: 480px) {
+  .dlg.list-style { padding: 14px; gap: 8px; }
+  .list-options button { font-size: 14px; }
+}
+@media (max-height: 480px) {
+  .list-style .actions { position: sticky; bottom: 0; background: var(--surface); padding: 6px 0; }
+}

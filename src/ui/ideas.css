@@ -23,6 +23,7 @@ dialog:has(.ideas .idea-review:not([hidden])) { width: min(760px, calc(100vw - 2
 .ideas .idea-entry textarea { margin: 10px 0 6px; max-height: 44dvh; }
 .idea-entry small { font-size: 13px; color: #665e53; }
 .idea-entry .over { color: var(--danger); }
+.idea-output { margin-bottom: 8px; }
 .idea-columns {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
@@ -103,7 +104,7 @@ dialog:has(.ideas .idea-review:not([hidden])) { width: min(760px, calc(100vw - 2
   .dlg.ideas { padding: 14px; gap: 8px; }
   .ideas .writing-mode button { font-size: 13px; padding: 0 3px; gap: 4px; }
   .idea-columns { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .idea-lines { max-height: 31dvh; }
+  .idea-lines { max-height: min(31dvh, max(104px, 70dvh - 260px)); }
   .idea-line button { min-height: 38px; }
   .idea-columns ol {
     display: flex;
@@ -113,6 +114,8 @@ dialog:has(.ideas .idea-review:not([hidden])) { width: min(760px, calc(100vw - 2
     scroll-snap-type: x proximity;
   }
   .idea-columns li { flex: 0 0 68%; min-height: 72px; font-size: 16px; scroll-snap-align: center; }
+  .idea-columns ol.one-checklist { display: block; }
+  .idea-columns ol.one-checklist li { min-height: 0; }
   .ideas .actions { gap: 5px; }
   .ideas .actions button { min-height: 42px; font-size: 13px; padding: 0 8px; }
 }

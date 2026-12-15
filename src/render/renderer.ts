@@ -1,3 +1,4 @@
+import { checklistLineAt, hasList, layoutNote } from "../model/checklist";
 import { isBoardFrame } from "../model/board-frames";
 import { fadeStrength } from "../model/aids";
 import { drawPose } from "./pose";
@@ -20,7 +21,7 @@ import { isConnector } from "../model/connectors";
 import { visibleWorldRect, worldToScreen } from "../editor/camera";
 import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox, linkBadgeCenter, localBox } from "../model/geometry";
 import { CARD_TEXT_H, CARD_W, linkKind, siteName } from "../model/links";
-import type { BBox, BoardLook, ImageItem, Item, LinkItem, NoteItem, PaperColor, Pattern, ShapeItem, StrokeItem, TextItem, View } from "../model/types";
+import type { BBox, BoardLook, ImageItem, Item, LinkItem, NoteItem, PaperColor, Pattern, ShapeItem, StrokeItem, TextItem, Vec, View } from "../model/types";
 
 export const PAPER = "#f8f5ef";
 /** Paper colors for Menu > Board background. Cream is the paper Whitey always had. */
@@ -148,20 +149,31 @@ export function strokePath(s: StrokeItem, last = true): Path2D {
 
 // ----- notes and text ----------------------------------------------------
 
-let layoutCache = new WeakMap<NoteItem | TextItem, string[]>();
+let layoutCache = new WeakMap<TextItem, string[]>();
+let noteCache = new WeakMap<NoteItem, ReturnType<typeof layoutNote>>();
 
 /** Forget wrapped lines, e.g. once a font has loaded and the same text measures differently. */
 export function resetTextLayout(): void {
   layoutCache = new WeakMap();
+  noteCache = new WeakMap();
+}
+
+/** A note created at high zoom may be narrower than two fixed paper margins. */
+export function notePadding(n: NoteItem): number {
+  return hasList(n) ? Math.min(NOTE_PAD, n.fontSize * .7) : NOTE_PAD;
+}
+
+export function noteLayout(ctx: CanvasRenderingContext2D, n: NoteItem) {
+  const cached = noteCache.get(n);
+  if (cached) return cached;
+  ctx.font = `${n.fontSize}px ${NOTE_FONT}`;
+  const layout = layoutNote(n, notePadding(n), (text, width) => wrapLines(ctx, text, width));
+  noteCache.set(n, layout);
+  return layout;
 }
 
 export function noteLines(ctx: CanvasRenderingContext2D, n: NoteItem): string[] {
-  const cached = layoutCache.get(n);
-  if (cached) return cached;
-  ctx.font = `${n.fontSize}px ${NOTE_FONT}`;
-  const lines = wrapLines(ctx, n.text, Math.max(10, n.w - NOTE_PAD * 2));
-  layoutCache.set(n, lines);
-  return lines;
+  return noteLayout(ctx, n).rows.map(r => r.text);
 }
 
 export function textLines(ctx: CanvasRenderingContext2D, t: TextItem): string[] {
@@ -181,22 +193,24 @@ export function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: num
     let line = "";
     for (const w of words) {
       const test = line + w;
-      if (ctx.measureText(test).width <= maxW || line === "") {
-        // break very long words by characters
-        if (line === "" && ctx.measureText(w).width > maxW) {
-          let chunk = "";
-          for (const ch of w) {
-            if (ctx.measureText(chunk + ch).width > maxW && chunk) {
-              lines.push(chunk);
-              chunk = "";
-            }
-            chunk += ch;
-          }
-          line = chunk;
-        } else line = test;
-      } else {
-        lines.push(line.trimEnd());
-        line = w.trimStart();
+      if (ctx.measureText(test).width <= maxW) {
+        line = test;
+        continue;
+      }
+      // The next word may itself be wider than a whole line.
+      if (line) lines.push(line.trimEnd());
+      const word = line ? w.trimStart() : w;
+      if (line && ctx.measureText(word).width <= maxW) {
+        line = word;
+        continue;
+      }
+      line = "";
+      for (const ch of word) {
+        if (line && ctx.measureText(line + ch).width > maxW) {
+          lines.push(line);
+          line = "";
+        }
+        line += ch;
       }
     }
     lines.push(line.trimEnd());
@@ -553,6 +567,19 @@ export class Renderer {
     ctx.restore();
   }
 
+  /** Expand only list notes, keeping the top edge fixed even when turned. */
+  fitList(n: NoteItem): NoteItem {
+    const { marked, height } = noteLayout(this.measureCtx, n);
+    if (!marked || n.h >= height) return n;
+    const half = (height - n.h) / 2;
+    const a = n.rot ?? 0;
+    return { ...n, h: height, x: n.x - Math.sin(a) * half, y: n.y + (Math.cos(a) - 1) * half };
+  }
+
+  checklistLineAt(n: NoteItem, p: Vec): number | undefined {
+    return checklistLineAt(n, noteLayout(this.measureCtx, n), p);
+  }
+
   /** Width and height a text layer needs: its longest line (up to `maxW`) and its wrapped lines. */
   measureText(text: string, fontSize: number, maxW: number, look: TextLook = {}): { w: number; h: number } {
     const ctx = this.measureCtx;
@@ -593,11 +620,23 @@ export class Renderer {
    * Draw items onto any canvas whose transform is already set, at `pixelScale`
    * device pixels per board unit (exports and previews).
    */
-  drawItemsAt(ctx: CanvasRenderingContext2D, items: readonly Item[], pixelScale: number): void {
+  drawItemsAt(ctx: CanvasRenderingContext2D, items: readonly Item[], pixelScale: number, translationSource?: readonly Item[]): void {
     this.exportScale = pixelScale;
     try {
       this.drawBranches(ctx, items);
-      for (const it of items) if (!isHidden(it)) this.drawItem(ctx, it);
+      for (const [i, it] of items.entries()) {
+        if (isHidden(it)) continue;
+        const original = translationSource?.[i];
+        // Make Room preserves stroke and clip shapes in paint order. Reuse the
+        // cached original outline while the preview translates them together.
+        if (it.type === "stroke" && it !== original && original?.type === "stroke" &&
+            original.id === it.id && it.points.length === original.points.length && it.points.length >= 2) {
+          ctx.save();
+          ctx.translate(it.points[0] - original.points[0], it.points[1] - original.points[1]);
+          this.drawItem(ctx, original);
+          ctx.restore();
+        } else this.drawItem(ctx, it);
+      }
     } finally {
       this.exportScale = null;
     }
@@ -633,13 +672,40 @@ export class Renderer {
       ctx.fillStyle = "#3a342e";
       ctx.font = `${n.fontSize}px ${NOTE_FONT}`;
       ctx.textBaseline = "top";
-      const lh = n.fontSize * 1.3;
-      const lines = noteLines(ctx, n);
-      let y = n.y + NOTE_PAD;
-      for (const line of lines) {
-        if (y > n.y + n.h) break;
-        ctx.fillText(line, n.x + NOTE_PAD, y);
-        y += lh;
+      const { rows, progress, left, box } = noteLayout(ctx, n);
+      for (const row of rows) {
+        if (row.y > n.y + n.h) break;
+        const mid = row.y + .55 * n.fontSize;
+        if (row.mark === "•") {
+          ctx.beginPath();
+          ctx.arc(left + box / 2, mid, box * .18, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (row.mark) {
+          ctx.save();
+          ctx.strokeStyle = "#514379";
+          ctx.lineWidth = box * .1;
+          roundRect(ctx, left, mid - box / 2, box, box, box * .19);
+          if (row.done) {
+            ctx.fillStyle = "#514379";
+            ctx.fill();
+            ctx.strokeStyle = "#fff";
+            ctx.lineCap = ctx.lineJoin = "round";
+            ctx.lineWidth = box * .13;
+            ctx.beginPath();
+            ctx.moveTo(left + box * .22, mid);
+            ctx.lineTo(left + box * .43, mid + box * .2);
+            ctx.lineTo(left + box * .79, mid - box * .21);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillText(row.text, row.x, row.y);
+        if (row.done) ctx.fillRect(row.x, mid, ctx.measureText(row.text).width, box * .07);
+      }
+      if (progress) {
+        ctx.font = `bold ${progress.size}px sans-serif`;
+        ctx.fillStyle = "#514379";
+        ctx.fillText(progress.text, progress.x, progress.y);
       }
     }
     const count = n[branchState];
