@@ -171,6 +171,20 @@ for (const reel of all(".reel")) {
       media[n].play().catch(() => {}); // Controls remain available.
     }
   }));
+  for (const link of all("[data-watch]", reel.closest(".feature") || reel)) {
+    const index = media.findIndex(item => item.id === link.dataset.watch);
+    const video = media[index];
+    if (!(video instanceof HTMLVideoElement)) continue;
+    link.addEventListener("click", event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      pick(index);
+      video.scrollIntoView({block:"center", behavior:"instant"});
+      video.focus({preventScroll:true});
+      video.currentTime = 0;
+      video.play().catch(() => {}); // The viewer can still use the native controls.
+    });
+  }
   pick(0);
   reel.classList.add("enhanced");
   $(".clips", reel).hidden = false;

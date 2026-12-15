@@ -14,6 +14,12 @@
 - Flowchart at 320, 390 and 1280 px plus landscape. Checked dragging, keyboard movement, inserting on an arrow, undo and redo, drawing a diamond, editing, connecting, deleting, reset and links between the demo and three real app screenshots. Reviewed the narrow layout after insertion.
 - App regression checks passed. TypeScript, 489 unit tests, 278 browser tests, Rust formatting, strict Clippy, 20 Rust tests and the separately run live check. No installer or physical device changes for this website update.
 
+## Website · Point things out · v0.1.38 preparation
+
+- Recorded the bundled mood board in the browser build. The app's laser circles the moon, the spotlight moves to the sun and temporary ink underlines Peach light. Verified the overlay disappears two seconds after pointer release and the board items are identical.
+- Tested direct playback, switching clips and pausing in the Present gallery. Both silent files run for 10 seconds at 1200 × 750, 30 fps. Chrome failed to decode the first WebM beyond its opening frame. Re-encoded the fallback with a standard video range and checked playback and seeking in both files. The website test now exercises each supported source separately.
+- Sticky Notes & References remains an isolated design review. No change to the app, stored board format, published release or user data.
+
 ## Automated
 
 | Suite | Command | What it covers |

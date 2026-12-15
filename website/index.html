@@ -1170,11 +1170,15 @@
             <p><b>Mini-map.</b> Find a board frame or saved Spot. Reorder frames for a presentation without changing the layers, then present or export one section at a time.</p>
             <p><b>Time-lapse.</b> Tap Record, then draw. Tap Whitey’s camera to replay your work and save a GIF or video. <a href="/media/replay-4k.mp4" download="Whitey-Fuji-4K.mp4">Download the 4K Fuji sketch</a> (15 seconds, 5.2 MB).</p>
             <p><b>Present mode.</b> Order your Spots like slides. Press F5 on Windows to hide the tools and glide between views with the arrow keys.</p>
-            <p><b>Point things out.</b> Guide the eye with a laser or spotlight. Underline a word with ink that fades in two seconds and leaves the board untouched.</p>
+            <p><b>Point things out.</b> Guide the eye with a laser or spotlight. Underline a word with ink that fades in two seconds and leaves the board untouched. <a href="/media/point.mp4" data-watch="point-demo">Watch the 10-second demo</a></p>
             <p><b>Export.</b> Save the board, selection, or visible area as PNG, JPG, SVG, or PDF. Use a transparent PNG for artwork you want to reuse.</p>
           </div>
           <div class="reel">
             <div class="screen">
+              <video id="point-demo" preload="none" controls muted playsinline poster="/media/point-poster.jpg" aria-label="Point things out. A laser circles the moon, a spotlight moves to the sun and a line under Peach light fades away. 10 seconds, silent.">
+                <source src="/media/point.mp4" type="video/mp4" />
+                <source src="/media/point.webm" type="video/webm" />
+              </video>
               <a href="/media/spots.jpg" class="still"><img src="/media/spots.jpg" loading="lazy" alt="Spots saved as named views on a board" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
               <video preload="none" controls muted playsinline poster="/media/replay.png" aria-label="Time-lapse of Mount Fuji drawn in Whitey, 15 seconds, silent">
                 <source src="/media/replay.mp4" type="video/mp4" />
@@ -1187,7 +1191,8 @@
               </video>
             </div>
             <div class="clips" role="group" aria-label="Present previews" hidden>
-              <button type="button" aria-pressed="true">Saved Spots</button>
+              <button type="button" aria-pressed="true">Point things out</button>
+              <button type="button" aria-pressed="false">Saved Spots</button>
               <button type="button" aria-pressed="false">Time-lapse</button>
               <button type="button" aria-pressed="false">Mini-map</button>
               <button type="button" aria-pressed="false">Navigate a board</button>

@@ -106,6 +106,8 @@ node website/capture/templates.cjs
 node website/capture/views.cjs
 ```
 
+To record **Point things out**, run `npm run build` and `node website/capture/point.cjs` with FFmpeg on PATH or its executable path in `FFMPEG`. The script opens the bundled mood board in an isolated browser, drives the actual presentation controls for 10 seconds at 30 fps and checks that the ink disappears and the original items stay unchanged. Include `point.mp4`, `point.webm` and `point-poster.jpg` together.
+
 To regenerate the original recorded clips, install ffmpeg and run `npm i --no-save hersheytext` followed by `node website/capture/capture.cjs`. This uses public-domain Hershey stroke fonts for simulated pen input.
 
 ## Deploy on Vercel
