@@ -139,9 +139,10 @@ export function dragEnd(s: Connected, end: "from" | "to", p: Vec, items: readonl
 
 /** A copied endpoint may only bind to an object in the same copy. */
 export function remapConnections(originals: readonly Item[], copies: Item[]): Item[] {
-  if (!copies.some(i => i.jump || i.frameId || isConnector(i) || isIdea(i) || i.panelId || lettered(i))) return copies;
+  if (!copies.some(i => isBoardFrame(i) || i.jump || i.frameId || isConnector(i) || isIdea(i) || i.panelId || lettered(i))) return copies;
   const ids = new Map(originals.map((it, i) => [it.id, copies[i].id]));
   return copies.map(it => {
+    if (isBoardFrame(it)) it = { ...it, frameOrder: undefined };
     if (it.frameId) it = { ...it, frameId: ids.get(it.frameId) };
     if (it.jump?.kind === "frame" && ids.has(it.jump.id)) {
       it = { ...it, jump: { kind: "frame", id: ids.get(it.jump.id)! } };

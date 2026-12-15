@@ -4,6 +4,7 @@ import { bindPanel, captureInPanel, withContents } from "../model/masks";
 import { matchesFilter, penButton, pressure, type QuickAction } from "../model/pen-controls";
 import { panBy, pinchView, screenToWorld, visibleWorldRect, zoomAt } from "./camera";
 import type { Editor } from "./editor";
+import { toggleCheck } from "../model/checklist";
 import { connectShape, dragEnd, isConnector, type Connected } from "../model/connectors";
 import { eraseAlong } from "../model/erase";
 import {
@@ -44,6 +45,7 @@ interface Hold {
 
 type Gesture =
   | { kind: "pan"; lastX: number; lastY: number; inert?: boolean; quick?: boolean }
+  | { kind: "check"; note: NoteItem; line: number; sx: number; sy: number; moved: boolean }
   | { kind: "point" }
   | { kind: "pinch"; ids: [number, number]; start: View; a0: Vec; b0: Vec }
   | {
@@ -95,6 +97,7 @@ export interface InputCallbacks {
   penAction(action: QuickAction): void;
   point(phase: "start" | "move" | "end" | "leave" | "cancel", x: number, y: number): boolean;
   /** Open the inline editor for a sticky note or a text layer. */
+  offerContinuation?(id: string): void;
   editNote(id: string): void;
   /** Commit the open note editor (called before most other interactions). */
   commitNoteEdit(): void;
@@ -291,6 +294,7 @@ export class InputController {
       return;
     }
 
+    let check: Gesture | null = null;
     // The round link button opens the link (with Select, the hand, or while presenting).
     if (e.button === 0 && !isPenEraser && !this.spaceHeld && !ed.editingNoteId && (ed.tool === "lasso" || ed.tool === "hand" || ed.presenting)) {
       const reach = (e.pointerType === "touch" ? LINK_BADGE_PX + 8 : LINK_BADGE_PX + 3) / ed.view.zoom;
@@ -302,6 +306,14 @@ export class InputController {
         ? ed.items.filter(i => matchesFilter(i, ed.lassoFilter)) : ed.items;
       const linked = onHandle ? undefined : linkBadgeAt(pool, this.world(e), reach, LINK_BADGE_INSET / ed.view.zoom);
       if (linked?.jump && this.cb.jumpTo) { this.cb.jumpTo(linked.id); return; }
+      if (!onHandle && !linked && !ed.presenting && !ed.readOnly && (ed.tool === "lasso" || ed.tool === "hand")) {
+        const p = this.world(e);
+        const note = topItemAt(pool, p, 0);
+        if (note?.type === "note" && !note.locked && !note.topic) {
+          const line = this.renderer.checklistLineAt(note, p);
+          if (line !== undefined) check = { kind: "check", note, line, sx, sy, moved: false };
+        }
+      }
       const url = linked && linkOf(linked);
       if (url && this.cb.openLink) {
         this.cb.openLink(url);
@@ -317,7 +329,8 @@ export class InputController {
     }
 
     let gesture: Gesture | null = null;
-    if (ed.presenting && e.button === 0 && !key && !this.spaceHeld && this.cb.point("start", sx, sy)) {
+    if (check) gesture = check;
+    else if (ed.presenting && e.button === 0 && !key && !this.spaceHeld && this.cb.point("start", sx, sy)) {
       gesture = { kind: "point" };
     } else if (wantsPan && !isPenEraser) {
       gesture = { kind: "pan", lastX: sx, lastY: sy, quick };
@@ -667,6 +680,15 @@ export class InputController {
     const g = this.active.gesture;
     const { sx, sy } = this.local(e);
     switch (g.kind) {
+      case "check":
+        if (Math.hypot(sx - g.sx, sy - g.sy) > 8) {
+          g.moved = true;
+          if (ed.tool === "hand" || (e.pointerType === "touch" && !this.fingerDraws)) {
+            ed.setView(panBy(ed.view, sx - g.sx, sy - g.sy));
+            this.active.gesture = {kind:"pan",lastX:sx,lastY:sy};
+          }
+        }
+        break;
       case "point":
         this.cb.point("move", sx, sy);
         break;
@@ -807,7 +829,8 @@ export class InputController {
             if (!base) return it;
             const scaled = scaleItem(base, anchor.x, anchor.y, sxScale, syScale, g.reflow);
             // Text layers grow or shrink in height to fit their rewrapped text.
-            return scaled.type === "text" ? this.renderer.fitText(scaled) : scaled;
+            return scaled.type === "text" ? this.renderer.fitText(scaled) :
+              scaled.type === "note" && g.reflow ? this.renderer.fitList(scaled) : scaled;
           }),
         );
         break;
@@ -992,7 +1015,19 @@ export class InputController {
         if (ed.shapeKind === "connector") {
           ed.setTool("lasso");
           ed.commit([...ed.items, result], "Connect", [result.id]);
+          if (result.connector?.from && !result.connector.to) {
+            queueMicrotask(() => this.cb.offerContinuation?.(result.id));
+          }
         } else ed.commit([...ed.items, result], isConnector(result) ? "Connect" : "Shape");
+        break;
+      }
+      case "check": {
+        if (!cancelled && !g.moved && e && ed.items.includes(g.note)) {
+          const {sx, sy} = this.local(e);
+          if (Math.hypot(sx-g.sx, sy-g.sy) <= 8) {
+            ed.patchItem(g.note.id, () => ({ ...g.note, text: toggleCheck(g.note.text, g.line) }), "Check item");
+          }
+        }
         break;
       }
       case "note": {

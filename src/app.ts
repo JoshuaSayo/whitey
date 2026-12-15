@@ -69,6 +69,7 @@ import type { BoardFileRef, Platform, Settings, UpdateInfo } from "./platform/pl
 import { Renderer, setTextFamilies } from "./render/renderer";
 import { LinkController } from "./ui/links";
 import { ClipboardController } from "./ui/clipboard";
+import { offerContinuation } from "./ui/continue-end";
 import { openExportDialog } from "./ui/export";
 import { FindBar } from "./ui/find";
 import { InkIndex } from "./editor/ink-index";
@@ -208,7 +209,7 @@ export class WhiteyApp implements AppActions {
     this.ui = new WhiteyUI(this.editor, this.renderer, this);
     tailHandle(this.comicDeps());
     setupSketch(this.comicDeps(),()=>this.poses());
-    this.miniMap = new MiniMap(this.editor, this.renderer);
+    this.miniMap = new MiniMap(this.editor, this.renderer, () => this.ui.frameOverview(), id => this.ui.visitFrame(id));
     this.assets.onLoaded(() => this.miniMap.refresh());
     this.recording = new Recording(this.editor, platform, message => {
       document.documentElement.toggleAttribute("data-recording", this.recording.running);
@@ -217,6 +218,7 @@ export class WhiteyApp implements AppActions {
     recordBadge(() => this.openReplay());
     this.quick = new QuickMenu(this.editor, this.ui, () => this.onToolPrefsChanged(), () => this.openPreferences("pen"));
     this.input = new InputController(this.editor, this.renderer, document.getElementById("stage")!, {
+      offerContinuation: id => offerContinuation(this.ui, this.editor, id, () => this.fonts.newTextFont()),
       editNote: (id) => this.ui.editNote(id),
       commitNoteEdit: () => this.ui.commitNoteEdit(),
       addText: (at) => this.ui.addText(at),
@@ -1125,7 +1127,7 @@ export class WhiteyApp implements AppActions {
       assets: this.assets, fonts: this.fonts }, mode);
   }
 
-  exportBoard(): void {
+  exportBoard(asImage = false): void {
     this.ui.closePopover();
     this.ui.commitNoteEdit();
     openExportDialog({
@@ -1140,7 +1142,7 @@ export class WhiteyApp implements AppActions {
         this.settings.export = { format: o.format, scale: o.scale, background: o.background };
         this.scheduleSettingsSave();
       },
-    });
+    }, asImage);
   }
 
   // -------------------------------------------------------------------- find

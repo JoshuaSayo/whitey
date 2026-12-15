@@ -17,6 +17,8 @@ import { PAPERS, PATTERN_NAMES } from "../render/renderer";
 import { buildSpotsMenu, type SpotsMenuHooks } from "./spots";
 import { worldToScreen } from "../editor/camera";
 import type { InputController } from "../editor/input";
+import { openMakeRoom } from "./make-room";
+import { openFrameOverview } from "./frame-overview";
 import { newId } from "../model/ids";
 import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextStylePatch } from "../model/text";
 import { BUILTIN_FONTS, CLASSIC, isFontFile, type FontEntry } from "../model/fonts";
@@ -28,7 +30,7 @@ import type { PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeKind, TextAlig
 import { canFlip } from "../model/geometry";
 import { typedUrl } from "../model/links";
 import type { Renderer } from "../render/renderer";
-import { NOTE_PAD, TEXT_LINE } from "../render/renderer";
+import { notePadding, TEXT_LINE } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
 import { actionForCombo, comboFromEvent, isFunctionKey } from "../model/keybinds";
 import { keymap } from "./keymap";
@@ -89,7 +91,7 @@ export interface AppActions {
   recentFiles(): readonly { name: string }[];
   showRecent(): void;
   /** PNG, JPG, SVG or PDF of the board or the selection. */
-  exportBoard(): void;
+  exportBoard(asImage?: boolean): void;
   /** Hide everything but the board (and step through Spots, if there are any). */
   toggleMiniMap(): void;
   openReplay(): void;
@@ -226,6 +228,13 @@ function sep(): HTMLElement {
 export class WhiteyUI {
   private readonly boardTools: BoardTools;
 
+  visitFrame(id: string) { this.boardTools.go({kind:"frame",id}); }
+  frameOverview() { openFrameOverview(this, this.editor, this.renderer, id => this.visitFrame(id)); }
+  makeRoom() {
+    this.closePopover();
+    this.commitNoteEdit();
+    openMakeRoom(this, this.editor, this.renderer);
+  }
   followBoardLink(id: string) { this.boardTools.follow(id); }
 
   readonly maps: MapTools;
@@ -859,6 +868,7 @@ export class WhiteyUI {
           shape("arrow"),
           shape("connector"),
           shape("boardFrame"),
+          this.tile("tidy", "Make Room", () => this.makeRoom()),
           this.tile("inkText", "Ideas to sticky notes", () => this.actions.ideas()),
           this.tile("mindMap", "Mind map", () => this.maps.start(this.screenCenter())),
         ),
@@ -1213,6 +1223,7 @@ export class WhiteyUI {
           }),
         );
       }
+      p.append(this.menuItem("tidy", "Make Room", null, () => this.makeRoom()));
       p.append(this.menuItem("inkText", "Ideas to sticky notes", null, () => this.actions.ideas()));
       p.append(this.menuItem("mindMap", "Mind map", null, () => this.maps.start(this.screenCenter())));
       const sepEl = document.createElement("div");
@@ -2423,6 +2434,23 @@ export class WhiteyUI {
     const idx = ed.items.findIndex((i) => i.id === id);
     if (idx < 0) return;
     const note = ed.items[idx];
+    // Combine the initial words with the new target and connector in one history step.
+    const added = ed.history.peek();
+    if ((note.type === "text" || note.type === "note") && !note.text &&
+        added?.label === "Connect and continue" && added.after === ed.items &&
+        !added.before.some(i => i.id === id)) {
+      const connected = ed.items;
+      const target = note.type === "text"
+        ? this.renderer.fitText({ ...note, text, w: this.textWidth(note, text) })
+        : this.renderer.fitList({ ...note, text });
+      if (ed.dropLastStep("Connect and continue", id)) {
+        if (!text.trim()) {
+          const arrow = connected.find(it => isConnector(it) && it.connector.to === id);
+          if (arrow && isConnector(arrow)) ed.commit([...ed.items, { ...arrow, connector: {...arrow.connector,to:undefined} }], "Connect", [arrow.id]);
+        } else ed.commit(connected.map(it => it === note ? target : it), "Connect and continue", [id]);
+        return;
+      }
+    }
     if (note.type === "text") {
       // A text layer with nothing left in it is removed, like in a design tool. A new
       // box closed without typing simply disappears, leaving nothing to undo.
@@ -2445,7 +2473,7 @@ export class WhiteyUI {
     if (note.type !== "note" || note.text === text) return;
     if (isIdea(note)) return this.maps.finish(note, text);
     const next = ed.items.slice();
-    next[idx] = { ...note, text };
+    next[idx] = this.renderer.fitList({ ...note, text });
     ed.commit(next, "Edit note");
   }
 
@@ -2483,7 +2511,7 @@ export class WhiteyUI {
     }
     ta.style.width = `${note.w * v.zoom}px`;
     ta.style.height = `${note.h * v.zoom}px`;
-    ta.style.padding = `${NOTE_PAD * v.zoom}px`;
+    ta.style.padding = `${notePadding(note) * v.zoom}px`;
     ta.style.color = "";
     ta.style.fontFamily = "";
     ta.style.lineHeight = "";
