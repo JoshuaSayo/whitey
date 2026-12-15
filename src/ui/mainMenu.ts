@@ -64,6 +64,9 @@ export function buildMainMenu(menu: HTMLElement, a: AppActions, options: MenuOpt
     { icon: "duplicate", label: "Save a copy", key: "saveCopy", terms: "save as", run: () => a.saveCopy() },
     { icon: "backup", label: "Restore a backup", terms: "restore from a backup", run: () => a.showBackups() },
   );
+  if (!options.readOnly) boards.commands.push({
+    icon: "pdf", label: "Add PDF pages", terms: "import document scan reference", run: () => a.insertPdf(),
+  });
   const view: Category = {
     icon: "layers", label: "View & layers",
     commands: [

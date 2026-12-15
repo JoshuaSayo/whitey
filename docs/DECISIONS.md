@@ -514,3 +514,9 @@ At overview scale, place collision-checked frame labels in the UI above the pape
 Format 18 adds an optional local board ID to a jump. Validate the ID and resolve only known tabs and stable frame or Spot IDs. A closed board needs an explicit reopen. Limit return history to 32 entries and include the tool and camera. Strip local jumps at editable file, clipboard and replay boundaries. A format 17 document cannot introduce local destinations by supplying an unknown field. Continue making a safety backup before upgrading.
 
 On Android, query the provider's display name after choosing or writing a document. Bound the wait and fall back to the URI filename or suggested name on failure. Keep the same storage grants.
+
+## D73. Bring selected PDF pages into ordinary frames (2026-12-16)
+
+Load PDF.js and its worker only when a file is chosen. Ship the renderer’s fonts, maps, colour profiles, decoder fallbacks and licences with the app. Decode local bytes without a remote viewer or document scripts. Four previews per group, sequential renders and a shared pixel budget limit the cost of a long scan.
+
+A page is a white-backed JPEG in a named frame. Keep the original file, password, file name and unselected pages out of the board. Validate the batch and commit it once. The frame order follows the source numbers even when the selection is typed out of sequence. Keep format 18 and the usual picture, undo and portable copy paths. Revisit rasterisation if search or vector fidelity becomes necessary.

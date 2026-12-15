@@ -70,6 +70,7 @@ import { sanitizeSteady } from "./model/steady";
 import type { BoardFileRef, Platform, Settings, UpdateInfo } from "./platform/platform";
 import { Renderer, setTextFamilies } from "./render/renderer";
 import { LinkController } from "./ui/links";
+import { importPdf } from "./ui/pdf-import";
 import { ClipboardController } from "./ui/clipboard";
 import { offerContinuation } from "./ui/continue-end";
 import { openExportDialog } from "./ui/export";
@@ -383,6 +384,7 @@ export class WhiteyApp implements AppActions {
       newTextFont: () => this.fonts.newTextFont(),
       addFontFiles: (files) => void addFontFiles(this.fonts, files, (t, ms) => this.ui.toast(t, ms)),
       pasteOutline: text => this.ui.maps.paste(text),
+      pastePdf: (file, at) => this.openPdf(file, at),
       pasteLink: (url, at) => void this.links.addCard(url, at),
     });
   }
@@ -427,7 +429,11 @@ export class WhiteyApp implements AppActions {
     });
 
     // First time: a short, skippable tour. Not shown over a read-only or broken board.
-    if (!this.settings.tourDone && !this.editor.readOnly) setTimeout(() => this.startTour(), 500);
+    if (!this.settings.tourDone && !this.editor.readOnly) setTimeout(() => {
+      // A fast drop or a board action during startup takes priority over the welcome tour.
+      if (this.ui.dialog.open || this.ui.isEditingNote || this.presenter.active || this.editor.readOnly) return;
+      this.startTour();
+    }, 500);
 
     // Handwriting for Find: ask the device once things have settled, then read in the background.
     setTimeout(() => void this.ink.start(), INK_START_MS);
@@ -1430,6 +1436,27 @@ export class WhiteyApp implements AppActions {
 
   refreshLink(id: string): void {
     this.links.refresh(id);
+  }
+
+  insertPdf(): void {
+    this.ui.closePopover();
+    if (this.editor.readOnly) return;
+    const board = this.tabs.active;
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "application/pdf,.pdf";
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (file && board === this.tabs.active) this.openPdf(file, null);
+    };
+    input.click();
+  }
+
+  private openPdf(file: File, at: Vec | null): void {
+    const board = this.tabs.active;
+    const current = () => !this.switching && !this.presenter.active && board === this.tabs.active;
+    if (!current() || this.editor.readOnly || this.ui.dialog.open) return;
+    importPdf({ ui: this.ui, editor: this.editor, assets: this.assets, current, fit: b => this.viewFor(b) }, file, at);
   }
 
   insertPicture(): void {

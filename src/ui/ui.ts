@@ -71,6 +71,7 @@ export interface AppActions {
   openManual(topic?: string): void;
   toggleLayers(): void;
   /** Choose picture files and add them to the board. */
+  insertPdf(): void;
   insertPicture(): void;
   ideas(): void;
   presentFrames(id: string): void;
@@ -871,6 +872,7 @@ export class WhiteyUI {
           this.tile("note", "Sticky note", () => this.addNoteAt(this.screenCenter())),
           this.tile("text", "Text", () => this.addText(this.screenCenter())),
           this.tile("picture", "Picture", () => this.actions.insertPicture()),
+          this.tile("pdf", "PDF pages", () => this.actions.insertPdf()),
           this.tile("link", "Link", () => void this.askForLink()),
           shape("rect"),
           shape("ellipse"),

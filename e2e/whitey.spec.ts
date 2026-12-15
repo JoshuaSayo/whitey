@@ -1089,7 +1089,9 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(45);
+    await expect(manual.locator(".manual-topic")).toHaveCount(46);
+    await manual.locator(".manual-search").fill("PDF pages");
+    await expect(manual.locator('[data-topic="pdf-pages"]')).toBeVisible();
     await manual.locator(".manual-search").fill("tidy up");
     await expect(manual.locator('[data-topic="board-tools"]')).toBeVisible();
     await manual.locator(".manual-search").fill("webtoon");

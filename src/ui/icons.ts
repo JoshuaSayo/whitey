@@ -171,6 +171,11 @@ export const ICONS = {
       `<path d="M5.6 12.6L3.8 13.5 12 17.6l8.2-4.1-1.8-.9" fill="#fff1a6" stroke="${O}" stroke-width="1.3"/>` +
       `<path d="M5.6 16.4l-1.8.9L12 21.4l8.2-4.1-1.8-.9" stroke="#7466e8" stroke-width="1.4"/>`,
   ),
+  pdf: svg(
+    `<path d="M5 2.8h9l5 5v12.6a1 1 0 0 1-1 1H5z" fill="#fff7eb" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M14 3v5h5" fill="#ffc3b7" stroke="${O}" stroke-width="1.3"/>` +
+      `<path d="M8 17c3-3 4.8-9.2 3-9.2S12.4 15 16 15s-4.4-3.4-8 2Z" stroke="#d84c55" stroke-width="1.35"/>`,
+  ),
   picture: svg(
     `<rect x="3.5" y="5" width="17" height="14" rx="2.2" fill="#cfe5fb" stroke="${O}" stroke-width="1.3"/>` +
       `<path d="M4 17.5l5.2-5.4 3.6 3.7 2.4-2.4 4.6 4.6" fill="#bfe3c9" stroke="#2f8a52" stroke-width="1.3"/>` +
