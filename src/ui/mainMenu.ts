@@ -54,7 +54,8 @@ export function buildMainMenu(menu: HTMLElement, a: AppActions, options: MenuOpt
   ];
   const boards: Category = {
     icon: "boards", label: "Boards & backups",
-    commands: [{ icon: "recent", label: "Recent boards", id: "recent", count: a.recentFiles().length, run: () => a.showRecent() }],
+    commands: [{ icon: "boards", label: "Organize boards", terms: "collection project star starred favorites favourites backlinks incoming links", run: () => a.organizeBoards() },
+      { icon: "recent", label: "Recent boards", id: "recent", count: a.recentFiles().length, run: () => a.showRecent() }],
   };
   const count = a.recentlyClosedCount();
   if (count) boards.commands.push({

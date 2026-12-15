@@ -1,5 +1,6 @@
 # Known issues and limitations
 
+- **Organize boards** covers open tabs. One collection per board, stored locally alongside stars. Closed tabs do not contribute backlinks. Reopen them to check their links. Hidden, masked and edge-pinned items are skipped.
 - **Pen gestures** use the Pen tool. Stylus only needs a device that reports a pen. All pen input also accepts a mouse or a drawing finger. Gestures skip grouped ink, locked or hidden strokes, highlights, comic panels, page markup and rulers. A scratch needs two real crossings per stroke. Tiny or very dense marks stay as ink.
 - **Frames to PDF** exports up to 24 pages at a time, rasterized on white paper. It includes visible frame members within the page, including locked artwork. An overlapping item belonging to a different frame stays out. For a resized picture or frame, check the new page boundaries in the preview. Very large jobs can require fewer pages or a smaller scale. Mark up skips locked frames.
 - **PDF import** places page images in document order. The board carries no original PDF, selectable text, form controls or working links. Choose unlocked files up to 40 MB and up to 12 pages per batch. For small type or detailed scans, add fewer pages together. Check unusual fonts and colours against the source. Cancelled imports can leave unreferenced images for Review files.

@@ -99,6 +99,7 @@ export interface AppActions {
   recentFiles(): readonly { name: string }[];
   showRecent(): void;
   /** PNG, JPG, SVG or PDF of the board or the selection. */
+  organizeBoards(): void;
   reviewPages(): void;
   exportBoard(asImage?: boolean): void;
   /** Hide everything but the board (and step through Spots, if there are any). */

@@ -1200,6 +1200,20 @@ export class WhiteyApp implements AppActions {
       assets: this.assets, fonts: this.fonts }, mode);
   }
 
+  organizeBoards(): void {
+    this.input.cancel();
+    this.ui.closePopover();
+    this.ui.commitNoteEdit();
+    this.connected.library({
+      labels: this.settings.boardLabels,
+      thumb: () => this.boardThumb(),
+      save: labels => {
+        this.settings.boardLabels = labels;
+        this.scheduleSettingsSave();
+      },
+    });
+  }
+
   reviewPages(): void {
     this.input.cancel();
     this.pageReview.open();

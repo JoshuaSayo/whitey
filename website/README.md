@@ -138,3 +138,7 @@ The sample uses original SVG and CSS illustrations, self-hosted Inter and Caveat
 ## Pen gestures
 
 After `npm run build`, run `node website/capture/gestures.cjs` with FFmpeg on PATH or set `FFMPEG` to the executable. This captures the Pen tool on a disposable drawing, verifies the selection and erasure, and writes the poster and two silent videos. Check Draw > Pen gestures with the keyboard and at phone width.
+
+## Organize boards
+
+Run `node website/capture/library.cjs` after the app build. It opens five sample tabs with original Whitey artwork and checks four incoming references. Inspect Organize > Boards and Backlinks at desktop and phone widths.

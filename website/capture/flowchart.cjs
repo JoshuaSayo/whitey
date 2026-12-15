@@ -103,6 +103,18 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
       await page.locator('.categories a[href="#draw"]').click();
       const gestures = page.locator('#draw video[poster="/media/gestures-poster.jpg"]');
       await gestures.waitFor();
+      // Offscreen media is paused by the site. Wait for the actual video, not just the heading.
+      await gestures.evaluate(video => {
+        video.scrollIntoView({block:"center",behavior:"instant"});
+        return new Promise(resolve => {
+          const visible = new IntersectionObserver(entries => {
+            if (!entries.some(entry => entry.isIntersecting)) return;
+            visible.disconnect();
+            requestAnimationFrame(() => resolve());
+          });
+          visible.observe(video);
+        });
+      });
       await gestures.evaluate(async video => {
         await video.play();
         video.pause();
