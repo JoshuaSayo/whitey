@@ -1,0 +1,114 @@
+dialog:has(.practice-copy) { width: min(770px, calc(100vw - 24px)); }
+dialog:has(.practice-copy.comparing) { width: min(1100px, calc(100vw - 24px)); }
+.dlg.academy.practice-copy {
+  --paper-width: min(100%, max(240px, calc((100dvh - 265px) * 1.35294)));
+  grid-template-columns: minmax(0, 1fr);
+}
+.practice-copy header { gap: 12px; }
+.practice-modes {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #f0ebfb;
+  color: var(--soft);
+}
+.practice-modes button {
+  min-height: 34px;
+  padding: 5px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.practice-modes button[aria-pressed=true] {
+  color: var(--violet);
+  background: white;
+  box-shadow: 0 1px 4px #3523521c;
+}
+.practice-modes button:enabled:hover { background: #ffffffc7; }
+.practice-content {
+  min-width: 0;
+  padding: 15px 22px 17px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.practice-content > p, .practice-copy .academy-note { text-align: center; }
+.practice-sheets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.practice-sheets > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.practice-sheets .academy-paper { width: var(--paper-width); }
+.practice-source canvas { pointer-events: none; }
+.practice-caption {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  font-weight: 600;
+  color: var(--violet);
+}
+.practice-caption svg { width: 19px; height: 19px; }
+
+/* Overlay the two identical sheets during tracing. In comparison mode the
+   read-only surface moves beside the pad without resampling the user's lines. */
+.practice-copy:not(.comparing) .practice-caption,
+.practice-copy.comparing :is(.practice-content > p, .practice-hide, .academy-tools label) { display: none; }
+.practice-copy:not(.comparing) .practice-sheets > div { grid-area: 1 / 1; }
+.practice-copy:not(.comparing) .practice-live { z-index: 1; }
+.practice-copy:not(.comparing) .practice-live .academy-paper {
+  background: transparent;
+  box-shadow: none;
+}
+.practice-copy.comparing .practice-sheets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.practice-copy.comparing .practice-source .academy-paper { background: #fbfaf6; }
+.practice-copy.comparing .practice-live .academy-paper { box-shadow: 0 0 0 2px #af98ea; }
+.practice-copy .academy-tools { gap: 6px; }
+.practice-copy .practice-hide { color: var(--violet); }
+.practice-copy .academy-tools input { width: clamp(90px, 16vw, 160px); }
+.practice-copy .academy-tools .academy-add {
+  padding-inline: 15px;
+  border: 0;
+  margin: 0 0 0 auto;
+  background: var(--violet);
+  color: white;
+}
+.practice-copy .academy-add:enabled:hover { background: #5030a2; }
+
+@media (max-width: 740px), (max-height: 500px) {
+  .practice-copy .academy-tools button span { display: none; }
+  .practice-copy .academy-tools button { min-width: 38px; }
+  .practice-content { padding: 12px; gap: 9px; }
+  .practice-sheets { gap: 12px; }
+  .practice-sheets > div { gap: 5px; }
+}
+@media (max-width: 580px) {
+  .practice-copy header { flex-wrap: wrap; gap: 4px; }
+  .practice-copy header .practice-modes { order: 3; width: 100%; }
+  .practice-copy header .practice-modes button { flex: 1; }
+  .practice-copy .academy-tools { gap: 4px; flex-wrap: wrap; padding-top: 5px; }
+  .practice-copy .academy-tools label { flex: 0 0 100%; order: -1; }
+  .practice-copy .academy-tools input { flex: 1; }
+  .practice-copy .academy-tools .academy-add { padding-inline: 10px; }
+  .practice-copy .practice-content > p { font-size: 13px; }
+  .practice-copy.comparing .practice-sheets { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .practice-copy.comparing .practice-source .academy-paper { width: min(70%, 225px, 23dvh); }
+  .practice-live .practice-caption { min-height: 20px; font-size: 13px; }
+  .practice-content { gap: 7px; padding: 8px 12px 12px; }
+}
+@media (max-height: 500px) and (min-width: 581px) {
+  .dlg.academy.practice-copy { --paper-width: min(100%, max(182px, calc((100dvh - 184px) * 1.35294))); }
+  .practice-copy header { padding: 3px 7px 3px 12px; gap: 6px; }
+  .practice-copy .practice-content > p { display: none; }
+  .practice-content { gap: 5px; padding: 4px 12px 8px; }
+  .practice-copy .academy-tools { padding-top: 3px; }
+  .practice-copy .academy-note { font-size: 11px; }
+  .practice-caption { min-height: 34px; }
+  .practice-modes button { min-height: 28px; }
+}

@@ -1,3 +1,5 @@
+import { obstacles, routeAround } from "./routing";
+import { isBoardFrame, resolveFrameIds } from "./board-frames";
 import { linkBalloons, lettered } from "./lettering";
 import { resolvePanels } from "./masks";
 import { isHidden } from "./types";
@@ -87,13 +89,15 @@ function resolve(s: Connected, index: ReturnType<typeof indexTargets>): Connecte
 
 /** Reflow before recording history. Deletion frees just the orphaned end. */
 export function followTargets(items: readonly Item[]): readonly Item[] {
-  items = linkBalloons(resolvePanels(reconcileMap(items)));
+  items = linkBalloons(resolvePanels(reconcileMap(resolveFrameIds(items))));
   if (!items.some(isConnector)) return items;
   const index = indexTargets(items);
+  const nearby = items.some(i => isConnector(i) && (i.connector.label || i.connector.route === "elbow")) ? obstacles(items) : null;
   let changed = false;
   const next = items.map(it => {
     if (!isConnector(it)) return it;
-    const resolved = resolve(it, index);
+    const line = resolve(it, index);
+    const resolved = nearby ? routeAround(line, nearby) : line;
     if (resolved !== it) changed = true;
     return resolved;
   });
@@ -103,7 +107,7 @@ export function followTargets(items: readonly Item[]): readonly Item[] {
 function targetAt(items: readonly Item[], at: Vec, reach: number, skip?: string): Item | undefined {
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
-    if (it.id === skip || isHidden(it) || isConnector(it) || (it.type === "stroke" && !it.groupId)) continue;
+    if (isBoardFrame(it) || it.id === skip || isHidden(it) || isConnector(it) || (it.type === "stroke" && !it.groupId)) continue;
     if (!bboxContainsPoint(inflate(itemBBox(it), reach), at)) continue;
     if (it.type === "shape" && (it.kind === "rect" || it.kind === "ellipse")) {
       if (hitTest({ ...it, fill: true }, at, reach)) return it;
@@ -135,9 +139,13 @@ export function dragEnd(s: Connected, end: "from" | "to", p: Vec, items: readonl
 
 /** A copied endpoint may only bind to an object in the same copy. */
 export function remapConnections(originals: readonly Item[], copies: Item[]): Item[] {
-  if (!copies.some(i => isConnector(i) || isIdea(i) || i.panelId || lettered(i))) return copies;
+  if (!copies.some(i => i.jump || i.frameId || isConnector(i) || isIdea(i) || i.panelId || lettered(i))) return copies;
   const ids = new Map(originals.map((it, i) => [it.id, copies[i].id]));
   return copies.map(it => {
+    if (it.frameId) it = { ...it, frameId: ids.get(it.frameId) };
+    if (it.jump?.kind === "frame" && ids.has(it.jump.id)) {
+      it = { ...it, jump: { kind: "frame", id: ids.get(it.jump.id)! } };
+    }
     if(lettered(it)){
       const {cue: _cue, join,...style}=it.letter;
       return {...it,panelId:it.panelId&&ids.get(it.panelId),letter:{...style,join:join&&ids.get(join)}};

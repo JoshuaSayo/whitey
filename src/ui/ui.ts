@@ -1,3 +1,5 @@
+import { BoardTools } from "./board-tools";
+import { isBoardFrame } from "../model/board-frames";
 import { captureInPanel, isPanel } from "../model/masks";
 import { isIdea } from "../model/mindmap";
 import type { InkIndex } from "../editor/ink-index";
@@ -61,6 +63,9 @@ export interface AppActions {
   toggleLayers(): void;
   /** Choose picture files and add them to the board. */
   insertPicture(): void;
+  ideas(): void;
+  presentFrames(id: string): void;
+  practiceCopy(): void;
   /** A link card for this address, in the middle of the screen (or at `at`). */
   addLinkCard(url: string, at?: Vec | null): void;
   /** Open a web link in her browser. */
@@ -125,13 +130,13 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as
 const PHONE_QUERY = "(max-width: 600px), (min-width: 601px) and (max-height: 500px)";
 const SECTION_CLASS = { board: "board-group", tools: "tools-group", colors: "colors-group", history: "hist-group", app: "win-group" } as const;
 
-type DrawingTool = ShapeKind | "connector";
-const SHAPE_LABEL: Record<DrawingTool, string> = { connector: "Connector", rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" };
+type DrawingTool = ShapeKind | "connector" | "boardFrame";
+const SHAPE_LABEL: Record<DrawingTool, string> = { boardFrame: "Board frame", connector: "Connector", rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" };
 /** A new text box starts at this on-screen size, like pasted text. */
 const NEW_TEXT_PX = 24;
 const ALIGN_ICON: Record<TextAlign, IconName> = { left: "alignLeft", center: "alignCenter", right: "alignRight" };
 const ALIGN_WORD: Record<TextAlign, string> = { left: "left", center: "centered", right: "right" };
-const SHAPE_KEY: Record<DrawingTool, string> = { connector: "kb:connector", rect: "kb:rect", ellipse: "kb:ellipse", line: "kb:line", arrow: "kb:arrow" };
+const SHAPE_KEY: Record<DrawingTool, string> = { boardFrame: "", connector: "kb:connector", rect: "kb:rect", ellipse: "kb:ellipse", line: "kb:line", arrow: "kb:arrow" };
 const SIZE_NAMES = ["Fine", "Medium", "Bold"];
 
 /** "Ink, fine" / "Honey highlighter, medium" / "Light blue, bold, dashed, 50%": a saved pen in words. */
@@ -219,6 +224,10 @@ function sep(): HTMLElement {
 }
 
 export class WhiteyUI {
+  private readonly boardTools: BoardTools;
+
+  followBoardLink(id: string) { this.boardTools.follow(id); }
+
   readonly maps: MapTools;
   private toolbar = $("#toolbar");
   private contextbar = $("#contextbar");
@@ -280,6 +289,7 @@ export class WhiteyUI {
     private readonly renderer: Renderer,
     private readonly actions: AppActions,
   ) {
+    this.boardTools = new BoardTools(this, editor, renderer, actions);
     this.maps = new MapTools(editor, this);
     this.buildToolbar();
     this.buildFocusExit();
@@ -848,6 +858,8 @@ export class WhiteyUI {
           shape("line"),
           shape("arrow"),
           shape("connector"),
+          shape("boardFrame"),
+          this.tile("inkText", "Ideas to sticky notes", () => this.actions.ideas()),
           this.tile("mindMap", "Mind map", () => this.maps.start(this.screenCenter())),
         ),
       );
@@ -1191,7 +1203,7 @@ export class WhiteyUI {
   private showShapeMenu(): void {
     const ed = this.editor;
     this.popover(this.shapeBtn, (p) => {
-      for (const k of ["rect", "ellipse", "line", "arrow", "connector"] as DrawingTool[]) {
+      for (const k of ["rect", "ellipse", "line", "arrow", "connector", "boardFrame"] as DrawingTool[]) {
         p.append(
           this.menuItem(k, SHAPE_LABEL[k], SHAPE_KEY[k], () => {
             ed.shapeKind = k;
@@ -1201,6 +1213,7 @@ export class WhiteyUI {
           }),
         );
       }
+      p.append(this.menuItem("inkText", "Ideas to sticky notes", null, () => this.actions.ideas()));
       p.append(this.menuItem("mindMap", "Mind map", null, () => this.maps.start(this.screenCenter())));
       const sepEl = document.createElement("div");
       sepEl.className = "menu-sep";
@@ -1579,7 +1592,10 @@ export class WhiteyUI {
       open.classList.add("open-link");
       bar.append(open);
     }
-    const label = it.type === "link" ? "Change the link" : url ? "Change or remove the link" : "Add a link";
+    if (it.jump) {
+      bar.append(labeledButton("spot", "Go to place", null, () => this.boardTools.follow(it.id)));
+    }
+    const label = it.type === "link" ? "Change the link" : url || it.jump ? "Change or remove the link" : "Add a link";
     const edit = button("link", label, "kb:link", () => this.showLinkMenu(edit, it.id), "link-btn");
     edit.dataset.popoverOwner = "link";
     bar.append(edit);
@@ -1669,7 +1685,7 @@ export class WhiteyUI {
         b.addEventListener("click", run);
         return b;
       };
-      if (current && !card) {
+      if ((current || it.jump) && !card) {
         row.append(
           mk("Remove link", "link-remove", () => {
             this.closePopover();
@@ -1692,10 +1708,17 @@ export class WhiteyUI {
         ? "Tap Open (or the round button on the card) to see it in your browser. Videos and songs play there, not on the board."
         : "The round button on its corner opens the link in your browser.";
       p.append(title, input, row, hint);
+      if (!card && !ed.readOnly && (it.jump || ed.spots.length || ed.items.some(isBoardFrame))) {
+        const destination = mk(it.jump ? "Change board destination" : "Link on this board", "board-destination", () => {
+          this.closePopover();
+          this.boardTools.link(it);
+        });
+        p.append(destination);
+        if (it.jump) hint.textContent = "A web address replaces this board link.";
+      }
       p.style.width = "320px";
       setTimeout(() => {
-        input.focus();
-        input.select();
+        if (!it.jump && input.isConnected && !(this.actions.isMobile() && p.querySelector(".board-destination"))) { input.focus(); input.select(); }
       }, 0);
     });
   }
@@ -1903,6 +1926,17 @@ export class WhiteyUI {
     const sel = ed.selectedItems();
     bar.style.maxWidth = "";
     bar.replaceChildren();
+    const containsFrame = sel.some(isBoardFrame);
+    // Keep the phone's picture adjustments and link button within the first screenful.
+    const pictureDock = asDock && sel.length === 1 && sel[0].type === "image";
+    const addBoardTools = () => {
+      if (ed.readOnly || this.editingId || !sel.length) return;
+      const tools = labeledButton("boardFrame", "Board tools", null, () => this.boardTools.menu(tools));
+      tools.classList.add("board-actions");
+      tools.dataset.popoverOwner = "board-tools";
+      bar.append(tools);
+    };
+    if (!pictureDock) addBoardTools();
     const topic = sel.length === 1 && isIdea(sel[0]) ? sel[0] : undefined;
     bar.classList.toggle("map-actions", !!topic);
     if (topic) {
@@ -1940,7 +1974,7 @@ export class WhiteyUI {
       if(sel.length===1&&sel[0].type==="text")bar.append(labeledButton("dialogue","Lettering",null,()=>this.actions.comics("edit",sel[0].id)));
       const picture = sel.length === 1 && sel[0].type === "image";
       const frame = sel.find(isPanel);
-      const mask = sel.find(i => i.type === "shape" && (i.kind === "rect" || i.kind === "ellipse"));
+      const mask = sel.find(i => i.type === "shape" && !i.frame && (i.kind === "rect" || i.kind === "ellipse"));
       if (picture) bar.append(labeledButton("crop", "Crop", null, () => this.actions.studio("crop")));
       if (frame || mask || sel.some(i => i.panelId)) {
         const title = sel.length > 1 && (frame || mask) ? "Clip" : "Panel";
@@ -1955,7 +1989,7 @@ export class WhiteyUI {
       bar.append(labeledButton("inkText", "Make it text", null, () =>
         reviewWriting(this, ed, this.actions.ink, this.renderer)));
     }
-    if (sel.length > 1 && !ed.selectionIsOneGroup) bar.append(labeledButton("group", "Group", "kb:group", () => ed.groupSelection()));
+    if (!containsFrame && sel.length > 1 && !ed.selectionIsOneGroup) bar.append(labeledButton("group", "Group", "kb:group", () => ed.groupSelection()));
     if (ed.selectionIsGrouped) bar.append(labeledButton("ungroup", "Ungroup", "kb:ungroup", () => ed.ungroupSelection()));
     if (sel.length === 1 && (sel[0].type === "text" || sel[0].type === "note")) {
       const id = sel[0].id;
@@ -1977,8 +2011,8 @@ export class WhiteyUI {
     }
     const rotate = labeledButton("rotate", "Rotate", null, () => ed.rotateSelection(Math.PI / 2));
     rotate.dataset.tip = "Turn a quarter. Or drag the round handle under the box to turn it any way.";
-    if (!isConnector(line)) bar.append(rotate);
-    if (!isConnector(line) && canFlip(sel)) {
+    if (!containsFrame && !isConnector(line)) bar.append(rotate);
+    if (!containsFrame && !isConnector(line) && canFlip(sel)) {
       const flip = labeledButton("flip", "Flip", null, () => this.showFlipMenu(flip));
       flip.dataset.tip = sel.some((i) => i.type === "note" || i.type === "text" || i.type === "link")
         ? "Mirror left to right or upside down (notes and text keep reading the right way)"
@@ -2000,14 +2034,14 @@ export class WhiteyUI {
       bar.append(color);
     }
     const ink = ed.selectedInk();
-    if (ink.length) {
+    if (!containsFrame && ink.length) {
       const dashed = ink.every((i) => i.dash);
       const dash = button("dashed", dashed ? "Dashed: tap for solid lines" : "Make the lines dashed", "kb:dashed", () => this.toggleDash(), "dash-btn");
       dash.setAttribute("aria-pressed", String(dashed));
       bar.append(dash);
     }
     const see = ed.selectedSeeThrough();
-    if (see.length) {
+    if (!containsFrame && see.length) {
       const op = Math.round((see.every((i) => (i.opacity ?? 1) === (see[0].opacity ?? 1)) ? (see[0].opacity ?? 1) : 1) * 100);
       // Pictures get the word on the button, so it is easy to find (her ask).
       const opacity = see.some((i) => i.type === "image")
@@ -2020,11 +2054,12 @@ export class WhiteyUI {
       bar.append(opacity);
     }
     if (sel.length === 1 && sel[0].type !== "stroke" && sel[0].type !== "pose") this.linkControls(bar, sel[0]);
+    if (pictureDock) addBoardTools();
     if(!ed.readOnly)bar.append(labeledButton("boards","My Stuff",null,()=>this.actions.comics("library")));
     bar.append(button("duplicate", "Duplicate", "kb:duplicate", () => ed.duplicateSelection()));
     bar.append(sep(), button("trash", "Delete", "Delete", () => ed.deleteSelection()));
     bar.classList.toggle("as-dock", asDock);
-    bar.classList.toggle("picture-actions", asDock && sel.length === 1 && sel[0].type === "image");
+    bar.classList.toggle("picture-actions", pictureDock);
     if (asDock) {
       const done = labeledButton("check", "Done", null, () => {
         if (this.editingId) this.commitNoteEdit();

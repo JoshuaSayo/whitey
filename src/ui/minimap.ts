@@ -1,3 +1,4 @@
+import { frameSlides } from "../model/board-frames";
 import { screenToWorld, visibleWorldRect, worldToScreen } from "../editor/camera";
 import type { Editor } from "../editor/editor";
 import { frameView } from "../model/framing";
@@ -137,10 +138,11 @@ export class MiniMap {
     this.renderer.drawItemsAt(ctx, items, zoom * 2);
     this.viewport();
     this.dots.replaceChildren();
-    for (const spot of ed.spots) {
+    const frames = frameSlides(items, ed.viewportW, ed.viewportH);
+    for (const [index, spot] of [...frames, ...ed.spots].entries()) {
       const p = worldToScreen(this.map, spot.x, spot.y);
       const dot = document.createElement("button");
-      dot.className = "map-spot";
+      dot.className = index < frames.length ? "map-spot frame-dot" : "map-spot";
       dot.title = spot.name;
       dot.setAttribute("aria-label", "Go to " + spot.name);
       dot.style.left = p.x + "px";

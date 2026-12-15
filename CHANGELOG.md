@@ -2,6 +2,15 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.35
+
+- Select your work and open Board tools to name a frame. Move, present or export a whole section together.
+- Preview rows, columns and grids with Tidy Up. Connected arrows follow along and try to avoid nearby notes.
+- Turn a typed list or selected handwriting into sticky notes. Check the wording first and keep your ink.
+- Link a note to a frame or saved Spot. Back returns to the same place and zoom.
+- Pick Practice from this on a picture or sketch to draw on a separate pad.
+- Boards now use format 14. Whitey backs up older boards before upgrading. Update all your devices before sharing a board.
+
 ## 0.1.34
 
 - Fixed a crash that closed Whitey on Android before the board appeared.

@@ -1,7 +1,7 @@
+import { frameItems, frameMembers, isBoardFrame, makeFrame } from "../model/board-frames";
 import { aidProjector, mirrorInk, type Ruler } from "../model/aids";
 import { bindPanel, captureInPanel, withContents } from "../model/masks";
 import { matchesFilter, penButton, pressure, type QuickAction } from "../model/pen-controls";
-import { branchIds } from "../model/mindmap";
 import { panBy, pinchView, screenToWorld, visibleWorldRect, zoomAt } from "./camera";
 import type { Editor } from "./editor";
 import { connectShape, dragEnd, isConnector, type Connected } from "../model/connectors";
@@ -109,6 +109,8 @@ export interface InputCallbacks {
   /** The round link button on a card, note, text, picture or shape was tapped. */
   editPose?(id:string):void;
   openLink?(url: string): void;
+  toast?(message: string): void;
+  jumpTo?(id: string): void;
 }
 
 /** Dashes and opacity for new pen ink and shapes, left out when they are off. */
@@ -299,6 +301,7 @@ export class InputController {
       const pool = ed.tool === "lasso" && !ed.presenting && ed.lassoFilter !== "all"
         ? ed.items.filter(i => matchesFilter(i, ed.lassoFilter)) : ed.items;
       const linked = onHandle ? undefined : linkBadgeAt(pool, this.world(e), reach, LINK_BADGE_INSET / ed.view.zoom);
+      if (linked?.jump && this.cb.jumpTo) { this.cb.jumpTo(linked.id); return; }
       const url = linked && linkOf(linked);
       if (url && this.cb.openLink) {
         this.cb.openLink(url);
@@ -393,7 +396,7 @@ export class InputController {
         const shape: ShapeItem = {
           id: newId("h"),
           type: "shape",
-          kind: ed.shapeKind === "connector" ? "arrow" : ed.shapeKind,
+          kind: ed.shapeKind === "boardFrame" ? "rect" : ed.shapeKind === "connector" ? "arrow" : ed.shapeKind,
           x1: p.x,
           y1: p.y,
           x2: p.x,
@@ -403,7 +406,7 @@ export class InputController {
           fill: ed.shapeFill,
           ...inkStyle(ed),
         };
-        return { kind: "shape", start: p, shape: captureInPanel(ed.items, shape, p) };
+        return { kind: "shape", start: p, shape: ed.shapeKind === "boardFrame" ? { ...shape, frame: "Frame", fill: false, color: "#7153be", width: 2 } : captureInPanel(ed.items, shape, p) };
       }
       case "note":
         return { kind: "note", start: p };
@@ -463,11 +466,11 @@ export class InputController {
     if (box && !isConnector(single)) {
       const reach = e.pointerType === "touch" ? HANDLE_HIT_TOUCH : HANDLE_HIT;
       const rh = rotateHandle(box);
-      if (Math.hypot(rh.x - sx, rh.y - sy) <= reach) return this.startRotate(p);
+      if (!ed.selectedItems().some(isBoardFrame) && Math.hypot(rh.x - sx, rh.y - sy) <= reach) return this.startRotate(p);
       for (const h of selectionHandles(box)) {
         if (Math.hypot(h.x - sx, h.y - sy) <= reach) return this.startResize(h.id);
       }
-      if (sx >= box.minX && sx <= box.maxX && sy >= box.minY && sy <= box.maxY && !e.shiftKey) {
+      if (!isBoardFrame(single) && sx >= box.minX && sx <= box.maxX && sy >= box.minY && sy <= box.maxY && !e.shiftKey) {
         return this.startMove(p);
       }
     }
@@ -489,7 +492,11 @@ export class InputController {
     if (sel.length === 1 && isConnector(sel[0]) && sel[0].connector.from && sel[0].connector.to) {
       return { kind: "pan", lastX: 0, lastY: 0, inert: true };
     }
-    const moving = withContents(ed.items, branchIds(ed.items, ed.selection));
+    const moving = frameMembers(ed.items, ed.selection);
+    if (sel.some(isBoardFrame) && ed.items.some(it => it.locked && moving.has(it.id))) {
+      this.cb.toast?.("Unlock the contents before moving this frame.");
+      return { kind: "pan", lastX: 0, lastY: 0, inert: true };
+    }
     for (const it of ed.items) if (moving.has(it.id)) base.set(it.id, it);
     ed.beginTransient();
     const area = snapArea(visibleWorldRect(ed.view, ed.viewportW, ed.viewportH), 200 / ed.view.zoom);
@@ -973,6 +980,14 @@ export class InputController {
         const s = g.shape;
         const sizePx = Math.hypot(s.x2 - s.x1, s.y2 - s.y1) * ed.view.zoom;
         if (sizePx < 6) break;
+        if (s.frame) {
+          const x = Math.min(s.x1, s.x2), y = Math.min(s.y1, s.y2);
+          const box = { minX: x, minY: y, maxX: Math.max(x + 120, s.x1, s.x2), maxY: Math.max(y + 80, s.y1, s.y2) };
+          const frame = makeFrame(box, "Frame " + (ed.items.filter(isBoardFrame).length + 1), 0);
+          ed.setTool("lasso");
+          ed.commit(frameItems(ed.items, frame), "Draw frame", [frame.id]);
+          break;
+        }
         const result = connectShape(s, ed.items, 14 / ed.view.zoom, ed.shapeKind === "connector");
         if (ed.shapeKind === "connector") {
           ed.setTool("lasso");

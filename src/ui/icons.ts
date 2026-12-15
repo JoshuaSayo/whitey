@@ -13,6 +13,8 @@ function mapIcon(path: string, dots: number[][]): string {
 
 const balanced = mapIcon("M4 5Q5 12 12 12T20 5M12 12Q19 12 20 19", [[12,12],[4,5],[20,5],[20,19]]);
 export const ICONS = {
+  boardFrame: svg('<rect x="2" y="4" width="20" height="16" rx="3" fill="#f1ebff" stroke="#59449e" stroke-width="1.7"/><path d="M3 10h18M7 7h6" stroke="#674dc0" stroke-width="1.5"/><rect x="6" y="12" width="5" height="5" rx="1" fill="#ffce60"/><path d="M14 13h4m-4 3h3" stroke="#6c59ad" stroke-width="1.5"/>'),
+  tidy: svg('<g stroke="#493c64" stroke-width="1.45"><rect x="3" y="3" width="8" height="8" rx="2" fill="#ffc4b6"/><rect x="14" y="3" width="7" height="8" rx="2" fill="#ffdf86"/><rect x="3" y="14" width="8" height="7" rx="2" fill="#c2afea"/><rect x="14" y="14" width="7" height="7" rx="2" fill="#9ddac8"/></g>'),
   pose: svg(`<g stroke="#42384b" stroke-width="1.6"><circle cx="12" cy="4" r="2.6" fill="#ffdd93"/><path d="M5 8l7 2 6-3 2-4M12 9v5l5 2 2 5m-7-7-4 3-4 3" stroke-width="2.2"/><path d="M9 9l6-1-1 6h-4z" fill="#b1a3ff"/><circle cx="5" cy="8" r="1.8" fill="#ffadad"/><circle cx="17" cy="16" r="1.8" fill="#9fdfd0"/></g>`),
   dialogue: svg(`<g stroke="${O}" stroke-width="1.65"><path fill="#bfadff" d="M8 8h10q4 0 4 5t-4 5l1 4-6-4H8q-4 0-4-5t4-5Z"/><path fill="#fff3c9" d="M7 3h7q5 0 5 5t-5 6h-4l-6 4 1-5Q1 12 2 7q1-4 5-4Z"/><path d="M7 9h.1M10 9h.1M13 9h.1"/></g>`),
   inkText: svg('<path d="M2 14q5-13 6-9t-5 9q-2 6 5-2t-1 5l5-3" stroke="#7859cf" stroke-width="2"/><path d="M12 8V5h10v3M17 5v14m-3 0h6" stroke="#3b3833" stroke-width="2.2"/><path d="M2 20q5-2 9-1" stroke="#eda144" stroke-width="2"/>'),

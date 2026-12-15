@@ -252,6 +252,20 @@ export const TOPICS: Topic[] = [
     actions: [{ label: "Try the lasso", run: tool("lasso"), close: true }],
   },
   {
+    id: "board-tools",
+    icon: "boardFrame",
+    title: "Organize your board",
+    keywords: "tidy up ideas sticky notes list grid row column align spacing practice frame link back chapters",
+    steps: [
+      "Select notes, pictures or drawings with the lasso and open Board tools. Tidy Up previews a layout before moving anything. Undo brings the whole selection back.",
+      "Use Frame selection to name an area, or draw a Board frame from Shapes or Add. Drag its title to move the work together. Drag a corner to change the border. Remove frame only keeps the artwork.",
+      "Select a frame and open Board tools to rename, export or present it. Use Move to frame or Leave frame on the items inside.",
+      "Select a note and tap Add a link > Link on this board. Pick a frame or a saved Spot. Go to place takes you there. Back returns to your previous view and zoom.",
+      "Choose Ideas to sticky notes from Shapes or Add to paste a list. For handwriting, select the ink and open Board tools. Check each line before making the notes.",
+      "Select a picture or sketch and choose Board tools > Practice from this. Trace the faded copy, then hide it and try again. Add just your drawing to the board.",
+    ],
+  },
+  {
     id: "spots",
     icon: "spot",
     title: "Spots: saved places on the board",

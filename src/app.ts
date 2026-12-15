@@ -1,3 +1,5 @@
+import { openIdeas } from "./ui/ideas";
+import { openPracticeCopy } from "./ui/practice-copy";
 import { openAcademy } from "./ui/academy";
 import { openAids } from "./ui/aids";
 import {openPoses,setupSketch} from "./ui/poses";
@@ -228,6 +230,8 @@ export class WhiteyApp implements AppActions {
       pickColor: (at, sx, sy) => this.ui.altPick(at, sx, sy),
       editPose: id=>this.poses(id),
       openLink: (url) => void this.links.open(url),
+      jumpTo: id => this.ui.followBoardLink(id),
+      toast: message => this.ui.toast(message),
     });
     this.ui.input = this.input;
     this.tabStrip = new TabStrip(this.ui, {
@@ -1065,6 +1069,22 @@ export class WhiteyApp implements AppActions {
     return {ui:this.ui,editor:this.editor,renderer:this.renderer,platform:this.platform,assets:this.assets,fonts:this.fonts};
   }
 
+  ideas() {
+    if (this.editor.readOnly || this.input.busy) return;
+    this.ui.closePopover();
+    this.ui.commitNoteEdit();
+    this.layers.close();
+    openIdeas(this.ui, this.editor, this.ink, this.renderer);
+  }
+
+  practiceCopy() {
+    if (this.editor.readOnly || this.input.busy) return;
+    this.ui.closePopover();
+    this.ui.commitNoteEdit();
+    this.layers.close();
+    openPracticeCopy(this.comicDeps());
+  }
+
   academy() {
     if (this.editor.readOnly || this.input.busy) return;
     this.ui.closePopover();
@@ -1339,6 +1359,10 @@ export class WhiteyApp implements AppActions {
       }
     }).catch(() => this.ui.toast("Can’t open the recording. Your drawing is safe and the replay was left untouched.", 6000))
       .finally(() => { this.openingReplay = false; });
+  }
+
+  presentFrames(id: string) {
+    this.presenter.start(id);
   }
 
   togglePresent(): void {

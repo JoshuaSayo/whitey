@@ -1,6 +1,10 @@
 # Known issues and limitations
 
-- **Android closes on launch in v0.1.33.** Install the [v0.1.34 APK](https://github.com/JoshuaSayo/whitey/releases/tag/v0.1.34) for the same CPU over the installed app. Android stores boards in private app storage. Do not uninstall or clear storage. Whitey cannot offer its own update until it can start.
+- **Board files from v0.1.35 need a reader for format 14.** A board link points to a frame or Spot on this board. If you remove the target or copy just the link to another board, choose a new destination. Keep older files for devices still using v0.1.34.
+- **Frames are named sections.** Their border does not crop drawings. Moving a border around existing items with the resize handles leaves membership unchanged. Use Move to frame or Leave frame. Unlock protected contents before moving the frame.
+- **Ideas to sticky notes** takes up to 50 ideas at a time. Handwriting needs recognition support for the chosen language. You can always type or paste the list offline. Practice copies accept a single picture or a selection of strokes and simple shapes.
+
+- **Android closes on launch in v0.1.33.** Install the [latest APK](https://github.com/JoshuaSayo/whitey/releases/latest) for the same CPU over the installed app. Android stores boards in private app storage. Do not uninstall or clear storage. Whitey cannot offer its own update until it can start.
 
 - **Time-lapse stays local.** The current recording is stored separately from boards, copies and backups. A recording can include erased material and earlier versions of visible items. Hiding a layer filters the preview and export. Use the bin to remove the recording itself. Recording pauses at 16 MB per board. A sudden interruption can lose changes since the most recent completed write.
 - **Replay has limits.** Layer replay uses the remaining layers in their current order. Recorded strokes are progressively revealed from saved points. Replays use the current paper, fonts and available pictures. Save video before moving to another device. Full-length exports on older WebViews may run in real time. Video resolution depends on the device, format and layout. Older engines with only MediaRecorder offer the compact preset. Even a supported 4K export can run out of memory or encoder resources. Try a shorter clip or smaller size. Video and GIF have in-memory export limits of 96 MB and 64 MB respectively.
@@ -117,7 +121,7 @@ The website illustrates the v0.1.22 Pictures and links tools (labeled "New in v0
 ## Sticky connectors (v0.1.23)
 
 - A freehand stroke needs to be in a group to serve as a target. For an ordinary line or arrow, draw across a single item or start on empty paper. Drawing between two targets attaches both ends.
-- Elbows use center-based routing. They can cross other items. A label can cover a very short line. Leave space between the targets or choose a different route.
+- Elbows try short detours around nearby objects. Overlaps can remain in crowded layouts, especially near endpoints. A label can cover a very short line. Leave space between the targets or choose a different route.
 - Saving in format 8 requires v0.1.23 or later to edit that file. Keep the original when working across versions.
 
 ## Mind maps (v0.1.24)

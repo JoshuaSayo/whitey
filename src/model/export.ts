@@ -1,5 +1,4 @@
-import { withContents } from "./masks";
-import { branchIds } from "./mindmap";
+import { frameMembers } from "./board-frames";
 import { forOutput } from "./types";
 // Export options and the arithmetic behind them (what to include, how big the
 // picture gets). Drawing the picture itself is in src/render/export.ts.
@@ -63,7 +62,7 @@ export function exportRegion(
     const inView = items.filter((it) => bboxIntersects(itemBBox(it), screen));
     return { items: inView, bbox: screen };
   }
-  if (area === "selection") selection = withContents(items, branchIds(items, selection));
+  if (area === "selection") selection = frameMembers(items, selection);
   const chosen = area === "selection" ? items.filter((it) => selection.has(it.id)) : [...items];
   if (chosen.length === 0) return null;
   const b = itemsBBox(chosen);

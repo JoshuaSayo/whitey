@@ -1,0 +1,15 @@
+.board-back.btn {
+  position:fixed; z-index:8; top:calc(var(--tabs-h) + 76px); left:14px;
+  border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow);
+  background:var(--surface); min-height:40px; padding:0 15px 0 8px;
+}
+.board-back[hidden], [data-presenting] .board-back { display:none; }
+.dlg.board-choices { width:min(390px,calc(100vw - 36px)); }
+.board-list { overflow-y:auto; max-height:50dvh; }
+.board-list .menu-item { min-height:44px; white-space:normal; text-align:left; width:100%; }
+.board-list .menu-item span { overflow-wrap:anywhere; white-space:normal; }
+.link-menu .board-destination { margin-top:10px; color:#5746bf; background:var(--accent-soft); width:100%; justify-content:center; }
+.map-spot.frame-dot { background:#7663df; border-radius:4px; transform:translate(-50%,-50%) rotate(45deg); }
+#contextbar .board-actions { background:var(--accent-soft); color:#483887; }
+#contextbar:not(.as-dock) { max-width:calc(100vw - 16px); flex-wrap:wrap; }
+@media (max-width:550px) { .board-back.btn {top:65px; left:9px;} }

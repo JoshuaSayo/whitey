@@ -1,5 +1,6 @@
-import { captureInPanel, withContents } from "../model/masks";
-import { branchIds, reconcileMap } from "../model/mindmap";
+import { frameMembers } from "../model/board-frames";
+import { captureInPanel } from "../model/masks";
+import { reconcileMap } from "../model/mindmap";
 import { isHidden } from "../model/types";
 import { looksLikeFont } from "./fonts";
 import { AssetError, type AssetStore } from "../editor/assets";
@@ -85,14 +86,17 @@ export class ClipboardController {
     const highlighted = document.getSelection();
     if (highlighted && !highlighted.isCollapsed && highlighted.toString().trim()) return;
     const ed = this.editor;
-    const ids = withContents(ed.items, branchIds(ed.items, ed.selection));
+    const ids = frameMembers(ed.items, ed.selection);
     const sel = ed.items.filter(i => ids.has(i.id));
     if (sel.length === 0) return;
     e.preventDefault();
     e.clipboardData.setData(CLIP_MIME, serializeClip(sel));
     const text = plainTextOf(sel);
     if (text) e.clipboardData.setData("text/plain", text);
-    if (cut && !ed.readOnly) ed.deleteSelection();
+    if (cut && !ed.readOnly) {
+      ed.selectExact(ids);
+      ed.deleteSelection();
+    }
   }
 
   private onPaste(e: ClipboardEvent): void {
