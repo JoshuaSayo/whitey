@@ -27,6 +27,7 @@ const evidence = process.env.REVIEW_DIR;
     await page.locator(".map img").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
     assert.deepEqual(await page.locator("svg use").evaluateAll(uses=>uses.map(u=>u.getAttribute("href"))
       .filter(href=>!href || !document.getElementById(href.slice(1)))), [], "Missing SVG definitions");
+    await button("Present with Spots",locate(".experiments")).click();
     const watch = button("Watch the 24-second tour");
     const dialog = page.getByRole("dialog",{name:"Whitey · Illustrated tour"});
     await watch.focus();
@@ -234,7 +235,7 @@ const evidence = process.env.REVIEW_DIR;
     }
     console.log("14 example views, dialogs and downloads match the local board files");
     await page.emulateMedia({reducedMotion:"no-preference"});
-    await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
+    await locate(".demo-picker select").selectOption({label:"Present with Spots"});
     await watch.click();
     await page.waitForFunction(()=>Number(document.querySelector("#tour input").value)>0.5);
     await button("Pause",dialog).click();

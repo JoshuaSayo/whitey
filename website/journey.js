@@ -570,7 +570,7 @@
   scenery();
 
   const film = $("#tour");
-  const launch = $(".watch");
+  const launch = $(".trip-tour");
   const map = $(".map",film);
   const track = $("input",film);
   const play = $(".toggle-film",film);

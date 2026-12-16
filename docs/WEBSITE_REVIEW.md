@@ -2,6 +2,12 @@
 
 Reviewed [the public page](https://whitey-app.vercel.app/) in Chrome on 13 December 2026 and compared it with the v0.1.21 app, its manual and templates.
 
+## Whitey at the movies · 16 December 2026
+
+Visitors can still draw immediately. **Watch Whitey come to life** opens a choice of two short films or a single 78-second cut. Paper Flight follows a sketch over Mount Fuji. Night Class follows a science club from its first question to a talk about Saturn. The 3D sequences frame real Whitey work. Visitors can download either editable board before, during or after playback.
+
+The site loads covers only when asked, keeps each film on its own controls and pauses decorative motion behind the player. English captions, a chapter selector and native fullscreen controls make the films easier to follow. The 24-second illustrated tour now lives with the **Present with Spots** example. The app download and release note remain on v0.1.45.
+
 ## Board tools audit · 15 December 2026
 
 Compared the page with the public releases through v0.1.37 before adding the new examples.

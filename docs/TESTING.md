@@ -69,6 +69,14 @@
 - Rehearsed the upgrade from the previous production frontend with simulated updater and Android bridges. Checked backup, pinning, 22 original ink strokes and reopening. Checked mobile layouts at 320 × 600, 393 × 851 and 640 × 360.
 - On an Android phone, the first signed candidate updated in place from v0.1.36. Verified a cold launch, outline conversion, a label with the keyboard open, dragging to match gaps, Insert step with Make Room, Unchecked and Back. The first small transparent PNG took over eight seconds to reach the chooser. A repeat opened within one second. Both were cancelled. The keyboard also left a result partially covering its checkbox. Added regressions for a stalled encoder and resizing after selecting a task. The revised build encodes small Android shares directly and re-aims the view as the keyboard closes. Physical pen pressure, Windows installer elevation and OS update prompts still need hands-on verification.
 
+## Website · Whitey at the movies · 2026-12-16
+
+- Local Vite preview with byte ranges. The release, cinema, journey, check, flowchart, connected and ink scripts passed in Chrome. The website still matches Whitey 0.1.45.
+- No film media was requested at page load. The picker waited for a selection and requested only the selected edit. The desktop path used MP4. Simulated touch with Save-Data used WebM. English captions, fullscreen, chapter jumps, switching films, resume, replay, a failed media request and recovery all passed. Escape, the backdrop and Close returned focus to the launcher. Get Whitey moved focus to Downloads.
+- Both downloaded boards matched the edited originals byte for byte. A sample stroke survived the dialog and still supported undo and redo. The picker and board view fit 26 sizes including 320 × 480. At a 640 × 400 viewport with a 2× pixel ratio, both themes had no overflow or undersized controls. A no-script visit offered the combined MP4.
+- The 78-second cut reached all 16 chapters and 26 cues without stalls or early pauses. Headless Chrome on this host dropped about two frames per second with or without the page. A separate Chromium shell dropped 4 of 2,340 frames on the full run. No physical mobile, pen or screen reader test.
+- App regression checks passed on Windows. TypeScript, 534 unit tests, 315 browser tests, Rust formatting, Clippy with warnings denied and 22 Rust tests passed. One live network test was ignored.
+
 ## Website · Flowchart and board examples · 2026-12-15
 
 - Chrome on Windows, served locally. Checked 12 viewport widths, 15 header widths, keyboard navigation, Android touch emulation, reduced motion, no JavaScript, artwork revisions and download fallback. The release summary was visible for matching metadata and hidden for mismatched or unavailable metadata.
