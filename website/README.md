@@ -4,16 +4,17 @@ The [public website](https://whitey-app.vercel.app/) is a static page. Vercel se
 
 ## Preview and check
 
-From the repository root, serve just this directory in one terminal.
+Install the repository dependencies with `npm ci` if needed. From the repository root, serve the site with byte ranges so that chapter jumps work.
 
 ```sh
-python -m http.server 8080 --bind 127.0.0.1 --directory website
+node node_modules/vite/bin/vite.js preview --outDir website --host 127.0.0.1 --port 8080 --strictPort
 ```
 
 Open http://127.0.0.1:8080/. With the repository's npm dependencies and Playwright Chromium installed, run these in a second terminal.
 
 ```sh
 node website/capture/release.cjs
+node website/capture/cinema.cjs
 node website/capture/connected.cjs
 node website/capture/check.cjs
 node website/capture/flowchart.cjs
@@ -44,6 +45,22 @@ The flowchart at `#flowchart` is an in-memory example with up to seven shapes. I
 Run `node website/capture/og.cjs` separately to regenerate the social preview. Images are cached for a week. After changing `img/icon.svg`, `img/og.png` or a `media/pose-*.webp` guide, run `node website/capture/brand.cjs` from the repository root and include the updated `index.html` with the artwork. The logo and preview each use their own file hash. All 16 practice guides share one hash so a returning browser loads matching artwork for every pose and finish. The site check verifies these URLs.
 
 To check an upgrade, visit all four poses in every style on the previous deployment. Navigate to the new deployment on the same origin in the same browser profile, without clearing cached images. Check **Peace → Outline** first. With the v0.1.31 artwork cached, all 16 guides matched the v0.1.32 renders after this fix.
+
+## Whitey at the movies
+
+**Watch Whitey come to life** opens the film picker. The page loads no cinema media until then. Opening the picker requests two small WebP covers. Selecting a film loads one video and its English captions. The optional **Get the boards** view loads its own previews. Closing the player releases the video and returns focus to the invitation. **Get Whitey** takes visitors to the app downloads.
+
+| Film | Length | Chapters | English cues | Scene |
+| --- | --- | --- | --- | --- |
+| Paper Flight | 0:48 | 9 | 15 | Turn a sketch into a trip over Mount Fuji |
+| Night Class | 0:34 | 8 | 12 | Research Saturn and present a science club talk |
+| Play both | 1:18 | 16 | 26 | Night Class starts at 0:44 in place of the first ending |
+
+Keep the three web edits in `media/film/`. Each has a 1280 × 720, 30 fps MP4 (H.264 and AAC), a smaller WebM (VP9 and Opus) and a WebVTT file. The browser picks WebM for supported data saving connections or when MP4 is unavailable. Use the original masters for a new encode. Keep the chapter times in `cinema.js` aligned with the captions of each edit. Keep local masters and standalone offline players outside the site.
+
+Open both `boards/Whitey-*.whitey` examples in Whitey 0.1.45 or newer after changing them. Check the connected shapes in Paper Flight and the note links and checklist in Night Class. Use fresh captures of the projects for the two board previews. Verify the sample downloads contain only the intended public material.
+
+Run `capture/cinema.cjs` from the command list above to check on-demand loading, keyboard and touch navigation, captions, chapter seeking, fullscreen, replay, recovery from a failed request and both board files. The earlier 24-second illustrated trip is under **Present with Spots** in the interactive examples.
 
 ## The illustrated trip
 

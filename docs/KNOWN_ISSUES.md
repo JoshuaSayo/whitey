@@ -92,6 +92,10 @@
 - **"Zoom in and out" for the mouse wheel is made for a mouse.** On a touchpad a pinch then scrolls and two fingers zoom, because the browser reports a pinch as Ctrl+wheel. Keep "Scroll up and down" on a touchpad.
 - **Only two extra mouse buttons can be shortcuts** (back and forward). Buttons beyond those on a gaming mouse need the mouse's own app to turn them into keys first. Untested on a real mouse in WebView2.
 
+## Website films (2026-12-16)
+
+Chapter seeking needs a server that supports byte ranges. The player disables the chapter selector until the last marker is seekable. Use the preview command in `website/README.md`. Native fullscreen and caption controls vary by browser. If playback fails, retry or save the MP4 from the player. The editable projects open in Whitey 0.1.45 or newer. The animated scenes are part of the films.
+
 ## Website flowchart sample (2026-12-15)
 
 The sample holds up to seven shapes in the current tab. Reloading clears it. The site demonstrates common outlines and small layouts. For larger diagrams, saving, exporting and the full ink and spacing tools, use the app. The latest-version summary stays hidden if GitHub is unavailable or the published tag differs from the page.

@@ -26,7 +26,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Check the static site in Chromium
         run: |
-          python3 -m http.server 8080 --bind 127.0.0.1 --directory website > "$RUNNER_TEMP/site.log" 2>&1 &
+          # Serve byte ranges for real chapter seeking, as the live site does.
+          node node_modules/vite/bin/vite.js preview --outDir website --host 127.0.0.1 --port 8080 --strictPort > "$RUNNER_TEMP/site.log" 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry 5 --retry-connrefused --fail --silent --output /dev/null http://127.0.0.1:8080/
@@ -34,4 +35,5 @@ jobs:
           node website/capture/connected.cjs
           node website/capture/flowchart.cjs
           node website/capture/journey.cjs
+          node website/capture/cinema.cjs
           node website/capture/ink.cjs

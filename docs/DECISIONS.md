@@ -483,6 +483,8 @@ Calculate equal gaps against nearby targets during a drag. Allow a temporary Alt
 
 Keep the free whiteboard first. Show shipped capabilities in context, with a small editable diagram and real app screenshots for the full tools. Keep examples local to the tab. A single release summary lives beside the downloads and appears only for the matching public tag. Website CI checks browser behavior and the release workflow checks that the summary and changelog match the package version before packaging. Human review still covers the accuracy of examples and images.
 
+**Website follow-up (2026-12-16).** Keep the board interactive from first paint. Offer the two short films on request beside the download links. Each film pairs the story with an editable board. Serve the videos, captions and projects as individual static files so visitors can choose what to load. The earlier illustrated tour stays with the Spots demo.
+
 ## D68. Keep tucked references on their board (2026-12-15)
 
 A note or picture can sit at either edge of the window while the canvas moves. Return restores the original board location. Dropping the sticker on the canvas chooses a new location. Only one preview stays pinned at a time and the pin resets when the board changes.
