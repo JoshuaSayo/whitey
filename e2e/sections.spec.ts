@@ -60,6 +60,40 @@ function verifyLinks(items: Item[], count: number) {
   }
 }
 
+test("the first arrow or click positions a copy before the browser delivers its initial resize", async ({ page: p }) => {
+  await openDemo(p);
+  const before = await read(p);
+  await section(p);
+  await p.getByRole("checkbox", { name: /Telescope view/ }).check();
+  // Keep the controls visible, but hold the two notifications that arrive after showModal.
+  await p.evaluate(() => {
+    const observe = ResizeObserver.prototype.observe;
+    ResizeObserver.prototype.observe = function (target, options) {
+      if (!target.matches(".placement-stage, .placement-controls")) observe.call(this, target, options);
+    };
+  });
+  await button(p, "Place on board").click();
+  const stage = p.locator(".placement-stage");
+  await stage.press("ArrowDown");
+  await expect(button(p, "Place copy")).toBeEnabled();
+  await stage.press("Enter");
+  await expect(stage).toBeHidden();
+  const items = await read(p);
+  expect(items.slice(0, before.length)).toEqual(before);
+  expect(items.slice(before.length)).toHaveLength(15);
+  verifyLinks(items.slice(before.length), 1);
+
+  await p.keyboard.press("Control+z");
+  await select(p, "plan");
+  await section(p);
+  await button(p, "Place on board").click();
+  await stage.click({ position: { x: 210, y: 330 } });
+  await expect(button(p, "Place copy")).toBeEnabled();
+  await stage.press("Escape");
+  await expect(stage).toBeHidden();
+  expect(await read(p)).toEqual(before);
+});
+
 test("a borrowed frame stays editable, linked only to its own copies, with one undo step", async ({ page: p }) => {
   await openDemo(p);
   const source = await read(p);

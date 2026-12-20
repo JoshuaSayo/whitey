@@ -2,7 +2,8 @@
 
 ## Whitey 0.1.46 · Reusable sections · 2026-12-20
 
-- TypeScript, the production build, all 564 unit tests and all 326 Chrome tests passed locally. No browser test needed a retry in the final run. Rust formatting, Clippy with warnings denied, 22 standard tests and the separate live fetch passed.
+- TypeScript, the production build, all 564 unit tests and the original 326 Chrome cases passed locally. Rust formatting, Clippy with warnings denied, 22 standard tests and the separate live fetch passed.
+- Hosted Chromium delivered an arrow before the first resize notification. The copy stayed disabled because the preview had no position yet. Reproduced by holding those notifications. The first key or pointer press now measures the stage on demand. Five consecutive runs of each of the three affected cases passed with three workers and no retries. The full suite includes this regression.
 - Tested the placement controls at 2× display density with dark appearance, reduced motion, Tab and Escape. Missing pictures and fonts disabled both placement and handoff. Simulated a denied destination, cancellation and a truncated readback before a successful save on desktop and phone layouts. The four attempts used identical bytes and the original stayed intact.
 
 - A local phone-layout trace caught two 6.7 s waits inside JPEG encoding. On the same synthetic page, 12 fresh Chrome runs with the worker finished in 89–103 ms from tap to placement. Verified a 1536 × 2304 JPEG and its pixels with the main-window JPEG callback withheld. Six-page imports produced matching image bytes through the original path, the worker and the fallback. These timings are for this machine and fixture.

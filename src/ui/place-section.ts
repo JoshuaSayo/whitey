@@ -146,10 +146,16 @@ export function placeSection(ui: WhiteyUI, ed: Editor, renderer: Renderer, items
       ed.commit([...board, ...added], options.label ?? "Place copy", added.filter(isPickable).map(it => it.id));
     }
     place.onclick = confirm;
+    function readyForInput() {
+      if (busy || drag || !open() || !writable()) return false;
+      // A fast key or tap can arrive before the first ResizeObserver notification.
+      if (!visible) layout();
+      return !!visible;
+    }
     root.onkeydown = e => {
       e.stopPropagation();
       if (e.key === "Escape") { e.preventDefault(); close(); return; }
-      if (busy || drag || !center) return;
+      if (!readyForInput() || !center) return;
       if (e.key === "Enter" && e.target === stage) { e.preventDefault(); void confirm(); return; }
       const dx = Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft");
       const dy = Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp");
@@ -160,7 +166,7 @@ export function placeSection(ui: WhiteyUI, ed: Editor, renderer: Renderer, items
     };
 
     stage.onpointerdown = e => {
-      if (!center || busy || drag || e.button !== 0 || !e.isPrimary) return;
+      if (e.button !== 0 || !e.isPrimary || !readyForInput() || !center) return;
       e.preventDefault();
       stage.focus({ preventScroll: true });
       stage.setPointerCapture(e.pointerId);
