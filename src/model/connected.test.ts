@@ -95,11 +95,20 @@ it("keeps titles readable and nonoverlapping without changing artwork", () => {
   const frames = frameTitles([f, note, { ...f, id: "copy" }, { ...note, id: "hidden", hidden: true }]);
   expect(frames.find((r) => r.id === f.id)?.count).toBe(1);
   for (const zoom of [1, 0.58, 0.2, 0.05]) {
-    const labels = captions(frames, { zoom, x: 0, y: 0 }, 320, 480);
+    const labels = captions(frames, { zoom, x: 0, y: 0 }, 320, 480, () => 144);
     expect(labels).toHaveLength(zoom >= 0.58 ? 0 : 1);
     for (const l of labels) expect(l.left + l.width).toBeLessThan(320);
   }
-  expect(captions(frames, { zoom: 0.1, x: 9999, y: 9999 }, 320, 480)).toHaveLength(0);
+  expect(captions(frames, { zoom: 0.1, x: 9999, y: 9999 }, 320, 480, () => 144)).toHaveLength(0);
+});
+it("lets a title use its frame without squeezing out a close neighbor", () => {
+  const frames = frameTitles([f, { ...f, id: "next", x1: f.x2 + 36, x2: f.x2 + 536 }]);
+  const wide = captions(frames, { zoom: 0.5, x: 0, y: 0 }, 640, 480, () => 225);
+  expect(wide.map(c => c.width)).toEqual([225, 225]);
+  const tight = captions(frames, { zoom: 0.25, x: 0, y: 0 }, 320, 480, () => 225);
+  expect(tight).toHaveLength(2);
+  const [left, right] = tight.sort((a, b) => a.left - b.left);
+  expect(left.left + left.width + 6).toBeLessThanOrEqual(right.left);
 });
 
 it("previews a match up close even when the whole frame stretches far offscreen", () => {

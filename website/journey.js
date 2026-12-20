@@ -331,7 +331,7 @@
     const base = innerHeight - parseFloat(getComputedStyle(backTop).bottom);
     const limit = Math.min(190,innerHeight*.27);
     const occupied = [];
-    for (const el of all("main :is(h2,h3,p,button,a,summary,video,input), footer a")) {
+    for (const el of all("main :is(h2,h3,p,button,a,summary,video,input,small), footer a")) {
       const box = el.getBoundingClientRect();
       if (box.right < left-5 || box.top > base || box.bottom < base-height-limit) continue;
       if (el.matches("p,h2,h3")) {
@@ -344,10 +344,9 @@
     for (const box of occupied.sort((a,b)=>b.bottom-a.bottom)) {
       if (box.bottom > bottom-height-4 && box.top < bottom+4) bottom = box.top-6;
     }
-    const frame = $('#flowchart').getBoundingClientRect();
-  const constrained = frame.top < base && frame.bottom > base-height && bottom < base-limit && occupied.some(box => box.bottom > base-height && box.top < base);
-  backTop.style.visibility = constrained ? "hidden" : "";
-  backTop.style.setProperty("--dock",bottom >= base-limit ? (bottom-base)+"px" : "0px");
+    // If no gap fits, let the visitor reach the text or control under Whitey.
+    backTop.style.visibility = bottom < base-limit ? "hidden" : "";
+    backTop.style.setProperty("--dock",bottom >= base-limit ? (bottom-base)+"px" : "0px");
   }
   // Only the link artwork has a clock. Keep native #top scrolling, focus and
   // cancellation, even on a short trip where the page arrives before Whitey.

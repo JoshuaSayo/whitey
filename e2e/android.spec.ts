@@ -207,6 +207,48 @@ test.describe("touch input", () => {
     await expect(page.locator(".zoom-label")).not.toHaveText("100%");
   });
 
+  test("swipe whole tool pages both ways without moving the board or editing ink", async ({ page }) => {
+    await open(page);
+    const cdp = await page.context().newCDPSession(page);
+    await fingerDrag(cdp, { x: 80, y: 300 }, { x: 300, y: 340 });
+    const before = await items(page);
+    const camera = await view(page);
+    await page.evaluate(() => {
+      const ed = (window as any).whitey.editor;
+      ed.setTool("lasso");
+      ed.selectAll();
+    });
+    const row = page.locator(".dock-scroll");
+    const rect = (await row.boundingBox())!;
+    const left = { x: rect.x + 16, y: rect.y + rect.height / 2 };
+    const right = { x: rect.x + rect.width - 16, y: left.y };
+    // Chromium can coast past a tool group before snapping. Read the final
+    // page once per gesture, even if it already crossed half a page on lift.
+    async function swipe(from: Pt, to: Pt) {
+      const motion = await row.evaluateHandle(el => ({
+        end: new Promise<number>(resolve => el.addEventListener("scrollend",
+          () => resolve(el.scrollLeft / el.clientWidth), { once: true })),
+      }));
+      await fingerDrag(cdp, from, to);
+      const offset = await motion.evaluate(m => m.end);
+      await motion.dispose();
+      expect(Math.abs(offset - Math.round(offset))).toBeLessThan(0.01);
+      return Math.round(offset);
+    }
+    let at = await swipe(right, left);
+    expect(at).toBeGreaterThan(0);
+    await expect(page.locator(".dock-done")).toBeInViewport({ ratio: 1 });
+    while (at > 0) {
+      const previous = at;
+      at = await swipe(left, right);
+      expect(at).toBeLessThan(previous);
+    }
+    expect(at).toBe(0);
+    expect(await row.evaluate(el => el.scrollLeft)).toBeLessThan(1);
+    expect(await view(page)).toEqual(camera);
+    expect(await items(page)).toEqual(before);
+  });
+
   test("two fingers moving together pan the board", async ({ page }) => {
     await open(page);
     const cdp = await page.context().newCDPSession(page);

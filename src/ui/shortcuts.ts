@@ -84,7 +84,7 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
   };
 
   window.addEventListener("keydown", (e) => {
-    if (ui.isEditingNote || ui.dialog.open || editor.presenting) return;
+    if (e.defaultPrevented || ui.isEditingNote || ui.dialog.open || editor.presenting) return;
     const combo = comboFromEvent(e);
     if (!combo) return;
     const target = e.target as HTMLElement;
@@ -101,7 +101,9 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
       return;
     }
 
-    if (!target.closest?.("button, [contenteditable=true]") && ui.maps.key(e)) return;
+    // A keyboard user activates the focused button with Space. Only the canvas should pan.
+    if (combo === "Space" && target.closest?.("button, [role=tab]")) return;
+    if (!target.closest?.("button, [role=tab], [contenteditable=true]") && ui.maps.key(e)) return;
     if (combo === "Space") {
       if (!input.spaceHeld) {
         input.spaceHeld = true;

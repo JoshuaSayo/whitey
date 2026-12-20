@@ -92,7 +92,21 @@ window.trial = {
     return { version: await platform.appVersion(), recognition: ink.reason, viewport: [innerWidth, innerHeight] };
   },
   async night() {
-    return board(136);
+    const metrics = await board(136);
+    // Check the actual WebKit system font at a scale where all six headings
+    // and both rows fit. Clipping differs between the Linux and Windows fonts.
+    const saved = editor.view;
+    editor.setView({ x: -320, y: -660, zoom: 0.24 });
+    await tick();
+    await tick();
+    const labels = [...document.querySelectorAll(".semantic-titles span")];
+    check(labels.length === 6, "missing Night Class frame");
+    for (const label of labels) {
+      check(label.scrollWidth <= label.clientWidth + 1, "truncated frame title " + label.innerText);
+    }
+    editor.setView(saved);
+    await tick();
+    return { ...metrics, completeTitles: labels.length };
   },
   async paper() {
     const name = "Whitey-Paper-Flight.whitey", path = boards + "/" + name;

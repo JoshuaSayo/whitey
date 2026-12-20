@@ -1,4 +1,5 @@
 import { cleanOutline, editShapeLabel } from "./diagram";
+import { dockPosition, selectionDock } from "./selection-dock";
 import { canLabel } from "../model/shape-label";
 import { openInsertStep } from "./insert-step";
 import { photoSpace } from "../model/edge";
@@ -210,7 +211,7 @@ function escapeHtml(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
-function button(icon: IconName, tip: string, key: string | null, onClick: (event: MouseEvent) => void, extraClass = ""): HTMLButtonElement {
+function button(icon: IconName, tip: string, key: string | null, onClick: ((event: MouseEvent) => void) | null, extraClass = ""): HTMLButtonElement {
   const b = document.createElement("button");
   b.type = "button";
   b.className = `btn ${extraClass}`.trim();
@@ -218,7 +219,7 @@ function button(icon: IconName, tip: string, key: string | null, onClick: (event
   b.dataset.tip = tip;
   setKey(b, key);
   b.setAttribute("aria-label", tip);
-  b.addEventListener("click", onClick);
+  if (onClick) b.addEventListener("click", onClick);
   return b;
 }
 
@@ -316,6 +317,10 @@ export class WhiteyUI {
     this.boardTools = new BoardTools(this, editor, renderer, actions);
     this.maps = new MapTools(editor, this);
     this.buildToolbar();
+    // Panels already leave room for one 54px row. Reserve any additional rows.
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty("--toolbar-extra", Math.max(0, this.toolbar.offsetHeight - 54) + "px");
+    }).observe(this.toolbar);
     this.buildFocusExit();
     this.setupFade();
     this.buildStatusbar();
@@ -497,6 +502,9 @@ export class WhiteyUI {
     window.addEventListener("resize", () => {
       const pop = this.openPopover;
       if (pop?.classList.contains("main-menu")) this.positionPopover(this.menuBtn, pop);
+      // Rotation and the on-screen keyboard resize the WebView without changing the board.
+      if (!this.contextbar.hidden) this.refreshContextbar();
+      if (this.editingId) this.positionNoteEditor();
     });
     this.menuBtn.dataset.popoverOwner = "menu";
     this.menuBtn.dataset.tour = "menu";
@@ -1964,8 +1972,14 @@ export class WhiteyUI {
     // Phones: the selection's actions take the dock's place, like Canva's phone app.
     const asDock = this.isPhone();
     const sel = ed.selectedItems();
-    const oldScroll = this.dockSelection === ed.selection
-      ? bar.querySelector(".dock-scroll")?.scrollLeft ?? 0 : 0;
+    // A style edit commits a fresh Set even though it keeps the same items selected.
+    const last = this.dockSelection;
+    const same = last === ed.selection || (last?.size === ed.selection.size && sel.every(item => last.has(item.id)));
+    const previous = same && asDock ? dockPosition(bar) : undefined;
+    const focused = same ? bar.querySelector("button:focus-visible")?.getAttribute("aria-label") : null;
+    const restoreFocus = () => {
+      if (focused) [...bar.querySelectorAll("button")].find(b => b.getAttribute("aria-label") === focused)?.focus({ preventScroll: true });
+    };
     this.dockSelection = ed.selection;
     bar.style.maxWidth = "";
     bar.replaceChildren();
@@ -2118,37 +2132,18 @@ export class WhiteyUI {
         ed.clearSelection();
       });
       done.classList.add("dock-done");
-      // The actions scroll sideways when there are many; Done stays put at the right.
-      const row = document.createElement("div");
-      row.className = "dock-scroll";
-      row.append(...bar.childNodes);
-      const page=button("right","More selection tools",null,()=>{
-        const last = row.scrollLeft + row.clientWidth >= row.scrollWidth - 3;
-        row.scrollTo({left:last ? 0 : row.scrollLeft + Math.max(78,row.clientWidth*.84),
-          behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
-      },"dock-page");
-      const updatePage=()=>{
-        const last=row.scrollLeft + row.clientWidth >= row.scrollWidth-3;
-        const label=last ? "First selection tools" : "More selection tools";
-        page.setAttribute("aria-label",label);
-        page.dataset.tip=label;
-        page.style.transform=last ? "rotate(180deg)" : "";
-      };
-      row.onscroll=updatePage;
-      bar.append(row, page, done);
-      // Preserve the compact picture controls at 320px. They remain swipeable.
-      if (pictureDock) page.hidden=true;
+      const page = button("right", "More selection tools", null, null, "dock-page");
       document.documentElement.dataset.selecting = "true";
       bar.style.left = "";
       bar.style.top = "";
       bar.hidden = false;
-      if (row.scrollWidth<=row.clientWidth) page.hidden=true;
-      if (oldScroll) row.scrollLeft=oldScroll;
-      updatePage();
+      selectionDock(bar, page, done, previous);
+      restoreFocus();
       return;
     }
     delete document.documentElement.dataset.selecting;
     bar.hidden = false;
+    restoreFocus();
     const { top: minTop, bottom: bottomRoom, left: minLeft, right: rightRoom } = this.chromeInsets();
     if (!asDock) bar.style.maxWidth = (window.innerWidth - minLeft - rightRoom) + "px";
     const bw = bar.offsetWidth;
@@ -2443,7 +2438,7 @@ export class WhiteyUI {
   private setupNoteEditor(): void {
     const ta = this.noteEditor;
     ta.addEventListener("input", () => {
-      if (ta.dataset.mode === "text") this.positionNoteEditor();
+      if (ta.dataset.mode === "text" && !ta.hasAttribute("data-lifted")) this.positionNoteEditor();
     });
     ta.addEventListener("paste", e => {
       if (this.maps.paste(e.clipboardData?.getData("text/plain") ?? "", this.editingId)) {
@@ -2482,7 +2477,8 @@ export class WhiteyUI {
     this.editingId = id;
     this.editor.setEditingNote(id);
     this.noteEditor.dataset.mode = note.type;
-    this.noteEditor.placeholder = note.type === "text" ? "Type something" : isIdea(note) ? (note.topic.parent ? "New idea" : "Main idea") : "";
+    const hint = this.isPhone() ? "Type here" : "Type something";
+    this.noteEditor.placeholder = note.type === "text" ? hint : isIdea(note) ? (note.topic.parent ? "New idea" : "Main idea") : "";
     this.noteEditor.setAttribute("aria-label", note.type === "text" ? "Text" : isIdea(note) ? "Topic text" : "Sticky note text");
     this.noteEditor.value = note.text;
     this.noteEditor.hidden = false;
@@ -2559,6 +2555,7 @@ export class WhiteyUI {
     const v = this.editor.view;
     const tl = worldToScreen(v, note.x, note.y);
     const ta = this.noteEditor;
+    delete ta.dataset.lifted;
     ta.style.left = `${tl.x}px`;
     ta.style.top = `${tl.y}px`;
     ta.style.fontSize = `${note.fontSize * v.zoom}px`;
@@ -2567,7 +2564,7 @@ export class WhiteyUI {
     ta.style.transform = note.rot ? `rotate(${note.rot}rad)` : "";
     if (note.type === "text") {
       // Same font, size, style, color and wrap width as the text drawn on the board.
-      // An empty new box is as wide as its "Type something" hint.
+      // An empty new box is as wide as its hint.
       ta.style.width = `${this.textWidth(note, ta.value || ta.placeholder) * v.zoom + 1}px`;
       ta.style.padding = "0";
       ta.style.color = note.color;
@@ -2577,18 +2574,44 @@ export class WhiteyUI {
       ta.style.fontStyle = note.italic ? "italic" : "normal";
       ta.style.textAlign = note.align ?? "left";
       this.fitTextEditor();
-      return;
+    } else {
+      ta.style.width = `${note.w * v.zoom}px`;
+      ta.style.height = `${note.h * v.zoom}px`;
+      ta.style.padding = `${notePadding(note) * v.zoom}px`;
+      ta.style.paddingTop = `${(notePadding(note) + photoSpace(note, notePadding(note))) * v.zoom}px`;
+      ta.style.color = "";
+      ta.style.fontFamily = "";
+      ta.style.lineHeight = "";
+      ta.style.fontWeight = "";
+      ta.style.fontStyle = "";
+      ta.style.textAlign = "";
     }
-    ta.style.width = `${note.w * v.zoom}px`;
-    ta.style.height = `${note.h * v.zoom}px`;
-    ta.style.padding = `${notePadding(note) * v.zoom}px`;
-    ta.style.paddingTop = `${(notePadding(note) + photoSpace(note,notePadding(note))) * v.zoom}px`;
-    ta.style.color = "";
-    ta.style.fontFamily = "";
-    ta.style.lineHeight = "";
-    ta.style.fontWeight = "";
-    ta.style.fontStyle = "";
-    ta.style.textAlign = "";
+    if (this.isPhone() || this.actions.isMobile()) this.keepTypingVisible(ta);
+  }
+
+  /** Keep the same input, caret and camera when the keyboard covers the writing. */
+  private keepTypingVisible(ta: HTMLTextAreaElement): void {
+    const { top, left, bottom, right } = this.chromeInsets();
+    const dock = this.contextbar;
+    const compact = window.innerHeight - bottom - top < 52;
+    // The status row can give way to a line of writing on very short screens.
+    let limit = window.innerHeight - bottom + (compact ? 44 : 0);
+    if (!dock.hidden && dock.classList.contains("as-dock")) limit = Math.min(limit, dock.getBoundingClientRect().top - 6);
+    const rect = ta.getBoundingClientRect();
+    if (!compact && rect.top >= top && rect.bottom <= limit && rect.left >= left && rect.right <= window.innerWidth - right) return;
+    const room = window.innerWidth - left - right;
+    const width = Math.min(480, room);
+    const height = Math.max(44, Math.min(160, limit - top));
+    ta.dataset.lifted = compact ? "compact" : "";
+    ta.style.transform = "";
+    ta.style.left = `${left + (room - width) / 2}px`;
+    ta.style.top = `${top + Math.max(0, limit - top - height) / 2}px`;
+    ta.style.width = `${width}px`;
+    ta.style.height = `${height}px`;
+    ta.style.padding = "8px 12px";
+    ta.style.color = "var(--text)";
+    ta.style.fontSize = "18px";
+    ta.style.lineHeight = "1.3";
   }
 
   /** The Text tool: a new, empty text box at `at`, selected and ready to type in (as in Canva). */
