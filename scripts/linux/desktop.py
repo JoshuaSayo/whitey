@@ -160,11 +160,29 @@ def check(app, data, small):
         assert {"gif": raw.startswith(b"GIF8"), "mp4": raw[4:8] == b"ftyp",
                 "webm": raw.startswith(bytes.fromhex("1a45dfa3"))}[kind]
     app.step("paste")
-    subprocess.run(["xclip", "-selection", "clipboard", "-t", "image/png", "-i"],
-                   input=(ROOT / "src-tauri/icons/32x32.png").read_bytes(), check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+    png = (ROOT / "src-tauri/icons/32x32.png").read_bytes()
+    clip = ["xclip", "-selection", "clipboard", "-t", "image/png"]
+    subprocess.run([*clip, "-i"], input=png, check=True, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, timeout=10)
+    assert subprocess.check_output([*clip, "-o"], timeout=10) == png
+    # Confirm that both X11 and the WebView receive this clipboard operation.
+    print("Verified PNG in X11 clipboard", len(png))
+    app.js("""
+        window.clipEvents = [];
+        document.addEventListener('keydown', e => {
+          if (e.key.toLowerCase() === "v") window.clipEvents.push({ctrl: e.ctrlKey, focus: document.hasFocus()});
+        }, true);
+        document.addEventListener('paste', e => {
+          const c = e.clipboardData;
+          window.clipEvents.push({trusted:e.isTrusted, types:[...c.types], files:c.files.length,
+            items:[...c.items].map(i => i.type), target:e.target.tagName});
+        }, true);
+    """)
     xdo("key", "--clearmodifiers", "ctrl+v")
-    app.step("drop")
+    try:
+        app.step("drop")
+    finally:
+        print("Clipboard events", app.js("return window.clipEvents"))
     draw()
     app.step("annotated")
     app.screenshot("annotation")
@@ -196,6 +214,7 @@ def driver_ready():
 def run(home, small, out):
     assert os.geteuid() and {name for _, name in socket.if_nameindex()} == {"lo"}
     assert small.is_mount() and os.statvfs(small).f_blocks * os.statvfs(small).f_frsize <= 2097152
+    print("WebKitGTK", subprocess.check_output(["pkg-config", "--modversion", "webkit2gtk-4.1"], text=True).strip())
     data = profile(home)
     with started("openbox", "--sm-disable"), started("WebKitWebDriver", "--port=4444"):
         wait(driver_ready, "WebKitWebDriver")
