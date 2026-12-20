@@ -2,10 +2,10 @@
 
 ## Website download stats · 2026-12-20
 
-- The website release check passed with the analytics script stubbed, `/get/...` download links before and after the mocked GitHub answer, and the no-JS fallback.
+- All seven website checks passed (the site skips the analytics script on localhost, where Vercel does not serve it). They cover `/get/...` download links before and after the mocked GitHub answer, and the no-JS fallback.
 - A separate browser check of `get.html` sent each platform to the right GitHub file in under 0.9 s. A bad tag, a path in the file name and a missing query all fell back to the GitHub API's latest file.
 - `scripts/download-stats.mjs` read all 45 published releases.
-- Vercel's rewrite of `/get/<platform>` and the real page-view count can only be checked on the live deployment.
+- On the Vercel preview, `/get/windows` served the download page and `/_vercel/insights/script.js` loaded. Real page-view counts appear only on production.
 
 ## Whitey 0.1.45 · Device handoff · 2026-12-16
 

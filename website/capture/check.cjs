@@ -15,8 +15,6 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     page.on("response", (r) => {
       if (r.url().startsWith(site) && r.status() >= 400) errors.push(r.url());
     });
-    // Vercel serves the analytics script only on deployments.
-    await page.route("**/_vercel/insights/**", (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
     await page.route(api, (route) => {
       if (!mockRelease) return route.abort();
       const assets = ["Whitey_x64-setup.exe", "Whitey-android.apk", "Whitey-android-32bit.apk"].map((name) => ({

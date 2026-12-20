@@ -50,8 +50,16 @@
         "codeRepository": "https://github.com/JoshuaSayo/whitey"
       }
     </script>
-    <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
-    <script defer src="/_vercel/insights/script.js"></script>
+    <script>
+      // Cookie-free Vercel Web Analytics (D78). Vercel serves the script only on deployments, not on local previews.
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+      if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+        const insights = document.createElement("script");
+        insights.defer = true;
+        insights.src = "/_vercel/insights/script.js";
+        document.head.append(insights);
+      }
+    </script>
     <script defer src="/main.js?v=41"></script>
     <script defer src="/playground.js"></script>
     <script defer src="/journey.js?v=cinema"></script>
