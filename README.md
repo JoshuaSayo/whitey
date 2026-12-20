@@ -10,6 +10,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/JoshuaSayo/whitey/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fwhitey-app.vercel.app%2Fapi%2Fdownloads&amp;logo=github" alt="Total Windows and Android downloads"></a>
+  <a href="https://github.com/JoshuaSayo/whitey/releases/latest"><img src="https://img.shields.io/github/v/release/JoshuaSayo/whitey?label=latest&amp;color=7c5cc4" alt="Latest release"></a>
+</p>
+
+<p align="center">
   <strong><a href="https://whitey-app.vercel.app/">Explore Whitey on the official website</a></strong>
   &nbsp; · &nbsp; <a href="https://whitey-app.vercel.app/#download">Download Whitey</a>
   &nbsp; · &nbsp; <a href="https://github.com/JoshuaSayo/whitey/releases/latest">Latest release</a>

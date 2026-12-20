@@ -24,3 +24,7 @@ node scripts/download-stats.mjs --releases  # one row per release
 - **Windows installer / Android APK**: every download of that file, including in-app updates and Josh's own testing. A steady handful per release is mostly updates and automated scanners.
 - **Update checks (latest.json)**: each time an installed app looked for a new version. Rising numbers suggest more people keep Whitey installed.
 - GitHub keeps no dates or countries. Compare two runs to see change over time.
+
+## README badge
+
+The README's **downloads** badge reads `https://whitey-app.vercel.app/api/downloads` (`website/api/downloads.mjs`), which adds up the Windows and Android installer downloads of every published release. It leaves out update checks, signatures and checksums, but still includes in-app updates. Vercel caches the answer for an hour. If GitHub doesn't answer, the badge says "unavailable" for five minutes.
