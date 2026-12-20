@@ -6,7 +6,7 @@
 
 - [Installation, first board and backups](GETTING_STARTED.md)
 - [Android](ANDROID.md)
-- [Linux Flatpak preview](LINUX.md)
+- [Linux installation and updates](LINUX.md)
 - [Known issues](KNOWN_ISSUES.md)
 - [Changelog](../CHANGELOG.md)
 

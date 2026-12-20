@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Whitey — Free infinite whiteboard for Windows and Android</title>
+    <title>Whitey — Free infinite whiteboard for Windows, Android and Linux</title>
     <meta name="description" content="Sketch flowcharts, organize sticky notes, and turn handwriting into text or mind maps on Whitey’s offline whiteboard. Try the drawing tools, preview templates, and download for free." />
     <meta name="theme-color" content="#fffefa" />
     <script>
@@ -21,19 +21,19 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://whitey-app.vercel.app/" />
     <meta property="og:title" content="Whitey — A little space for big ideas" />
-    <meta property="og:description" content="A free, open-source whiteboard for Windows and Android. Sketch, take notes, and connect ideas offline." />
+    <meta property="og:description" content="A free, open-source whiteboard for Windows, Android and Linux. Sketch, take notes, and connect ideas offline." />
     <meta property="og:image" content="https://whitey-app.vercel.app/img/og.png?v=3be135ab22b4" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href="/fonts/caveat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/styles.css?v=020b1" />
+    <link rel="stylesheet" href="/styles.css?v=020" />
     <link rel="stylesheet" href="/sketchbook.css" />
     <link rel="stylesheet" href="/journey.css" />
     <link rel="stylesheet" href="/night.css" />
     <link rel="stylesheet" href="/cinema.css" />
     <link rel="stylesheet" href="/practice.css" />
     <script defer src="/practice.js"></script>
-    <link rel="stylesheet" href="/flowchart.css?v=020b1" />
+    <link rel="stylesheet" href="/flowchart.css?v=020" />
     <link rel="stylesheet" href="/connected.css?v=46" />
     <script defer src="/connected.js?v=46"></script>
     <link rel="stylesheet" href="/episode.css" />
@@ -42,7 +42,7 @@
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Whitey",
-        "operatingSystem": "Windows 10, Windows 11, Android 7.0 or newer",
+        "operatingSystem": "Windows 10, Windows 11, Android 7.0 or newer, Linux x86-64 with Flatpak",
         "applicationCategory": "ProductivityApplication",
         "description": "Free, open-source offline whiteboard with pressure-sensitive ink, sticky notes, handwriting search, layers, and presentations.",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -50,9 +50,9 @@
         "codeRepository": "https://github.com/JoshuaSayo/whitey"
       }
     </script>
-    <script defer src="/main.js?v=020b1"></script>
+    <script defer src="/main.js?v=020"></script>
     <script defer src="/playground.js"></script>
-    <script defer src="/journey.js?v=020b1"></script>
+    <script defer src="/journey.js?v=020"></script>
     <script defer src="/cinema.js"></script>
     <script defer src="/flowchart.js"></script>
     <script defer src="/episode.js"></script>
@@ -474,7 +474,7 @@
           <div class="actions platforms">
             <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-exe><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
             <a class="btn outline" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk><svg class="icon" aria-hidden="true"><use href="#i-android"/></svg>Download for Android</a>
-            <a class="btn" href="#linux" data-linux hidden><svg class="icon" aria-hidden="true"><use href="#i-linux"/></svg>Try the Linux beta</a>
+            <a class="btn" href="#linux" data-linux hidden><svg class="icon" aria-hidden="true"><use href="#i-linux"/></svg>Get Whitey for Linux</a>
             <a class="btn outline try" href="#playground" hidden><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>Try the whiteboard</a>
           </div>
           <div class="promises"><span>Free &amp; open source</span><span>No account</span><span>Works offline</span></div>
@@ -1590,7 +1590,7 @@
         <h2>Get Whitey<span>.</span></h2>
         <p class="intro">Free under the MIT license. No sign-up, ads, or subscription.</p>
           <p id="stable-note" data-version="0.1.48" hidden><b>New in v0.1.48</b> Swipe through selection tools on your phone. On a computer, switch boards with the arrow keys while a tab is focused. <a href="#organize">See how to select and organize</a></p>
-          <p id="release-note" data-version="0.2.0-beta.1" hidden><b>Linux beta · v0.2.0-beta.1</b> Bring a copy of your board to Linux. <a href="#linux">Try the Flatpak</a></p>
+          <p id="release-note" data-version="0.2.0" hidden><b>New in v0.2.0</b> Take a sketch from your phone to your Linux desktop. Keep every stroke, picture and frame editable. <a href="#linux">Get the Flatpak</a></p>
         <div class="downloads platforms">
           <article>
             <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows</h3>
@@ -1612,25 +1612,28 @@
               <a href="/media/phone.jpg" data-title="Whitey on Android">See Whitey on a phone <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
             </details>
           </article>
-          <article id="linux" tabindex="-1" hidden>
+          <article id="linux" tabindex="-1">
             <div>
-              <h3><svg class="icon" aria-hidden="true"><use href="#i-linux"/></svg> Linux <span>Beta</span></h3>
-              <p>Bring a copy of a board from Windows or Android. Sketch offline and send an editable copy back.</p>
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-linux"/></svg> Linux <span hidden>Beta</span></h3>
+              <p>Sketch Saturn’s rings from two angles. Zoom out to see the whole lesson. <a href="/media/night-class-linux.png" data-title="Night Class in Whitey on Linux">See Night Class on Linux</a></p>
             </div>
             <div>
-              <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases" data-flatpak><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download Flatpak</a>
+              <a class="btn primary" data-guide href="https://github.com/JoshuaSayo/whitey/blob/main/docs/LINUX.md">Linux setup guide</a>
+              <a class="btn primary" data-flatpak hidden><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download Flatpak</a>
               <small>x86-64 <span data-meta="flatpak"></span></small>
             </div>
             <details>
               <summary>Install, update and keep a copy</summary>
-              <p>Use a Linux desktop with <a href="https://flatpak.org/setup/" target="_blank" rel="noopener">Flatpak and Flathub set up</a>. Connect to the internet to install or update. The first install also downloads the GNOME runtime. This is a direct download from <a href="https://github.com/JoshuaSayo/whitey/releases/tag/v0.2.0-beta.1" rel="noopener" target="_blank">Whitey’s beta release</a>.</p>
-              <p>Close Whitey. In the download folder, open a terminal and run this command to install or update.</p>
-              <code data-install></code>
-              <button type="button" data-copy-install>Copy command</button>
-              <span role="status" data-copy-result></span>
-              <p>Open Whitey from your applications menu. Boards and backups stay in private app storage. Use <b>Boards &amp; backups → Save a copy</b> before removing app data. Handwriting recognition is unavailable on Linux.</p>
-              <p>Flatpak SHA-256</p>
-              <code data-linux-digest></code>
+              <p>Set up <a href="https://flatpak.org/setup/" target="_blank" rel="noopener">Flatpak and Flathub</a> on your desktop. Whitey comes directly from <a data-linux-source href="https://github.com/JoshuaSayo/whitey/releases" rel="noopener" target="_blank">GitHub</a>. Stay online for installation and updates. The first install may also download the GNOME runtime.</p>
+              <div data-package hidden>
+                <p>Check that the SHA-256 of your download matches this one.</p>
+                <code data-linux-digest></code>
+                <p>Close Whitey. Open a terminal in the download folder and run this command. To update from the beta, use the same Linux account.</p>
+                <code data-install></code>
+                <button type="button" data-copy-install>Copy command</button>
+                <span role="status" data-copy-result></span>
+              </div>
+              <p>Open Whitey from your applications menu and draw offline. Use <b>Boards &amp; backups → Save a copy</b> to keep a file outside the app. You can label handwriting by typing. Automatic recognition is unavailable on Linux.</p>
             </details>
           </article>
         </div>
@@ -1653,10 +1656,10 @@
             <p>Your boards work offline. You’ll need a connection for downloads, update checks, and optional handwriting language files. Whitey asks before installing updates. The release notes and searchable Help guide are available inside the app.</p>
           </details>
           <details><summary>Where do my boards live?</summary>
-            <p>On Windows, look in <code>Documents\Whitey</code>. On Android, boards live in the app’s storage. Save a copy outside the app before uninstalling. In <b>Boards &amp; backups → Device handoff</b>, choose a whole board or a selection up to 32 MB. Move the <code>.whitey</code> file yourself, then choose <b>To here</b> on your other device. Each copy saves separately. For larger boards, use <b>Save a copy as…</b> and <b>Open a board file…</b>.</p>
+            <p>On Windows, look in <code>Documents\Whitey</code>. Android and Linux keep boards in private app storage. Save a copy outside the app before uninstalling. In <b>Boards &amp; backups → Device handoff</b>, choose a whole board or a selection up to 32 MB. Move the <code>.whitey</code> file yourself, then choose <b>To here</b> on your other device. Each copy saves separately. For larger boards, use <b>Save a copy as…</b> and <b>Open a board file…</b>.</p>
           </details>
           <details><summary>Can I use my drawing tablet?</summary>
-            <p>Whitey uses Windows Ink for pressure input. Check that Windows Ink is enabled in your tablet driver. A mouse draws at a consistent width. Android supports touch and styluses such as the S Pen.</p>
+            <p>Whitey uses Windows Ink for pressure input. Check that Windows Ink is enabled in your tablet driver. A mouse draws at a consistent width. Android supports touch and styluses such as the S Pen. On Linux, pen pressure and buttons depend on your tablet and driver.</p>
           </details>
           <details><summary>Can I undo a crop after saving?</summary>
             <p>Yes. Select the picture, choose Crop and press Restore original. An editable copy keeps the original picture, even when you hand off just a section. To share only the visible art, export a PNG.</p>
@@ -1665,16 +1668,16 @@
             <p>Open Menu &gt; Comics &amp; replay &gt; Time-lapse and choose Record. Tap Whitey’s camera to pause. Export the whole process or choose 15, 30 or 60 seconds. GIF works offline. Choose 720p, 1080p, 1440p or 4K for MP4 or WebM on compatible devices. Currently hidden layers stay out of the clip. Review it before sharing, since it can show earlier edits.</p>
           </details>
           <details><summary>Can I turn handwriting into a mind map?</summary>
-            <p>Yes. Lasso the pen strokes and choose Make it text, then Mind map. Check the words on each line. Start a new map with the first line as its title or add every line beneath an existing topic. Leave a line empty to keep its ink.</p>
+            <p>Yes. Lasso the pen strokes and choose Make it text, then Mind map. Check the words on each line. On Linux, type the words yourself. Start a new map with the first line as its title or add every line beneath an existing topic. Leave a line empty to keep its ink.</p>
           </details>
           <details><summary>How do I search handwriting?</summary>
-            <p>Open Find and enter a word. Windows uses its installed handwriting recognizer. On Android, download the English or Filipino model when prompted. Try the beginning of a word if a full match doesn’t show up.</p>
+            <p>Open Find and enter a word. Windows uses its installed handwriting recognizer. On Android, download the English or Filipino model when prompted. On Linux, search the labels you typed for your pen marks. Try the beginning of a word if a full match doesn’t show up.</p>
           </details>
           <details id="coming-from"><summary>Can I bring work over from Canva or another app?</summary>
             <p>Export your design as a PNG or JPG, then drop it onto the board. You can also paste text or screenshots. A pasted picture is one layer. Original source layers stay in the other app.</p>
           </details>
           <details><summary>Can I use Whitey in a browser or on a Mac?</summary>
-            <p>The full app runs on Windows and Android.<span id="linux-availability" hidden> You can also <a href="#linux">try the Linux beta</a> on x86-64.</span> The <a href="#playground">web demo</a> offers a few drawing tools on a sample board. It doesn’t save your edits or open your files. There’s no macOS, iPhone, or iPad release yet.</p>
+            <p>Whitey runs on Windows, Android and <a href="#linux">x86-64 Linux</a>. The <a href="#playground">web demo</a> offers a few drawing tools on a sample board. It doesn’t save your edits or open your files. There’s no macOS, iPhone, or iPad release yet.</p>
           </details>
         </div>
       </section>

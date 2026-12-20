@@ -27,12 +27,6 @@ install -Dm644 LICENSE "$files/share/licenses/$id/LICENSE"
 # Picture and link previews use HTTPS. Documents go through the file chooser.
 flatpak build-finish --command=whitey --socket=wayland --socket=fallback-x11 \
   --share=ipc --share=network --device=dri --env=GTK_USE_PORTAL=1 "$src"
-# The first Linux preview has no public predecessor. In CI only, create
-# a distinct local commit for the replacement test, outside the release repo.
-if [[ -n ${WHITEY_TEST_SEED:-} ]]; then
-  flatpak build-export --subject="Disposable starting commit" "$work/fixture" "$src" stable
-  flatpak build-bundle --runtime-repo="$repo" "$work/fixture" "$WHITEY_TEST_SEED" "$id" stable
-fi
 flatpak build-export --subject="Whitey $version" "$work/repo" "$src" stable
 bundle="$out/Whitey_${version}_x86_64.flatpak"
 flatpak build-bundle --runtime-repo="$repo" "$work/repo" "$bundle" "$id" stable

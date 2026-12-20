@@ -23,7 +23,10 @@ export function section(sums, repo) {
     ...rows,
     "",
     ...(/\.exe$/im.test(sums) ? ["On Windows, run `Get-FileHash <file>` in PowerShell and compare the SHA-256."] : []),
-    ...(/\.flatpak$/im.test(sums) ? ["On Linux, run `sha256sum <file>` and compare the SHA-256."] : []),
+    ...(/\.flatpak$/im.test(sums) ? [
+      "On Linux, run `sha256sum <file>` and compare the SHA-256.",
+      `[Install or update the Flatpak](https://github.com/${repo}/blob/main/docs/LINUX.md).`,
+    ] : []),
     `Verify each download with \`gh attestation verify <file> --repo ${repo}\`.`,
   ].join("\n");
 }

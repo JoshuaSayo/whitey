@@ -2,6 +2,10 @@ name: Linux package
 
 on:
   workflow_call:
+    outputs:
+      sha256:
+        description: SHA-256 of the tested Flatpak
+        value: ${{ jobs.build.outputs.sha256 }}
   pull_request:
     paths-ignore: ["website/**"]
   push:
@@ -15,6 +19,8 @@ jobs:
   build:
     name: Build the x86-64 Flatpak
     runs-on: ubuntu-24.04
+    outputs:
+      sha256: ${{ steps.package.outputs.sha256 }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -36,27 +42,28 @@ jobs:
       - run: npm ci
       - run: npm run app:build -- --no-bundle --config src-tauri/tauri.ci.conf.json
       - name: Bundle the release binary and validate desktop files
+        id: package
         run: |
-          WHITEY_TEST_SEED="$RUNNER_TEMP/seed.flatpak" bash scripts/linux/package.sh "$RUNNER_TEMP/bundle"
+          bash scripts/linux/package.sh "$RUNNER_TEMP/bundle"
           sha256sum src-tauri/target/release/whitey
+          echo "sha256=$(sha256sum "$RUNNER_TEMP"/bundle/*.flatpak | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: whitey-linux
           path: ${{ runner.temp }}/bundle/Whitey_*_x86_64.flatpak
           if-no-files-found: error
           retention-days: 7
-      - uses: actions/upload-artifact@v4
-        with:
-          name: upgrade-fixture
-          path: ${{ runner.temp }}/seed.flatpak
-          if-no-files-found: error
-          retention-days: 1
 
   installed:
     name: Ubuntu X11, file picker and upgrade
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      # Pin the public predecessor until the next stable release.
+      PREVIOUS: 0.2.0-beta.1
+      PREVIOUS_SHA256: a230946bf18a8a79a34dc061daac1a3c90cac1e9a4bc8e3bf7b2467b5b9ceaf4
+      BUNDLE_SHA256: ${{ needs.build.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,11 +75,7 @@ jobs:
         with:
           name: whitey-linux
           path: ${{ runner.temp }}/package-test
-      - uses: actions/download-artifact@v4
-        with:
-          name: upgrade-fixture
-          path: ${{ runner.temp }}/package-test
-      - name: Install the desktop and the initial package
+      - name: Install the desktop and verified public predecessor
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends flatpak fuse3 xdg-desktop-portal xdg-desktop-portal-gtk \
@@ -80,8 +83,13 @@ jobs:
           test -c /dev/fuse
           dir="$RUNNER_TEMP/package-test"
           sha256sum "$dir"/Whitey_*_x86_64.flatpak
+          printf '%s  %s\n' "$BUNDLE_SHA256" "$dir"/Whitey_*_x86_64.flatpak | sha256sum -c -
+          curl --fail --location --silent --show-error --proto '=https' --retry 4 \
+            "https://github.com/JoshuaSayo/whitey/releases/download/v${PREVIOUS}/Whitey_${PREVIOUS}_x86_64.flatpak" \
+            -o "$dir/previous.flatpak"
+          printf '%s  %s\n' "$PREVIOUS_SHA256" "$dir/previous.flatpak" | sha256sum -c -
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user --noninteractive -y "$dir/seed.flatpak"
+          flatpak install --user --noninteractive -y "$dir/previous.flatpak"
           mkdir -p "$dir/results" "$HOME/.config/xdg-desktop-portal"
           printf '[preferred]\ndefault=gtk\n' > "$HOME/.config/xdg-desktop-portal/portals.conf"
           node --experimental-transform-types scripts/linux/windows-handoff.mjs "$dir/windows.whitey"
@@ -102,8 +110,7 @@ jobs:
                 dbus-run-session -- /usr/bin/python3 -u scripts/linux/installed.py "$2" "$3" "$4"
             ' _ "$(id -un)" "$dir/results" "$1" "$2"
           }
-          previous=$(node -p "require('./package.json').version")
-          offline --before "$previous"
+          offline --before "$PREVIOUS"
           # The bundle names its runtime repository. Flatpak checks that URL
           # on installation, even if this runtime is already present.
           flatpak install --user --or-update --noninteractive -y "$dir"/Whitey_*_x86_64.flatpak
