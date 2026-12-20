@@ -222,18 +222,29 @@ test.describe("touch input", () => {
     const rect = (await row.boundingBox())!;
     const left = { x: rect.x + 16, y: rect.y + rect.height / 2 };
     const right = { x: rect.x + rect.width - 16, y: left.y };
-    await fingerDrag(cdp, right, left);
-    await expect.poll(() => row.evaluate(el => {
-      const offset = el.scrollLeft / el.clientWidth;
-      return offset > 0.5 && Math.abs(offset - Math.round(offset)) < 0.01;
-    })).toBe(true);
-    await expect(page.locator(".dock-done")).toBeInViewport({ ratio: 1 });
-    for (let i = 0; i < 3 && await row.evaluate(el => el.scrollLeft > 1); i++) {
-      const last = await row.evaluate(el => el.scrollLeft);
-      await fingerDrag(cdp, left, right);
-      await expect.poll(() => row.evaluate(el => el.scrollLeft)).toBeLessThan(last - rect.width / 2);
+    // Chromium can coast past a tool group before snapping. Read the final
+    // page once per gesture, even if it already crossed half a page on lift.
+    async function swipe(from: Pt, to: Pt) {
+      const motion = await row.evaluateHandle(el => ({
+        end: new Promise<number>(resolve => el.addEventListener("scrollend",
+          () => resolve(el.scrollLeft / el.clientWidth), { once: true })),
+      }));
+      await fingerDrag(cdp, from, to);
+      const offset = await motion.evaluate(m => m.end);
+      await motion.dispose();
+      expect(Math.abs(offset - Math.round(offset))).toBeLessThan(0.01);
+      return Math.round(offset);
     }
-    await expect.poll(() => row.evaluate(el => el.scrollLeft)).toBeLessThan(1);
+    let at = await swipe(right, left);
+    expect(at).toBeGreaterThan(0);
+    await expect(page.locator(".dock-done")).toBeInViewport({ ratio: 1 });
+    while (at > 0) {
+      const previous = at;
+      at = await swipe(left, right);
+      expect(at).toBeLessThan(previous);
+    }
+    expect(at).toBe(0);
+    expect(await row.evaluate(el => el.scrollLeft)).toBeLessThan(1);
     expect(await view(page)).toEqual(camera);
     expect(await items(page)).toEqual(before);
   });
