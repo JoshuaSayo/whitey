@@ -194,7 +194,7 @@ h3 { font-size: clamp(26px,2.4vw,35px) }
 .feature:not([hidden]) ~ .feature:not([hidden]) { border-top: 1px solid var(--line); margin-top: 48px }
 .feature p, .template p, .downloads p, .questions p { margin-top: 17px; color: var(--gray); letter-spacing: -.014em }
 .feature b, .intro b { color: var(--text); font-weight: 640 }
-.feature p a[data-title] { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: .16em }
+.feature p a[data-title], #linux p a[data-title] { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: .16em }
 .reel { min-width: 0 }
 .screen video, .screen img, .template img { border: 1px solid #dedde2; border-radius: 16px; width: 100%; background: #faf8ef; object-fit: contain; aspect-ratio: 1.6 }
 .still { display: block; position: relative }

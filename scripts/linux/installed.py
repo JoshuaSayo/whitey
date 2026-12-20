@@ -202,7 +202,6 @@ def acceptance(out, version):
 
 def guest():
     # Exercise the same save and restart on both display backends.
-    print("Guest backend", os.environ["GDK_BACKEND"])
     driver = next(path for path in Path("/usr").rglob("WebKitWebDriver") if os.access(path, os.X_OK))
     with TemporaryDirectory() as directory, started(str(driver), "--port=4444"):
         for stage in ("guestEdit", "guestRestart"):
@@ -225,6 +224,13 @@ def guest():
             with contextlib.suppress(RuntimeError):
                 get(app.url, method="DELETE")
             print("Guest closed", stage, os.environ["GDK_BACKEND"])
+    # Private saves can work even when the desktop cannot open an external
+    # board. Check the live service here. Ubuntu drives the actual dialog.
+    version = output("busctl", "--user", "get-property", "org.freedesktop.portal.Desktop",
+                     "/org/freedesktop/portal/desktop", "org.freedesktop.portal.FileChooser", "version")
+    kind, number = version.split()
+    assert kind == "u" and int(number) >= 1, version
+    print("Guest backend", os.environ["GDK_BACKEND"], "FileChooser", number)
 
 
 if __name__ == "__main__":

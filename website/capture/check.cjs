@@ -249,6 +249,15 @@ const mockDownloads = require("./preview.cjs");
     assert.equal(await published.locator(".hero .actions .primary:visible").count(), 1);
     const name = "Whitey_" + current.slice(1) + "_x86_64.flatpak";
     assert.equal(await published.locator("[data-flatpak]").getAttribute("href"), repo + "download/" + current + "/" + name);
+    const sample = published.locator('#linux a[href="/media/night-class-linux.png"]');
+    await sample.click();
+    const size = await published.locator("#preview[open] img").evaluate(async img => {
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    });
+    assert.deepEqual(size, [1200, 800]);
+    await published.locator('#preview [aria-label="Close preview"]').click();
+    await published.waitForFunction(() => document.activeElement?.matches('#linux a[aria-haspopup="dialog"]'));
     await published.locator("#linux summary").click();
     assert.equal(await published.locator("[data-install]").textContent(), "flatpak install --user --or-update ./" + name);
     assert.equal(await published.locator("[data-linux-digest]").textContent(), "b".repeat(64));

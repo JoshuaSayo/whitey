@@ -28,7 +28,7 @@ flatpak run io.github.joshuasayo.whitey
 
 ## What to expect
 
-Whitey runs on x86-64 Linux with Flatpak and an XDG file picker. We tested the beta on Ubuntu 24.04 under X11, Fedora 45 with GNOME on Wayland, Debian 13 with KWin on Wayland and Arch under X11. These were virtual desktops. Other distributions, ARM devices and physical drawing tablets are unverified.
+Whitey runs on x86-64 Linux with Flatpak and an XDG file picker. We tested the Flatpak on Ubuntu 24.04 under X11, Fedora 45 with GNOME on Wayland, Debian 13 with KWin on Wayland and Arch under X11. These were virtual desktops. Other distributions, ARM devices and physical drawing tablets are unverified.
 
 The board works offline. Fetching a link or picture preview needs a connection. The Linux build requests network, graphics and desktop display access. It uses the desktop portal for opening and saving individual files. It has no general home-folder permission.
 

@@ -15,7 +15,7 @@ if [[ $EUID -eq 0 ]]; then
     debian)
       export DEBIAN_FRONTEND=noninteractive
       apt-get update -qq
-      apt-get install -qy --no-install-recommends flatpak dbus-x11 kwin-wayland \
+      apt-get install -qy --no-install-recommends flatpak dbus-x11 kwin-wayland qt6-wayland \
         webkit2gtk-driver libgl1-mesa-dri xdg-desktop-portal-kde python3 procps
       dpkg-query -W kwin-wayland
       ;;
