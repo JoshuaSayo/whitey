@@ -28,7 +28,9 @@ async function fresh(page: Page, { tour = false } = {}) {
   await page.addInitScript((tourDone) => {
     if (sessionStorage.getItem("e2e-seeded")) return;
     sessionStorage.setItem("e2e-seeded", "1");
-    if (tourDone) localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
+    // These drags create pen layers. A slow machine can pause between pointer
+    // moves long enough to straighten one. The tour keeps the actual defaults.
+    if (tourDone) localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true, straighten: false }));
   }, !tour);
   await page.goto("/");
   await expect(page.locator(".save-state")).toHaveText(/New board|Saved/);
@@ -959,8 +961,6 @@ test("a board from a newer Whitey opens read-only and is never overwritten", asy
 });
 
 test("fit to content frames everything", async ({ page }) => {
-  // Deliberately make both kinds of line. Even a slow worker must keep the first as ink.
-  await page.evaluate(() => { (window as any).whitey.editor.straighten = false; });
   await drag(page, hline(100, 200, 150));
   await page.evaluate(() => { (window as any).whitey.editor.straighten = true; });
   await page.mouse.move(800, 620);
@@ -1044,7 +1044,7 @@ test.describe("first-run tour", () => {
     await page.mouse.move(300, 450);
     await page.mouse.down();
     await page.mouse.move(600, 450, { steps: 12 });
-    await page.waitForTimeout(800); // deliberately hold past the 600 ms straighten threshold
+    await page.waitForFunction(() => (window as any).whitey.editor.live.shape?.kind === "line");
     await page.mouse.up();
     expect(await items(page)).toMatchObject([{ type: "shape", kind: "line" }]);
     await expect(card).toHaveAttribute("data-step", "colors");
