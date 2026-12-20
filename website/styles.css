@@ -260,6 +260,10 @@ details .icon { display: inline; width: 16px; height: 16px; vertical-align: midd
 #linux { grid-column: 1 / -1; min-width: 0; scroll-margin-top: 92px }
 #linux h3 span { color: var(--plum); font: 600 22px "Caveat", cursive; transform: rotate(-5deg) }
 #linux code { padding: 12px 15px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); user-select: all }
+#linux [data-install] { hyphens: none; text-wrap: balance }
+@media (max-width: 360px) {
+  #linux code { font-size: 12px; padding-inline: 8px }
+}
 [data-copy-install] { min-height: 44px; color: var(--plum); font-weight: 650; text-underline-offset: .18em; text-decoration: underline }
 [data-copy-result] { margin-left: .6em; color: var(--gray) }
 @media (min-width: 851px) {

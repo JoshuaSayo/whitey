@@ -83,6 +83,10 @@ jobs:
       - run: npm ci
       # Updater artifacts need the signing key, which only the release workflow has.
       - run: npx tauri build --config src-tauri/tauri.ci.conf.json
+      - name: Test a previous Windows installation with a real board
+        shell: pwsh
+        timeout-minutes: 8
+        run: ./scripts/test-windows-upgrade.ps1 -BundleDirectory src-tauri/target/release/bundle/nsis
       - uses: actions/upload-artifact@v4
         with:
           name: whitey-windows-installer

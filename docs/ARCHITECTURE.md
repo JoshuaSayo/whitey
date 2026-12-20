@@ -153,7 +153,7 @@ Drawing, document state, persistence, OS integration and updating are separate m
 
 On Windows, `tauri-plugin-updater` fetches `https://github.com/JoshuaSayo/whitey/releases/latest/download/latest.json` (the repository is public, so no token is needed or embedded). The update package is verified against the minisign public key in `tauri.conf.json` before it runs. Whitey checks 20 s after start and every 6 hours when online; failures are silent. When an automatic check finds an update, a pill appears in the status bar and the update window pops up (once per version per session, after 2.5 s without a tap or key press, never during a stroke, note edit, dialog or the tour) with the release notes as a list and "Update later" / "Update now". If the window is not focused or is minimized, a Windows notification is sent too (`tauri-plugin-notification`). Only "Update now" saves, backs up and runs the NSIS installer in passive mode, then relaunches. Release procedure: [RELEASING.md](RELEASING.md).
 
-Before a desktop close or an update, check all pending boards, the tab list and any recording. If saving fails, pause the update. A desktop close requires an explicit choice to discard work. Linux builds omit Windows startup and update controls.
+Before a desktop close or an update, check all pending boards, the tab list and any recording. If saving fails, pause the update. A desktop close requires an explicit choice to discard work. Linux builds omit Windows startup and update controls. The stable release supplies an x86-64 Flatpak. Installation under the existing user account and app ID preserves the private workspace. Windows and Android use the stable updater feed.
 
 ### Anatomical references
 

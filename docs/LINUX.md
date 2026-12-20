@@ -1,21 +1,21 @@
 # Whitey on Linux
 
-Open a board, draw offline and save an editable copy for another device. The first Linux preview is an x86-64 Flatpak. Try it with a copy of your work. Windows and Android stay on the stable channel.
+Use Whitey offline on an x86-64 Linux desktop. Open a board, sketch or annotate a PDF, then save an editable copy for another device. Windows, Android and Linux use the same board format.
 
-## Install the preview
+## Install or update
 
 1. Set up [Flatpak and Flathub for your distribution](https://flatpak.org/setup/). Your desktop also needs a working file picker and document portal. Connect to the internet for installation. The first install downloads a shared GNOME runtime, which can be larger than Whitey.
-2. Open [Whitey releases](https://github.com/JoshuaSayo/whitey/releases). Find **v0.2.0-beta.1** and download `Whitey_0.2.0-beta.1_x86_64.flatpak` from Assets. Whitey distributes the file directly. Flathub supplies its runtime.
+2. Open [Whitey’s latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and download the file ending in `_x86_64.flatpak` under **Assets**. Whitey distributes the file directly. Flathub supplies its runtime. These examples use v0.2.0. Use the exact filename you downloaded.
 3. Open a terminal in the download folder. Compare the result below with the SHA-256 on that release. Stop if the name or checksum differs.
 
 ```sh
-sha256sum Whitey_0.2.0-beta.1_x86_64.flatpak
+sha256sum Whitey_0.2.0_x86_64.flatpak
 ```
 
-Install it for your user account, then launch Whitey from your applications menu or the terminal.
+Close Whitey and install the file for your user account. When updating from the beta, use the same account and leave the app installed. Open Whitey from your applications menu or run the second command.
 
 ```sh
-flatpak install --user --or-update ./Whitey_0.2.0-beta.1_x86_64.flatpak
+flatpak install --user --or-update ./Whitey_0.2.0_x86_64.flatpak
 flatpak run io.github.joshuasayo.whitey
 ```
 
@@ -27,6 +27,8 @@ flatpak run io.github.joshuasayo.whitey
 - To remove the app, save copies outside the app folder first. Run `flatpak uninstall --user io.github.joshuasayo.whitey`. Keep the app data if you want to recover the workspace later.
 
 ## What to expect
+
+Whitey runs on x86-64 Linux with Flatpak and an XDG file picker. We tested the beta on Ubuntu 24.04 under X11, Fedora 45 with GNOME on Wayland, Debian 13 with KWin on Wayland and Arch under X11. These were virtual desktops. Other distributions, ARM devices and physical drawing tablets are unverified.
 
 The board works offline. Fetching a link or picture preview needs a connection. The Linux build requests network, graphics and desktop display access. It uses the desktop portal for opening and saving individual files. It has no general home-folder permission.
 

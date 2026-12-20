@@ -1,6 +1,12 @@
 # Changelog
 
-Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
+The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
+
+## 0.2.0
+
+- Whitey now runs on x86-64 Linux. Download the Flatpak from the release page. If you tried the beta, close Whitey and install the new file with the same user account to keep your boards.
+- Continue a sketch on another device. Open Boards & backups, choose Device handoff and move the .whitey file yourself. Check the code on arrival. You can keep drawing offline on either copy.
+- Your existing boards open on Windows, Android and Linux. Handwriting recognition still needs a supported Windows or Android device. On Linux, you can type labels for pen marks.
 
 ## 0.2.0-beta.1
 

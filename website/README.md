@@ -116,8 +116,9 @@ The generator uses the SVGs in `capture/art.cjs`, renders them into pictures, an
 ## How the page works
 
 - `index.html` contains all the descriptions, platform links, previews and navigation. Without scripts, the full feature list and release links stay available.
-- `main.js` selects feature groups, handles the mobile menu, screenshots and video controls, and resolves the current GitHub release. Keep the Windows, Android ARM64 and Android 32-bit patterns in sync with published filenames. The Windows checksum appears only if the API supplies one for that file.
-- The Linux beta gets its own tag request. Reveal it only for the matching public prerelease, exact project URL, file name and SHA-256. Test the offline, draft and mismatched download cases with `capture/check.cjs`. Confirm Android still leads on phones. In the expanded Linux details, check that the command is copyable and Whitey leaves the text clear at 320 px.
+- `main.js` selects feature groups, handles the mobile menu, opens screenshots and controls videos. The static setup guide and release links work without the GitHub API.
+- The download buttons use public assets from the same stable tag. Each file needs the expected name, exact project URL, positive size and SHA-256. The release summary appears only when the version and all four downloads match. While v0.1.48 is still current the Linux card can show the verified v0.2.0-beta.1 separately.
+- Exercise missing data, drafts, prereleases and mismatched downloads with `capture/check.cjs`. Confirm Android leads on phones. On x86-64 Linux check the hero, installer, copyable command and checksum. At 320 px ensure Whitey leaves the controls clear.
 - `playground.js` manages a temporary drawing surface. Its edits live in the DOM and clear on reload. The sample travel collage is original website artwork. The pen demo does not open, save, or upload boards.
 - The feature videos and gallery use the browser build of Whitey. Keep the feature descriptions in sync with `src/ui/manual.ts` and template names with `src/model/templates.ts`.
 - Keep the Ko-fi links in HTML, the canonical and social URLs in the head, and the repository in the fallback links and release lookup in sync. Regenerate the social card after changing the hero.

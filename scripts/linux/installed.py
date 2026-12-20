@@ -146,6 +146,8 @@ def acceptance(out, version):
         app.js("window.whitey.editor.commit(window.whitey.editor.items.slice(0,-1),'Remove QA note')")
     compare(out)
     with session(out) as app:
+        app.step("night", True)
+        app.screenshot("linux")
         assert picker(app, "cancel") is None
         origin = picker(app, "open", original)
         assert "/doc/" in origin and origin.endswith("/" + original.name), origin

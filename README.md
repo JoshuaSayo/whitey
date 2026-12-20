@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>Whitey is a free, open-source infinite whiteboard for Windows and Android.</strong><br>
+  <strong>Whitey is a free, open-source infinite whiteboard for Windows, Android and Linux.</strong><br>
   Sketch a thought, pin a picture, or turn a list into sticky notes. Your boards save locally and work offline.
 </p>
 
@@ -18,7 +18,7 @@
 ## Getting started
 
 - **Using Whitey?** [Choose the right installer and start a board](docs/GETTING_STARTED.md). On Android, update over your existing app to keep your boards.
-- **On Linux?** [Try the x86-64 Flatpak preview](docs/LINUX.md) with a copy of your board.
+- **On Linux?** [Install or update the x86-64 Flatpak](docs/LINUX.md).
 - **Found a bug or have an idea?** [Open an issue](https://github.com/JoshuaSayo/whitey/issues/new/choose) or check the [known issues](docs/KNOWN_ISSUES.md).
 - **Building Whitey?** Start with the [contributor guide](CONTRIBUTING.md) and [architecture](docs/ARCHITECTURE.md). The [website source](website/) lives separately from the app.
 

@@ -91,12 +91,13 @@ window.trial = {
     check(!ink.available && ink.reason === "unsupported", "unexpected recognition response");
     return { version: await platform.appVersion(), recognition: ink.reason, viewport: [innerWidth, innerHeight] };
   },
-  async night() {
+  async night(overview = false) {
     const metrics = await board(136);
     // Check the actual WebKit system font at a scale where all six headings
     // and both rows fit. Clipping differs between the Linux and Windows fonts.
     const saved = editor.view;
-    editor.setView({ x: -320, y: -660, zoom: 0.24 });
+    // Center the gallery capture between the toolbar and zoom control.
+    editor.setView(overview ? { x: -240, y: -850, zoom: 0.262 } : { x: -320, y: -660, zoom: 0.24 });
     await tick();
     await tick();
     const labels = [...document.querySelectorAll(".semantic-titles span")];
@@ -104,7 +105,8 @@ window.trial = {
     for (const label of labels) {
       check(label.scrollWidth <= label.clientWidth + 1, "truncated frame title " + label.innerText);
     }
-    editor.setView(saved);
+    if (overview) check(await app.flushAll(), "save the overview");
+    else editor.setView(saved);
     await tick();
     return { ...metrics, completeTitles: labels.length };
   },
@@ -117,7 +119,11 @@ window.trial = {
     if (figure === "hand") app.poses();
     await wait(() => q(".pose-stage canvas"), "pose view");
     q('[data-figure="' + figure + '"]').click();
-    await tick();
+    // The gallery paints one tile per frame. Wait for the whole set.
+    await wait(() => {
+      const tiles = document.querySelectorAll("dialog[open] [data-preset] img, dialog[open] [data-pair] img");
+      return tiles.length && [...tiles].every(img => img.complete && img.naturalWidth > 0);
+    }, figure + " gallery");
     await tick();
     return content(q(".pose-stage canvas"));
   },

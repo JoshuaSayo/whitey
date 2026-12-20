@@ -582,3 +582,9 @@ Deliver pending editor changes before starting a save or checking whether a boar
 Distribute one x86-64 Flatpak directly. Use the GNOME 51 runtime for GTK and WebKit, and use the desktop's file chooser for each external file. Keep automatic saves and backups in private storage. Preserve the native Documents location for existing unpackaged builds. The board stays at format 18. This avoids a machine-wide install or general access to home folders. A store listing would be a separate decision.
 
 The Linux beta uses its own tag, workflow and website download check. A draft or missing bundle leaves existing Windows and Android links intact. Stable versions alone can create updater metadata. On Linux, show manual update instructions and hide Windows startup and updater commands. Check the same downloadable bundle on several desktops before deciding whether to publish.
+
+## D83. Publish the tested Linux package with the stable app (2026-12-21)
+
+Install the previous public Flatpak by exact filename and SHA-256. Close it with a saved edit, install the candidate and check the private workspace before the new process can write to it. Keep the network disabled during the Ubuntu editing sessions. Installation can contact the runtime repository.
+
+The draft takes the same Flatpak that passed the desktop jobs. Validate its hash again before upload. Serve stable links for each installer only when GitHub confirms the matching file on a public stable release. Keep the guide available without a release lookup. No automatic Linux installer, store submission or board format change.

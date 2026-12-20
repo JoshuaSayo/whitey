@@ -1,18 +1,11 @@
-# Releasing Whitey and how updates reach her
-
-## Linux preview
-
-A v0.2.0-beta.* tag runs `linux-beta.yml`. The reusable Linux workflow builds one x86-64 Flatpak. Its Ubuntu job checks the system picker and file replacement, recovery, an editable return trip and startup and rendering against the same executable outside the sandbox. The first beta uses a second disposable commit for the install-over test. The Fedora, Debian and Arch jobs use the same artifact in disposable machines. Keep the real beta for the stable upgrade test.
-
-Before making the draft public, compare the downloaded bundle with the job hash, verify its GitHub attestation and checksum, check the returned board on Windows, and inspect desktop results. Keep the release marked as a prerelease. Check the public download, the website's Linux card and the stable update feed afterward. Keep the feed on the last stable version. Follow the same release cleanup.
+# Releasing Whitey
 
 ## How it works
 
-1. You push a tag such as `v0.2.0`.
-2. `.github/workflows/release.yml` builds the Windows installer on GitHub's Windows runner, signs the update package with the updater private key, and creates a **draft** GitHub Release containing `Whitey_0.2.0_x64-setup.exe`, its `.sig`, and `latest.json`.
-   Its `android` job then builds the signed Android APKs and attaches `Whitey_0.2.0_android.apk` (64-bit phones) and `Whitey_0.2.0_android-32bit.apk` (older phones) to the same draft (needs the `ANDROID_KEYSTORE_*` secrets; see [ANDROID.md](ANDROID.md#signing)).
-3. You review the draft and click **Publish release**.
-4. Her Whitey checks `https://github.com/JoshuaSayo/whitey/releases/latest/download/latest.json` (20 s after start, then every 6 hours, only when online). It shows "Update 0.2.0 ready" in the status bar and pops up the release notes with **Update now** / **Update later** (from v0.1.4 on; a Windows notification too when Whitey is in the background). When she chooses **Update now**, Whitey saves and backs up her board, downloads the installer, verifies its signature against the public key built into the app, runs the installer in passive mode and reopens.
+1. A stable tag such as `v0.2.0` starts [Release](../.github/workflows/release.yml). The Windows job signs the update and creates a **draft** with the installer, its `.sig` and `latest.json`. Android signs and adds both APKs. See [Android signing](ANDROID.md#signing).
+2. The [Linux workflow](../.github/workflows/linux.yml) builds one x86-64 Flatpak. Ubuntu installs a public predecessor, edits a board offline and closes the app. After upgrading it checks the saved bytes before launch, the restored edit, portal access, recovery and a Windows handoff. Fedora, Debian and Arch guests exercise the same bundle. The release job matches its SHA-256 with the build output, attests the file and uploads it to the draft.
+3. The last job creates `SHA256SUMS.txt` and the verification table. A complete draft has seven files. Finish the checks below before publishing.
+4. Windows checks [the stable feed](https://github.com/JoshuaSayo/whitey/releases/latest/download/latest.json) 20 seconds after startup and every six hours when online. Accepting an update saves and backs up the board, checks the installer signature and reopens Whitey. Android reads the same version and notes, then offers the APK for the phone. On Linux, [install the new bundle](LINUX.md) under the same account.
 
 Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whitey`) are outside the install folder, so updating never touches them.
 
@@ -34,7 +27,7 @@ Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whi
 ## Cutting a release
 
 1. Add a section for the new version at the top of `CHANGELOG.md` (it becomes the release notes she sees).
-2. Bump the version in `package.json` (Tauri reads it from there) and in `src-tauri/Cargo.toml`.
+2. Bump the version in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml` and `src-tauri/Cargo.lock`. In the Linux workflow set `PREVIOUS` and `PREVIOUS_SHA256` to the last verified public Flatpak and its digest. The first stable build upgrades from 0.2.0-beta.1. Keep the old file available. Pin the last public Windows installer and its SHA-256 in [the Windows upgrade check](../scripts/test-windows-upgrade.ps1). Keep it on disposable hosted runners. Confirm the signed build has the same hash as the tested installer.
 3. Review the website for every release. Match the new changelog section to the whiteboard examples, feature text, screenshots and demos. Update the version and short summary in `#release-note` in `website/index.html`, including for fixes. Run `node website/capture/release.cjs` and the [website checks](../website/README.md). Check desktop and phone layouts. The Website workflow tests the page and the tag workflow checks the version again before packaging.
 4. Commit, then tag and push:
    ```bash
@@ -42,11 +35,11 @@ Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whi
    git push origin v0.2.0
    ```
    The workflow fails early if the tag does not match `package.json` or the signing secret is missing.
-   The `checksums` job runs last: it uploads `SHA256SUMS.txt` and adds a "Check your download" table (SHA-256 + VirusTotal link per file) to the release page. The installer and APKs also get GitHub build attestations (`gh attestation verify <file> --repo JoshuaSayo/whitey`). With a `VIRUSTOTAL_API_KEY` secret (free key from virustotal.com), the files are also sent to VirusTotal so the links show results right away.
-5. Open the draft release on GitHub, check the assets (`.exe`, `.exe.sig`, `latest.json`, `_android.apk`, `_android-32bit.apk`; wait for the Android job, which finishes after the Windows one), and publish it. Publishing is what both apps see: Windows reads `latest.json`, and the Android app (0.1.9+) reads the same `latest.json` and downloads `Whitey_<version>_android.apk` (or the `-32bit` one) from the release, so never publish before both APKs are attached.
-   From a terminal with the GitHub CLI signed in: `gh release edit vX.Y.Z --repo JoshuaSayo/whitey --draft=false --latest`.
+   The release includes links to VirusTotal. If `VIRUSTOTAL_API_KEY` is configured, the Windows installer and APKs also go to VirusTotal.
+5. Check the draft has one Windows installer, its signature, the updater JSON, both Android APKs, the x86-64 Flatpak and checksums. Verify signatures, versions, SHA-256s and build attestations for the four installers (`gh attestation verify <file> --repo JoshuaSayo/whitey`). Compare the tested bundle hash with the draft. Review installed desktop results. Open the returned board on Windows, check its code, original items and attachments, then test another edit and restart. Record physical device gaps separately.
+   After approval, publish with `gh release edit vX.Y.Z --repo JoshuaSayo/whitey --draft=false --latest`.
 
-6. After publishing, open the [public download section](https://whitey-app.vercel.app/#download). Verify the version, summary, Windows and Android links, checksums and the highlighted example against the published release. If GitHub is unavailable, the page should link to the releases page and hide the summary.
+6. Download each public asset and verify the updater. On the [website](https://whitey-app.vercel.app/#download), check the summary, Windows installer, both Android links, Linux bundle, checksums and install command. When GitHub is unavailable the releases and setup guide links must stay usable.
 
 ## First install on her PC
 
