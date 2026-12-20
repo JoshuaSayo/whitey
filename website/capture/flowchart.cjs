@@ -1,6 +1,5 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
-const { version } = require("../../package.json");
 const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
 
 (async () => {
@@ -11,7 +10,8 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
       page.setDefaultTimeout(5500);
       const errors = [];
       page.on("pageerror", err => errors.push(err.message));
-      await page.route("https://api.github.com/**", route => route.fulfill({json:{tag_name:"v"+version,assets:[]}}));
+      await page.route("https://api.github.com/**", route => route.fulfill({json:{tag_name:"v0.1.48",assets:[]}}));
+      await require("./preview.cjs")(page);
       await page.goto(site + "#flowchart");
       const demo = page.locator("#flowchart");
       const paper = demo.locator(".flow-paper");

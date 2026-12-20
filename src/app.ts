@@ -317,7 +317,7 @@ export class WhiteyApp implements AppActions {
       toggleFocus: () => this.ui.toggleFocusMode(),
       newBoard: () => void this.newBoard(),
       },
-      topicsFor(platform.mobile),
+      topicsFor(platform.mobile, platform.linux),
     );
     this.layers = new LayersPanel(this.editor, this.renderer, {
       onShow: () => {
@@ -1942,7 +1942,7 @@ export class WhiteyApp implements AppActions {
           fontsFolder: async () => {
             if (this.platform.mobile || this.platform.kind !== "tauri") return "";
             const dir = await this.platform.dataLocation().catch(() => "");
-            return dir ? `${dir}\\fonts` : "";
+            return dir ? `${dir}${this.platform.linux ? "/" : "\\"}fonts` : "";
           },
           wheel: () => this.input.wheelMode,
           setWheel: (m: WheelMode) => {

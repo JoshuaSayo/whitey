@@ -1,9 +1,9 @@
 /* Keep the board and every stop in reach on a phone. */
 .demo-picker { display:none }
-#features .intro a, .flow-jump, #release-note a { color:var(--plum); text-decoration:underline; text-underline-offset:.18em }
+#features .intro a, .flow-jump, :is(#release-note, #stable-note) a { color:var(--plum); text-decoration:underline; text-underline-offset:.18em }
 #plan .flow-jump { display:inline-flex; align-items:center; gap:6px; font-weight:650; margin-top:12px; min-height:44px }
-#release-note { margin:-15px auto 30px; font-size:16px; max-width:62ch; text-wrap:balance }
-#release-note b { color:var(--plum) }
+:is(#release-note, #stable-note) { margin:-15px auto 30px; font-size:16px; max-width:62ch; text-wrap:balance }
+:is(#release-note, #stable-note) b { color:var(--plum) }
 #discover h2 { max-width:72%; margin-inline:auto }
 .clips button { min-height:44px }
 #flowchart { scroll-margin-top:16px }

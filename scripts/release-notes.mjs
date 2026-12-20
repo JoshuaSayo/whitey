@@ -11,7 +11,7 @@ if (tag && tag !== "main" && version !== pkg.version) {
   process.exit(1);
 }
 const changelog = readFileSync(new URL("../CHANGELOG.md", import.meta.url), "utf8");
-const re = new RegExp(`^## \\[?v?${pkg.version.replace(/\./g, "\\.")}\\]?[^\\n]*\\n([\\s\\S]*?)(?=^## |$(?![\\s\\S]))`, "m");
+const re = new RegExp(`^## \\[?v?${pkg.version.replace(/\./g, "\\.")}\\]?(?=\\s|$)[^\\n]*\\n([\\s\\S]*?)(?=^## |$(?![\\s\\S]))`, "m");
 const m = changelog.match(re);
 const body = (m ? m[1] : "").trim() || `Whitey ${pkg.version}`;
 const delim = `EOF_${Date.now()}`;

@@ -22,8 +22,9 @@ export function section(sums, repo) {
     "| --- | --- | --- |",
     ...rows,
     "",
-    "On Windows, `certutil -hashfile <file> SHA256` (or PowerShell `Get-FileHash <file>`) should print the same SHA-256.",
-    `Every file is built from this repository by GitHub Actions; check that with \`gh attestation verify <file> --repo ${repo}\`.`,
+    ...(/\.exe$/im.test(sums) ? ["On Windows, run `Get-FileHash <file>` in PowerShell and compare the SHA-256."] : []),
+    ...(/\.flatpak$/im.test(sums) ? ["On Linux, run `sha256sum <file>` and compare the SHA-256."] : []),
+    `Verify each download with \`gh attestation verify <file> --repo ${repo}\`.`,
   ].join("\n");
 }
 

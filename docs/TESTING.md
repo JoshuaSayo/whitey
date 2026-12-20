@@ -1,5 +1,13 @@
 # Testing
 
+## Whitey 0.2.0-beta.1 · Linux download and handoff · 2026-12-20
+
+- Type checking, 611 unit tests, the production build and 363 Chrome tests passed locally on Windows. The full browser run used one worker with retries disabled. The Android update tests use the last stable app version and check that a Linux prerelease cannot become an Android update.
+- Rust formatting, Clippy with warnings denied, 25 tests and the separate live fetch check passed. Three isolated WebView2 launches checked a locked file, retry after release, recovery with both working files interrupted, a retained second tab and the original damaged bytes. The recovered handoff reopened with 137 items, five pictures, six frames and three links.
+- The release, connected-board, layout, flowchart, journey, film and drawing checks passed. The website preview exercised absent, incomplete and published Linux assets. The two editable examples reopened in all eight desktop and phone cases. The website uses simulated release data until the package is public.
+- To test the installation, use the Linux package workflow. Compare the exact Windows v0.1.48 fixture (408B-4988-E0CF) with the recovered return copy, including the extra note, saved positions and picture bytes. Verify the portal, cancellation, replacement, PNG export and upgrade separately. The first install-over check uses two commits of the same beta. Require a public beta to stable upgrade for v0.2.0.
+- Track installed desktop results in the workflow for each commit. A browser rehearsal cannot verify Flatpak permissions, native file selection or compositor support. Check pen pressure, tilt and buttons on real hardware when available.
+
 ## Whitey 0.1.48 · Editing on smaller screens · 2026-12-20
 
 - The phone cases start with the public Night Class board. Turn a phone sideways with a stroke selected, keep the selection while changing to a tablet and back, scroll to the last group, swipe back and press Done. With a keyboard, tab to Bold and use Space. Focus should stay on the same control.

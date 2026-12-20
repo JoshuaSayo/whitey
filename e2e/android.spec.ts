@@ -314,6 +314,11 @@ test.describe("touch input", () => {
 test.describe("updates inside the app", () => {
   test.use({ viewport: SIZES["phone portrait"], hasTouch: true, isMobile: true });
 
+  // The installed phone stays on the stable channel during Linux-only previews.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("whitey.e2e.androidVersion", "0.1.48"));
+  });
+
   const calls = (page: Page) => page.evaluate(() => (window as any).e2eAndroidCalls as unknown[][]);
   const newVersion = (page: Page) =>
     page.evaluate(() => {
@@ -402,6 +407,17 @@ test.describe("updates inside the app", () => {
     await expect(dlg.locator(".update-status")).toContainText("isn't on the releases page yet");
     await expect(dlg.locator(".update-status")).toContainText("your board is safe");
     expect((await calls(page)).some((c) => c[0] === "install")).toBe(false);
+  });
+
+  test("a Linux prerelease is never offered to a stable Android installation", async ({ page }) => {
+    await open(page);
+    await page.evaluate(async () => {
+      (window as any).e2eFeed = { version: "0.2.0-beta.1", notes: "Linux preview" };
+      await (window as any).whitey.checkForUpdates(true);
+    });
+    await expect(page.locator("#toast")).toContainText("Whitey is up to date");
+    await expect(page.locator(".update-pill")).toBeHidden();
+    expect((await calls(page)).map(c => c[0])).toEqual(["fetch"]);
   });
 
   test("Help explains updating on Android", async ({ page }) => {

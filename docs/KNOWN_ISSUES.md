@@ -3,7 +3,8 @@
 - Zoomed-out frame names have a maximum width. Long names can still end in an ellipsis and very close frames share limited space. Use Frame overview to find a title that is hidden in the overview.
 
 - **When storage is full**, keep Whitey open and free up space. Save again or save a copy to another drive. A failed desktop close can be cancelled. Android may stop a background app before it finishes writing. Check the saved status before leaving. If the board list is read-only, restore access to the storage folder and reopen Whitey.
-- The Linux desktop job uses a virtual display and synthetic input. It does not establish physical stylus support. On-device handwriting recognition is currently available on supported Windows and Android devices.
+- The [Linux preview](LINUX.md) targets x86-64 desktops with Flatpak and a working file picker. Update it with the next verified download. On Wayland the desktop can override pinning and window placement. If access to a recent file expires, reopen it through the picker.
+- Virtual displays and synthetic input cannot establish physical stylus support. Automatic handwriting recognition is available on supported Windows and Android devices. On Linux, Make it text still allows manual entry.
 
 - **Copy section** brings direct frame links by choice. It leaves out saved places, links to other boards, hidden layers and folded descendants. A partially visible picture or panel keeps its editable source. Use PNG for a flattened copy. Placement suggests space inside the view. On dense boards it can miss a narrow gap. Tap, drag or use the arrows to pick a spot yourself.
 

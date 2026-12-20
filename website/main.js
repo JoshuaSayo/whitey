@@ -66,7 +66,7 @@ if ("IntersectionObserver" in window) {
 }
 
 if (/Android/i.test(navigator.userAgent)) {
-  for (const group of all(".platforms")) group.prepend(group.lastElementChild);
+  for (const group of all(".platforms")) group.prepend(group.querySelector("#android, :scope > [data-apk]"));
   $(".hero [data-apk]").className = "btn primary";
   $(".hero [data-apk]").dataset.preferred = "true";
   $(".hero [data-exe]").className = "btn outline";
@@ -78,8 +78,8 @@ async function updateDownloads() {
     const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`);
     if (!res.ok) return;
     const release = await res.json();
-    const highlight = $("#release-note");
-    if (highlight && release.tag_name === "v" + highlight.dataset.version) highlight.hidden = false;
+    const highlight = $("#stable-note");
+    if ($("#linux").hidden && release.tag_name === "v" + highlight.dataset.version) highlight.hidden = false;
     const patterns = { exe: /x64-setup\.exe$/i, apk: /android\.apk$/i, apk32: /android-32bit\.apk$/i };
     for (const [type, pattern] of Object.entries(patterns)) {
       const file = release.assets.find((asset) => pattern.test(asset.name));
@@ -99,6 +99,50 @@ async function updateDownloads() {
   }
 }
 updateDownloads();
+
+// The Linux preview is independent of the stable Windows and Android feed.
+async function showLinuxPreview() {
+  const note = $("#release-note");
+  const tag = "v" + note.dataset.version;
+  const repo = "JoshuaSayo/whitey";
+  const name = `Whitey_${note.dataset.version}_x86_64.flatpak`;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases/tags/${tag}`);
+    if (!res.ok) return;
+    const release = await res.json();
+    if (release.draft || !release.prerelease || release.tag_name !== tag) return;
+    const file = release.assets?.find(asset => asset.name === name);
+    const url = `https://github.com/${repo}/releases/download/${tag}/${name}`;
+    if (file?.browser_download_url !== url || !(file.size > 0) || !/^sha256:[a-f0-9]{64}$/.test(file.digest)) return;
+    $("[data-flatpak]").href = url;
+    $("[data-meta=flatpak]").textContent = `· ${tag} · ${Math.max(1, Math.round(file.size / 1e6))} MB`;
+    $("[data-install]").textContent = "flatpak install --user --or-update ./" + name;
+    $("[data-linux-digest]").textContent = file.digest.slice(7);
+    $("[data-copy-install]").onclick = async () => {
+      const code = $("[data-install]");
+      const status = $("[data-copy-result]");
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        status.textContent = "Copied";
+      } catch {
+        window.getSelection()?.selectAllChildren(code);
+        status.textContent = "Use Copy on the selected text.";
+      }
+    };
+    $("#stable-note").hidden = true;
+    note.hidden = $("#linux").hidden = $("#linux-availability").hidden = false;
+    if (/Linux (?:x86_64|amd64)/i.test(navigator.userAgent) && !/Android|CrOS/i.test(navigator.userAgent)) {
+      $(".hero [data-exe]").hidden = true;
+      $(".hero [data-exe]").classList.remove("primary");
+      $(".hero [data-linux]").classList.add("primary");
+      $(".hero [data-linux]").hidden = false;
+    }
+    if (location.hash === "#linux") $("#linux").scrollIntoView({ block: "start" });
+  } catch {
+    // Keep stable downloads and the All releases link usable during an outage.
+  }
+}
+showLinuxPreview();
 
 const menu = $(".menu");
 menu.hidden = false;

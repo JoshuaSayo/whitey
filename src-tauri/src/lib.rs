@@ -270,20 +270,19 @@ fn save_settings(cfg: State<Config>, json: String) -> Result<(), String> {
     atomic_write(&cfg.settings_path, json.as_bytes())
 }
 
-/// Boards live in Documents\Whitey so they are easy to find and back up, and are
-/// never inside the install folder. WHITEY_DATA_DIR overrides this for testing.
-/// On Android, apps cannot write to shared Documents without broad storage
-/// permissions, so boards live in the app's private data folder; "Save a copy as…"
-/// exports a board anywhere through the system file picker.
+/// Keep native Documents boards where they are. Android and the Linux Flatpak
+/// use private data and expose copies through the system file picker.
 fn data_dir(app: &tauri::App) -> PathBuf {
     if let Ok(dir) = std::env::var("WHITEY_DATA_DIR") {
         if !dir.is_empty() {
             return PathBuf::from(dir);
         }
     }
-    #[cfg(mobile)]
-    if let Ok(dir) = app.path().app_data_dir() {
-        return dir.join("boards");
+    #[cfg(any(mobile, target_os = "linux"))]
+    if cfg!(mobile) || std::path::Path::new("/.flatpak-info").exists() {
+        if let Ok(dir) = app.path().app_data_dir() {
+            return dir.join("boards");
+        }
     }
     app.path()
         .document_dir()

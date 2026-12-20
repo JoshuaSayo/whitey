@@ -26,14 +26,14 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href="/fonts/caveat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/styles.css?v=48" />
+    <link rel="stylesheet" href="/styles.css?v=020b1" />
     <link rel="stylesheet" href="/sketchbook.css" />
     <link rel="stylesheet" href="/journey.css" />
     <link rel="stylesheet" href="/night.css" />
     <link rel="stylesheet" href="/cinema.css" />
     <link rel="stylesheet" href="/practice.css" />
     <script defer src="/practice.js"></script>
-    <link rel="stylesheet" href="/flowchart.css" />
+    <link rel="stylesheet" href="/flowchart.css?v=020b1" />
     <link rel="stylesheet" href="/connected.css?v=46" />
     <script defer src="/connected.js?v=46"></script>
     <link rel="stylesheet" href="/episode.css" />
@@ -50,9 +50,9 @@
         "codeRepository": "https://github.com/JoshuaSayo/whitey"
       }
     </script>
-    <script defer src="/main.js?v=40"></script>
+    <script defer src="/main.js?v=020b1"></script>
     <script defer src="/playground.js"></script>
-    <script defer src="/journey.js?v=48"></script>
+    <script defer src="/journey.js?v=020b1"></script>
     <script defer src="/cinema.js"></script>
     <script defer src="/flowchart.js"></script>
     <script defer src="/episode.js"></script>
@@ -85,6 +85,7 @@
       <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
       <symbol id="i-github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .8A11.4 11.4 0 0 0 8.4 23c.6.1.8-.25.8-.56v-2.12c-3.18.7-3.85-1.36-3.85-1.36-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.75 1.18 1.75 1.18 1.02 1.75 2.68 1.25 3.34.96a2.44 2.44 0 0 1 .73-1.52c-2.54-.29-5.21-1.27-5.21-5.65 0-1.25.45-2.27 1.18-3.07-.12-.29-.51-1.45.11-3.03 0 0 .97-.31 3.15 1.17a10.92 10.92 0 0 1 5.76 0c2.19-1.48 3.15-1.17 3.15-1.17.62 1.58.23 2.74.12 3.03.73.8 1.17 1.82 1.17 3.07 0 4.39-2.68 5.35-5.23 5.64.41.36.78 1.06.78 2.13v3.11c0 .31.2.66.8.56A11.4 11.4 0 0 0 12 .8Z"/></symbol>
       <symbol id="i-windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 4.8 10.5 3.6v7.8H2zM11.7 3.4 22 2v9.4H11.7zM2 12.6h8.5v7.8L2 19.2zm9.7 0H22V22l-10.3-1.4z"/></symbol>
+      <symbol id="i-linux" viewBox="0 0 28 28"><path d="M5 5Q13 4 23 5C25 5 26 7 25 10L25.5 19Q26 22 22 22.5L5 23Q2 23 2.6 19L3 8C3 6 4 5 5 5ZM8 10L12 14 8 18M15 17.7L20 17"/></symbol>
       <symbol id="i-android" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M.6 18.3C1 12 5.5 8 12 8s11 4 11.4 10.3ZM5.75 14a1.1 1.1 0 1 0 2.2 0 1.1 1.1 0 0 0-2.2 0m10.3 0a1.1 1.1 0 1 0 2.2 0 1.1 1.1 0 0 0-2.2 0"/><path stroke-width="1.35" d="m5 4.5 3 5m11-5-3 5"/></symbol>
       <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
       <symbol id="i-external" viewBox="0 0 24 24"><path d="M5 19 19 5H6m13 0v13"/></symbol>
@@ -473,6 +474,7 @@
           <div class="actions platforms">
             <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-exe><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
             <a class="btn outline" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk><svg class="icon" aria-hidden="true"><use href="#i-android"/></svg>Download for Android</a>
+            <a class="btn" href="#linux" data-linux hidden><svg class="icon" aria-hidden="true"><use href="#i-linux"/></svg>Try the Linux beta</a>
             <a class="btn outline try" href="#playground" hidden><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>Try the whiteboard</a>
           </div>
           <div class="promises"><span>Free &amp; open source</span><span>No account</span><span>Works offline</span></div>
@@ -1587,7 +1589,8 @@
       <section class="section shell" id="download" tabindex="-1">
         <h2>Get Whitey<span>.</span></h2>
         <p class="intro">Free under the MIT license. No sign-up, ads, or subscription.</p>
-          <p id="release-note" data-version="0.1.48" hidden><b>New in v0.1.48</b> Swipe through selection tools on your phone. On a computer, switch boards with the arrow keys while a tab is focused. <a href="#organize">See how to select and organize</a></p>
+          <p id="stable-note" data-version="0.1.48" hidden><b>New in v0.1.48</b> Swipe through selection tools on your phone. On a computer, switch boards with the arrow keys while a tab is focused. <a href="#organize">See how to select and organize</a></p>
+          <p id="release-note" data-version="0.2.0-beta.1" hidden><b>Linux beta · v0.2.0-beta.1</b> Bring a copy of your board to Linux. <a href="#linux">Try the Flatpak</a></p>
         <div class="downloads platforms">
           <article>
             <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows</h3>
@@ -1607,6 +1610,27 @@
             <details><summary>Installing the APK and older phones</summary>
               <p>Whitey is distributed on GitHub. Open the downloaded APK on your Android device and follow the system installer. For older ARM devices, use the <a href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk32>32-bit APK</a>.</p>
               <a href="/media/phone.jpg" data-title="Whitey on Android">See Whitey on a phone <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+            </details>
+          </article>
+          <article id="linux" tabindex="-1" hidden>
+            <div>
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-linux"/></svg> Linux <span>Beta</span></h3>
+              <p>Bring a copy of a board from Windows or Android. Sketch offline and send an editable copy back.</p>
+            </div>
+            <div>
+              <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases" data-flatpak><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download Flatpak</a>
+              <small>x86-64 <span data-meta="flatpak"></span></small>
+            </div>
+            <details>
+              <summary>Install, update and keep a copy</summary>
+              <p>Use a Linux desktop with <a href="https://flatpak.org/setup/" target="_blank" rel="noopener">Flatpak and Flathub set up</a>. Connect to the internet to install or update. The first install also downloads the GNOME runtime. This is a direct download from <a href="https://github.com/JoshuaSayo/whitey/releases/tag/v0.2.0-beta.1" rel="noopener" target="_blank">Whitey’s beta release</a>.</p>
+              <p>Close Whitey. In the download folder, open a terminal and run this command to install or update.</p>
+              <code data-install></code>
+              <button type="button" data-copy-install>Copy command</button>
+              <span role="status" data-copy-result></span>
+              <p>Open Whitey from your applications menu. Boards and backups stay in private app storage. Use <b>Boards &amp; backups → Save a copy</b> before removing app data. Handwriting recognition is unavailable on Linux.</p>
+              <p>Flatpak SHA-256</p>
+              <code data-linux-digest></code>
             </details>
           </article>
         </div>
@@ -1650,7 +1674,7 @@
             <p>Export your design as a PNG or JPG, then drop it onto the board. You can also paste text or screenshots. A pasted picture is one layer. Original source layers stay in the other app.</p>
           </details>
           <details><summary>Can I use Whitey in a browser or on a Mac?</summary>
-            <p>The full app runs on Windows and Android. The <a href="#playground">web demo</a> offers a few drawing tools on a sample board. It doesn’t save your edits or open your files. There’s no macOS, Linux, iPhone, or iPad release yet.</p>
+            <p>The full app runs on Windows and Android.<span id="linux-availability" hidden> You can also <a href="#linux">try the Linux beta</a> on x86-64.</span> The <a href="#playground">web demo</a> offers a few drawing tools on a sample board. It doesn’t save your edits or open your files. There’s no macOS, iPhone, or iPad release yet.</p>
           </details>
         </div>
       </section>

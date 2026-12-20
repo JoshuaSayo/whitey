@@ -16,6 +16,10 @@ const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
 
 /** The name to show for a picked file: the last part of a path or of a content:// URI. */
 function displayName(path: string): string {
+  // Only Android document URIs use percent escapes. On Linux even a backslash
+  // or colon can be part of the visible name returned by the document portal.
+  if (path.startsWith("/")) return path.slice(path.lastIndexOf("/") + 1);
+  if (!path.startsWith("content://")) return path.split(/[\\/]/).pop() || path;
   let last = path.split(/[\\/]/).pop() ?? path;
   try {
     last = decodeURIComponent(last);
@@ -36,7 +40,7 @@ function displayName(path: string): string {
 export class TauriPlatform implements Platform {
   readonly kind = "tauri" as const;
   readonly mobile = /Android/i.test(navigator.userAgent);
-  private readonly linux = import.meta.env.TAURI_ENV_PLATFORM === "linux";
+  readonly linux = import.meta.env.TAURI_ENV_PLATFORM === "linux";
 
   appVersion() {
     return getVersion();

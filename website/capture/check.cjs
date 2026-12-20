@@ -8,7 +8,7 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
 (async () => {
   const browser = await chromium.launch({ channel: process.env.PW_CHANNEL });
   const errors = [];
-  async function open(options, tag = "") {
+  async function open(options, tag = "", scenario = "offline") {
     const page = await browser.newPage({ reducedMotion: "reduce", ...options });
     page.setDefaultTimeout(6000);
     page.on("pageerror", (error) => errors.push(error.message));
@@ -22,6 +22,7 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
       }));
       return route.fulfill({ json: { tag_name: tag, assets } });
     });
+    await require("./preview.cjs")(page, scenario);
     await page.goto(site);
     return page;
   }
@@ -83,6 +84,7 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
         })), "obstructed controls at " + width);
     }
     assert.equal(await locate("#release-note").isVisible(), false, "offline release summary");
+    assert.equal(await locate("#linux").isVisible(), false, "no unverified package");
     console.log("12 viewport widths, download fallback and anchors passed");
     await locate(".sheet").scrollIntoViewIfNeeded();
     const rect = await locate(".sheet").boundingBox();
@@ -219,15 +221,48 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     }
     console.log("All 16 practice guides use the current artwork revision and decode successfully");
     const current = "v" + require("../../package.json").version;
-    const published = await open({ viewport: { width: 320, height: 720 } }, current);
+    for (const scenario of ["draft", "different", "offline"]) {
+      const waiting = await open({}, "v0.1.48", scenario);
+      await waiting.locator("#stable-note").waitFor();
+      assert.equal(await waiting.locator("#linux").isVisible(), false);
+      assert.match(await waiting.locator("[data-exe]").first().getAttribute("href"), /v0\.1\.48\/.*\.exe$/);
+      await waiting.close();
+    }
+    const published = await open({ viewport: { width: 320, height: 720 }, userAgent: "Linux x86_64" }, "v0.1.48", "published");
     const summary = published.locator("#release-note");
     await summary.waitFor({ state: "visible" });
     assert.ok((await summary.textContent()).includes(current));
     assert.ok(await summary.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    assert.equal(await published.locator("#stable-note").isVisible(), false);
+    assert.equal(await published.locator(".hero [data-linux]").isVisible(), true);
+    assert.equal(await published.locator(".hero [data-exe]").isVisible(), false);
+    const name = "Whitey_" + current.slice(1) + "_x86_64.flatpak";
+    assert.equal(await published.locator("[data-flatpak]").getAttribute("href"), repo + "download/" + current + "/" + name);
+    await published.locator("#linux summary").click();
+    assert.equal(await published.locator("[data-install]").textContent(), "flatpak install --user --or-update ./" + name);
+    assert.equal(await published.locator("[data-linux-digest]").textContent(), "b".repeat(64));
+    assert.ok(await published.locator("#linux").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    const command = published.locator("[data-install]");
+    await command.evaluate(el => scrollBy({ top: el.getBoundingClientRect().bottom - innerHeight + 24, behavior: "instant" }));
+    await published.waitForFunction(() => {
+      const el = document.querySelector("[data-install]");
+      const box = el.getBoundingClientRect();
+      return document.elementFromPoint(box.right - 12, box.bottom - 18) === el;
+    });
+    await published.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async text => { window.copied = text; } }, configurable: true,
+    }));
+    await published.getByRole("button", { name: "Copy command" }).click();
+    assert.equal(await published.evaluate(() => window.copied), await command.textContent());
+    await published.evaluate(() => { navigator.clipboard.writeText = async () => { throw Error("denied"); }; });
+    await published.locator("[data-copy-install]").click();
+    assert.equal(await published.evaluate(() => getSelection().toString()), await command.textContent());
+    await published.locator("#linux summary").press("Enter");
+    assert.equal(await command.isVisible(), false);
     // On narrow screens the right end of the download sits under the return ride.
     // Check the actual hit target without starting either download.
     await published.evaluate(() => document.fonts.ready.then(() => true));
-    for (const selector of ["#download [data-exe]", "#download [data-apk]"]) {
+    for (const selector of ["#download [data-exe]", "#download [data-apk]", "#download [data-flatpak]"]) {
       const download = published.locator(selector);
       await download.evaluate(el => scrollBy({ top: el.getBoundingClientRect().bottom - innerHeight + 24, behavior: "instant" }));
       await published.waitForFunction(selector => {

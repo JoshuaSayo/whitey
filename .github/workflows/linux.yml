@@ -1,0 +1,142 @@
+name: Linux package
+
+on:
+  workflow_call:
+  pull_request:
+    paths-ignore: ["website/**"]
+  push:
+    branches: [main]
+    paths-ignore: ["website/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the x86-64 Flatpak
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf flatpak desktop-file-utils appstream
+      - run: npm ci
+      - run: npm run app:build -- --no-bundle --config src-tauri/tauri.ci.conf.json
+      - name: Bundle the release binary and validate desktop files
+        run: |
+          WHITEY_TEST_SEED="$RUNNER_TEMP/seed.flatpak" bash scripts/linux/package.sh "$RUNNER_TEMP/bundle"
+          sha256sum src-tauri/target/release/whitey
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whitey-linux
+          path: ${{ runner.temp }}/bundle/Whitey_*_x86_64.flatpak
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upgrade-fixture
+          path: ${{ runner.temp }}/seed.flatpak
+          if-no-files-found: error
+          retention-days: 1
+
+  installed:
+    name: Ubuntu X11, file picker and upgrade
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: whitey-linux
+          path: ${{ runner.temp }}/package-test
+      - uses: actions/download-artifact@v4
+        with:
+          name: upgrade-fixture
+          path: ${{ runner.temp }}/package-test
+      - name: Install the desktop and the initial package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak fuse3 xdg-desktop-portal xdg-desktop-portal-gtk \
+            libwebkit2gtk-4.1-0 libayatana-appindicator3-1 webkit2gtk-driver xvfb xauth xdotool xclip openbox dbus-x11 imagemagick
+          test -c /dev/fuse
+          dir="$RUNNER_TEMP/package-test"
+          sha256sum "$dir"/Whitey_*_x86_64.flatpak
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive -y "$dir/seed.flatpak"
+          mkdir -p "$dir/results" "$HOME/.config/xdg-desktop-portal"
+          printf '[preferred]\ndefault=gtk\n' > "$HOME/.config/xdg-desktop-portal/portals.conf"
+          node --experimental-transform-types scripts/linux/windows-handoff.mjs "$dir/windows.whitey"
+      - name: Edit offline, update from the download, then reopen offline
+        run: |
+          dir="$RUNNER_TEMP/package-test"
+          offline() {
+            sudo unshare --net --mount -- bash -ceu '
+              ip link set lo up
+              # The chooser returns /run/user/UID/doc paths. Match the runtime
+              # path inside Flatpak with a private mount for this session.
+              uid=$(id -u "$1")
+              runtime=/run/user/$uid
+              mkdir -p "$runtime"
+              mount -t tmpfs -o "mode=0700,uid=$uid" tmpfs "$runtime"
+              exec sudo -H -u "$1" -- env XDG_RUNTIME_DIR="$runtime" XDG_CURRENT_DESKTOP=WhiteyTest \
+                WHITEY_DISPOSABLE=1 LANG=C.UTF-8 xvfb-run -a -s "-screen 0 1440x960x24" \
+                dbus-run-session -- /usr/bin/python3 -u scripts/linux/installed.py "$2" "$3" "$4"
+            ' _ "$(id -un)" "$dir/results" "$1" "$2"
+          }
+          previous=$(node -p "require('./package.json').version")
+          offline --before "$previous"
+          # The bundle names its runtime repository. Flatpak checks that URL
+          # on installation, even if this runtime is already present.
+          flatpak install --user --or-update --noninteractive -y "$dir"/Whitey_*_x86_64.flatpak
+          offline --after "$(node -p "require('./package.json').version")"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flatpak-results
+          path: ${{ runner.temp }}/package-test/results
+          retention-days: 7
+
+  guest:
+    name: ${{ matrix.distro }} installed desktop
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [fedora, debian, arch]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: whitey-linux
+          path: ${{ runner.temp }}/package-test
+      - name: Install the same bundle inside a disposable cloud image
+        run: bash scripts/linux/guest.sh "${{ matrix.distro }}" "$RUNNER_TEMP"/package-test/Whitey_*_x86_64.flatpak
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guest-${{ matrix.distro }}
+          path: ${{ runner.temp }}/guest.log
+          retention-days: 7

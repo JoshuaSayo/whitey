@@ -62,7 +62,7 @@ const shape = (k: ShapeKind | "connector"): TopicAction["run"] => (e) => {
   e.emit("tool");
 };
 
-export const TOPICS: Topic[] = [
+const desktopTopics = (linux: boolean): Topic[] => [
   {
     id: "draw",
     icon: "pen",
@@ -260,7 +260,7 @@ export const TOPICS: Topic[] = [
       "Select notes, pictures or drawings with the lasso and open Board tools. Tidy Up previews a layout before moving anything. Undo brings the whole selection back.",
       "Choose Make Room. Drag the divider and adjust the gap to preview what will move down or right. Apply once, or cancel to leave the board alone.",
       "Select one sticky note and choose List style. Highlight lines or style the whole note. Choose Checklist, Bullets or Plain and save. Tap a box with Select or Hand to tick it off.",
-      "To send a selection or frame as a PNG, choose Copy as image on Windows or Share as image on Android. Check the preview first. Save PNG also works offline.",
+      "To send a selection or frame as a PNG, choose Copy as image on desktop or Share as image on Android. Check the preview first. Save PNG also works offline.",
       "Use Frame selection to name an area, or draw a Board frame from Shapes or Add. Drag its title to move the work together. Drag a corner to change the border. Remove frame only keeps the artwork.",
       "Select a frame and open Board tools to rename, export or present it. Use Move to frame or Leave frame on the items inside.",
       "Select a note and tap Add a link > Link on this board. Pick a frame or a saved Spot. Go to place takes you there. Back returns to your previous view and zoom.",
@@ -380,7 +380,7 @@ export const TOPICS: Topic[] = [
     title: "Add pages from a PDF",
     keywords: "import pdf document scan file reference pages grid",
     steps: [
-      "Choose Menu > Boards & backups > Add PDF pages. On a phone, tap + Add > PDF pages. On Windows, you can drop a PDF onto the board.",
+      "Choose Menu > Boards & backups > Add PDF pages. On a phone, tap + Add > PDF pages. On desktop, you can drop a PDF onto the board.",
       "Choose an unlocked PDF up to 40 MB. Tap page previews or type numbers like 1, 3–5. Pick up to 12 pages at a time.",
       "Choose a row, column or grid and tap Add. Each selected page becomes a picture in a frame. The original file stays separate.",
       "Drag a frame title to move its page. Zoom out to see the other pages. Undo removes the batch in one step.",
@@ -396,7 +396,7 @@ export const TOPICS: Topic[] = [
       "picture tool image photo upload file add insert paste copy cut ctrl+v ctrl+c ctrl+x picture image photo screenshot snip text type words layer drag drop file insert add canva font bigger",
     steps: [
       "Pick the Picture tool (U) on the toolbar, click where the picture should go, and choose a file. Pick a few at once and they land in a little stack, each one its own layer.",
-      "Copy a picture or a screenshot anywhere (for example with Windows + Shift + S), click on Whitey and press Ctrl + V. It lands in the middle of your view as its own layer.",
+      "Copy a picture or a screenshot anywhere, click on Whitey and press Ctrl + V. It lands in the middle of your view as its own layer.",
       "You can also drag picture files onto the board.",
       "Copied text becomes a text box. You can change its words, size, bold and color like any text box (see Text boxes).",
       "Drag a corner to make a picture bigger or smaller. It keeps its shape.",
@@ -506,7 +506,8 @@ export const TOPICS: Topic[] = [
       "Click the pin (Ctrl+T) to keep Whitey above your other windows.",
       "Make the window smaller and put it at the side of the screen as a notepad.",
       "Click the pin again to make it a normal window.",
-      "Whitey remembers the pin, its size and its place on the screen for next time.",
+      linux ? "On Wayland, use your desktop’s window menu if pinning or restoring a position is unavailable."
+        : "Whitey remembers the pin, its size and its place on the screen for next time.",
       "The same switch is in Menu > Workspace > Preferences > General, under Window.",
     ],
     showMe: ".pin-btn",
@@ -539,7 +540,8 @@ export const TOPICS: Topic[] = [
       "Visible items only leaves hidden layers, folded branches and tucked references out of a shared copy. The original keeps everything.",
       "Preferences > Saving > Review files checks for unused pictures and fonts. Removing them is permanent.",
       "Menu > Boards & backups > Recent boards shows the last 8 board files you opened or saved, with a little picture of each.",
-      "Your board lives in Documents > Whitey.",
+      linux ? "The Linux Flatpak keeps boards and backups in its private app folder. Save a copy outside Whitey before removing app data."
+        : "Your board lives in Documents > Whitey.",
     ],
     actions: [
       { label: "See backups", run: (_e, h) => h.showBackups(), close: true },
@@ -559,7 +561,7 @@ export const TOPICS: Topic[] = [
       "Side buttons on your mouse (back and forward) can be shortcuts too: click a key cap or the +, then press the side button. Hold Ctrl, Alt or Shift with it for more. A mouse with even more buttons needs its own app to make those buttons press keys, and then you set those keys here.",
       "Mouse wheel (at the top of Keyboard shortcuts): make the wheel scroll the board up and down, or zoom in and out. Ctrl+wheel does the other one.",
       "The round arrow puts one shortcut back, and Reset all shortcuts puts them all back. Tooltips, menus and this guide show your keys.",
-      "Colors has your palettes and the start colors for notes and the highlighter. Fonts has your fonts and the one new text starts in. Toolbar moves and hides buttons. Saving picks how often your board is saved and backed up. General has Hold to straighten, Steady lines, Keep Whitey on top and Open Whitey when Windows starts.",
+      "Colors has your palettes and the start colors for notes and the highlighter. Fonts has your fonts and the one new text starts in. Toolbar moves and hides buttons. Saving picks how often your board is saved and backed up. General has Hold to straighten, Steady lines, Keep Whitey on top." + (linux ? "" : " You can also open Whitey when Windows starts."),
     ],
     actions: [
       { label: "Change shortcuts", run: (_e, h) => h.openPreferences("keys"), close: true },
@@ -616,7 +618,8 @@ export const TOPICS: Topic[] = [
       "Text box keeps your line breaks. Mind map turns the first filled line into a main topic and the rest into branches.",
       "Choose an existing topic to add every filled line under it. Select a topic along with the ink to choose it automatically.",
       "Tick Keep original ink to keep both versions. Otherwise Undo brings the pen marks back in one step.",
-      "Reading uses the same on-device reader as Find. If it’s unavailable, you can still type in each line.",
+      linux ? "On Linux, type the words for each line yourself. Automatic handwriting recognition is unavailable."
+        : "Reading uses the same on-device reader as Find. If it’s unavailable, you can still type in each line.",
     ],
     actions: [{ label: "Select", run: tool("lasso"), close: true }],
   },
@@ -635,8 +638,10 @@ export const TOPICS: Topic[] = [
       "Matches have a yellow mark. Whitey glides to the first one.",
       "Press Enter for the next one and Shift+Enter for the one before (or the arrow buttons). The bar shows “2 of 5”.",
       "Capitals and accents don't matter: “cafe” finds “Café”.",
-      "Handwriting is read by Windows' own handwriting reader, on this PC with no internet. Neat print reads best; joined-up or messy writing and Tagalog words can be read wrong, so if a word isn't found, try just the start of it.",
-      "If Find says handwriting can't be read, add Handwriting for English in Windows Settings > Time & language > Language & region (Language options).",
+      ...(linux ? ["Find searches typed words on Linux. Use Make it text to type a label for pen marks."] : [
+        "Handwriting is read by Windows' own handwriting reader, on this PC with no internet. Neat print reads best; joined-up or messy writing and Tagalog words can be read wrong, so if a word isn't found, try just the start of it.",
+        "If Find says handwriting can't be read, add Handwriting for English in Windows Settings > Time & language > Language & region (Language options).",
+      ]),
       "Press Esc or × to close it.",
     ],
     showMe: ".find-btn",
@@ -662,14 +667,22 @@ export const TOPICS: Topic[] = [
     icon: "update",
     title: "Updates",
     keywords: "update new version install upgrade notification later changelog what's new release notes",
-    steps: [
-      "When a new version is ready, Whitey shows you what's new in a little window (and a Windows notification if Whitey is in the background).",
-      "Choose “Update now” (your board is saved first and Whitey reopens by itself) or “Update later”.",
-      "Later? The green “Update ready” label at the bottom stays until you update, and Whitey asks again next time it starts.",
-      "Nothing is installed unless you say so. Whitey works fine offline.",
-      "Choose Menu > Help & updates > Check for updates to check now. Release notes lists the changes, newest first.",
-    ],
-    actions: [{ label: "Check for updates", run: (_e, h) => h.checkForUpdates(), close: true }],
+    ...(linux ? {
+      steps: [
+        "Get the new Linux Flatpak from the Whitey website. Close Whitey first.",
+        "Open a terminal in the download folder and run flatpak install --user --or-update ./FILE.flatpak with the downloaded filename.",
+        "Open Whitey again. Your boards and backups stay in the app folder.",
+      ],
+    } : {
+      steps: [
+        "When a new version is ready, Whitey shows you what's new in a little window (and a Windows notification if Whitey is in the background).",
+        "Choose “Update now” (your board is saved first and Whitey reopens by itself) or “Update later”.",
+        "Later? The green “Update ready” label at the bottom stays until you update, and Whitey asks again next time it starts.",
+        "Nothing is installed unless you say so. Whitey works fine offline.",
+        "Choose Menu > Help & updates > Check for updates to check now. Release notes lists the changes, newest first.",
+      ],
+      actions: [{ label: "Check for updates", run: (_e, h) => h.checkForUpdates(), close: true }],
+    }),
   },
   {
     id: "explore",
@@ -795,14 +808,17 @@ export const TOPICS: Topic[] = [
     id: "tablet",
     icon: "info",
     title: "Using the drawing tablet",
-    keywords: "tablet xp-pen xppen stylus pen pressure button barrel windows ink driver",
+    keywords: "tablet xp-pen xppen stylus pen pressure button barrel driver",
     steps: [
       "Hovering the pen over the tablet doesn't draw; touch to draw.",
-      "If lines don't get thicker with pressure, open the XP-Pen driver settings and turn on “Windows Ink”.",
+      linux ? "Open Preferences > Pen and buttons and test pressure. Support depends on the tablet and desktop."
+        : "If lines don't get thicker with pressure, open the XP-Pen driver settings and turn on “Windows Ink”.",
       "Tap the side button for QuickMenu or drag to pan. Change this in Preferences > Pen and buttons.",
     ],
   },
 ];
+
+export const TOPICS = desktopTopics(false);
 
 /** Android wording: touch gestures, app storage, updates through Android's installer, and no pin. */
 const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
@@ -982,7 +998,8 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   },
 };
 
-export function topicsFor(mobile: boolean): Topic[] {
+export function topicsFor(mobile: boolean, linux = false): Topic[] {
+  if (linux) return desktopTopics(true).filter(t => t.id !== "startup");
   if (!mobile) return TOPICS;
   return TOPICS.filter((t) => t.id !== "pin" && t.id !== "startup").map((t) => (TOUCH_TOPICS[t.id] ? { ...t, ...TOUCH_TOPICS[t.id] } : t));
 }

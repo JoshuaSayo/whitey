@@ -4,7 +4,7 @@ name: Release
 # installer and publish it with latest.json for the in-app updater.
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "!v*-*"]
   workflow_dispatch:
 
 permissions:
@@ -20,6 +20,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Only stable versions go to the Windows and Android update channels
+        shell: bash
+        run: node -e "if (!/^\d+\.\d+\.\d+$/.test(require('./package.json').version)) process.exit(1)"
 
       - name: Check the signing key is configured
         shell: bash
