@@ -5,6 +5,6 @@ Comment=Draw, write and connect ideas on an infinite whiteboard
 Exec=whitey
 Icon=io.github.joshuasayo.whitey
 Terminal=false
-Categories=Graphics;VectorGraphics;Education;
+Categories=Graphics;2DGraphics;VectorGraphics;
 Keywords=board;drawing;ink;notes;sketch;diagram;
 StartupNotify=true

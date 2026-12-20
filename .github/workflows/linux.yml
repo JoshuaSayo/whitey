@@ -85,15 +85,23 @@ jobs:
           mkdir -p "$dir/results" "$HOME/.config/xdg-desktop-portal"
           printf '[preferred]\ndefault=gtk\n' > "$HOME/.config/xdg-desktop-portal/portals.conf"
           node --experimental-transform-types scripts/linux/windows-handoff.mjs "$dir/windows.whitey"
-      - name: Test the exact download with only loopback available
+      - name: Edit offline, update from the download, then reopen offline
         run: |
           dir="$RUNNER_TEMP/package-test"
-          sudo unshare --net --mount -- bash -ceu '
-            ip link set lo up
-            exec sudo -H -u "$1" -- env XDG_RUNTIME_DIR="$2" XDG_CURRENT_DESKTOP=WhiteyTest \
-              WHITEY_DISPOSABLE=1 LANG=C.UTF-8 xvfb-run -a -s "-screen 0 1440x960x24" \
-              dbus-run-session -- /usr/bin/python3 -u scripts/linux/installed.py "$3" "$4" "$5"
-          ' _ "$(id -un)" "$(mktemp -d)" "$dir/results" "$dir"/Whitey_*_x86_64.flatpak "$(node -p "require('./package.json').version")"
+          offline() {
+            sudo unshare --net --mount -- bash -ceu '
+              ip link set lo up
+              exec sudo -H -u "$1" -- env XDG_RUNTIME_DIR="$2" XDG_CURRENT_DESKTOP=WhiteyTest \
+                WHITEY_DISPOSABLE=1 LANG=C.UTF-8 xvfb-run -a -s "-screen 0 1440x960x24" \
+                dbus-run-session -- /usr/bin/python3 -u scripts/linux/installed.py "$3" "$4" "$5"
+            ' _ "$(id -un)" "$(mktemp -d)" "$dir/results" "$1" "$2"
+          }
+          previous=$(node -p "require('./package.json').version")
+          offline --before "$previous"
+          # The bundle names its runtime repository. Flatpak checks that URL
+          # on installation, even if this runtime is already present.
+          flatpak install --user --or-update --noninteractive -y "$dir"/Whitey_*_x86_64.flatpak
+          offline --after "$(node -p "require('./package.json').version")"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

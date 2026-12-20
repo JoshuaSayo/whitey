@@ -2,6 +2,9 @@
 <component type="desktop-application">
   <id>io.github.joshuasayo.whitey</id>
   <name>Whitey</name>
+  <developer id="io.github.joshuasayo">
+    <name>JoshuaSayo</name>
+  </developer>
   <summary>Draw, write and connect ideas on an infinite whiteboard</summary>
   <metadata_license>MIT</metadata_license>
   <project_license>MIT</project_license>

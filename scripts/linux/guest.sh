@@ -44,8 +44,23 @@ cat > seed/user-data <<EOF
 #cloud-config
 runcmd:
   - |
-    exec >/dev/ttyS0 2>&1
-    trap 'systemctl poweroff' EXIT
+    # Console login can restart ttyS0 while installing the desktop. Keep
+    # the test output on disk until the test ends, then reopen the console.
+    report() {
+      result=\$?
+      set +e
+      {
+        echo
+        echo WHITEY-TRANSCRIPT-START
+        tr '\\r' '\\n' < /var/tmp/whitey.log | sed '/^[[:space:]]*\$/d' | tail -n 120
+        echo
+        echo WHITEY-TRANSCRIPT-END
+      } > /dev/ttyS0
+      systemctl poweroff
+      exit "\$result"
+    }
+    trap report EXIT
+    exec >/var/tmp/whitey.log 2>&1
     set -eu
     mount -o ro /dev/vdb /mnt
     cd /mnt/site
@@ -67,7 +82,13 @@ result=0
 timeout 36m qemu-system-x86_64 "${cpu[@]}" -smp 3 -m 6144 -nographic -no-reboot \
   -drive file=trial.qcow2,format=qcow2,if=virtio \
   -drive file=seed.iso,format=raw,if=virtio,readonly=on \
-  -nic user,model=virtio-net-pci -device virtio-rng-pci > "$log" 2>&1 || result=$?
+  -nic user,model=virtio-net-pci -device virtio-rng-pci > "$work/serial.log" 2>&1 || result=$?
+# The boot transcript stays on the runner. Upload only Whitey's test output.
+tr -d '\r' < "$work/serial.log" | sed -n '/^WHITEY-TRANSCRIPT-START$/,/^WHITEY-TRANSCRIPT-END$/p' > "$log"
 tail -n 65 "$log" | sed 's/^/guest | /'
+if [[ ! -s $log ]]; then
+  tail -n 35 "$work/serial.log" | sed 's/^/boot | /'
+  exit 1
+fi
 test "$result" -eq 0
 tr -d '\r' < "$log" | grep -Fx "WHITEY-GUEST-PASS $distro $sum"

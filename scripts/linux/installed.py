@@ -28,15 +28,17 @@ def installed():
     return output("flatpak", "info", "--user", "--show-commit", APP_ID)
 
 
-def root_check():
+def root_check(fresh):
     if not __debug__ or not os.geteuid() or os.environ.get("WHITEY_DISPOSABLE") != "1":
         raise RuntimeError("Requires an isolated, unprivileged desktop with assertions enabled")
-    assert not DATA.exists() and not (PRIVATE / "config" / APP_ID / "settings.json").exists()
+    if fresh:
+        assert not DATA.exists() and not (PRIVATE / "config" / APP_ID / "settings.json").exists()
     print("Flatpak", output("flatpak", "--version"), installed())
     permissions = output("flatpak", "info", "--user", "--show-permissions", APP_ID)
     assert "filesystems=" not in permissions, permissions
     print(permissions)
-    seed(DATA, PRIVATE / "config" / APP_ID)
+    if fresh:
+        seed(DATA, PRIVATE / "config" / APP_ID)
 
 
 @contextlib.contextmanager
@@ -114,7 +116,21 @@ def compare(out):
                               for m in ("launchMs", "renderP95Ms")})
 
 
-def acceptance(out, bundle, previous):
+def workspace_hash():
+    return hashlib.sha256((DATA / "workspace.whitey").read_bytes()).hexdigest()
+
+
+def prepare(out, previous):
+    with session(out, version=previous) as app:
+        app.step("guestEdit")
+    state = {"before": installed(), "workspace": workspace_hash()}
+    (out / "upgrade.json").write_text(json.dumps(state))
+
+
+def acceptance(out, version):
+    state = json.loads((out / "upgrade.json").read_text())
+    print("Upgrade", state["before"], "->", installed())
+    assert state["before"] != installed() and state["workspace"] == workspace_hash()
     directory = Path.home() / "WhiteyQA"
     directory.mkdir()
     original = directory / "WindowsQA - Whitey 408B-4988-E0CF.whitey"
@@ -122,18 +138,10 @@ def acceptance(out, bundle, previous):
     before = original.read_bytes()
     source = json.loads(before)
     assert output("flatpak", "info", "--user", "--file-access=" + str(original), APP_ID) == "hidden"
-    prior = installed()
-    with session(out, version=previous) as app:
-        app.step("guestEdit")
-    state = (DATA / "workspace.whitey").read_bytes()
-    subprocess.run(["flatpak", "install", "--user", "--or-update", "--noninteractive", "-y", bundle],
-                   timeout=180, check=True)
-    print("Upgrade", prior, "->", installed())
-    assert prior != installed() and state == (DATA / "workspace.whitey").read_bytes()
     linkage = output("flatpak", "run", "--user", "--command=ldd", APP_ID, "/app/bin/whitey")
     (out / "libraries.txt").write_text(linkage)
     assert "not found" not in linkage and "webkit2gtk-4.1" in linkage
-    with session(out) as app:
+    with session(out, version=version) as app:
         app.step("guestRestart")
         app.js("window.whitey.editor.commit(window.whitey.editor.items.slice(0,-1),'Remove QA note')")
     compare(out)
@@ -197,11 +205,15 @@ def guest():
 
 
 if __name__ == "__main__":
-    root_check()
+    guest_mode = sys.argv[1:] == ["--guest"]
+    if not guest_mode:
+        assert len(sys.argv) == 4 and sys.argv[2] in ("--before", "--after")
+        assert {n for _, n in socket.if_nameindex()} == {"lo"}
+    root_check(guest_mode or sys.argv[2] == "--before")
     os.environ.update(LIBGL_ALWAYS_SOFTWARE="1", TAURI_WEBVIEW_AUTOMATION="true")
-    if sys.argv[1:] == ["--guest"]:
+    if guest_mode:
         guest()
     else:
-        assert {n for _, n in socket.if_nameindex()} == {"lo"}
         with started("openbox", "--sm-disable"), started("WebKitWebDriver", "--port=4444"):
-            acceptance(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), sys.argv[3])
+            check = prepare if sys.argv[2] == "--before" else acceptance
+            check(Path(sys.argv[1]).resolve(), sys.argv[3])

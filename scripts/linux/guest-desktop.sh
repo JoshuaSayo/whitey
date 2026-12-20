@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Used only inside the disposable machine started in guest.sh.
 set -euo pipefail
-test "$(hostname -s)" = whitey-qa
+test "$(< /proc/sys/kernel/hostname)" = whitey-qa
 distro=$1
 if [[ $EUID -eq 0 ]]; then
   cat /etc/os-release
