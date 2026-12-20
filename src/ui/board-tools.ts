@@ -55,6 +55,7 @@ export class BoardTools {
       options.push({icon:"boardFrame",label:"Select frame only",run:()=>ed.selectExact([frame.id])});
     }
     options.push(
+      {icon:"duplicate",label:"Copy section",run:()=>this.actions.copySection()},
       {icon:"tidy",label:"Make Room",run:()=>this.ui.makeRoom()},
       {icon:"exportImage",label:this.actions.isMobile()?"Share as image":"Copy as image",run:()=>this.actions.exportBoard(true)}
     );

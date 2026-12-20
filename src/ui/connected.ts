@@ -1,5 +1,6 @@
 import type { Editor, Tool } from "../editor/editor";
 import type { AssetStore } from "../editor/assets";
+import type { FontStore } from "../editor/fonts";
 import { fitView } from "../editor/camera";
 import { frameSlides, navigationTarget } from "../model/board-frames";
 import { catalog, destination, matches, type Entry, type Reference, type Source } from "../model/connected";
@@ -17,6 +18,7 @@ import { semanticZoom } from "./semantic";
 import "./connected.css";
 
 export interface BoardAccess {
+  fonts: FontStore;
   tabs(): TabList;
   busy(): boolean;
   activate(id: string): Promise<void>;

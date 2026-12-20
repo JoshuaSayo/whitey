@@ -38,6 +38,8 @@ The **PDF pages** preview at `#collect` uses the original train illustrations in
 
 The Connected boards demo at `#connected` uses the two original train illustrations from `boards/mood.whitey`. Search the two examples, pin a picture, clip the windows and draw. Test zoom, source, Back, Undo, Close and Escape at desktop and phone widths. Nothing is saved.
 
+**Reuse a section** at `#sections` reads the public Night Class board only when someone requests a download. It makes an ordinary editable `.whitey` file in the browser. The 13 items in Talk plan include three photo notes. Adding Telescope view, Draw the rings and Look side-on brings the total to 75 of 136 items. The telescope picture retains the NASA link from the omitted answer frame. Run `node website/capture/connected.cjs` to compare all eight downloads with the source and check the mobile picker, keyboard controls and retry after a network error.
+
 The flowchart at `#flowchart` is an in-memory example with up to seven shapes. It accepts pointer and keyboard input. Reloading clears edits. The gallery at `#plan` shows the actual app. Run `npm run build` then `node website/capture/plan.cjs` to refresh its three screenshots from a disposable board. Inspect the images for clipped labels and crossing arrows before committing.
 
 ### Refresh the mascot, social preview and practice guides
@@ -90,9 +92,9 @@ The tour and Spots demo visit Tokyo, Mt. Fuji, Kyoto and Osaka in order. Leave o
 
 ## Interactive examples and board files
 
-`journey.js` controls the illustrated trip, the ten demos, the project prompts and the example picker. The tour, infinite canvas and Spots demos share the `#atlas` layout. `journey.css` controls the layout and transitions. Decorative motion follows the header setting. The tour also has a scrubber, steps and its own playback controls. Reduced motion opens a still first chapter.
+`journey.js` controls the illustrated trip, the interactive demos, the project prompts and the example picker. The tour, infinite canvas and Spots demos share the `#atlas` layout. `journey.css` controls the layout and transitions. Decorative motion follows the header setting. The tour also has a scrubber, steps and its own playback controls. Reduced motion opens a still first chapter.
 
-The first demo lets you move Whitey, a bowl of ramen and a train using a pointer or the arrow keys. Try all three routes and Reset in day and night themes. The v0.1.23 preview uses the same artwork as the editor example. Run `npm run build` and `node website/capture/boards.cjs --connectors` with `PW_CHANNEL=chrome` to regenerate `media/connectors.jpg`. This leaves earlier downloadable boards unchanged. The logo comes from `npm run icons`. Run `website/capture/og.cjs` against the local site to refresh the social image and README header.
+The Sticky connectors demo lets you move Whitey, a bowl of ramen and a train using a pointer or the arrow keys. Try all three routes and Reset in day and night themes. The v0.1.23 preview uses the same artwork as the editor example. Run `npm run build` and `node website/capture/boards.cjs --connectors` with `PW_CHANNEL=chrome` to regenerate `media/connectors.jpg`. This leaves earlier downloadable boards unchanged. The logo comes from `npm run icons`. Run `website/capture/og.cjs` against the local site to refresh the social image and README header.
 
 The pictures and links demo layers a photo over a drawing of Fuji. The slider matches the v0.1.22 picture opacity control (10–100% in steps of five). Both layers flip together. Sample cards cycle through four local gallery previews and never read the clipboard or request external metadata. The app screenshot in `media/links.jpg` comes from PR #38 at `715b04d`. Preserve this image when capturing the other examples.
 

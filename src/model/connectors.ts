@@ -154,7 +154,7 @@ export function remapConnections(originals: readonly Item[], copies: Item[]): It
       const {cue: _cue, join,...style}=it.letter;
       return {...it,panelId:it.panelId&&ids.get(it.panelId),letter:{...style,join:join&&ids.get(join)}};
     }
-    if (it.panelId && ids.has(it.panelId)) return { ...it, panelId: ids.get(it.panelId) };
+    if (it.panelId && ids.has(it.panelId)) it = { ...it, panelId: ids.get(it.panelId) };
     if (isIdea(it) && it.topic.parent) {
       return { ...it, topic: { ...it.topic, parent: ids.get(it.topic.parent) } };
     }

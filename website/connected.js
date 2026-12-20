@@ -252,3 +252,70 @@
   });
   showResults();
 })();
+
+// This example cuts a fresh file from the public Night Class board only on request.
+(() => {
+  const demo = document.getElementById("sections");
+  const paper = demo.querySelector("fieldset"),
+    count = demo.querySelector("output"),
+    download = demo.querySelector("button"),
+    error = demo.querySelector('[role="alert"]');
+  const selected = () => [...paper.querySelectorAll("input:checked")];
+
+  function update() {
+    const links = selected();
+    const size = links.reduce((n, input) => n + Number(input.dataset.items), 13);
+    count.textContent = size + " of 136 items · " + (links.length + 1) + (links.length ? " frames" : " frame");
+  }
+  paper.addEventListener("change", update);
+  update();
+
+  function talkPlan(board) {
+    const frames = new Set(["plan", ...selected().map((input) => input.value)]);
+    const items = board.items
+      .filter((item) => frames.has(item.frameId || item.id))
+      .map((item) => {
+        if (item.jump && !frames.has(item.jump.id)) return { ...item, jump: undefined };
+        if (item.id === "sky-13") {
+          const text = frames.size === 1 ? "Edit a sticky to plan your own talk." : "Select a linked sticky, then choose Go to place.";
+          return { ...item, text };
+        }
+        // The source credit lives on the omitted answer frame. Keep it on the photo.
+        if (item.id === "sky-15") return { ...item, link: board.items.find((i) => i.id === "sky-136").link };
+        return item;
+      });
+    const media = new Set(items.map((item) => item.photo || item.src));
+    const assets = Object.fromEntries(Object.entries(board.assets).filter(([key]) => media.has(key)));
+    const spots = board.spots.filter((spot) => frames.has(spot.id.slice("view-".length)));
+    // Fit the 1200 × 694 Talk plan below the toolbar, including on a narrow phone.
+    const zoom = Math.min(0.9, innerWidth / 1320, innerHeight / 900);
+    const view = { x: -60, y: -100 / zoom, zoom };
+    return { ...board, items, spots, assets, view };
+  }
+
+  download.onclick = async () => {
+    if (paper.disabled) return;
+    error.hidden = true;
+    paper.disabled = true;
+    download.setAttribute("aria-disabled", "true");
+    count.textContent = "Preparing your copy…";
+    try {
+      const response = await fetch("/boards/Whitey-Night-Class.whitey");
+      if (!response.ok) throw new Error("Night Class unavailable");
+      const board = await response.json();
+      if (demo.hidden) return;
+      const file = new Blob([JSON.stringify(talkPlan(board))], { type: "application/octet-stream" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(file);
+      a.download = "Whitey-Talk-plan.whitey";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    } catch {
+      error.hidden = false;
+    } finally {
+      paper.disabled = false;
+      download.removeAttribute("aria-disabled");
+      update();
+    }
+  };
+})();

@@ -994,6 +994,19 @@ test.describe("first-run tour", () => {
     await expect(page.locator(".tour-card")).toBeHidden();
   });
 
+  test("holding the pen to straighten the first line counts as drawing", async ({ page }) => {
+    const card = page.locator(".tour-card");
+    await card.getByRole("button", { name: "Show me around" }).click();
+    await expect(card).toHaveAttribute("data-step", "pen");
+    await page.mouse.move(300, 450);
+    await page.mouse.down();
+    await page.mouse.move(600, 450, { steps: 12 });
+    await page.waitForTimeout(800); // deliberately hold past the 600 ms straighten threshold
+    await page.mouse.up();
+    expect(await items(page)).toMatchObject([{ type: "shape", kind: "line" }]);
+    await expect(card).toHaveAttribute("data-step", "colors");
+  });
+
   test("every step's card fits its buttons and stays clear of the highlight and the toolbar", async ({ page }) => {
     const card = page.locator(".tour-card");
     await expect(card).toBeVisible();
@@ -1008,8 +1021,9 @@ test.describe("first-run tour", () => {
       const step = await card.getAttribute("data-step");
       for (const size of sizes) {
         await page.setViewportSize(size);
-        await page.waitForTimeout(260); // the ring glides to its target in 0.18s
-        const found = await page.evaluate(() => {
+        const found = await page.evaluate(async () => {
+          // Resize should move both pieces together by the next paint, even on a slow display.
+          await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
           const out: string[] = [];
           const c = document.querySelector(".tour-card")!.getBoundingClientRect();
           for (const el of document.querySelectorAll(".tour-card button, .tour-card .tour-dots, .tour-card .tour-task")) {
@@ -1018,8 +1032,10 @@ test.describe("first-run tour", () => {
           }
           const overlaps = (a: DOMRect | { left: number; right: number; top: number; bottom: number }) =>
             a.right > c.left && a.left < c.right && a.bottom > c.top && a.top < c.bottom;
-          const ring = document.querySelector<HTMLElement>(".spotlight")!;
-          if (!ring.hidden) {
+          const ring = document.querySelector<HTMLElement>(".spotlight:not([hidden])");
+          if (ring) {
+            if (ring.getAnimations().some(a => a instanceof CSSTransition && a.playState === "running"))
+              out.push("ring is still sliding after resize");
             const r = ring.getBoundingClientRect();
             // 3px border plus the 12px pulse around the ring box
             if (overlaps({ left: r.left - 15, right: r.right + 15, top: r.top - 15, bottom: r.bottom + 15 })) out.push("card touches the highlight ring");
@@ -1089,7 +1105,10 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(46);
+    await expect(manual.locator(".manual-topic")).toHaveCount(47);
+    await manual.locator(".manual-search").fill("copy section");
+    await expect(manual.locator('[data-topic="sections"]')).toBeVisible();
+    await expect(manual.locator('[data-topic="sections"]')).toContainText("Bring editable copy");
     await manual.locator(".manual-search").fill("PDF pages");
     await expect(manual.locator('[data-topic="pdf-pages"]')).toBeVisible();
     await manual.locator(".manual-search").fill("tidy up");

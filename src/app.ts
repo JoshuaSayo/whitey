@@ -2,6 +2,10 @@ import { Connected } from "./ui/connected";
 import { boardTitle, expectedCode, handoffCopy } from "./model/handoff";
 import { confirmStored } from "./editor/handoff";
 import { openHandoff, type PickedCopy } from "./ui/handoff";
+import { sectionDocument, type SectionPlan } from "./model/section";
+import { itemsBBox } from "./model/geometry";
+import { reviewSection } from "./ui/section-review";
+import { placeSection } from "./ui/place-section";
 import { portableItem } from "./model/portable";
 import { openIdeas } from "./ui/ideas";
 import { openPracticeCopy } from "./ui/practice-copy";
@@ -9,6 +13,8 @@ import { openAcademy } from "./ui/academy";
 import { openAids } from "./ui/aids";
 import {openPoses,setupSketch} from "./ui/poses";
 import {openComics,type Page as ComicsPage} from "./ui/comics";
+import { shelf } from "./platform/comics";
+import { parseClip } from "./model/paste";
 import {editLetter,tailHandle} from "./ui/lettering";
 import { studio } from "./ui/panels";
 import { Recording } from "./editor/recording";
@@ -330,6 +336,7 @@ export class WhiteyApp implements AppActions {
     };
     this.ink = new InkIndex(this.platform, this.editor);
     this.connected = new Connected(this.editor, this.ui, this.renderer, this.assets, {
+      fonts: this.fonts,
       tabs: () => this.tabs,
       busy: () => this.switching || this.editor.presenting,
       activate: id => this.switchTab(id),
@@ -1257,7 +1264,20 @@ export class WhiteyApp implements AppActions {
     this.find.step(dir);
   }
 
-  deviceHandoff(received?: PickedCopy): void {
+  copySection(): void {
+    const ed = this.editor;
+    if (!ed.selection.size || ed.readOnly || this.switching || ed.presenting || this.input.busy) return;
+    this.ui.closePopover();
+    this.ui.commitNoteEdit();
+    reviewSection(this.comicDeps(), ed.items, new Set(ed.selection), {
+      title: "Copy section",
+      confirm: "Place on board",
+      accept: plan => placeSection(this.ui, ed, this.renderer, plan.items),
+      handoff: plan => this.deviceHandoff(undefined, plan),
+    });
+  }
+
+  deviceHandoff(received?: PickedCopy, reviewed?: SectionPlan): void {
     const ed = this.editor;
     if (ed.readOnly || this.switching || ed.presenting) return;
     this.input.cancel();
@@ -1267,10 +1287,20 @@ export class WhiteyApp implements AppActions {
     const board = this.tabs.active, doc = this.doc;
     const current = () => board === this.tabs.active && !this.switching && !ed.readOnly &&
       !ed.presenting && !ed.inTransient && ed.items === doc.items;
+    const selected = new Set(ed.selection);
+    const section = (plan: SectionPlan) => sectionDocument(doc, plan.items,
+      fitView(itemsBBox(plan.items), ed.viewportW, ed.viewportH, 48, 1));
     openHandoff(this.ui, this.platform, {
       title: tabById(this.tabs, board)?.name ?? "Whiteboard",
       doc,
       current,
+      section: reviewed ? section(reviewed) : undefined,
+      review: selected.size ? (done, cancel) => reviewSection(this.comicDeps(), doc.items, selected, {
+        title: "Hand off selection",
+        confirm: "Use selection",
+        accept: plan => done(section(plan)),
+        cancel,
+      }) : undefined,
       saved: (file, copy) => this.rememberRecent(file, "saved", copy.items),
       receive: async (file, checked, active) => {
         if (this.tabs.tabs.length >= MAX_TABS) throw Error("Close a tab before opening another board.");
@@ -1333,7 +1363,10 @@ export class WhiteyApp implements AppActions {
     }
   }
 
-  private reviewFiles(reviewed?: import("./platform/platform").FileCandidate[]) {
+  private async reviewFiles(reviewed?: import("./platform/platform").FileCandidate[]) {
+    // My Stuff lives in IndexedDB, outside the native workspace and backup scan.
+    // Check it afresh both before previewing and before removing anything.
+    const entries = await shelf.list();
     if (this.switching || this.storageBroken || this.editor.readOnly || this.editor.inTransient)
       throw new Error("Finish editing or reopen a writable board first.");
     const keep = new Set(this.fonts.library.map(f => f.file));
@@ -1354,6 +1387,11 @@ export class WhiteyApp implements AppActions {
         protect(entry.after);
       }
     };
+    for (const entry of entries) {
+      const items = parseClip(entry.clip, { strict: true });
+      if (!items) throw Error("Couldn’t check every saved entry in My Stuff. No files were removed.");
+      protect(items);
+    }
     protect(this.editor.items);
     history(this.editor.history.save());
     for (const session of this.sessions.values()) {

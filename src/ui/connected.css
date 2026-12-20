@@ -243,9 +243,18 @@ dialog:has(.connected) {
 .reference-pin.folded {
   width: min(170px, 50vw);
 }
-.reference-pin.folded :is(footer, .pin-image) {
+.reference-pin .pin-bring {
+  flex: none;
+  background: var(--accent-soft);
+}
+.reference-pin.folded :is(footer, .pin-image, .pin-bring) {
   display: none;
 }
+.connected.reference footer:has(button:nth-child(4)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.connected.reference footer button { min-height: 44px; }
 @media (max-width: 600px), (max-height: 480px) {
   .reference-pin {
     width: min(219px, calc(100vw - 20px));

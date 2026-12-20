@@ -20,6 +20,16 @@ Try organizing a scene, a project or a lesson in three steps.
 2. Choose **Frame selection** and name the area. Drag the title to move the contents. Resize the border to make space. **Remove frame only** keeps the work.
 3. Select a note elsewhere, choose **Add a link → Link on this board** and pick the frame or a saved Spot. **Back** restores the previous view and zoom.
 
+### Reuse the part you need
+
+Select a frame and choose **Board tools → Copy section**. The preview includes artwork attached beyond its border. Tap a dashed amber stroke to add it, or choose **Include loose ink**. Check a linked frame to bring its contents and keep the link working in the copy.
+
+![The Talk plan and Telescope view selected for a 15-item copy](copy-section.png)
+
+Choose **Place on board**, drag the preview and choose **Place copy**. One Undo removes the copy. **My Stuff → Save selection** keeps a reusable version on this device. To borrow from another open board, find its frame in **Find → Open boards** and choose **Bring editable copy**.
+
+Choose **Hand off** to save the reviewed selection as an editable file. You can also choose **Selection** in **Device handoff**. Crops and panels can retain artwork outside their borders. Share a PNG when you only want to send the visible pixels.
+
 ### Add a missing step
 
 Select a note and open **Board tools → Make Room**. Drag the divider and preview the gap. Apply it, then drag a **Connector** from that note to the new space. Choose **Sticky note** or **Text box** and start typing. **Keep arrow** leaves the end free.

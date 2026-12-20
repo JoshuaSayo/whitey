@@ -21,6 +21,8 @@ describe("release notes", () => {
     const notes = parseChangelog(changelog);
     expect(notes[0].version).toBe(pkg.version);
     expect(notes[0].items.length).toBeGreaterThan(0);
+    // Previously installed versions display these bullets as plain text.
+    expect(notes[0].items.join("\n")).not.toContain("**");
     expect(notes.length).toBeGreaterThan(10);
   });
 });
