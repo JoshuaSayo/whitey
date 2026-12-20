@@ -267,7 +267,7 @@ export class BrowserPlatform implements Platform {
     // UI tests can't enter real full screen; record the request instead.
     document.documentElement.dataset.fullscreen = String(on);
   }
-  onCloseRequested(flush: () => Promise<void>) {
+  onCloseRequested(flush: () => Promise<boolean>) {
     window.addEventListener("pagehide", () => void flush());
   }
   /**

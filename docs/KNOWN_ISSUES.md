@@ -1,5 +1,8 @@
 # Known issues and limitations
 
+- **When storage is full**, keep Whitey open and free up space. Save again or save a copy to another drive. A failed desktop close can be cancelled. Android may stop a background app before it finishes writing. Check the saved status before leaving. If the board list is read-only, restore access to the storage folder and reopen Whitey.
+- The Linux desktop job uses a virtual display and synthetic input. It does not establish physical stylus support. On-device handwriting recognition is currently available on supported Windows and Android devices.
+
 - **Copy section** brings direct frame links by choice. It leaves out saved places, links to other boards, hidden layers and folded descendants. A partially visible picture or panel keeps its editable source. Use PNG for a flattened copy. Placement suggests space inside the view. On dense boards it can miss a narrow gap. Tap, drag or use the arrows to pick a spot yourself.
 
 - **Device handoff** checks .whitey copies up to 32 MB. Move the file yourself and compare codes, especially if you rename it or the destination only allows writing. Changes to the two boards are independent. Use Save a copy as… and Open a board file… for larger boards or if file checks are unavailable. Keep your original until you check the copy.

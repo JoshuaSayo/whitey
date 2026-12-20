@@ -88,3 +88,53 @@ describe("continue a connector",()=>{
     }
   });
 });
+
+describe("Restore from a backup", () => {
+  const start = { pattern: "lines", paper: "sky" } as const;
+  const place = { id: "now", name: "Now", x: 40, y: 60, zoom: 1.3 };
+  const archive = {
+    ...createDocument(), items: [note, { ...note, id: "b", x: 200 }],
+    view: { x: -30, y: -40, zoom: 2 },
+  };
+  it("restores exactly the saved contents without attaching them to a replaced frame", () => {
+    const ed = new Editor();
+    const frame = f("previous");
+    ed.load([frame], view, start, [place]);
+    const before = ed.items;
+    ed.select([frame.id]);
+    ed.restoreBackup(archive);
+    expect(ed.items).toEqual(archive.items);
+    expect(ed.selection.size).toBe(0);
+    expect(ed.look).toEqual({ pattern: "dots", paper: "cream" });
+    expect(ed.spots).toEqual([]);
+    // A tab switch reloads the board and retains this board's undo stack.
+    ed.load(archive.items, archive.view, undefined, [], ed.history.save());
+    ed.undo();
+    expect(ed.items).toBe(before);
+    expect(ed.selection.has(frame.id)).toBe(true);
+    expect(ed.view).toEqual(view);
+    expect(ed.look).toEqual(start);
+    expect(ed.spots).toEqual([place]);
+    ed.redo();
+    expect(ed.view).toEqual(archive.view);
+    expect(ed.items).toEqual(archive.items);
+    expect(ed.spots).toEqual([]);
+  });
+
+  it("keeps later paper and saved-place edits without turning them into undo steps", () => {
+    const ed = new Editor();
+    ed.load([note], view, start, [place]);
+    ed.restoreBackup(archive);
+    ed.setLook({ paper: "mint" });
+    const newer = { ...place, id: "new", name: "New" };
+    ed.setSpots([newer]);
+    ed.undo();
+    expect(ed.items).toEqual([note]);
+    expect(ed.look.paper).toBe("mint");
+    expect(ed.spots).toEqual([newer]);
+    ed.redo();
+    expect(ed.items).toEqual(archive.items);
+    expect(ed.look.paper).toBe("mint");
+    expect(ed.spots).toEqual([newer]);
+  });
+});

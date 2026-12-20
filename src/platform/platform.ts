@@ -203,8 +203,8 @@ export interface Platform {
   setAlwaysOnTop(on: boolean): Promise<void>;
   /** Fill the whole screen (presenting) or go back to a normal window. */
   setFullscreen(on: boolean): Promise<void>;
-  /** Run `flush` before the window closes. */
-  onCloseRequested(flush: () => Promise<void>): void;
+  /** A desktop window can close only when the last save or an explicit discard succeeds. */
+  onCloseRequested(flush: () => Promise<boolean>): void;
 
   checkForUpdate(): Promise<UpdateInfo | null>;
   /** Whether update checks work here (the installed app on Windows or Android, or a test stand-in). */

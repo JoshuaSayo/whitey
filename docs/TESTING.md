@@ -1,5 +1,18 @@
 # Testing
 
+## Whitey 0.1.47 · Saving and recovery · 2026-12-20
+
+- The compatibility suite reads synthetic examples from formats 1–18 and all 16 sample boards from the website. It checks item and asset references and the bytes of each embedded picture. The file format remains 18.
+- Regression tests cover a blocked write to an inactive tab, delayed manual saves, a failed replay write, interrupted saves, damaged backups and a folder or tab list that cannot be read. They also cover trying to edit as a close finishes, cancelling a restore and opening a blank board while its first backup is still pending.
+- In 20 alternating runs per version under Node 24 on the same Windows machine, a 12,136-item board with five pictures gave the same 13,922,133 characters. Median serialization took 614 ms on 0.1.46 and 601 ms on 0.1.47. Median parsing took 384 and 407 ms respectively. The 95th percentiles were 796 and 779 ms for writing and 443 and 470 ms for reading. These timings exclude disk access.
+- Type checking and the production build passed. All 602 unit tests and 345 Chrome cases passed, the latter with retries disabled. Rust formatting, Clippy with warnings denied, 25 standard tests and the separate live fetch passed.
+- Three native Windows WebView2 sessions used a disposable profile. A real sharing lock stopped the final write. Whitey kept the old file and the pending edit, then saved after the lock was released. With both working files interrupted, the next launch preserved the damaged main file and recovered the last successful save. Verified all 137 items in order, their fields, saved places, appearance, both tabs and a checked handoff with five original pictures, six frames and three links.
+- All seven website checks passed. Reopened all eight editable Night Class downloads in the app on alternating phone and desktop layouts. Confirmed a held line and Undo separately from freehand input. All eight preserved the added ink, pictures and destinations on restart. The simulated update from 0.1.46 preserved the board, pin, ink and pre-update backup and chose the right APK at three Android screen sizes.
+- The separate Linux CI job runs the unpackaged desktop app under WebKitGTK on Ubuntu 24.04 with only loopback access and a disposable home folder. A 2 MiB filesystem exercises write failure. The in-app PDF drop is synthetic. Save destinations are supplied by the test. The trial does not cover the file chooser, a packaged upgrade or a physical pen.
+- In the Ubuntu trial X11 returned all 3,004 PNG bytes, but WebKitGTK 2.52.6 delivered an empty paste. The Linux job checks the stored file byte for byte, alongside browser tests for normal text and picture pastes. A separate held image write reproduced an image arriving on the wrong tab. The regression opens another board before releasing that write and checks it after reload.
+- Ubuntu 24.04 run 50632908600 passed real PNG paste, a full disk, a denied save, close and restart. A separate Windows read of the recovered handoff confirmed all 137 items, six frames, three links and five attachments. The two 1280×720 movies and the 480×270 GIF had moving frames when decoded on Windows.
+- In Chrome, undoing a backup restore previously returned the newer note while keeping the older saved place, zoom and paper. The regression checks the persisted board after Restore, Undo and Redo. Editor tests also switch tabs, check frame membership and change settings after a restore.
+
 ## Whitey 0.1.46 · Reusable sections · 2026-12-20
 
 - TypeScript, the production build, all 564 unit tests and the original 326 Chrome cases passed locally. Rust formatting, Clippy with warnings denied, 22 standard tests and the separate live fetch passed.

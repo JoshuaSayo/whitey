@@ -10,6 +10,40 @@ use std::path::PathBuf;
 use storage::{atomic_write, BackupInfo, BoardFileInfo, Storage, WorkspaceFiles, MAIN_BOARD};
 use tauri::{Manager, State};
 
+/// WebKitGTK can deliver a trusted paste with no DataTransfer items for an
+/// in-memory PNG. Ask GTK only for that type, never file paths or text.
+#[cfg(target_os = "linux")]
+#[tauri::command]
+async fn read_pasted_png(window: tauri::WebviewWindow) -> Result<tauri::ipc::Response, String> {
+    use gtk::gdk;
+    if window.label() != "main" || !window.is_focused().unwrap_or(false) {
+        return Err("Select the board before pasting.".into());
+    }
+    let (send, mut receive) = tauri::async_runtime::channel(1);
+    window
+        .run_on_main_thread(move || {
+            let clipboard = gtk::Clipboard::get(&gdk::SELECTION_CLIPBOARD);
+            clipboard.request_contents(&gdk::Atom::intern("image/png"), move |_, data| {
+                let result = if data.length() <= 0 {
+                    Ok(Vec::new())
+                } else if data.length() as usize > storage::MAX_ASSET_BYTES {
+                    Err("That clipboard image is over 40 MB. Try a smaller picture.".to_owned())
+                } else {
+                    let bytes = data.data();
+                    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+                        Ok(bytes)
+                    } else {
+                        Err("The clipboard did not contain a readable PNG.".to_owned())
+                    }
+                };
+                let _ = send.try_send(result);
+            });
+        })
+        .map_err(|e| e.to_string())?;
+    let bytes = receive.recv().await.ok_or("Clipboard unavailable.")??;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 struct Config {
     settings_path: PathBuf,
 }
@@ -319,6 +353,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             board_files::board_files,
+            #[cfg(target_os = "linux")]
+            read_pasted_png,
             data_location,
             review_files,
             load_workspace,

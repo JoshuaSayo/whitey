@@ -18,7 +18,7 @@ mod cleanup;
 pub use cleanup::Candidate;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
-use std::fs::{self, File};
+use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -101,15 +101,16 @@ pub fn percent_decode(s: &str) -> Option<String> {
 pub fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
     let dir = path.parent().ok_or("path has no parent folder")?;
     fs::create_dir_all(dir).map_err(err("create folder"))?;
-    let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
-    let tmp = dir.join(format!(".{file_name}.tmp"));
-    {
-        let mut f = File::create(&tmp).map_err(err("create temp file"))?;
-        f.write_all(data).map_err(err("write temp file"))?;
-        f.sync_all().map_err(err("flush temp file"))?;
-    }
-    // On Windows, std::fs::rename replaces an existing file (MOVEFILE_REPLACE_EXISTING).
-    fs::rename(&tmp, path).map_err(err("replace file"))?;
+    // A failed write drops only its own file. Concurrent exports and remnants
+    // of an interrupted update must never share the next writer's scratch file.
+    let mut tmp = tempfile::Builder::new()
+        .prefix(".whitey-")
+        .suffix(".tmp")
+        .tempfile_in(dir)
+        .map_err(err("create temp file"))?;
+    tmp.write_all(data).map_err(err("write temp file"))?;
+    tmp.as_file().sync_all().map_err(err("flush temp file"))?;
+    tmp.persist(path).map_err(err("replace file"))?;
     Ok(())
 }
 
@@ -347,45 +348,59 @@ impl Storage {
             return Ok(None);
         }
         let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
-        let name = if board == MAIN_BOARD {
-            format!("workspace.corrupt-{stamp}.whitey")
+        let base = if board == MAIN_BOARD {
+            format!("workspace.corrupt-{stamp}")
         } else {
-            format!("{BOARD_DIR}/{board}.corrupt-{stamp}.whitey")
+            format!("{BOARD_DIR}/{board}.corrupt-{stamp}")
         };
+        // The clock can repeat. Keep every damaged file, even on a quick
+        // second recovery of this board. Writers share the lock above.
+        let mut name = format!("{base}.whitey");
+        let mut suffix = 1;
+        while self
+            .root
+            .join(&name)
+            .try_exists()
+            .map_err(err("check recovery path"))?
+        {
+            name = format!("{base}-{suffix}.whitey");
+            suffix += 1;
+        }
         fs::rename(&main, self.root.join(&name)).map_err(err("move damaged board"))?;
         Ok(Some(name))
     }
 
     /// The board files on disk, "main" first if it exists, then the others by id.
     pub fn list_boards(&self) -> Result<Vec<BoardFileInfo>> {
-        let info = |id: &str, path: &Path| -> Option<BoardFileInfo> {
-            let meta = fs::metadata(path).ok()?;
-            Some(BoardFileInfo {
+        let info = |id: &str, path: &Path| -> Result<BoardFileInfo> {
+            let meta = fs::metadata(path).map_err(err("read board details"))?;
+            Ok(BoardFileInfo {
                 id: id.to_string(),
                 modified: modified_ms(&meta),
                 size: meta.len(),
             })
         };
         let mut out = Vec::new();
-        if let Some(main) = info(MAIN_BOARD, &self.main_path(MAIN_BOARD)) {
-            out.push(main);
+        let main = self.main_path(MAIN_BOARD);
+        if main.try_exists().map_err(err("check main board"))? {
+            out.push(info(MAIN_BOARD, &main)?);
         }
         let entries = match fs::read_dir(self.root.join(BOARD_DIR)) {
             Ok(e) => e,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(out),
             Err(e) => return Err(format!("list boards: {e}")),
         };
-        let mut others: Vec<BoardFileInfo> = entries
-            .filter_map(|e| e.ok())
-            .filter_map(|e| {
-                let name = e.file_name().to_str()?.to_string();
-                let id = name.strip_suffix(".whitey")?;
-                if !valid_board_id(id) || id == MAIN_BOARD {
-                    return None;
-                }
-                info(id, &e.path())
-            })
-            .collect();
+        let mut others = Vec::new();
+        for entry in entries {
+            let entry = entry.map_err(err("read board entry"))?;
+            let name = entry.file_name();
+            let Some(id) = name.to_str().and_then(|n| n.strip_suffix(".whitey")) else {
+                continue;
+            };
+            if valid_board_id(id) && id != MAIN_BOARD {
+                others.push(info(id, &entry.path())?);
+            }
+        }
         others.sort_by(|a, b| a.id.cmp(&b.id));
         out.extend(others);
         Ok(out)
@@ -565,6 +580,27 @@ mod tests {
     }
 
     #[test]
+    fn separate_damaged_files_keep_their_original_contents() {
+        let (_d, s) = store();
+        for id in [MAIN_BOARD, "other"] {
+            let mut saved = Vec::new();
+            for text in ["incomplete", "different"] {
+                s.save(id, text).unwrap();
+                saved.push(s.quarantine(id).unwrap().unwrap());
+            }
+            assert_ne!(saved[0], saved[1]);
+            assert_eq!(
+                fs::read_to_string(s.root().join(&saved[0])).unwrap(),
+                "incomplete"
+            );
+            assert_eq!(
+                fs::read_to_string(s.root().join(&saved[1])).unwrap(),
+                "different"
+            );
+        }
+    }
+
+    #[test]
     fn percent_decoding_matches_encode_uri_component() {
         assert_eq!(
             percent_decode(
@@ -676,6 +712,36 @@ mod tests {
         let big = "0123456789abcdef.otf";
         assert!(s.save_font(big, b"").is_err());
         assert!(s.save_font(big, &vec![0u8; MAX_FONT_BYTES + 1]).is_err());
+    }
+
+    #[test]
+    fn interrupted_save_is_ignored_and_cannot_occupy_the_next_save_path() {
+        let (_d, s) = store();
+        s.save(MAIN_BOARD, "last complete board").unwrap();
+        let leftover = s.root().join(".workspace.whitey.tmp");
+        fs::write(&leftover, "interrupted bytes").unwrap();
+        let reopened = Storage::new(s.root().to_owned());
+        assert_eq!(
+            reopened.load(MAIN_BOARD).unwrap().main.as_deref(),
+            Some("last complete board")
+        );
+        reopened.save(MAIN_BOARD, "resumed").unwrap();
+        assert_eq!(fs::read_to_string(leftover).unwrap(), "interrupted bytes");
+        let files = reopened.load(MAIN_BOARD).unwrap();
+        assert_eq!(files.main.as_deref(), Some("resumed"));
+        assert_eq!(files.previous.as_deref(), Some("last complete board"));
+    }
+
+    #[test]
+    fn failed_replacement_does_not_leave_a_full_board_behind() {
+        let dir = tempfile::tempdir().unwrap();
+        let destination = dir.path().join("occupied.whitey");
+        fs::create_dir(&destination).unwrap();
+        let original = destination.join("keep");
+        fs::write(&original, b"unchanged").unwrap();
+        assert!(atomic_write(&destination, &[7; 131072]).is_err());
+        assert_eq!(fs::read(original).unwrap(), b"unchanged");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 
     #[test]

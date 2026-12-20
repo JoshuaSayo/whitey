@@ -1,6 +1,6 @@
 [package]
 name = "whitey"
-version = "0.1.46"
+version = "0.1.47"
 description = "Whitey: a personal infinite whiteboard"
 license = "MIT"
 edition = "2021"
@@ -15,6 +15,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+tempfile = "3"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-process = "2"
@@ -34,6 +35,9 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+
 # Find in handwriting: the recognizer built into Windows (Windows Ink).
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = ["Foundation", "Foundation_Collections", "UI_Input_Inking"] }
@@ -46,9 +50,6 @@ tauri-plugin-fs = "2"
 # Android has no system certificate check that Rust can call without Java set-up,
 # so link previews there trust the Mozilla root list.
 webpki-roots = "1"
-
-[dev-dependencies]
-tempfile = "3"
 
 [profile.release]
 codegen-units = 1

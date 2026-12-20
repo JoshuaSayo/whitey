@@ -177,13 +177,14 @@ export class WhiteyApp implements AppActions {
   private visited = new Set<string>();
   /** A tab switch, new board or close is under way; others wait their turn. */
   private switching = false;
-  private tabsSaving: Promise<void> = Promise.resolve();
-  /** The save folder can't be used: nothing is saved anywhere. */
-  private storageBroken = false;
+  private tabsSaving = Promise.resolve(true);
+  /** Never replace an unreadable tab index with the temporary default list. */
+  private tabsUnavailable = false;
   private lastUnsaved = false;
   readonly tabStrip: TabStrip;
   private pendingUpdate: UpdateInfo | null = null;
   private checkingUpdate = false;
+  private installingUpdate = false;
   /** Versions already announced with the pop-up in this session ("Update later" lasts until the next start). */
   private announced = new Set<string>();
   private windowFocused = document.hasFocus();
@@ -211,6 +212,9 @@ export class WhiteyApp implements AppActions {
   private openingReplay = false;
 
   constructor(private readonly platform: Platform) {
+    // Settings and the tab list can take time on disk. There is no editable
+    // document until the first board and any required backup are ready.
+    this.editor.readOnly = true;
     const board = document.getElementById("board") as HTMLCanvasElement;
     const overlay = document.getElementById("overlay") as HTMLCanvasElement;
     this.assets = new AssetStore(platform);
@@ -271,6 +275,7 @@ export class WhiteyApp implements AppActions {
     this.ui.boardsBtn = this.tabStrip.boardsBtn;
     this.ui.renderToolbar();
     this.autosaver = new Autosaver(platform, () => this.serialize(), (s, err) => this.onSaveStatus(s, err));
+    this.autosaver.enabled = false;
     const layer = document.getElementById("guide-layer")!;
     this.tour = new Tour(
       this.editor,
@@ -395,7 +400,8 @@ export class WhiteyApp implements AppActions {
     window.addEventListener("pointerdown", touched, true);
     window.addEventListener("keydown", touched, true);
     this.clipboard = new ClipboardController(this.editor, this.renderer, this.assets, document.getElementById("stage")!, {
-      blocked: () => this.editor.presenting || this.ui.isEditingNote || this.ui.dialog.open,
+      board: () => this.tabs.active,
+      blocked: () => this.switching || this.editor.presenting || this.ui.isEditingNote || this.ui.dialog.open,
       toast: (text, ms) => this.ui.toast(text, ms),
       onToolChanged: () => this.onToolPrefsChanged(),
       newTextFont: () => this.fonts.newTextFont(),
@@ -436,10 +442,7 @@ export class WhiteyApp implements AppActions {
       else if (kinds.has("view")) this.autosaver.markDirty(false);
     });
     installShortcuts(this.editor, this.input, this.ui, this);
-    this.platform.onCloseRequested(async () => {
-      await this.flushAll();
-      await this.saveSettingsNow();
-    });
+    this.platform.onCloseRequested(() => this.prepareClose());
     // Saving when the window is hidden protects against power loss while minimized.
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") void this.flushAll();
@@ -482,19 +485,21 @@ export class WhiteyApp implements AppActions {
    */
   private async loadTabList(): Promise<void> {
     let json: string | null;
+    let files;
     try {
       json = await this.platform.loadTabs();
+      const parsed = parseTabs(json);
+      if (parsed) {
+        this.tabs = parsed;
+        return;
+      }
+      // A directory we cannot read must never become an empty tab list.
+      files = await this.platform.listBoards();
     } catch (err) {
       console.error("could not read the tab list", err);
-      this.tabs = defaultTabs();
+      this.tabsUnavailable = true;
       return;
     }
-    const parsed = parseTabs(json);
-    if (parsed) {
-      this.tabs = parsed;
-      return;
-    }
-    const files = await this.platform.listBoards().catch(() => []);
     if (json === null && files.every((f) => f.id === MAIN_BOARD)) {
       // First start with tabs: keep a copy of her board as it was, then it is tab 1.
       const main = files.length ? await this.platform.loadWorkspace(MAIN_BOARD).catch(() => null) : null;
@@ -509,10 +514,18 @@ export class WhiteyApp implements AppActions {
   }
 
   /** Write tabs.json (one write at a time, newest list last). */
-  private saveTabList(): Promise<void> {
-    if (this.storageBroken) return Promise.resolve();
+  private saveTabList(): Promise<boolean> {
+    if (this.tabsUnavailable) return Promise.resolve(false);
     const json = serializeTabs(this.tabs);
-    this.tabsSaving = this.tabsSaving.then(() => this.platform.saveTabs(json)).catch((err) => console.error("could not save the tab list", err));
+    this.tabsSaving = this.tabsSaving.then(async () => {
+      try {
+        await this.platform.saveTabs(json);
+        return true;
+      } catch (err) {
+        console.error("could not save the tab list", err);
+        return false;
+      }
+    });
     return this.tabsSaving;
   }
 
@@ -548,7 +561,8 @@ export class WhiteyApp implements AppActions {
     this.recording.pause();
     this.ui.closePopover();
     if (this.find.open) this.find.close();
-    if (!this.autosaver.manual) await this.autosaver.flush();
+    if (this.autosaver.manual) await this.autosaver.settle();
+    else await this.autosaver.flush();
     const json = this.autosaver.isDirty && !this.editor.readOnly ? this.serialize() : null;
     this.pageReview.dismiss();
     this.connected.leaving(id);
@@ -634,6 +648,7 @@ export class WhiteyApp implements AppActions {
   }
 
   private tabsFull(): boolean {
+    if (this.tabsUnavailable) return true;
     if (this.tabs.tabs.length < MAX_TABS) return false;
     this.ui.toast(`You have ${MAX_TABS} boards open, the most Whitey keeps in tabs. Close one first.`, 5000);
     return true;
@@ -700,6 +715,10 @@ export class WhiteyApp implements AppActions {
       return;
     }
     const active = id === this.tabs.active;
+    if (active && this.autosaver.manual) {
+      await this.autosaver.settle();
+      if (this.switching || this.tabs.active !== id) return;
+    }
     if (active) this.ui.commitNoteEdit();
     let save = true;
     if (this.isUnsaved(id)) {
@@ -715,8 +734,16 @@ export class WhiteyApp implements AppActions {
       if (choice === null || choice === "cancel") return;
       save = choice === "save";
     }
+    if (this.switching || !tabById(this.tabs, id) || active !== (id === this.tabs.active)) return;
+    const wasReadOnly = this.editor.readOnly;
     this.switching = true;
     try {
+      if (active) {
+        // The prompt has closed. Don't accept another stroke between the
+        // snapshot and detaching this board, even on a very slow disk.
+        this.input.cancel();
+        this.editor.readOnly = true;
+      }
       const session = this.sessions.get(id);
       const unsaved = active ? (this.isUnsaved(id) ? this.serialize() : null) : (session?.unsaved ?? null);
       if (unsaved !== null) {
@@ -733,7 +760,6 @@ export class WhiteyApp implements AppActions {
         this.tabs = setThumb(this.tabs, id, this.boardThumb());
         this.autosaver.detach();
         this.autosaver.enabled = false;
-        this.editor.readOnly = true;
       }
       this.sessions.delete(id);
       this.tabs = closeTab(this.tabs, id);
@@ -747,6 +773,7 @@ export class WhiteyApp implements AppActions {
       const key = keymap.label("reopenTab");
       this.ui.toast(`Closed “${tab.name}”. ${key ? `${key} opens it again` : "Menu > Boards & backups > Recently closed tabs opens it again"}.`, 3500);
     } catch (err) {
+      if (active && this.tabs.active === id) this.editor.readOnly = wasReadOnly;
       this.ui.toast(`Couldn't close the tab. ${String(err)}`, 5000);
     } finally {
       this.switching = false;
@@ -796,8 +823,37 @@ export class WhiteyApp implements AppActions {
     this.afterTabsChanged();
   }
 
-  /** Closing or hiding the window: save the board on screen and any other tab with unsaved changes. */
-  private async flushAll(): Promise<void> {
+  private pendingTab(): string | undefined {
+    return this.tabs.tabs.find(({ id }) => id === this.tabs.active
+      ? this.autosaver.pending || this.ui.isEditingNote
+      : this.sessions.get(id)?.unsaved != null)?.name;
+  }
+
+  private saveProblem(): string {
+    if (this.recording.pending) return "Whitey could not save your time-lapse recording. You can still export it.";
+    const name = this.pendingTab();
+    return name ? `Whitey could not save “${name}”.` : "Whitey could not save the list of open boards.";
+  }
+
+  private async prepareClose(): Promise<boolean> {
+    if (this.switching || this.installingUpdate) return false;
+    await this.saveSettingsNow();
+    if (await this.flushAll()) return true;
+    if (this.switching) return false;
+    const result = await this.ui.choose(
+      "Keep Whitey open?",
+      this.saveProblem() + " Check free space and try saving again, or use Save a copy to keep a separate file. Closing now can lose changes.",
+      [
+        { label: "Keep open", value: "stay", kind: "primary" },
+        { label: "Close without saving", value: "discard", kind: "secondary" },
+      ],
+    );
+    return result === "discard";
+  }
+
+  /** Wait for every open board before an update or close, including manual edits in other tabs. */
+  private async flushAll(): Promise<boolean> {
+    if (this.switching) return false;
     this.ui.commitNoteEdit();
     await this.recording.flush();
     await this.autosaver.flush();
@@ -810,11 +866,13 @@ export class WhiteyApp implements AppActions {
         console.error("could not save a tab", id, err);
       }
     }
-    if (!this.switching && this.visited.has(this.tabs.active)) {
+    let savedTabs = true;
+    if (!this.switching && this.visited.has(this.tabs.active) && !this.tabsUnavailable) {
       this.tabs = setThumb(this.tabs, this.tabs.active, this.boardThumb());
-      await this.saveTabList();
+      savedTabs = await this.saveTabList();
     }
     this.afterTabsChanged();
+    return savedTabs && !this.switching && !this.recording.pending && !this.pendingTab();
   }
 
   // ------------------------------------------------------------- one board
@@ -830,12 +888,24 @@ export class WhiteyApp implements AppActions {
     const first = !this.visited.has(id);
     this.visited.add(id);
     this.ui.showBanner(null);
-    this.editor.readOnly = false;
-    this.autosaver.enabled = !this.storageBroken;
+    // Until all safety copies have finished, even a window hide must leave
+    // the original intact. Reading a different tab starts this check afresh.
+    this.editor.readOnly = true;
+    this.autosaver.enabled = false;
+    const editable = () => {
+      this.editor.readOnly = false;
+      this.autosaver.enabled = true;
+    };
+    if (this.tabsUnavailable) {
+      this.ui.showBanner("Whitey could not read your board list. Check storage access and restart Whitey. Your files are unchanged.");
+      this.ui.setSaveState("Read-only", "readonly");
+      return;
+    }
     this.autosaver.attach(id, { dirty: !!session?.unsaved, changed: session?.changed ?? false });
     if (session?.unsaved) {
       try {
         this.adopt(parseDocument(session.unsaved).doc, session.history);
+        editable();
         return;
       } catch (err) {
         console.error("unsaved changes of a tab could not be read", err);
@@ -846,37 +916,40 @@ export class WhiteyApp implements AppActions {
       files = await this.platform.loadWorkspace(id);
     } catch (err) {
       console.error(err);
-      this.storageBroken = true;
-      this.ui.showBanner("Whitey could not open its save folder. Your drawing will not be saved until this is fixed.");
-      this.autosaver.enabled = false;
+      this.ui.showBanner("Whitey could not read this board. Check storage access, then reopen it. Your file is unchanged.");
       this.doc = createDocument();
       this.editor.load([], this.doc.view);
-      this.onSaveStatus("error", err);
+      this.ui.setSaveState("Read-only", "readonly");
       return;
     }
     if (files.main !== null) {
       try {
         const res = parseDocument(files.main);
+        if (res.droppedItems && !res.doc.items.length) throw new DocumentError("No readable items", "invalid");
         this.adopt(res.doc, session?.history);
         if (res.migratedFrom !== null) {
           if (!await this.autosaver.snapshot(`before-upgrade-from-v${res.migratedFrom}`, files.main)) {
-            this.editor.readOnly = true;
-            this.autosaver.enabled = false;
             this.ui.setSaveState("Read-only", "readonly");
             this.ui.showBanner("Whitey could not back up the original before upgrading. Free some space and reopen this board.");
             return;
           }
           this.ui.toast("Your board was upgraded to the new format. A backup of the old one was kept.");
         }
-        if (res.droppedItems > 0) this.ui.toast(`${res.droppedItems} damaged item(s) could not be loaded and were skipped.`, 5000);
-        if (first) await this.autosaver.snapshot("session-start", files.main);
+        if (res.droppedItems) {
+          // Save the original bytes before any edit can replace a partly readable board.
+          if (res.migratedFrom === null && !await this.autosaver.snapshot("before-recovery", files.main)) {
+            this.ui.setSaveState("Read-only", "readonly");
+            this.ui.showBanner("Some items are damaged. Whitey could not back up the original. Free some space and reopen this board.");
+            return;
+          }
+          this.ui.toast(`Skipped ${res.droppedItems} damaged item(s). A backup of the original was kept.`, 6000);
+        } else if (first) await this.autosaver.snapshot("session-start", files.main);
+        editable();
         this.ui.setSaveState(this.isUnsaved(id) ? "Not saved yet" : "Saved", this.isUnsaved(id) ? "pending" : "saved");
         return;
       } catch (err) {
         if (err instanceof DocumentError && err.code === "too-new") {
           // Never overwrite a board written by a newer Whitey.
-          this.editor.readOnly = true;
-          this.autosaver.enabled = false;
           this.editor.load([], this.doc.view);
           this.ui.showBanner(`${err.message} Nothing will be changed until then.`);
           this.ui.setSaveState("Read-only", "readonly");
@@ -891,8 +964,6 @@ export class WhiteyApp implements AppActions {
       try { quarantined = await this.platform.quarantineWorkspace(id); }
       catch (err) { console.warn("Could not preserve damaged board", err); }
       if (!quarantined) {
-        this.editor.readOnly = true;
-        this.autosaver.enabled = false;
         this.ui.showBanner("Whitey could not put the damaged file aside. This tab is read-only to protect the original.");
       }
     }
@@ -900,8 +971,10 @@ export class WhiteyApp implements AppActions {
       const res = parseDocument(json);
       if (res.droppedItems) return false;
       this.adopt(res.doc);
-      if (this.autosaver.enabled) this.autosaver.markDirty(true);
-      else this.ui.setSaveState("Read-only", "readonly");
+      if (files.main === null || quarantined) {
+        editable();
+        this.autosaver.markDirty(true);
+      } else this.ui.setSaveState("Read-only", "readonly");
       this.ui.toast(`Whitey restored ${label}.${quarantined ? " The damaged file was kept as " + quarantined + "." : ""}`, 8000);
       return true;
     };
@@ -917,6 +990,7 @@ export class WhiteyApp implements AppActions {
     }
     this.doc = createDocument();
     this.editor.load([], this.doc.view);
+    if (files.main === null || quarantined) editable();
     this.editor.resetView();
     if (files.main === null && files.previous === null && !backups.some(b => backupBoard(b.name) === id))
       this.ui.setSaveState("New board", "saved");
@@ -971,10 +1045,16 @@ export class WhiteyApp implements AppActions {
   }
 
   async saveNow(): Promise<void> {
-    if (this.editor.readOnly) return;
+    if (this.editor.readOnly || this.switching) return;
+    const board = this.tabs.active;
     this.ui.commitNoteEdit();
     this.autosaver.markDirty(true);
     await this.autosaver.flush();
+    if (this.switching || board !== this.tabs.active) return;
+    if (this.autosaver.status === "error") {
+      this.ui.toast("The board could not be saved. Check free space or use Save a copy.", 6000);
+      return;
+    }
     const backedUp = await this.autosaver.snapshot("manual");
     if (this.autosaver.status === "saved") this.ui.toast(backedUp ? "Saved, and a backup copy was made" : "Board saved, but the backup failed. Check free space and try again.", 5000);
   }
@@ -1367,7 +1447,7 @@ export class WhiteyApp implements AppActions {
     // My Stuff lives in IndexedDB, outside the native workspace and backup scan.
     // Check it afresh both before previewing and before removing anything.
     const entries = await shelf.list();
-    if (this.switching || this.storageBroken || this.editor.readOnly || this.editor.inTransient)
+    if (this.switching || this.tabsUnavailable || this.editor.readOnly || this.editor.inTransient)
       throw new Error("Finish editing or reopen a writable board first.");
     const keep = new Set(this.fonts.library.map(f => f.file));
     const seen = new Set<Item>();
@@ -1458,6 +1538,10 @@ export class WhiteyApp implements AppActions {
           this.ui.toast(`That backup could not be read: ${String(err)}`, 5000);
           return;
         }
+        if (res.droppedItems) {
+          this.ui.toast("This backup has damaged items. Choose an intact copy to restore. Your board is unchanged.", 6000);
+          return;
+        }
         const when = friendlyTime(b.modified);
         const backupSum = summarizeItems(res.doc.items);
         const nowSum = summarizeItems(this.editor.items);
@@ -1497,7 +1581,7 @@ export class WhiteyApp implements AppActions {
         warn.setAttribute("role", "alert");
         warn.innerHTML = "<b>Restoring replaces everything on your board now.</b> <span></span>";
         warn.querySelector("span")!.textContent =
-          "Whitey saves a backup of your current board first, so you can come back to it here, and Undo (Ctrl+Z) brings it back too.";
+          "Whitey saves a copy of your current board first. Use Undo to bring it back, including the paper and saved places.";
         const actions = document.createElement("div");
         actions.className = "actions";
         const back = document.createElement("button");
@@ -1511,13 +1595,16 @@ export class WhiteyApp implements AppActions {
           restore.disabled = back.disabled = true;
           try {
             if (board !== this.tabs.active || this.editor.readOnly) throw new Error("Reopen the board before restoring.");
+            const { items, look, spots } = this.editor;
             if (!await this.autosaver.snapshot("before-restore")) throw new Error("Could not back up the current board. Nothing was replaced.");
-            this.editor.commit(res.doc.items, "Restore backup", []);
-            this.editor.setView(res.doc.view);
-            this.editor.setLook(res.doc.look ?? DEFAULT_LOOK);
-            this.editor.setSpots(res.doc.spots ?? []);
+            if (!restore.isConnected || !this.ui.dialog.open) return;
+            if (this.switching || board !== this.tabs.active || this.editor.readOnly || this.editor.inTransient ||
+                this.editor.items !== items || this.editor.look !== look || this.editor.spots !== spots)
+              throw new Error("The board changed. Reopen the backup to review it.");
+            this.editor.restoreBackup(res.doc);
             close();
-            this.ui.toast(`Restored the backup from ${when}. Press Ctrl+Z to undo.`, 4000);
+            const tip = this.isMobile() ? "Tap Undo to go back." : "Press Ctrl+Z to undo.";
+            this.ui.toast(`Restored the backup from ${when}. ${tip}`, 4000);
           } catch (err) {
             restore.disabled = back.disabled = false;
             this.ui.toast(`That backup could not be restored: ${String(err)}`, 5000);
@@ -1585,6 +1672,7 @@ export class WhiteyApp implements AppActions {
   }
 
   startTour(): void {
+    if (this.installingUpdate) return;
     this.manual.close();
     this.layers.close();
     this.ui.closePopover();
@@ -1647,7 +1735,7 @@ export class WhiteyApp implements AppActions {
   }
 
   canCheckForUpdates(): boolean {
-    return !this.platform.mobile || this.platform.canAutoUpdate();
+    return this.platform.canAutoUpdate() || (this.platform.kind === "browser" && !this.platform.mobile);
   }
 
   fingerDraws(): boolean {
@@ -2038,8 +2126,8 @@ export class WhiteyApp implements AppActions {
       const safe = document.createElement("p");
       safe.className = "update-safe";
       safe.textContent = android
-        ? "Updating saves and backs up your board first. Then Android asks if you want to update Whitey: tap Update. Your board stays right where it is."
-        : "Updating saves and backs up your board first, and Whitey reopens by itself in a few seconds.";
+        ? "Whitey saves all open boards and backs up this one first. When Android asks, tap Update."
+        : "Whitey saves all open boards, backs up this one and reopens after the update.";
       const progress = document.createElement("progress");
       progress.hidden = true;
       const status = document.createElement("p");
@@ -2059,18 +2147,26 @@ export class WhiteyApp implements AppActions {
       go.textContent = "Update now";
       let backedUp = false;
       go.onclick = async () => {
+        if (this.installingUpdate || this.switching) return;
+        this.installingUpdate = true;
+        const blockCancel = (event: Event) => event.preventDefault();
+        this.ui.dialog.addEventListener("cancel", blockCancel);
         go.disabled = later.disabled = true;
         status.hidden = false;
         try {
+          status.textContent = "Saving open boards…";
+          if (!await this.flushAll()) {
+            status.textContent = this.saveProblem() + " Check free space and try again. The update is on hold.";
+            go.disabled = later.disabled = false;
+            return;
+          }
           if (!backedUp) {
-            status.textContent = "Saving your board…";
-            this.ui.commitNoteEdit();
-            await this.autosaver.flush();
-            if (this.autosaver.isDirty || !await this.autosaver.snapshot("before-update"))
-              throw new Error("Whitey could not save and back up your board. Check free space and try again.");
+            if (!this.editor.readOnly && !await this.autosaver.snapshot("before-update"))
+              throw new Error("Whitey could not back up this board. Check free space and try again.");
             await this.saveSettingsNow();
             backedUp = true;
           }
+          if (!root.isConnected || !this.ui.dialog.open) return;
           progress.hidden = false;
           progress.removeAttribute("value");
           status.textContent = "Downloading…";
@@ -2099,9 +2195,14 @@ export class WhiteyApp implements AppActions {
           }
         } catch (err) {
           const why = err instanceof Error ? err.message : String(err);
-          status.textContent = `The update did not complete (${why}). Nothing was changed; your board is safe.`;
+          status.textContent = backedUp
+            ? `The update did not complete (${why}). Whitey is still open and your board is safe.`
+            : `The update is on hold. ${why}`;
           go.disabled = later.disabled = false;
           progress.hidden = true;
+        } finally {
+          this.ui.dialog.removeEventListener("cancel", blockCancel);
+          this.installingUpdate = false;
         }
       };
       actions.append(later, go);

@@ -328,9 +328,10 @@ export class WhiteyUI {
       });
     }
     editor.onChange((kinds) => {
-      if (kinds.has("tool") || kinds.has("history") || kinds.has("selection")) this.refreshToolbar();
+      const controls = kinds.has("selection") || kinds.has("access");
+      if (controls || kinds.has("tool") || kinds.has("history")) this.refreshToolbar();
       if (kinds.has("view")) this.refreshZoom();
-      if (kinds.has("selection") || kinds.has("view") || kinds.has("items")) this.refreshContextbar();
+      if (controls || kinds.has("view") || kinds.has("items")) this.refreshContextbar();
       if (kinds.has("view") || kinds.has("items")) this.positionNoteEditor();
     });
     document.addEventListener("pointerdown", (e) => {

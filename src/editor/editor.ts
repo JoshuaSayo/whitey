@@ -8,7 +8,7 @@ import { canFlip, flipItems, isPickable, itemsBBox, isEmptyBBox, rotateItem, vis
 import { matchesFilter, penControls, type LassoFilter } from "../model/pen-controls";
 import { DEFAULT_FAVORITES, type PenPreset } from "../model/pens";
 import { sanitizeSteady } from "../model/steady";
-import { History, type HistoryState } from "../model/history";
+import { History, type HistoryEntry, type HistoryState } from "../model/history";
 import {
   bringToFront,
   deleteItems,
@@ -23,7 +23,7 @@ import type { EraserMode } from "../model/erase";
 import type { Guide } from "../model/snap";
 import { DEFAULT_HIGHLIGHTER_COLOR, DEFAULT_NOTE_COLOR, WHITEY_COLORS, noteTint } from "../model/palettes";
 import { followTargets } from "../model/connectors";
-import { DEFAULT_LOOK, type BoardLook, type ImageItem, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type Vec, type View } from "../model/types";
+import { DEFAULT_LOOK, type BoardLook, type ImageItem, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type Vec, type View, type WhiteyDocument } from "../model/types";
 
 export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text" | "picture";
 
@@ -78,7 +78,7 @@ export interface FoundMarks {
 
 /** "board" is the board's own settings that are saved with it: the background and Spots. */
 /** "load": a whole board was put on screen (start, another tab); nothing she changed. */
-export type ChangeKind = "items" | "view" | "selection" | "tool" | "overlay" | "history" | "editing" | "board" | "load";
+export type ChangeKind = "items" | "view" | "selection" | "tool" | "overlay" | "history" | "editing" | "board" | "load" | "access";
 
 /** Things drawn on the overlay layer while an interaction is in progress. */
 export interface LiveState {
@@ -153,7 +153,16 @@ export class Editor {
    */
   found: FoundMarks | null = null;
   editingNoteId: string | null = null;
-  readOnly = false;
+  private lockedForEditing = false;
+  get readOnly(): boolean {
+    return this.lockedForEditing;
+  }
+  set readOnly(locked: boolean) {
+    if (locked === this.lockedForEditing) return;
+    this.lockedForEditing = locked;
+    // A safety copy can finish after the loaded items have already painted.
+    this.emit("access");
+  }
   /** Presenting: pointers only move and zoom the board, so a tap never leaves a mark. */
   presenting = false;
 
@@ -212,6 +221,7 @@ export class Editor {
     if (this.readOnly) return;
     const next = { ...this.look, ...patch };
     if (next.pattern === this.look.pattern && next.paper === this.look.paper) return;
+    this.history.keepSetting("look");
     this.look = next;
     this.emit("board");
   }
@@ -219,6 +229,7 @@ export class Editor {
   /** Replace the list of Spots (saved with the board). */
   setSpots(spots: readonly Spot[]): void {
     if (this.readOnly) return;
+    this.history.keepSetting("spots");
     this.spots = spots;
     this.emit("board");
   }
@@ -278,22 +289,47 @@ export class Editor {
     return this.transientBase !== null;
   }
 
+  /** Replace the whole board. Frames on the outgoing board must not capture incoming items. */
+  restoreBackup(doc: WhiteyDocument): void {
+    if (this.inTransient || this.readOnly) return;
+    const entry: HistoryEntry = {
+      label: "Restore backup",
+      before: this.items, after: followTargets(doc.items),
+      selectionBefore: [...this.selection], selectionAfter: [],
+      restore: {
+        view: { before: this.view, after: doc.view },
+        look: { before: this.look, after: doc.look ?? DEFAULT_LOOK },
+        spots: { before: this.spots, after: doc.spots ?? [] },
+      },
+    };
+    this.history.push(entry);
+    this.applyStep(entry, "after");
+  }
+
+  private applyStep(entry: HistoryEntry, side: "before" | "after"): void {
+    const selected = side === "before" ? entry.selectionBefore : entry.selectionAfter;
+    this.items = entry[side];
+    this.selection = new Set(selected.filter(id => this.items.some(i => i.id === id)));
+    if (entry.restore) {
+      const { view, look, spots } = entry.restore;
+      this.setView(view[side]);
+      if (look) this.look = look[side];
+      if (spots) this.spots = spots[side];
+      this.emit("board");
+    }
+    this.emit("items", "selection", "history");
+  }
+
   undo(): void {
     if (this.inTransient || this.readOnly) return;
-    const e = this.history.undo();
-    if (!e) return;
-    this.items = e.before;
-    this.selection = new Set(e.selectionBefore.filter((id) => e.before.some((i) => i.id === id)));
-    this.emit("items", "selection", "history");
+    const entry = this.history.undo();
+    if (entry) this.applyStep(entry, "before");
   }
 
   redo(): void {
     if (this.inTransient || this.readOnly) return;
-    const e = this.history.redo();
-    if (!e) return;
-    this.items = e.after;
-    this.selection = new Set(e.selectionAfter.filter((id) => e.after.some((i) => i.id === id)));
-    this.emit("items", "selection", "history");
+    const entry = this.history.redo();
+    if (entry) this.applyStep(entry, "after");
   }
 
   /**

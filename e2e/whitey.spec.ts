@@ -28,7 +28,9 @@ async function fresh(page: Page, { tour = false } = {}) {
   await page.addInitScript((tourDone) => {
     if (sessionStorage.getItem("e2e-seeded")) return;
     sessionStorage.setItem("e2e-seeded", "1");
-    if (tourDone) localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
+    // These drags create pen layers. A slow machine can pause between pointer
+    // moves long enough to straighten one. The tour keeps the actual defaults.
+    if (tourDone) localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true, straighten: false }));
   }, !tour);
   await page.goto("/");
   await expect(page.locator(".save-state")).toHaveText(/New board|Saved/);
@@ -380,6 +382,35 @@ test.describe("pictures and text", () => {
       const a = (window as any).whitey.assets;
       return a.bitmap(src) !== null && !a.isMissing(src);
     }, src);
+
+  test("a slow picture paste cannot land on a different board", async ({ page }) => {
+    await page.evaluate(() => {
+      const w = window as any;
+      const app = w.whitey;
+      const add = app.assets.add.bind(app.assets);
+      app.assets.add = async (file: File) => {
+        const saved = await add(file);
+        await new Promise<void>(resolve => { w.finishPicture = resolve; });
+        return saved;
+      };
+      const paste = app.clipboard.pasteData.bind(app.clipboard);
+      app.clipboard.pasteData = (dt: DataTransfer) => (w.pasting = paste(dt, null));
+    });
+    await pastePicture(page, 120, 60);
+    await page.waitForFunction(() => !!(window as any).finishPicture);
+    await page.evaluate(async () => {
+      const w = window as any;
+      await w.whitey.createBoard("blank");
+      w.finishPicture();
+      await w.pasting;
+      await w.whitey.flushAll();
+    });
+    expect(await page.evaluate(() => (window as any).whitey.tabs.active)).not.toBe("main");
+    expect(await items(page)).toEqual([]);
+    await page.reload();
+    await page.waitForFunction(() => (window as any).whitey?.tabs?.tabs.length === 2);
+    expect(await items(page)).toEqual([]);
+  });
 
   test("a pasted picture becomes a selected layer, survives a reload, and Ctrl+Z removes it", async ({ page }) => {
     await pastePicture(page, 600, 300);
@@ -931,6 +962,13 @@ test("a board from a newer Whitey opens read-only and is never overwritten", asy
 
 test("fit to content frames everything", async ({ page }) => {
   await drag(page, hline(100, 200, 150));
+  await page.evaluate(() => { (window as any).whitey.editor.straighten = true; });
+  await page.mouse.move(800, 620);
+  await page.mouse.down();
+  await page.mouse.move(1040, 620, { steps: 12 });
+  await page.waitForFunction(() => (window as any).whitey.editor.live.shape?.kind === "line");
+  await page.mouse.up();
+  expect(await items(page)).toMatchObject([{ type: "stroke" }, { type: "shape", kind: "line" }]);
   await page.keyboard.press("h");
   await drag(page, [
     [600, 400],
@@ -942,12 +980,17 @@ test("fit to content frames everything", async ({ page }) => {
   ]);
   await page.keyboard.press("Shift+!");
   const v = await page.evaluate(() => (window as any).whitey.editor.view);
-  const it = (await items(page))[0];
-  const sx = (it.points[0] - v.x) * v.zoom;
-  expect(sx).toBeGreaterThan(0);
-  expect(sx).toBeLessThan(1280);
-  const doc = await savedDoc(page);
-  expect(doc === null || doc.format === "whitey").toBe(true);
+  const [ink, line] = await items(page);
+  const ends = [[line.x1, line.y1], [line.x2, line.y2]];
+  for (let i = 0; i < ink.points.length; i += 3) ends.push([ink.points[i], ink.points[i + 1]]);
+  const { width, height } = page.viewportSize()!;
+  for (const [x, y] of ends) {
+    expect((x - v.x) * v.zoom).toBeGreaterThan(0);
+    expect((x - v.x) * v.zoom).toBeLessThan(width);
+    expect((y - v.y) * v.zoom).toBeGreaterThan(0);
+    expect((y - v.y) * v.zoom).toBeLessThan(height);
+  }
+  await expect.poll(() => savedDoc(page)).toMatchObject({ format: "whitey", items: [{ type: "stroke" }, { kind: "line" }] });
 });
 
 test.describe("first-run tour", () => {
@@ -1001,7 +1044,7 @@ test.describe("first-run tour", () => {
     await page.mouse.move(300, 450);
     await page.mouse.down();
     await page.mouse.move(600, 450, { steps: 12 });
-    await page.waitForTimeout(800); // deliberately hold past the 600 ms straighten threshold
+    await page.waitForFunction(() => (window as any).whitey.editor.live.shape?.kind === "line");
     await page.mouse.up();
     expect(await items(page)).toMatchObject([{ type: "shape", kind: "line" }]);
     await expect(card).toHaveAttribute("data-step", "colors");

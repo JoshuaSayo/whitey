@@ -27,6 +27,20 @@ describe("Autosaver", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
+  it("keeps the edit pending when preparing the file fails and retries from the latest state", async () => {
+    const f = fakePlatform();
+    const serialize = vi.fn().mockImplementationOnce(() => { throw Error("Cannot prepare board"); }).mockReturnValue("latest");
+    const a = new Autosaver(f.platform, serialize, () => {});
+    a.markDirty();
+    await a.flush();
+    expect(a.status).toBe("error");
+    expect(a.isDirty).toBe(true);
+    expect(f.saves).toHaveLength(0);
+    await a.flush();
+    expect(a.status).toBe("saved");
+    expect(f.saves).toEqual(["latest"]);
+  });
+
   it("debounces saves and coalesces bursts", async () => {
     const f = fakePlatform();
     let n = 0;

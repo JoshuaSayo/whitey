@@ -100,13 +100,25 @@ test("a traced format 12 guide keeps its shape until the artist opts in", async 
   await p.getByLabel("On this board").selectOption(legacy.id);
   const toggle = p.getByLabel("Use anatomical model");
   await expect(toggle).not.toBeChecked();
-  const preview = () => p.locator(".pose-stage canvas").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
-  await expect.poll(async () => (await preview()).length).toBeGreaterThan(10000);
+  // The controls update immediately, but the canvas still holds the previous
+  // guide until the next animation frame. Compare the actual rendered guides.
+  const preview = () => p.locator(".pose-stage canvas").evaluate(async (c) => {
+    await document.fonts.ready;
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const canvas = c as HTMLCanvasElement;
+    const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+    if (!pixels.some((value, i) => value !== pixels[i % 4])) throw Error("Blank pose preview");
+    const digest = await crypto.subtle.digest("SHA-256", pixels);
+    return { size: canvas.width, digest: Array.from(new Uint8Array(digest)) };
+  });
   const before = await preview();
+  expect(before.size).toBeGreaterThanOrEqual(420);
   await toggle.check();
-  await expect.poll(preview).not.toBe(before);
+  const detailed = await preview();
+  expect(detailed.size).toBe(before.size);
+  expect(detailed.digest).not.toEqual(before.digest);
   await toggle.uncheck();
-  await expect.poll(preview).toBe(before);
+  expect(await preview()).toEqual(before);
   await toggle.check();
   await btn(p, "Apply changes").click();
   await expect(p.locator(".save-state")).toHaveText("Saved");
