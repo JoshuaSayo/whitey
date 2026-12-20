@@ -564,3 +564,5 @@ Exercise Linux on the same source in a separate desktop test job. Do not offer t
 Keep picture insertion on the board where it started. Decoding, the file chooser and clipboard reads can take longer than a tab switch. Cancel if the destination changes before the picture is ready.
 
 WebKitGTK 2.52.6 delivered a trusted paste with no formats, files or items even though the X11 clipboard held a verified PNG. Only for such an empty user paste on Linux, request PNG from GTK in the focused main window. Ignore synthetic events and leave ordinary file, text and Whitey clipboard handling alone. The fallback cannot request other types or a file path.
+
+Restoring replaces the board in one history step. Take the paper, saved places and camera with the drawing in both directions. Load items as a complete document so an outgoing frame cannot claim them. A later edit to the paper or the list of saved places takes priority over the corresponding part of any restore step. Those settings still follow D26 and make no undo steps of their own. No document migration is needed.

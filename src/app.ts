@@ -1581,7 +1581,7 @@ export class WhiteyApp implements AppActions {
         warn.setAttribute("role", "alert");
         warn.innerHTML = "<b>Restoring replaces everything on your board now.</b> <span></span>";
         warn.querySelector("span")!.textContent =
-          "Whitey saves a backup of your current board first, so you can come back to it here, and Undo (Ctrl+Z) brings it back too.";
+          "Whitey saves a copy of your current board first. Use Undo to bring it back, including the paper and saved places.";
         const actions = document.createElement("div");
         actions.className = "actions";
         const back = document.createElement("button");
@@ -1595,17 +1595,16 @@ export class WhiteyApp implements AppActions {
           restore.disabled = back.disabled = true;
           try {
             if (board !== this.tabs.active || this.editor.readOnly) throw new Error("Reopen the board before restoring.");
-            const before = this.editor.items;
+            const { items, look, spots } = this.editor;
             if (!await this.autosaver.snapshot("before-restore")) throw new Error("Could not back up the current board. Nothing was replaced.");
             if (!restore.isConnected || !this.ui.dialog.open) return;
-            if (this.switching || board !== this.tabs.active || this.editor.readOnly || this.editor.items !== before)
+            if (this.switching || board !== this.tabs.active || this.editor.readOnly || this.editor.inTransient ||
+                this.editor.items !== items || this.editor.look !== look || this.editor.spots !== spots)
               throw new Error("The board changed. Reopen the backup to review it.");
-            this.editor.commit(res.doc.items, "Restore backup", []);
-            this.editor.setView(res.doc.view);
-            this.editor.setLook(res.doc.look ?? DEFAULT_LOOK);
-            this.editor.setSpots(res.doc.spots ?? []);
+            this.editor.restoreBackup(res.doc);
             close();
-            this.ui.toast(`Restored the backup from ${when}. Press Ctrl+Z to undo.`, 4000);
+            const tip = this.isMobile() ? "Tap Undo to go back." : "Press Ctrl+Z to undo.";
+            this.ui.toast(`Restored the backup from ${when}. ${tip}`, 4000);
           } catch (err) {
             restore.disabled = back.disabled = false;
             this.ui.toast(`That backup could not be restored: ${String(err)}`, 5000);

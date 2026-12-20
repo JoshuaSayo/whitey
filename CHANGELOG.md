@@ -8,7 +8,7 @@ Release notes here are shown to her in Whitey's update dialog. Keep each entry s
 - If you save by hand, switching tabs now waits for the last write. You can keep editing after a failed close.
 - If you switch boards while a picture is loading, the paste stops so the picture won’t land on the wrong board.
 - Whitey keeps a copy of a partly damaged board before you edit it. If the board won’t open, Whitey tries your previous save, then checks backups from newest to oldest.
-- A failed restore leaves your current board in place. Your existing .whitey files still open in the same format.
+- Undo a restore to get your drawing, paper, saved places and zoom back together. A failed restore leaves your current board in place.
 
 ## 0.1.46
 

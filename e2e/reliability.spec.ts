@@ -486,3 +486,32 @@ test("after a rejected tab close the current board can still be edited and saved
     return [app.tabs.active, JSON.parse(localStorage.getItem("whitey.workspace")!).items[0].text];
   })).toEqual(["main", "Space freed"]);
 });
+
+test("Undo after Restore brings back the current board, paper, saved places and view together", async ({ page }) => {
+  const current = {
+    ...JSON.parse(board([note])),
+    look: { pattern: "lines", paper: "sky" },
+    spots: [{ id: "finish", name: "Finish", x: 80, y: 90, zoom: 2 }],
+    view: { x: 40, y: 60, zoom: 0.75 },
+  };
+  const older = {
+    ...JSON.parse(board([{ ...note, text: "Earlier" }])),
+    look: { pattern: "grid", paper: "mint" },
+    spots: [{ id: "origin", name: "Start", x: 70, y: 35, zoom: 1 }],
+    view: { x: -30, y: -60, zoom: 1.5 },
+  };
+  await open(page, JSON.stringify(current), [backup(JSON.stringify(older))]);
+  const saved = () => page.evaluate(async () => {
+    await (window as any).whitey.flushAll();
+    return JSON.parse(localStorage.getItem("whitey.workspace")!);
+  });
+  await page.evaluate(() => (window as any).whitey.showBackups());
+  await page.locator(".backup-list button").last().click();
+  await button(page, "Restore this backup").click();
+  await expect(page.locator(".backup-dlg")).not.toBeVisible();
+  expect(await saved()).toMatchObject(older);
+  await page.keyboard.press("Control+z");
+  expect(await saved()).toMatchObject(current);
+  await page.keyboard.press("Control+y");
+  expect(await saved()).toMatchObject(older);
+});

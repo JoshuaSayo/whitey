@@ -959,7 +959,16 @@ test("a board from a newer Whitey opens read-only and is never overwritten", asy
 });
 
 test("fit to content frames everything", async ({ page }) => {
+  // Deliberately make both kinds of line. Even a slow worker must keep the first as ink.
+  await page.evaluate(() => { (window as any).whitey.editor.straighten = false; });
   await drag(page, hline(100, 200, 150));
+  await page.evaluate(() => { (window as any).whitey.editor.straighten = true; });
+  await page.mouse.move(800, 620);
+  await page.mouse.down();
+  await page.mouse.move(1040, 620, { steps: 12 });
+  await page.waitForFunction(() => (window as any).whitey.editor.live.shape?.kind === "line");
+  await page.mouse.up();
+  expect(await items(page)).toMatchObject([{ type: "stroke" }, { type: "shape", kind: "line" }]);
   await page.keyboard.press("h");
   await drag(page, [
     [600, 400],
@@ -971,12 +980,17 @@ test("fit to content frames everything", async ({ page }) => {
   ]);
   await page.keyboard.press("Shift+!");
   const v = await page.evaluate(() => (window as any).whitey.editor.view);
-  const it = (await items(page))[0];
-  const sx = (it.points[0] - v.x) * v.zoom;
-  expect(sx).toBeGreaterThan(0);
-  expect(sx).toBeLessThan(1280);
-  const doc = await savedDoc(page);
-  expect(doc === null || doc.format === "whitey").toBe(true);
+  const [ink, line] = await items(page);
+  const ends = [[line.x1, line.y1], [line.x2, line.y2]];
+  for (let i = 0; i < ink.points.length; i += 3) ends.push([ink.points[i], ink.points[i + 1]]);
+  const { width, height } = page.viewportSize()!;
+  for (const [x, y] of ends) {
+    expect((x - v.x) * v.zoom).toBeGreaterThan(0);
+    expect((x - v.x) * v.zoom).toBeLessThan(width);
+    expect((y - v.y) * v.zoom).toBeGreaterThan(0);
+    expect((y - v.y) * v.zoom).toBeLessThan(height);
+  }
+  await expect.poll(() => savedDoc(page)).toMatchObject({ format: "whitey", items: [{ type: "stroke" }, { kind: "line" }] });
 });
 
 test.describe("first-run tour", () => {

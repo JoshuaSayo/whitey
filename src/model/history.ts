@@ -1,4 +1,6 @@
-import type { Item } from "./types";
+import type { BoardLook, Item, Spot, View } from "./types";
+
+type Change<T> = { before: T; after: T };
 
 /**
  * Snapshot-based undo history. Because items are immutable, a snapshot is just an
@@ -11,6 +13,12 @@ export interface HistoryEntry {
   after: readonly Item[];
   selectionBefore: readonly string[];
   selectionAfter: readonly string[];
+  /** Only restoring a backup replaces the board around the items. */
+  restore?: {
+    view: Change<View>;
+    look?: Change<BoardLook>;
+    spots?: Change<readonly Spot[]>;
+  };
 }
 
 /** Undo and Redo steps of one board, kept while she works in another tab. */
@@ -25,7 +33,7 @@ export class History {
   constructor(private readonly limit = 200) {}
 
   push(entry: HistoryEntry): void {
-    if (entry.before === entry.after) return;
+    if (entry.before === entry.after && !entry.restore) return;
     this.undoStack.push(entry);
     if (this.undoStack.length > this.limit) this.undoStack.shift();
     this.redoStack = [];
@@ -41,6 +49,18 @@ export class History {
     const e = this.redoStack.pop();
     if (e) this.undoStack.push(e);
     return e;
+  }
+
+  /** Explicit board settings survive Undo, including across earlier restores. */
+  keepSetting(key: "look" | "spots"): void {
+    for (const stack of [this.undoStack, this.redoStack]) {
+      stack.forEach((entry, i) => {
+        if (!entry.restore?.[key]) return;
+        const restore = { ...entry.restore };
+        delete restore[key];
+        stack[i] = { ...entry, restore };
+      });
+    }
   }
 
   /** The step Undo would take back next. */
