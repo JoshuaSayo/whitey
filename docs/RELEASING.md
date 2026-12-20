@@ -1,5 +1,11 @@
 # Releasing Whitey and how updates reach her
 
+## Linux preview
+
+A v0.2.0-beta.* tag runs `linux-beta.yml`. The reusable Linux workflow builds one x86-64 Flatpak. Its Ubuntu job checks the system picker and file replacement, recovery, an editable return trip and startup and rendering against the same executable outside the sandbox. The first beta uses a second disposable commit for the install-over test. The Fedora, Debian and Arch jobs use the same artifact in disposable machines. Keep the real beta for the stable upgrade test.
+
+Before making the draft public, compare the downloaded bundle with the job hash, verify its GitHub attestation and checksum, check the returned board on Windows, and inspect desktop results. Keep the release marked as a prerelease. Check the public download, the website's Linux card and the stable update feed afterward. Keep the feed on the last stable version. Follow the same release cleanup.
+
 ## How it works
 
 1. You push a tag such as `v0.2.0`.

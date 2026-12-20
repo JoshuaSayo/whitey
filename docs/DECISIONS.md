@@ -576,3 +576,9 @@ If the keyboard covers a text box or note, temporarily move the same input into 
 Use the system font to measure each frame name and count. Keep measurement in the UI and collision checks in the model. Place the label on the top edge of its frame. The measured widths, toolbar height and editing position stay out of the file. Board format 18 is unchanged.
 
 Deliver pending editor changes before starting a save or checking whether a board needs saving. A note commit and a final pan can occur in the same turn as a tab switch. Stop any animated pan at the current view before leaving a board. Keep the existing checks for a failed write and changes made during a write.
+
+## D82. Keep Linux boards private and portable (2026-12-20)
+
+Distribute one x86-64 Flatpak directly. Use the GNOME 51 runtime for GTK and WebKit, and use the desktop's file chooser for each external file. Keep automatic saves and backups in private storage. Preserve the native Documents location for existing unpackaged builds. The board stays at format 18. This avoids a machine-wide install or general access to home folders. A store listing would be a separate decision.
+
+The Linux beta uses its own tag, workflow and website download check. A draft or missing bundle leaves existing Windows and Android links intact. Stable versions alone can create updater metadata. On Linux, show manual update instructions and hide Windows startup and updater commands. Check the same downloadable bundle on several desktops before deciding whether to publish.

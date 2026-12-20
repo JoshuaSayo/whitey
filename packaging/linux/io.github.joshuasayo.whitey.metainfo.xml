@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.joshuasayo.whitey</id>
+  <name>Whitey</name>
+  <summary>Draw, write and connect ideas on an infinite whiteboard</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>Sketch in pen, arrange notes and pictures, or draw connections between frames.
+    Your boards and backups stay on this device. Save a separate copy to work on
+    another computer or Android device.</p>
+    <p>Whitey works offline without an account. Link previews need a connection.</p>
+  </description>
+  <launchable type="desktop-id">io.github.joshuasayo.whitey.desktop</launchable>
+  <url type="homepage">https://whitey-app.vercel.app/</url>
+  <url type="bugtracker">https://github.com/JoshuaSayo/whitey/issues</url>
+  <provides><binary>whitey</binary></provides>
+</component>

@@ -2,6 +2,13 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.2.0-beta.1
+
+- Try the Whitey board on x86-64 Linux with a direct Flatpak download. Windows and Android stay on the stable release.
+- Draw offline, mark up a PDF or bring a .whitey handoff from another device. Use a copy of your work while you try the beta.
+- Whitey keeps boards and backups in its private app folder. Choose Save a copy to put a file somewhere you can reach outside Whitey.
+- Linux updates use the new Flatpak file. You can type a label for your pen marks on Linux. Automatic handwriting recognition is available on supported Windows and Android devices.
+
 ## 0.1.48
 
 - On a phone, swipe through selection tools or tap the arrow. Each page fits whole buttons, with Done always on the right.

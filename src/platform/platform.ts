@@ -153,6 +153,7 @@ export interface Platform {
    * closing; new versions come as an APK that Android's installer applies.
    */
   readonly mobile: boolean;
+  readonly linux?: boolean;
   appVersion(): Promise<string>;
   /** Human-readable folder where boards and backups live. */
   dataLocation(): Promise<string>;

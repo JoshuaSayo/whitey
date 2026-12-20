@@ -278,7 +278,7 @@ export class BrowserPlatform implements Platform {
    */
   async checkForUpdate(): Promise<UpdateInfo | null> {
     const bridge = this.mobile ? androidBridge() : null;
-    if (bridge) return checkAndroidUpdate(bridge, APP_VERSION);
+    if (bridge) return checkAndroidUpdate(bridge, localStorage.getItem("whitey.e2e.androidVersion") ?? APP_VERSION);
     const fake = localStorage.getItem(FAKE_UPDATE);
     if (!fake) return null;
     const { version, notes } = JSON.parse(fake);

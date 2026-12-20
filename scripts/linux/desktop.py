@@ -70,10 +70,10 @@ def started(*args):
 
 
 class Desktop:
-    def __init__(self, output, small):
+    def __init__(self, output, small=None, command=(BINARY,), extra='', version=None):
         self.start = time.monotonic()
         self.out = output
-        options = {"webkitgtk:browserOptions": {"binary": str(BINARY), "args": []}}
+        options = {"webkitgtk:browserOptions": {"binary": str(command[0]), "args": list(command[1:])}}
         session = get("/session", {"capabilities": {"alwaysMatch": options}})
         self.url = "/session/" + session["sessionId"]
         print(session["capabilities"])
@@ -81,10 +81,11 @@ class Desktop:
         settings = {"out": str(output), "full": str(small), "boards": str(BOARDS)}
         try:
             wait(lambda: self.js("return !!window.whitey"), "Whitey startup")
-            self.js(SCRIPT, settings)
+            self.js(SCRIPT + "\n" + extra, settings)
             ready = self.step("ready")
-            assert ready["version"] == json.loads((ROOT / "package.json").read_bytes())["version"]
-            print("Launch through editable board (ms)", round((time.monotonic() - self.start) * 1000))
+            assert ready["version"] == (version or json.loads((ROOT / "package.json").read_bytes())["version"])
+            self.launch_ms = round((time.monotonic() - self.start) * 1000)
+            print("Launch through editable board (ms)", self.launch_ms)
         except Exception:
             self.diagnostics()
             raise
@@ -122,11 +123,9 @@ class Desktop:
             get(self.url, method="DELETE")
 
 
-def profile(home):
-    data = home / "boards"
-    config = home / "config" / APP_ID
-    for directory in (data / "assets", config, home / "run"):
-        directory.mkdir(mode=0o700, parents=True)
+def seed(data, config):
+    for directory in (data / "assets", config):
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     (config / "settings.json").write_text(json.dumps({"tourDone": True, "autoUpdate": False}))
     doc = json.loads((BOARDS / "Whitey-Night-Class.whitey").read_bytes())
     for name, encoded in doc.pop("assets").items():
@@ -134,6 +133,13 @@ def profile(home):
         assert Path(name).name == name and hashlib.sha256(raw).hexdigest() == Path(name).stem
         (data / "assets" / name).write_bytes(raw)
     (data / "workspace.whitey").write_text(json.dumps(doc))
+
+
+def profile(home):
+    data = home / "boards"
+    config = home / "config" / APP_ID
+    seed(data, config)
+    (home / "run").mkdir(mode=0o700)
     os.environ.update(HOME=str(home), XDG_CONFIG_HOME=str(config.parent), XDG_DATA_HOME=str(home / "data"),
                       XDG_CACHE_HOME=str(home / "cache"), XDG_RUNTIME_DIR=str(home / "run"),
                       GDK_BACKEND="x11", LIBGL_ALWAYS_SOFTWARE="1", TAURI_WEBVIEW_AUTOMATION="true",

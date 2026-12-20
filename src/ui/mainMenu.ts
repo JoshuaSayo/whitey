@@ -113,7 +113,7 @@ export function buildMainMenu(menu: HTMLElement, a: AppActions, options: MenuOpt
       { icon: "tour", label: "Replay the welcome tour", run: () => a.startTour() },
     ],
   };
-  const canUpdate = !mobile || a.canCheckForUpdates();
+  const canUpdate = a.canCheckForUpdates();
   if (canUpdate) help.commands.push({
     icon: "update", id: "update", get label() { return updateLabel(menu.classList.contains("has-update")); },
     terms: "check for updates", run: () => a.checkForUpdates(true),

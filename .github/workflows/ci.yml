@@ -112,7 +112,11 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
+      - name: Check the Android release channel
+        id: channel
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Signing key (when the repository secrets are set)
+        if: ${{ !contains(steps.channel.outputs.version, '-') }}
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

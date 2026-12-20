@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Whitey
+Comment=Draw, write and connect ideas on an infinite whiteboard
+Exec=whitey
+Icon=io.github.joshuasayo.whitey
+Terminal=false
+Categories=Graphics;VectorGraphics;Education;
+Keywords=board;drawing;ink;notes;sketch;diagram;
+StartupNotify=true

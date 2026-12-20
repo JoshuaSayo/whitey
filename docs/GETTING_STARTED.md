@@ -8,6 +8,8 @@ Get Whitey from the [official website](https://whitey-app.vercel.app/#download).
 | Android 7 or later, ARM64 | `Whitey_<version>_android.apk` |
 | Older 32-bit ARM Android devices | `Whitey_<version>_android-32bit.apk` |
 
+**On Linux?** The [x86-64 Flatpak preview](LINUX.md) has separate downloads and installation steps.
+
 **Updating Android?** Install the APK over the existing app and choose **Update**. Keep Whitey installed, even if v0.1.33 closes on launch. Uninstalling or clearing storage removes your local boards. See [Android help](ANDROID.md).
 
 ## Start with a thought

@@ -331,7 +331,7 @@
     const base = innerHeight - parseFloat(getComputedStyle(backTop).bottom);
     const limit = Math.min(190,innerHeight*.27);
     const occupied = [];
-    for (const el of all("main :is(h2,h3,p,button,a,summary,video,input,small), footer a")) {
+    for (const el of all("main :is(h2,h3,p,button,a,summary,video,input,small,code), footer a")) {
       const box = el.getBoundingClientRect();
       if (box.right < left-5 || box.top > base || box.bottom < base-height-limit) continue;
       if (el.matches("p,h2,h3")) {
@@ -519,6 +519,7 @@
     else dockTimer = setTimeout(dock,125);
   }
   $("#flowchart").addEventListener("boardlayout", () => { if (!flight) land(); });
+  $("#download").addEventListener("toggle", queueScenery, true);
   backTop.addEventListener("click",event=>{
     if (flight || !active() || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     fly();

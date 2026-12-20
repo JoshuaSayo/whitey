@@ -19,6 +19,7 @@ permissions:
 
 jobs:
   winget:
+    if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: windows-latest
     steps:
       - name: Submit the new version to winget
