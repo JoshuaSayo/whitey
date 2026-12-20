@@ -542,3 +542,11 @@ Keep stars and collections in device settings, keyed by board ID. They follow a 
 ## D77. Checked device handoff (2026-12-16)
 
 A handoff uses the existing portable .whitey format. The suggested file name carries the first 12 hex digits of SHA-256 over the UTF-8 file. The code helps spot accidental changes. Anyone can rename a file, so the code does not prove who sent it. Validate attachments before writing and read them back before opening the new tab. Keep the current board and its history intact. Hidden items are excluded by default. Named places travel with the copy, while local tab links, stars and collections stay on the original device. Limit checked copies to 32 MiB including encoded attachments to bound memory on phones. The app has no transfer server or automatic synchronization.
+
+## D79. Reuse a section without coupling boards (2026-12-20)
+
+Review the selected artwork once for Board tools, My Stuff, an open frame reference or a device handoff. Frame membership follows ownership, including locked work and attached ink beyond the border. Only direct, visible frame destinations and loose ink are optional. Resolve every link by ID inside the copy. Preserve external picture credits, drop jumps that have no destination and give each placed or transferred item a fresh ID. Keep the fast clipboard and single-sticker paths. Format 18 is unchanged.
+
+The placement preview is temporary. Recheck a reference before committing the copy in one history step. The user chooses any overlap and the original slides keep their position. A section handoff starts from a clean document, with the reviewed artwork and paper, no saved places, and only referenced attachments. Editable crops still carry their original pictures. Review files protects the separate My Stuff library during both preview and removal.
+
+During PDF import, encode one rendered page at a time in a short-lived local worker when supported. The main window can defer JPEG encoding for several seconds while waiting for idle time. A worker receives the page bitmap only. Stop it on completion or cancellation before moving on. Keep the same quality, pixel budget and offline fallback for WebViews that cannot use the worker.

@@ -33,40 +33,25 @@
     button.onclick = () => showDemo(i);
   });
   picker.onchange = () => showDemo(picker.selectedIndex);
-  function openConnected() {
-    const demo = $("#connected");
-    showDemo(demos.indexOf(demo));
-    demo.scrollIntoView({block:"start"});
-    demo.querySelector("input").focus({preventScroll:true});
-  }
-  for (const link of all('a[href="#connected"]')) {
-    link.hidden = false;
-    link.onclick = event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      if (location.hash !== "#connected") history.pushState(null, "", "#connected");
-      openConnected();
-    };
-  }
-  window.addEventListener("hashchange", () => { if (location.hash === "#connected") openConnected(); });
-  if (location.hash === "#connected") requestAnimationFrame(openConnected);
-  function openFlow() {
-    showDemo(0);
-    const target = demos[0];
+  function openDemo() {
+    const i = demos.findIndex(demo => "#" + demo.id === location.hash);
+    if (i < 0) return;
+    showDemo(i);
+    const target = demos[i];
     target.scrollIntoView({ block: "start" });
-    target.querySelector("button").focus({ preventScroll: true });
+    target.querySelector("input, button")?.focus({ preventScroll: true });
   }
-  for (const link of all(".flow-jump")) {
+  for (const link of all('a[href="#flowchart"], a[href="#connected"], a[href="#sections"]')) {
     link.hidden = false;
     link.onclick = event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      if (location.hash !== "#flowchart") history.pushState(null, "", "#flowchart");
-      openFlow();
+      if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+      openDemo();
     };
   }
-  window.addEventListener("hashchange", () => { if (location.hash === "#flowchart") openFlow(); });
-  if (location.hash === "#flowchart") requestAnimationFrame(openFlow);
+  window.addEventListener("hashchange", openDemo);
+  if (location.hash) requestAnimationFrame(openDemo);
   // Work in the SVG's coordinate system so dragging stays accurate at any zoom.
   const story = $("#demo-connectors");
   const paper = $(".story-notes", story);

@@ -1,6 +1,10 @@
 import type { Editor } from "../editor/editor";
 import type { AssetStore } from "../editor/assets";
 import { referencedAssets } from "../model/assets";
+import { isBoardFrame } from "../model/board-frames";
+import { planSection } from "../model/section";
+import { reviewSection } from "./section-review";
+import { placeSection } from "./place-section";
 import { destination, region, type Reference } from "../model/connected";
 import { isEmptyBBox } from "../model/geometry";
 import { newId } from "../model/ids";
@@ -19,7 +23,8 @@ export function action(label: string, run: () => void, title = label) {
 }
 
 export class ReferenceView {
-  private pin?: { root: HTMLElement; ref: Reference; well: HTMLElement; title: HTMLElement; clip: HTMLButtonElement };
+  private pin?: { root: HTMLElement; ref: Reference; well: HTMLElement; title: HTMLElement;
+    clip: HTMLButtonElement; bring?: HTMLButtonElement };
   private generation = 0;
   private timer?: number;
   constructor(
@@ -83,6 +88,47 @@ export class ReferenceView {
     return { canvas, label: label || "Reference" };
   }
 
+  private bring(ref: Reference, mounted: () => boolean) {
+    const { ed, ui, renderer, assets, access } = this;
+    const frame = destination(ref, access.tabs().active);
+    if (frame?.kind !== "frame") return;
+    const selection = new Set([frame.id]);
+    const button = action("Bring editable copy", async () => {
+      const board = access.tabs().active;
+      const available = () => !access.busy() && !ed.readOnly && access.tabs().active === board &&
+        access.tabs().tabs.some(tab => tab.id === ref.board);
+      button.disabled = true;
+      try {
+        const { items } = await access.load(ref.board);
+        if (!mounted()) return;
+        if (!available() || !items.some(i => i.id === frame.id && isBoardFrame(i))) throw Error();
+        reviewSection({ ui, editor: ed, renderer, assets, fonts: access.fonts }, items, selection, {
+          title: "Bring editable copy",
+          confirm: "Place on board",
+          accept(plan, choices) {
+            // An inactive tab is parsed afresh on every read. Check the exact reviewed
+            // contents, even if a new frame with the same label has replaced this one.
+            placeSection(ui, ed, renderer, plan.items, {
+              label: "Bring editable copy",
+              current: async () => {
+                if (!available()) return false;
+                if (board === ref.board) return items === ed.items;
+                const fresh = await access.load(ref.board);
+                const now = planSection(fresh.items, selection, choices);
+                return available() && JSON.stringify(now.items) === JSON.stringify(plan.items);
+              },
+            });
+          },
+        });
+      } catch {
+        if (mounted()) ui.toast("The frame is unavailable. Check the source board and try again.");
+      } finally {
+        button.disabled = false;
+      }
+    });
+    return button;
+  }
+
   peek(ref: Reference, results?: () => void) {
     this.ui.openDialog((root, close) => {
       root.classList.add("connected", "reference");
@@ -120,6 +166,8 @@ export class ReferenceView {
               action("Clip a detail", () => this.crop(ref, canvas)),
               go,
             );
+          const bring = this.bring(ref, current);
+          if (bring && !this.ed.readOnly) footer.insertBefore(bring, go);
         })
         .catch(() => {
           if (current()) sample.textContent = "Preview unavailable. Check the source or its pictures.";
@@ -169,7 +217,12 @@ export class ReferenceView {
       action("Go", () => this.visit(ref), "Go to source"),
     );
     document.getElementById("app")!.append(root);
-    this.pin = { root, title, ref, well, clip };
+    const bring = this.bring(ref, () => this.pin?.root === root);
+    if (bring) {
+      bring.className = "pin-bring";
+      root.append(bring);
+    }
+    this.pin = { root, title, ref, well, clip, bring };
     this.refresh(0);
   }
 
@@ -178,6 +231,7 @@ export class ReferenceView {
     const n = ++this.generation;
     window.clearTimeout(this.timer);
     pin.clip.disabled = true;
+    if (pin.bring) pin.bring.disabled = true;
     pin.title.textContent = "Reference";
     pin.title.removeAttribute("title");
     pin.well.textContent = "Refreshing…";
@@ -190,6 +244,7 @@ export class ReferenceView {
           pin.title.title = this.name(pin.ref.board) + " · " + label;
           pin.well.replaceChildren(canvas);
           pin.clip.disabled = this.ed.readOnly;
+          if (pin.bring) pin.bring.disabled = this.ed.readOnly;
         })
         .catch(() => {
           if (valid()) pin.well.textContent = "Source unavailable";

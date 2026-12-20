@@ -69,6 +69,46 @@ async function search(p: Page, q: string) {
   await p.locator(".scope input").fill(q);
   await expect(p.locator(".scope-status")).not.toContainText("Checking");
 }
+test("a pin can bring an independent frame, but a changed or closed source cannot be placed", async ({ page: p }) => {
+  await setup(p);
+  await search(p, "Station");
+  await p.locator(".scope-hit").click();
+  await btn(p, "Pin").click();
+  const bring = p.locator(".reference-pin").getByRole("button", { name: "Bring editable copy" });
+  const before = await read(p);
+  const source = () => p.evaluate(() => localStorage.getItem("whitey.board.ref2"));
+  const saved = await source();
+  await bring.click();
+  await expect(p.locator(".section-review")).toContainText("1 hidden item");
+  await btn(p, "Place on board").click();
+  await btn(p, "Place copy").click();
+  const copy = (await read(p)).items;
+  expect(copy).toHaveLength(3);
+  expect(copy[0]).toEqual(before.items[0]);
+  expect(copy[2].text).toContain("Midnight train");
+  expect(copy[2].id).not.toBe("a");
+  expect(copy[2].frameId).toBe(copy[1].id);
+  expect(await source()).toEqual(saved);
+  await p.keyboard.press("Control+z");
+  expect((await read(p)).items).toEqual(before.items);
+  for (const mode of ["edited", "closed"] as const) {
+    await bring.click();
+    await btn(p, "Place on board").click();
+    await expect(btn(p, "Place copy")).toBeEnabled();
+    await p.evaluate(async mode => {
+      const app = (window as any).whitey;
+      if (mode === "closed") await app.closeTab("ref2");
+      else {
+        const key = "whitey.board.ref2";
+        localStorage.setItem(key, localStorage.getItem(key)!.replace("Midnight train", "Revised title"));
+      }
+    }, mode);
+    await btn(p, "Place copy").click();
+    await expect(p.locator(".placement-stage")).toBeHidden();
+    expect((await read(p)).items).toEqual(before.items);
+  }
+});
+
 test("search, pin, clip, undo and privately share a detail", async ({ page: p }) => {
   await setup(p);
   await search(p, "secret");

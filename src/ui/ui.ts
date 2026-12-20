@@ -100,6 +100,7 @@ export interface AppActions {
   showRecent(): void;
   /** PNG, JPG, SVG or PDF of the board or the selection. */
   deviceHandoff(): void;
+  copySection(): void;
   organizeBoards(): void;
   reviewPages(): void;
   exportBoard(asImage?: boolean): void;

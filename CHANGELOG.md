@@ -2,6 +2,15 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.46
+
+- Select a frame and choose Board tools > Copy section. Add loose pen marks or linked frames. Links stay inside your copy.
+- Drag the preview or use the arrow keys to place it. My Stuff looks for free space each time. One Undo removes the whole copy.
+- Preview a frame from another open board and choose Bring editable copy. Edit either board independently.
+- In Device handoff, choose Selection. Check the file size and save just the work you reviewed, with its pictures and fonts.
+- The welcome tour counts a line you hold to straighten and keeps its highlight in place when you resize the window.
+- Adding a PDF page no longer has to wait for a quiet moment on the board. Older devices can still use the original importer.
+
 ## 0.1.45
 
 - Move an editable board between Windows and Android with **Device handoff** in Boards & backups. Whitey checks the pictures and custom fonts before you save. Choose whether to include hidden items.

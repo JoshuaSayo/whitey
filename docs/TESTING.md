@@ -1,5 +1,20 @@
 # Testing
 
+## Whitey 0.1.46 · Reusable sections · 2026-12-20
+
+- TypeScript, the production build, all 564 unit tests and the original 326 Chrome cases passed locally. Rust formatting, Clippy with warnings denied, 22 standard tests and the separate live fetch passed.
+- Hosted Chromium delivered an arrow before the first resize notification. The copy stayed disabled because the preview had no position yet. Reproduced by holding those notifications. The first key or pointer press now measures the stage on demand. Five consecutive runs of each of the three affected cases passed with three workers and no retries. The full suite includes this regression.
+- Tested the placement controls at 2× display density with dark appearance, reduced motion, Tab and Escape. Missing pictures and fonts disabled both placement and handoff. Simulated a denied destination, cancellation and a truncated readback before a successful save on desktop and phone layouts. The four attempts used identical bytes and the original stayed intact.
+
+- A local phone-layout trace caught two 6.7 s waits inside JPEG encoding. On the same synthetic page, 12 fresh Chrome runs with the worker finished in 89–103 ms from tap to placement. Verified a 1536 × 2304 JPEG and its pixels with the main-window JPEG callback withheld. Six-page imports produced matching image bytes through the original path, the worker and the fallback. These timings are for this machine and fixture.
+- Opened a Windows-written section in the v0.1.45 production browser UI, changed a linked note, saved it and returned it to the current phone layout. All 15 items, four pictures and the jump reopened. The original file was byte-identical.
+- Hold the pen on the first practice line until it straightens. The tour must accept either ink or a straightened shape. Resizing could also leave the spotlight sliding across the card. Check all steps at 1236, 900 and 600 px as soon as the new layout paints. The card and ring should move together even if the target changes to the compact toolbar.
+- Browser upgrade rehearsals use the previous production UI and disposable profiles. Reopened a board with all 22 strokes, preserved its backup and pin, and checked Android prompts at 320 × 600, 393 × 851 and 640 × 360 across both ABIs. The previous updater printed Markdown emphasis literally, so the latest bullet list is checked as plain text.
+- All eight Night Class selections reopened with the expected 13 to 75 items. Repeated copies had distinct internal links. Checked loose and attached ink, hidden work, masked pictures, panel and topic ownership, presentation order, cancellation, one-step Undo, Redo, old My Stuff entries, desktop and simulated touch through rotation. Paper Flight retained its three editable connectors.
+- A separate Windows debug build and disposable profile exercised the real Tauri file writer with a supplied path. The 136-item Night Class original stayed intact. The selected 15 items, four pictures, comparison code and a subsequent independent edit survived readback and restart.
+- The website release check and all six browser scripts passed locally. The Night Class section builder covers all eight choices, attachment filtering, keyboard and touch, offline retry, and return navigation. Opened each download in the offline production UI, drew on it and reopened it with its links, pictures and new ink.
+- Standalone picker interaction, pen pressure on physical hardware, the installed upgrade and physical Android interactions are separate checks.
+
 ## Whitey 0.1.45 · Device handoff · 2026-12-16
 
 - TypeScript, the production build, 534 unit tests and all 315 Chromium tests passed. Rust fmt, Clippy with warnings denied and 22 standard Rust tests passed. The separate network test was excluded.

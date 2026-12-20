@@ -58,7 +58,11 @@ export const TOUR_STEPS: TourStep[] = [
     target: tool("pen"),
     title: "Your pen",
     body: "Draw anywhere with your tablet pen or the mouse. With the pen, pressing harder makes thicker lines.",
-    task: { hint: "Try it: draw a little squiggle on the board.", done: (c) => added(c, "stroke") },
+    task: {
+      hint: "Try it: draw a little squiggle on the board.",
+      // Holding the pen still can finish the same gesture as a straightened shape.
+      done: (c) => c.kinds.has("items") && (added(c, "stroke") || (c.editor.tool === "pen" && added(c, "shape"))),
+    },
     onEnter: (e) => e.setTool("pen"),
   },
   {
@@ -196,7 +200,7 @@ export class Tour {
     this.card.setAttribute("aria-label", "Welcome tour");
     this.card.hidden = true;
     layer.append(this.card);
-    window.addEventListener("resize", () => this.active && this.position());
+    window.addEventListener("resize", () => this.active && this.position(true));
   }
 
   start(): void {
@@ -332,17 +336,16 @@ export class Tour {
     c.append(dots, foot);
     c.hidden = false;
 
-    const target = step.target?.() ?? null;
-    if (target) this.spotlight.show(target, { dim: step.dim });
-    else this.spotlight.hide();
     this.position();
     // Keep keyboard focus where it was (the board); the card is reachable with Tab.
   }
 
-  private position(): void {
+  private position(resized = false): void {
     const c = this.card;
     const step = this.steps[this.index];
     const target = step.target?.() ?? null;
+    // A resize can switch a button to its compact counterpart. Move the ring with the card.
+    this.spotlight.show(target, { dim: step.dim, snap: resized });
     const cw = c.offsetWidth;
     const ch = c.offsetHeight;
     if (!target) {

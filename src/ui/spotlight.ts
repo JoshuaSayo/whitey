@@ -16,7 +16,7 @@ export class Spotlight {
     layer.append(this.ring);
   }
 
-  show(target: Element | null, opts: { dim?: boolean; pad?: number; autoHideMs?: number } = {}): void {
+  show(target: Element | null, opts: { dim?: boolean; pad?: number; autoHideMs?: number; snap?: boolean } = {}): void {
     if (this.hideTimer) clearTimeout(this.hideTimer);
     this.hideTimer = null;
     this.target = target;
@@ -24,6 +24,9 @@ export class Spotlight {
       this.hide();
       return;
     }
+    // Retarget the existing tracker. Consecutive steps must not multiply RAF loops.
+    cancelAnimationFrame(this.raf);
+    this.ring.style.transition = opts.snap ? "none" : "";
     this.ring.hidden = false;
     this.ring.classList.toggle("dim", !!opts.dim);
     this.ring.dataset.pad = String(opts.pad ?? 6);

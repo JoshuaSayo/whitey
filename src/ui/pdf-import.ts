@@ -72,7 +72,37 @@ async function render(pdf: Pdf, n: number, canvas: HTMLCanvasElement, longSide: 
   }
 }
 
-function snapshot(canvas: HTMLCanvasElement) {
+// Main-thread JPEG encoding can wait seconds for an idle period. Transfer only
+// the rendered page and terminate its worker before starting the next page.
+async function snapshot(canvas: HTMLCanvasElement, signal: AbortSignal): Promise<Blob> {
+  signal.throwIfAborted();
+  if (typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined") {
+    try {
+      const page = await createImageBitmap(canvas);
+      try {
+        signal.throwIfAborted();
+        const blob = await new Promise<Blob | null>((resolve) => {
+          const worker = new Worker(new URL("./pdf-jpeg.worker.ts", import.meta.url), { type: "module" });
+          const finish = (image: Blob | null) => {
+            signal.removeEventListener("abort", cancel);
+            worker.terminate();
+            resolve(image);
+          };
+          const cancel = () => finish(null);
+          signal.addEventListener("abort", cancel, { once: true });
+          worker.onmessage = ({ data }) => finish(data);
+          worker.onmessageerror = cancel;
+          worker.onerror = (e) => { e.preventDefault(); cancel(); };
+          try { worker.postMessage(page, [page]); }
+          catch { cancel(); }
+        });
+        if (blob) return blob;
+      } finally {
+        page.close();
+      }
+    } catch { /* Older WebViews may not allow transferable bitmaps or module workers. */ }
+  }
+  signal.throwIfAborted();
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("No page image"))), "image/jpeg", 0.94),
   );
@@ -239,7 +269,7 @@ export function importPdf({ ui, editor, assets, current, fit }: ImportContext, f
           page = n;
           message("Preparing page " + n + " · " + (pages.length + 1) + " of " + selection.length);
           const size = await render(pdf, n, canvas, side);
-          const blob = await snapshot(canvas);
+          const blob = await snapshot(canvas, signal);
           if (!active()) return;
           if (!unchanged()) break;
           const image = await assets.add(blob);

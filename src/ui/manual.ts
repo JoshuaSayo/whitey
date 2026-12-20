@@ -269,6 +269,19 @@ export const TOPICS: Topic[] = [
     ],
   },
   {
+    id: "sections",
+    icon: "duplicate",
+    title: "Reuse part of a board",
+    keywords: "copy section frame linked notes handoff selection loose ink editable my stuff placement bring reference peek pin",
+    steps: [
+      "Select a frame or a few items and choose Board tools > Copy section. The preview includes attached drawings even beyond the frame border. Tap a dashed amber stroke to bring it along, or choose Include loose ink.",
+      "Tick a linked frame to keep its links working in the copy. Leave it behind and the notes still come with you. Hidden layers, folded branches and links to other tabs stay on the original board.",
+      "Choose Place on board. Tap a spot, drag the preview or use the arrow keys, then choose Place copy. One Undo removes the entire copy.",
+      "To reuse the same section later, choose My Stuff > Save selection. To borrow from another open board, find its frame in Open boards and choose Bring editable copy.",
+      "Choose Hand off to save the reviewed section as an editable .whitey file. You can also choose Selection in Device handoff. Editable crops and panels can include artwork beyond their borders. Use a PNG to share only what you see.",
+    ],
+  },
+  {
     id: "spots",
     icon: "spot",
     title: "Spots: saved places on the board",
