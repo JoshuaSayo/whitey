@@ -15,6 +15,8 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     page.on("response", (r) => {
       if (r.url().startsWith(site) && r.status() >= 400) errors.push(r.url());
     });
+    // Vercel serves the analytics script only on deployments.
+    await page.route("**/_vercel/insights/**", (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
     await page.route(api, (route) => {
       if (!mockRelease) return route.abort();
       const assets = ["Whitey_x64-setup.exe", "Whitey-android.apk", "Whitey-android-32bit.apk"].map((name) => ({
@@ -37,7 +39,7 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     assert.equal(await locate('link[rel="icon"]').getAttribute("href"), logo);
     assert.equal(await locate('meta[property="og:image"]').getAttribute("content"),
       "https://whitey-app.vercel.app" + preview);
-    assert.equal(await locate("[data-exe]").first().getAttribute("href"), repo + "latest");
+    assert.equal(await locate("[data-exe]").first().getAttribute("href"), "/get/windows");
     assert.equal(await locate("#digest").isVisible(), false);
     assert.deepEqual(await page.evaluate(() => Array.from(document.links)
       .filter((a) => a.hash && !document.getElementById(a.hash.slice(1))).map((a) => a.hash)), []);
@@ -208,8 +210,8 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     console.log("All 16 practice guides use the current artwork revision and decode successfully");
     const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: "Android" }, true);
     await phone.locator("#digest:not([hidden])").waitFor({ state: "attached" });
-    assert.match(await phone.locator(".hero .primary").getAttribute("href"), /android\.apk$/);
-    assert.match(await phone.locator("[data-apk32]").getAttribute("href"), /32bit\.apk$/);
+    assert.match(await phone.locator(".hero .primary").getAttribute("href"), /^\/get\/android\?tag=v1&file=.*android\.apk$/);
+    assert.match(await phone.locator("[data-apk32]").getAttribute("href"), /^\/get\/android-32\?tag=v1&file=.*32bit\.apk$/);
     assert.equal(await phone.locator("#digest code").textContent(), "a".repeat(64));
     assert.equal(await phone.locator("#release-note").isVisible(), false, "mismatched release summary");
     await phone.locator(".menu").tap();

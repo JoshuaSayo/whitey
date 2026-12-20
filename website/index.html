@@ -26,7 +26,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href="/fonts/caveat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/styles.css?v=40" />
+    <link rel="stylesheet" href="/styles.css?v=41" />
     <link rel="stylesheet" href="/sketchbook.css" />
     <link rel="stylesheet" href="/journey.css" />
     <link rel="stylesheet" href="/night.css" />
@@ -50,7 +50,9 @@
         "codeRepository": "https://github.com/JoshuaSayo/whitey"
       }
     </script>
-    <script defer src="/main.js?v=40"></script>
+    <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+    <script defer src="/_vercel/insights/script.js"></script>
+    <script defer src="/main.js?v=41"></script>
     <script defer src="/playground.js"></script>
     <script defer src="/journey.js?v=cinema"></script>
     <script defer src="/cinema.js"></script>
@@ -470,8 +472,8 @@
           </svg></span></h1>
           <p>Draw, write, and connect your ideas on an infinite whiteboard.<br /> Keep every board on your own device.</p>
           <div class="actions platforms">
-            <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-exe><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
-            <a class="btn outline" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk><svg class="icon" aria-hidden="true"><use href="#i-android"/></svg>Download for Android</a>
+            <a class="btn primary" href="/get/windows" data-exe><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
+            <a class="btn outline" href="/get/android" data-apk><svg class="icon" aria-hidden="true"><use href="#i-android"/></svg>Download for Android</a>
             <a class="btn outline try" href="#playground" hidden><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>Try the whiteboard</a>
           </div>
           <div class="promises"><span>Free &amp; open source</span><span>No account</span><span>Works offline</span></div>
@@ -1532,7 +1534,7 @@
           <article>
             <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows</h3>
             <p>Write with a mouse or pen. Pin the board above a lecture or keep your sketch beside a reference.</p>
-            <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-exe><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download for Windows</a>
+            <a class="btn primary" href="/get/windows" data-exe><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download for Windows</a>
             <small>Windows 10 &amp; 11 · x64 <span data-meta="exe"></span></small>
             <details><summary>Installation and file details</summary>
               <p>Windows may show a SmartScreen warning because the installer is unsigned. Download the <b>x64-setup.exe</b> installer from <a href="https://github.com/JoshuaSayo/whitey/releases/latest">Whitey’s GitHub release</a>. Compare the SHA-256 with the one for that release before running the installer. If the source or file is uncertain, stop.</p>
@@ -1542,10 +1544,10 @@
           <article id="android">
             <h3><svg class="icon" aria-hidden="true"><use href="#i-android"/></svg> Android</h3>
             <p>Draw with a finger or stylus. Pinch to zoom and keep favorite tools in the phone dock.</p>
-            <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download for Android</a>
+            <a class="btn primary" href="/get/android" data-apk><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download for Android</a>
             <small>Android 7 or newer · ARM64 <span data-meta="apk"></span></small>
             <details><summary>Installing the APK and older phones</summary>
-              <p>Whitey is distributed on GitHub. Open the downloaded APK on your Android device and follow the system installer. For older ARM devices, use the <a href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk32>32-bit APK</a>.</p>
+              <p>Whitey is distributed on GitHub. Open the downloaded APK on your Android device and follow the system installer. For older ARM devices, use the <a href="/get/android-32" data-apk32>32-bit APK</a>.</p>
               <a href="/media/phone.jpg" data-title="Whitey on Android">See Whitey on a phone <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
             </details>
           </article>
@@ -1681,6 +1683,7 @@
       <a href="https://github.com/JoshuaSayo/whitey/blob/main/CHANGELOG.md">What’s new</a>
       <a href="https://github.com/JoshuaSayo/whitey/issues">Report a problem</a>
       <a href="https://ko-fi.com/deuswa" data-kofi>Ko-fi</a>
+      <small class="footnote">This website counts visits and downloads by country with cookie-free Vercel Web Analytics. The Whitey app itself sends nothing.</small>
     </footer>
     <a class="back-top" href="#top" aria-label="Back to top" hidden>
       <svg class="home-flight" viewBox="0 0 226 202" aria-hidden="true">

@@ -74,7 +74,7 @@ Josh wants to share Whitey publicly, aimed at people who use Canva, Obsidian and
 - **The site follows the app** (Josh's rule): when a release adds or changes a feature, the site's copy, FAQ and download info change with it in a website PR, and clips are re-recorded if the UI changed. The Android phone still (`media/phone.jpg`) comes from the same capture script, on the browser build's Android phone layout.
 - **Support** goes to Ko-fi (Josh's choice, ko-fi.com/deuswa), plus "Star on GitHub" and "Copy the link" for people who cannot donate.
 - **Address**: https://whitey-app.vercel.app (Josh's pick; `whitey.vercel.app` belongs to someone else). Vercel project `whitey` in Josh's Hobby account, Root Directory `website`, deploys from main.
-- **No analytics or cookies** on the site, matching the app's "no tracking" claim.
+- **No analytics or cookies** on the site, matching the app's "no tracking" claim. (Superseded for the website by D78: cookie-free page counts. The app still sends nothing.)
 - **Kept apart from the app** (Josh asked whether it should be separate): CI skips changes that only touch `website/**`, and Vercel's `ignoreCommand` skips deploys when nothing in `website/` changed. App releases are tag-based and never include the folder. A separate branch was not used because it would never merge into main and its clips would drift from the app.
 - **License: MIT** (Josh's choice), so the site can honestly say open source.
 
@@ -542,3 +542,11 @@ Keep stars and collections in device settings, keyed by board ID. They follow a 
 ## D77. Checked device handoff (2026-12-16)
 
 A handoff uses the existing portable .whitey format. The suggested file name carries the first 12 hex digits of SHA-256 over the UTF-8 file. The code helps spot accidental changes. Anyone can rename a file, so the code does not prove who sent it. Validate attachments before writing and read them back before opening the new tab. Keep the current board and its history intact. Hidden items are excluded by default. Named places travel with the copy, while local tab links, stars and collections stay on the original device. Limit checked copies to 32 MiB including encoded attachments to bound memory on phones. The app has no transfer server or automatic synchronization.
+
+## D78. Count website downloads by country (2026-12-20)
+
+Josh asked how many people download Whitey, from the website and GitHub, and from which countries. GitHub keeps only a running total per release file, with no country or date, so the website does the country part.
+
+The site loads Vercel Web Analytics, which the Hobby project already had switched on. It sets no cookies and keeps no personal data; the dashboard shows only totals by page, country, device and referrer. Custom events need a paid plan, so each download button opens `/get/windows`, `/get/android` or `/get/android-32` instead. That small page counts as a page view and then sends the browser to the exact GitHub file. It waits at most 2.5 s if analytics is slow or blocked, accepts only a version tag and a file name that match the platform, and otherwise asks the GitHub API for the latest file. A footer line says what the site counts. The app is unchanged and still sends nothing.
+
+`scripts/download-stats.mjs` prints GitHub's totals. Installer counts also include in-app updates, and `latest.json` counts every update check, so the website's `/get/*` views are the best number for new downloads. Vercel's Hobby plan keeps 31 days of data. See `docs/DOWNLOAD_STATS.md`.

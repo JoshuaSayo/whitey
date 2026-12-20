@@ -1,5 +1,12 @@
 # Testing
 
+## Website download stats · 2026-12-20
+
+- The website release check passed with the analytics script stubbed, `/get/...` download links before and after the mocked GitHub answer, and the no-JS fallback.
+- A separate browser check of `get.html` sent each platform to the right GitHub file in under 0.9 s. A bad tag, a path in the file name and a missing query all fell back to the GitHub API's latest file.
+- `scripts/download-stats.mjs` read all 45 published releases.
+- Vercel's rewrite of `/get/<platform>` and the real page-view count can only be checked on the live deployment.
+
 ## Whitey 0.1.45 · Device handoff · 2026-12-16
 
 - TypeScript, the production build, 534 unit tests and all 315 Chromium tests passed. Rust fmt, Clippy with warnings denied and 22 standard Rust tests passed. The separate network test was excluded.

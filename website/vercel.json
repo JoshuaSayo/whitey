@@ -29,5 +29,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/get/:platform(windows|android|android-32)",
+      "destination": "/get"
+    }
   ]
 }

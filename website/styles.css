@@ -268,6 +268,7 @@ details .icon { display: inline; width: 16px; height: 16px; vertical-align: midd
 #status:not(:empty) { margin-top: 14px }
 footer { gap: 24px; padding-block: 36px; font-size: 14px; flex-wrap: wrap }
 footer .brand { margin-right: auto; font-size: 22px }
+footer .footnote { flex-basis: 100%; opacity: .75; font-size: 13px; text-align: center }
 
 
 @container (width < 1060px) {
