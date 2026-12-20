@@ -11,7 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 
-from desktop import APP_ID, Desktop, driver_ready, get, seed, started, wait, xdo
+from desktop import APP_ID, Desktop, driver_ready, get, media_and_ink, seed, started, wait, xdo
 
 PRIVATE = Path.home() / ".var/app" / APP_ID
 DATA = PRIVATE / "data" / APP_ID / "boards"
@@ -147,7 +147,8 @@ def acceptance(out, version):
     compare(out)
     with session(out) as app:
         assert picker(app, "cancel") is None
-        picker(app, "open", original)
+        origin = picker(app, "open", original)
+        assert "/doc/" in origin and origin.endswith("/" + original.name), origin
         tab = app.step("accept")
         assert tab.isalnum() and tab != "main"
         copy = directory / "A copy.whitey"
@@ -184,10 +185,21 @@ def acceptance(out, version):
         (out / ("Linux - Whitey " + code + ".whitey")).write_bytes(raw)
         print("PASS Windows to Flatpak and back", code, len(expected), "items", len(copy["assets"]), "pictures")
 
+    # Exercise the bundled WebKit and available encoders too. Only the clip
+    # destination is preselected, inside this disposable app's private folder.
+    private = DATA / "qa-output"
+    private.mkdir()
+    try:
+        with session(private) as app:
+            media_and_ink(app, DATA)
+    finally:
+        for file in private.iterdir():
+            if file.is_file() and file.suffix in {".png", ".gif", ".webm", ".mp4"}:
+                (out / file.name).write_bytes(file.read_bytes())
+
 
 def guest():
-    # X11 and Wayland both save through the real native IPC. Wayland does
-    # not expose other windows' keystrokes, so close via the driver here.
+    # Exercise the same save and restart on both display backends.
     print("Guest backend", os.environ["GDK_BACKEND"])
     driver = next(path for path in Path("/usr").rglob("WebKitWebDriver") if os.access(path, os.X_OK))
     with TemporaryDirectory() as directory, started(str(driver), "--port=4444"):
@@ -199,9 +211,18 @@ def guest():
                 app.step("night")
             app.step(stage)
             assert json.loads((DATA / "workspace.whitey").read_bytes())["items"][-1]["text"] == "Saved inside the Flatpak"
-            get(app.url, method="DELETE")
+            # Ending a driver session can leave the sandbox running. Ask the
+            # real Tauri close listener to save and close the window first.
+            app.js("""
+                setTimeout(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", {
+                  event: "tauri://close-requested", payload: null
+                }), 80)
+            """)
             wait(lambda: subprocess.call(["pgrep", "-x", "whitey"], stdout=subprocess.DEVNULL) == 1,
                  "guest exited")
+            with contextlib.suppress(RuntimeError):
+                get(app.url, method="DELETE")
+            print("Guest closed", stage, os.environ["GDK_BACKEND"])
 
 
 if __name__ == "__main__":

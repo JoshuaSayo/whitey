@@ -147,11 +147,7 @@ def profile(home):
     return data
 
 
-def check(app, data, small):
-    app.step("night")
-    app.screenshot("night")
-    app.step("paper")
-    app.screenshot("paper")
+def media_and_ink(app, data):
     for figure in ("hand", "body"):
         app.step("pose", figure)
         app.screenshot(figure)
@@ -193,6 +189,14 @@ def check(app, data, small):
     draw()
     app.step("annotated")
     app.screenshot("annotation")
+
+
+def check(app, data, small):
+    app.step("night")
+    app.screenshot("night")
+    app.step("paper")
+    app.screenshot("paper")
+    media_and_ink(app, data)
     app.step("capacity")
     assert [p.name for p in small.iterdir()] == ["original.whitey"]
     assert (small / "original.whitey").read_text() == "intact"

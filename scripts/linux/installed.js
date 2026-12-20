@@ -9,7 +9,13 @@ Object.assign(window.trial, {
     request = {};
     const actions = {
       cancel: () => platform.openBoardFile(),
-      open: () => app.openBoard(),
+      async open() {
+        // Let a portal read error reach the test instead of a short-lived toast.
+        const file = await platform.openBoardFile();
+        check(file, "file picker returned no file");
+        await app.openBoardJson(file, file.json);
+        return file.path;
+      },
       copy: () => app.saveCopy(),
       async read() {
         const file = await platform.openBoardFile();

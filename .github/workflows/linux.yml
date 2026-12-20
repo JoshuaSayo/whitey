@@ -76,7 +76,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends flatpak fuse3 xdg-desktop-portal xdg-desktop-portal-gtk \
-            libwebkit2gtk-4.1-0 libayatana-appindicator3-1 webkit2gtk-driver xvfb xauth xdotool openbox dbus-x11 imagemagick
+            libwebkit2gtk-4.1-0 libayatana-appindicator3-1 webkit2gtk-driver xvfb xauth xdotool xclip openbox dbus-x11 imagemagick
           test -c /dev/fuse
           dir="$RUNNER_TEMP/package-test"
           sha256sum "$dir"/Whitey_*_x86_64.flatpak
@@ -91,10 +91,16 @@ jobs:
           offline() {
             sudo unshare --net --mount -- bash -ceu '
               ip link set lo up
-              exec sudo -H -u "$1" -- env XDG_RUNTIME_DIR="$2" XDG_CURRENT_DESKTOP=WhiteyTest \
+              # The chooser returns /run/user/UID/doc paths. Match the runtime
+              # path inside Flatpak with a private mount for this session.
+              uid=$(id -u "$1")
+              runtime=/run/user/$uid
+              mkdir -p "$runtime"
+              mount -t tmpfs -o "mode=0700,uid=$uid" tmpfs "$runtime"
+              exec sudo -H -u "$1" -- env XDG_RUNTIME_DIR="$runtime" XDG_CURRENT_DESKTOP=WhiteyTest \
                 WHITEY_DISPOSABLE=1 LANG=C.UTF-8 xvfb-run -a -s "-screen 0 1440x960x24" \
-                dbus-run-session -- /usr/bin/python3 -u scripts/linux/installed.py "$3" "$4" "$5"
-            ' _ "$(id -un)" "$(mktemp -d)" "$dir/results" "$1" "$2"
+                dbus-run-session -- /usr/bin/python3 -u scripts/linux/installed.py "$2" "$3" "$4"
+            ' _ "$(id -un)" "$dir/results" "$1" "$2"
           }
           previous=$(node -p "require('./package.json').version")
           offline --before "$previous"

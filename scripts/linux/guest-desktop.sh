@@ -29,28 +29,36 @@ if [[ $EUID -eq 0 ]]; then
   useradd -m whiteytest
   runtime=/run/user/$(id -u whiteytest)
   install -d -o whiteytest -g whiteytest -m 700 "$runtime"
+  # Portal backends start on the session bus. Give them the same display
+  # environment as the application before starting the bus.
+  case "$distro" in
+    fedora) export XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland WAYLAND_DISPLAY=wayland-0 ;;
+    debian) export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland WAYLAND_DISPLAY=wayland-0 ;;
+    arch) export XDG_SESSION_TYPE=x11 GDK_BACKEND=x11 ;;
+  esac
+  transport=()
+  if [[ $distro == arch ]]; then
+    transport=(xvfb-run -a -s "-screen 0 1440x960x24")
+  fi
   exec runuser -u whiteytest -- env XDG_RUNTIME_DIR="$runtime" WHITEY_DISPOSABLE=1 \
-    dbus-run-session -- bash "$0" "$distro"
+    "${transport[@]}" dbus-run-session -- bash "$0" "$distro"
 fi
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak install --user --noninteractive -y ./Whitey_*_x86_64.flatpak
 export LIBGL_ALWAYS_SOFTWARE=1 LANG=C.UTF-8
 case "$distro" in
   fedora)
-    export XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland
-    gnome-shell --headless --wayland --no-x11 --virtual-monitor 1440x960 --wayland-display wayland-0 &
+    gnome-shell --headless --wayland --no-x11 --virtual-monitor 1440x960 --wayland-display "$WAYLAND_DISPLAY" &
     ;;
   debian)
-    export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland
-    kwin_wayland --virtual --width 1440 --height 960 --no-lockscreen --socket wayland-0 &
+    kwin_wayland --virtual --width 1440 --height 960 --no-lockscreen --socket "$WAYLAND_DISPLAY" &
     ;;
   arch)
-    export XDG_SESSION_TYPE=x11 GDK_BACKEND=x11
-    exec xvfb-run -a -s "-screen 0 1440x960x24" python3 -u scripts/linux/installed.py --guest
+    exec python3 -u scripts/linux/installed.py --guest
     ;;
 esac
 wm=$!
-export WAYLAND_DISPLAY=wayland-0 GDK_BACKEND=wayland
+export GDK_BACKEND=wayland
 for _ in {1..90}; do
   kill -0 "$wm"
   [[ -S $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ]] && break
