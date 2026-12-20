@@ -2,6 +2,13 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.47
+
+- If Whitey can’t save, keep the window open and try again. Whitey checks every open board and your time-lapse before closing on Windows or installing an update.
+- If you save by hand, switching tabs now waits for the last write. You can keep editing after a failed close.
+- Whitey keeps a copy of a partly damaged board before you edit it. If the board won’t open, Whitey tries your previous save, then checks backups from newest to oldest.
+- A failed restore leaves your current board in place. Your existing .whitey files still open in the same format.
+
 ## 0.1.46
 
 - Select a frame and choose Board tools > Copy section. Add loose pen marks or linked frames. Links stay inside your copy.

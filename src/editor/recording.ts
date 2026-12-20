@@ -75,6 +75,10 @@ export class Recording {
     void this.flush();
   }
 
+  get pending(): boolean {
+    return this.dirty;
+  }
+
   flush(): Promise<void> {
     clearTimeout(this.timer);
     this.timer = undefined;

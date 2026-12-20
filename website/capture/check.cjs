@@ -8,7 +8,7 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
 (async () => {
   const browser = await chromium.launch({ channel: process.env.PW_CHANNEL });
   const errors = [];
-  async function open(options, mockRelease = false) {
+  async function open(options, tag = "") {
     const page = await browser.newPage({ reducedMotion: "reduce", ...options });
     page.setDefaultTimeout(6000);
     page.on("pageerror", (error) => errors.push(error.message));
@@ -16,11 +16,11 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
       if (r.url().startsWith(site) && r.status() >= 400) errors.push(r.url());
     });
     await page.route(api, (route) => {
-      if (!mockRelease) return route.abort();
+      if (!tag) return route.abort();
       const assets = ["Whitey_x64-setup.exe", "Whitey-android.apk", "Whitey-android-32bit.apk"].map((name) => ({
-        name, size: 3000000, browser_download_url: repo + "download/v1/" + name, digest: "sha256:" + "a".repeat(64),
+        name, size: 3000000, browser_download_url: repo + "download/" + tag + "/" + name, digest: "sha256:" + "a".repeat(64),
       }));
-      return route.fulfill({ json: { tag_name: "v1", assets } });
+      return route.fulfill({ json: { tag_name: tag, assets } });
     });
     await page.goto(site);
     return page;
@@ -206,7 +206,21 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
       }
     }
     console.log("All 16 practice guides use the current artwork revision and decode successfully");
-    const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: "Android" }, true);
+    const current = "v" + require("../../package.json").version;
+    const published = await open({ viewport: { width: 320, height: 720 } }, current);
+    const summary = published.locator("#release-note");
+    await summary.waitFor({ state: "visible" });
+    assert.ok((await summary.textContent()).includes(current));
+    assert.ok(await summary.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    const destination = summary.locator('a[href^="#"]').first();
+    if (await destination.count()) {
+      const anchor = await destination.getAttribute("href");
+      await destination.click();
+      await published.locator(anchor).waitFor({ state: "visible" });
+    }
+    await published.close();
+
+    const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: "Android" }, "v1");
     await phone.locator("#digest:not([hidden])").waitFor({ state: "attached" });
     assert.match(await phone.locator(".hero .primary").getAttribute("href"), /android\.apk$/);
     assert.match(await phone.locator("[data-apk32]").getAttribute("href"), /32bit\.apk$/);

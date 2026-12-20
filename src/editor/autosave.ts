@@ -71,20 +71,27 @@ export class Autosaver {
     this.timer = setTimeout(() => void this.flush(), wait);
   }
 
-  /** Save now if anything is pending. Resolves when the data is on disk. */
+  /** A manual tab can leave without starting a write, but never mid-write. */
+  async settle(): Promise<void> {
+    while (this.saving) await this.saving;
+  }
+
+  /** Attempt a pending save. On failure the edit stays dirty for a retry. */
   async flush(): Promise<void> {
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;
     }
-    if (this.saving) await this.saving;
+    if (this.saving) await this.settle();
     if (!this.dirty || !this.enabled) return;
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
     this.dirty = false;
     this.setStatus("saving");
-    const json = this.serialize();
     const board = this.board;
     this.saving = (async () => {
       try {
+        const json = this.serialize();
         await this.platform.saveWorkspace(json, board);
         this.setStatus(this.dirty ? "pending" : "saved");
         if (this.changedSinceSnapshot && Date.now() - this.lastSnapshotAt >= this.snapshotEveryMs) {
@@ -119,9 +126,14 @@ export class Autosaver {
     }
   }
 
-  /** Anything not on disk yet. */
+  /** Changes waiting for a write. */
   get isDirty(): boolean {
     return this.dirty;
+  }
+
+  /** A close or update must also wait for a write already in progress. */
+  get pending(): boolean {
+    return this.dirty || this.saving !== null;
   }
 
   /**

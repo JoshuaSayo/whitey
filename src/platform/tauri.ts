@@ -36,6 +36,7 @@ function displayName(path: string): string {
 export class TauriPlatform implements Platform {
   readonly kind = "tauri" as const;
   readonly mobile = /Android/i.test(navigator.userAgent);
+  private readonly linux = import.meta.env.TAURI_ENV_PLATFORM === "linux";
 
   appVersion() {
     return getVersion();
@@ -160,19 +161,25 @@ export class TauriPlatform implements Platform {
     if (this.mobile) return;
     return getCurrentWindow().setFullscreen(on);
   }
-  onCloseRequested(flush: () => Promise<void>) {
+  onCloseRequested(flush: () => Promise<boolean>) {
     // Android apps are never "closed" like a window; the app saves when it goes to the background.
     if (this.mobile) return;
-    void getCurrentWindow().onCloseRequested(async () => {
-      // The window closes after this handler resolves (we never call preventDefault).
+    let closing = false;
+    void getCurrentWindow().onCloseRequested(async (event) => {
+      if (closing) return event.preventDefault();
+      closing = true;
       try {
-        await flush();
+        if (!(await flush())) event.preventDefault();
       } catch (e) {
+        event.preventDefault();
         console.error("final save failed", e);
+      } finally {
+        closing = false;
       }
     });
   }
   async checkForUpdate(): Promise<UpdateInfo | null> {
+    if (this.linux) return null;
     if (this.mobile) {
       const bridge = androidBridge();
       return bridge ? checkAndroidUpdate(bridge, await getVersion()) : null;
@@ -204,7 +211,7 @@ export class TauriPlatform implements Platform {
     return relaunch();
   }
   canAutoUpdate() {
-    return !this.mobile || androidBridge() !== null;
+    return !this.linux && (!this.mobile || androidBridge() !== null);
   }
   async inkStatus(): Promise<InkStatus> {
     try {
@@ -232,7 +239,7 @@ export class TauriPlatform implements Platform {
     return invoke<void>("open_url", { url });
   }
   canAutostart() {
-    return !this.mobile;
+    return !this.mobile && !this.linux;
   }
   isAutostartEnabled() {
     return autostartEnabled();

@@ -78,7 +78,7 @@ export interface FoundMarks {
 
 /** "board" is the board's own settings that are saved with it: the background and Spots. */
 /** "load": a whole board was put on screen (start, another tab); nothing she changed. */
-export type ChangeKind = "items" | "view" | "selection" | "tool" | "overlay" | "history" | "editing" | "board" | "load";
+export type ChangeKind = "items" | "view" | "selection" | "tool" | "overlay" | "history" | "editing" | "board" | "load" | "access";
 
 /** Things drawn on the overlay layer while an interaction is in progress. */
 export interface LiveState {
@@ -153,7 +153,16 @@ export class Editor {
    */
   found: FoundMarks | null = null;
   editingNoteId: string | null = null;
-  readOnly = false;
+  private lockedForEditing = false;
+  get readOnly(): boolean {
+    return this.lockedForEditing;
+  }
+  set readOnly(locked: boolean) {
+    if (locked === this.lockedForEditing) return;
+    this.lockedForEditing = locked;
+    // A safety copy can finish after the loaded items have already painted.
+    this.emit("access");
+  }
   /** Presenting: pointers only move and zoom the board, so a tap never leaves a mark. */
   presenting = false;
 

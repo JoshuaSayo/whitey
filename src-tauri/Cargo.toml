@@ -1,6 +1,6 @@
 [package]
 name = "whitey"
-version = "0.1.46"
+version = "0.1.47"
 description = "Whitey: a personal infinite whiteboard"
 license = "MIT"
 edition = "2021"
@@ -15,6 +15,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+tempfile = "3"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-process = "2"
@@ -46,9 +47,6 @@ tauri-plugin-fs = "2"
 # Android has no system certificate check that Rust can call without Java set-up,
 # so link previews there trust the Mozilla root list.
 webpki-roots = "1"
-
-[dev-dependencies]
-tempfile = "3"
 
 [profile.release]
 codegen-units = 1

@@ -550,3 +550,13 @@ Review the selected artwork once for Board tools, My Stuff, an open frame refere
 The placement preview is temporary. Recheck a reference before committing the copy in one history step. The user chooses any overlap and the original slides keep their position. A section handoff starts from a clean document, with the reviewed artwork and paper, no saved places, and only referenced attachments. Editable crops still carry their original pictures. Review files protects the separate My Stuff library during both preview and removal.
 
 During PDF import, encode one rendered page at a time in a short-lived local worker when supported. The main window can defer JPEG encoding for several seconds while waiting for idle time. A worker receives the page bitmap only. Stop it on completion or cancellation before moving on. Keep the same quality, pixel budget and offline fallback for WebViews that cannot use the worker.
+
+## D80. Complete a save before leaving the board (2026-12-20)
+
+Manual saving must let someone keep an unsaved tab. Wait for the previous write before detaching the editor and store any pending document with that tab. During a close, stop accepting strokes as soon as the user confirms. If saving or making the requested backup fails, keep the board and restore its previous editing state.
+
+Before an update or a desktop close, commit the active note and check the current board, pending background tabs, the tab list and time-lapse. Hold the update on failure. On desktop, keep the window open by default and explain how to retry or explicitly discard. Android can stop a background process without asking, so also attempt a flush when hidden.
+
+Use a fresh temporary file in the destination directory for each write. Flush the file before replacement. Leave interrupted files alone. A damaged primary is moved aside before recovery, and a partly readable file gets an exact snapshot before the surviving items can be edited. Do not replace the tab list when reading or enumerating local boards fails. This leaves the board format at 18.
+
+Exercise Linux on the same source in a separate desktop test job. Do not offer the Windows update or login controls there. The job has an isolated home, no external network during the trial and a small temporary filesystem to test an actual failed write.

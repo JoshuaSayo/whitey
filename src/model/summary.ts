@@ -89,6 +89,7 @@ export function backupReason(fileName: string): string {
     manual: "When you pressed Save",
     "before-open": "Before opening another board",
     "before-restore": "Before restoring a backup",
+    "before-recovery": "Before recovering a damaged board",
     "before-update": "Before updating Whitey",
     "before-recent": "Before opening a recent board",
     "before-tabs": "Before boards moved into tabs",
