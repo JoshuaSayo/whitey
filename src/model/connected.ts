@@ -166,7 +166,10 @@ export function frameTitles(items: readonly Item[]) {
 }
 
 /** Screen-space overlay. Suppress colliding titles, never move the user's objects. */
-export function captions(frames: ReturnType<typeof frameTitles>, view: View, w: number, h: number): Caption[] {
+export function captions(
+  frames: ReturnType<typeof frameTitles>, view: View, w: number, h: number,
+  measure: (frame: ReturnType<typeof frameTitles>[number]) => number,
+): Caption[] {
   if (view.zoom >= 0.58 || w < 100 || h < 80) return [];
   const out: Caption[] = [];
   for (const f of frames) {
@@ -175,9 +178,10 @@ export function captions(frames: ReturnType<typeof frameTitles>, view: View, w: 
     const right = (f.box.maxX - view.x) * view.zoom,
       bottom = (f.box.maxY - view.y) * view.zoom;
     if (right < 0 || x > w || y > h || bottom < 0) continue;
-    const width = Math.min(w - 16, 190, Math.max(104, 62 + f.name.length * 7.5));
+    // Leave room for adjacent frames at low zoom and let a wide title use its own frame.
+    const width = Math.min(w - 16, 320, Math.max(104, right - x), Math.max(104, measure(f)));
     const left = Math.min(w - width - 8, Math.max(8, (x + right - width) / 2));
-    const top = Math.min(h - 48, Math.max(8, y - 12));
+    const top = Math.min(h - 48, Math.max(8, y - 32));
     if (out.some((o) => Math.abs(o.top - top) < 48 && o.left < left + width + 6 && left < o.left + o.width + 6))
       continue;
     out.push({ id: f.id, name: f.name, count: f.count, left, top, width });

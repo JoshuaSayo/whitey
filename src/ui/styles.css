@@ -4,20 +4,26 @@
   --surface-2: #f4efe6;
   --line: #e8e0d2;
   --text: #37332e;
-  --muted: #8b8378;
-  --accent: #7466e8;
+  --muted: #686056;
+  --accent: #614ec8;
   --accent-soft: #eeebff;
-  --accent-ring: rgba(116, 102, 232, 0.35);
+  --accent-ring: #6552c8;
   --danger: #c8374d;
   --shadow: 0 8px 28px rgba(72, 52, 28, 0.12), 0 1px 3px rgba(72, 52, 28, 0.08);
   --radius: 16px;
   --btn: 40px;
   /* Height of the board tabs along the top (0 on phones, presenting, or with the tools hidden). */
   --tabs-h: 38px;
+  --top-base: var(--tabs-h);
+  --bottom-extra: 0px;
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   font-size: 14px;
   color: var(--text);
 }
+
+/* The desktop toolbar can wrap after resizing, scaling or changing the tool order. */
+[data-toolbar-pos="top"] { --top-base: calc(var(--tabs-h) + var(--toolbar-extra, 0px)); }
+[data-toolbar-pos="bottom"] { --bottom-extra: var(--toolbar-extra, 0px); }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); }
@@ -129,12 +135,12 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
 
 #palette-compact { display: none; }
 /* The colors, sizes, dashes and opacity fit in the one toolbar row from 1280px (a common laptop); narrower windows get the Colors button. */
-@media (min-width: 1280px) and (max-width: 1440px) and (pointer: fine) {
+@media (min-width: 1280px) and (max-width: 1472px) and (pointer: fine) {
   /* Tighter colors and groups, and Fit stays in the zoom box at the bottom, so everything keeps to one row. */
   #palette-inline .swatch { width: 24px; }
   #palette-inline .width-btn { width: 32px; }
   #toolbar { column-gap: 2px; }
-  #toolbar > .sep { margin-inline: 2px; }
+  #toolbar > .sep { margin-inline: 1px; }
   .btn.tb-fit { display: none; }
 }
 @media (max-width: 1279px), (pointer: coarse) and (max-width: 1600px) {
@@ -151,9 +157,7 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
   #toolbar [data-tb-item="spots"],
   #toolbar [data-tb-item="layers"] { display: none; }
 }
-@media (min-width: 601px) and (max-width: 812px) and (min-height: 501px) {
-  #manual, #layers { top: 124px; } /* the toolbar wraps onto two rows */
-}
+
 
 .pin-btn[aria-pressed="true"] { background: #ffe9ec; box-shadow: inset 0 0 0 1.5px #ec5a6e; }
 .badge-dot::after {
@@ -328,7 +332,7 @@ kbd {
 
 #banner {
   position: fixed;
-  top: calc(70px + var(--tabs-h));
+  top: calc(70px + var(--top-base));
   left: 50%;
   transform: translateX(-50%);
   background: #fff4d6;
@@ -358,6 +362,15 @@ kbd {
   z-index: 4;
 }
 #note-editor::placeholder { color: rgba(58, 52, 46, 0.42); }
+#note-editor[data-lifted] {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border-radius: 12px;
+  overflow: auto;
+}
+#note-editor[data-lifted]::placeholder { color: var(--muted); }
+#app:has(#note-editor[data-lifted]:not([hidden])) :is(.semantic-titles, .reference-pin) { visibility: hidden; }
+#app:has(#note-editor[data-lifted="compact"]:not([hidden])) #statusbar { visibility: hidden; }
 
 /* ---------- tooltip & toast ---------- */
 #tooltip {
@@ -529,7 +542,7 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
 
 #manual {
   position: fixed;
-  top: calc(76px + var(--tabs-h)); /* below the toolbar, so pin/help/menu stay reachable */
+  top: calc(76px + var(--top-base)); /* below the toolbar, so pin/help/menu stay reachable */
   right: 12px;
   bottom: 56px;
   width: min(380px, calc(100vw - 24px));
@@ -612,7 +625,7 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
 /* ---------- layers panel (Canva-style) ---------- */
 #layers {
   position: fixed;
-  top: calc(76px + var(--tabs-h)); /* below the toolbar, like the Help guide */
+  top: calc(76px + var(--top-base)); /* below the toolbar, like the Help guide */
   right: 12px;
   bottom: 56px;
   width: min(320px, calc(100vw - 24px));
@@ -838,7 +851,7 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
 #find-bar {
   position: fixed;
   left: 50%;
-  top: calc(70px + var(--tabs-h));
+  top: calc(70px + var(--top-base));
   transform: translateX(-50%);
   z-index: 28;
   display: flex;
@@ -1372,7 +1385,7 @@ dialog:has(.prefs-dlg) { width: min(820px, calc(100vw - 24px)); height: min(640p
   background: var(--surface); color: var(--accent); font: 700 11px/13px system-ui, sans-serif; text-align: center;
   box-shadow: 0 0 0 1px var(--line);
 }
-.btn.palette-switch { width: 20px; margin-left: -2px; border-radius: 8px; }
+.btn.palette-switch { width: 26px; border-radius: 8px; }
 .btn.dim { opacity: 0.45; }
 .btn.dim[aria-pressed="true"] { background: transparent; box-shadow: none; }
 .btn[data-badge]:not([data-badge=""])::after {
@@ -1536,8 +1549,8 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
 
 /* ---------- her toolbar: bottom, left or right (v0.1.15) ---------- */
 [data-toolbar-pos="bottom"] #toolbar { top: auto; bottom: 12px; }
-[data-toolbar-pos="bottom"] #statusbar { bottom: 74px; }
-[data-toolbar-pos="bottom"] #toast { bottom: 128px; }
+[data-toolbar-pos="bottom"] #statusbar { bottom: calc(74px + var(--bottom-extra)); }
+[data-toolbar-pos="bottom"] #toast { bottom: calc(128px + var(--bottom-extra)); }
 [data-toolbar-pos="bottom"] #manual,
 [data-toolbar-pos="bottom"] #layers { top: calc(12px + var(--tabs-h)); bottom: 120px; }
 [data-toolbar-pos="bottom"] #banner,
@@ -1622,7 +1635,7 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
 #tb-customize {
   position: fixed;
   left: 50%;
-  top: calc(84px + var(--tabs-h));
+  top: calc(84px + var(--top-base));
   transform: translateX(-50%);
   z-index: 32;
   width: min(420px, calc(100vw - 24px));
@@ -1633,7 +1646,7 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
   box-shadow: 0 18px 48px rgba(72, 52, 28, 0.22);
   animation: find-in 0.18s ease-out;
 }
-[data-toolbar-pos="bottom"] #tb-customize { top: auto; bottom: 84px; }
+[data-toolbar-pos="bottom"] #tb-customize { top: auto; bottom: calc(84px + var(--bottom-extra)); }
 [data-toolbar-pos="left"] #tb-customize,
 [data-toolbar-pos="right"] #tb-customize { top: calc(16px + var(--tabs-h)); }
 #tb-customize h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 17px; }
@@ -1722,9 +1735,7 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
     padding: 2px 3px;
     margin-left: 0;
   }
-  #contextbar.as-dock.picture-actions .dock-scroll { justify-content: space-between; }
-  #contextbar.as-dock.picture-actions .sep { display: none; }
-  #contextbar.as-dock.picture-actions .sep + .btn { margin-left: 4px; }
+  #contextbar.as-dock.picture-actions .dock-set .btn { margin-left: 0; }
   #contextbar.as-dock.picture-actions .opacity-btn::after { top: 3px; bottom: auto; right: 3px; }
   #contextbar.as-dock.picture-actions .opacity-btn[data-badge]:not([data-badge=""]) svg { margin-right: 28px; }
 }
@@ -1842,8 +1853,8 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
 .tab-letter { display: none; }
 .tab-x {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   border: none;

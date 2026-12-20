@@ -549,6 +549,12 @@ export class WhiteyApp implements AppActions {
     document.title = name && this.tabs.tabs.length > 1 ? `${name} · Whitey` : "Whitey";
   }
 
+  /** A final keystroke or pan may still be waiting for its change notification. */
+  private finishEditing(): void {
+    this.ui.commitNoteEdit();
+    this.editor.flushChanges();
+  }
+
   /**
    * Before another board comes on screen: save this one (or keep its unsaved
    * changes, if she saves only when asked), its Undo steps and a picture of it.
@@ -556,11 +562,13 @@ export class WhiteyApp implements AppActions {
    */
   private async leaveBoard(): Promise<void> {
     const id = this.tabs.active;
+    this.editor.stopGlide();
     this.ui.commitNoteEdit();
     this.input.cancel();
     this.recording.pause();
     this.ui.closePopover();
     if (this.find.open) this.find.close();
+    this.editor.flushChanges();
     if (this.autosaver.manual) await this.autosaver.settle();
     else await this.autosaver.flush();
     const json = this.autosaver.isDirty && !this.editor.readOnly ? this.serialize() : null;
@@ -600,7 +608,7 @@ export class WhiteyApp implements AppActions {
    * yet, or every time if Preferences > Saving says so. False when she cancels.
    */
   private async askBeforeNewBoard(): Promise<boolean> {
-    this.ui.commitNoteEdit();
+    this.finishEditing();
     const dirty = this.isUnsaved(this.tabs.active);
     if (this.editor.readOnly || (!dirty && this.settings.askNewBoard !== true)) return true;
     const name = tabById(this.tabs, this.tabs.active)?.name ?? "This board";
@@ -719,7 +727,10 @@ export class WhiteyApp implements AppActions {
       await this.autosaver.settle();
       if (this.switching || this.tabs.active !== id) return;
     }
-    if (active) this.ui.commitNoteEdit();
+    if (active) {
+      this.editor.stopGlide();
+      this.finishEditing();
+    }
     let save = true;
     if (this.isUnsaved(id)) {
       const choice = await this.ui.choose(
@@ -742,6 +753,7 @@ export class WhiteyApp implements AppActions {
         // The prompt has closed. Don't accept another stroke between the
         // snapshot and detaching this board, even on a very slow disk.
         this.input.cancel();
+        this.editor.flushChanges();
         this.editor.readOnly = true;
       }
       const session = this.sessions.get(id);
@@ -837,6 +849,7 @@ export class WhiteyApp implements AppActions {
 
   private async prepareClose(): Promise<boolean> {
     if (this.switching || this.installingUpdate) return false;
+    this.editor.stopGlide();
     await this.saveSettingsNow();
     if (await this.flushAll()) return true;
     if (this.switching) return false;
@@ -854,7 +867,7 @@ export class WhiteyApp implements AppActions {
   /** Wait for every open board before an update or close, including manual edits in other tabs. */
   private async flushAll(): Promise<boolean> {
     if (this.switching) return false;
-    this.ui.commitNoteEdit();
+    this.finishEditing();
     await this.recording.flush();
     await this.autosaver.flush();
     for (const [id, s] of this.sessions) {
@@ -1047,7 +1060,7 @@ export class WhiteyApp implements AppActions {
   async saveNow(): Promise<void> {
     if (this.editor.readOnly || this.switching) return;
     const board = this.tabs.active;
-    this.ui.commitNoteEdit();
+    this.finishEditing();
     this.autosaver.markDirty(true);
     await this.autosaver.flush();
     if (this.switching || board !== this.tabs.active) return;

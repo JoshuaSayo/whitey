@@ -566,3 +566,13 @@ Keep picture insertion on the board where it started. Decoding, the file chooser
 WebKitGTK 2.52.6 delivered a trusted paste with no formats, files or items even though the X11 clipboard held a verified PNG. Only for such an empty user paste on Linux, request PNG from GTK in the focused main window. Ignore synthetic events and leave ordinary file, text and Whitey clipboard handling alone. The fallback cannot request other types or a file path.
 
 Restoring replaces the board in one history step. Take the paper, saved places and camera with the drawing in both directions. Load items as a complete document so an outgoing frame cannot claim them. A later edit to the paper or the list of saved places takes priority over the corresponding part of any restore step. Those settings still follow D26 and make no undo steps of their own. No document migration is needed.
+
+## D81. Adapt the tools without moving the whiteboard (2026-12-20)
+
+When a selection changes size on screen, group whole controls by their measured widths. Keep Done outside the scrolling row. Remember the first action on the current page and preserve keyboard focus when the same selection is styled. Recalculate the groups on rotation, even when the selection has not changed.
+
+If the keyboard covers a text box or note, temporarily move the same input into the available space. Keep the caret, the position of the artwork and the camera. Closing the keyboard restores inline editing when the box fits. Committing and undoing still use the original text and note commands.
+
+Use the system font to measure each frame name and count. Keep measurement in the UI and collision checks in the model. Place the label on the top edge of its frame. The measured widths, toolbar height and editing position stay out of the file. Board format 18 is unchanged.
+
+Deliver pending editor changes before starting a save or checking whether a board needs saving. A note commit and a final pan can occur in the same turn as a tab switch. Stop any animated pan at the current view before leaving a board. Keep the existing checks for a failed write and changes made during a write.

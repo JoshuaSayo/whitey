@@ -1,5 +1,7 @@
 # Known issues and limitations
 
+- Zoomed-out frame names have a maximum width. Long names can still end in an ellipsis and very close frames share limited space. Use Frame overview to find a title that is hidden in the overview.
+
 - **When storage is full**, keep Whitey open and free up space. Save again or save a copy to another drive. A failed desktop close can be cancelled. Android may stop a background app before it finishes writing. Check the saved status before leaving. If the board list is read-only, restore access to the storage folder and reopen Whitey.
 - The Linux desktop job uses a virtual display and synthetic input. It does not establish physical stylus support. On-device handwriting recognition is currently available on supported Windows and Android devices.
 

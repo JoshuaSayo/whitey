@@ -275,6 +275,28 @@ test("only open tabs, including unsaved changes, are indexed and obsolete result
   expect((await read(p)).id).toBe("main");
 });
 
+test("a wrapped desktop toolbar cannot cover a pinned reference at high scaling", async ({ page: p }) => {
+  await setup(p);
+  await search(p, "station");
+  await p.locator(".scope-hit").click();
+  await btn(p, "Pin").click();
+  const pin = p.locator(".reference-pin");
+  for (const [width, height] of [[640, 512], [768, 600], [1280, 800], [1441, 900]]) {
+    await p.setViewportSize({ width, height });
+    await expect.poll(() => p.evaluate(() => {
+      const bar = document.querySelector("#toolbar")!.getBoundingClientRect();
+      const header = document.querySelector(".reference-pin header")!.getBoundingClientRect();
+      return header.top - bar.bottom;
+    })).toBeGreaterThan(0);
+    if (width >= 1280) {
+      expect((await p.locator("#toolbar").boundingBox())!.height).toBeLessThan(70);
+      expect((await p.locator(".palette-switch").boundingBox())!.width).toBeGreaterThanOrEqual(24);
+    }
+    await pin.getByTitle("Collapse reference").click();
+    await pin.getByTitle("Expand reference").click();
+  }
+});
+
 test("a pin is private during presentations and disappears when its tab closes", async ({ page: p }) => {
   await setup(p);
   await search(p, "station");

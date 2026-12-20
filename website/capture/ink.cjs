@@ -110,15 +110,18 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
       const theme = page.getByRole("switch",{name:"Night mode"});
       assert.equal(await theme.isChecked(),false);
       const changeSky = async night=>{
-        if (width<500) await theme.tap();
-        else { await theme.focus(); await page.keyboard.press("Space"); }
+        if (width>=500) await theme.focus();
+        // Observe the actual fade before sending input. The driver may take longer
+        // to return from a tap than the one-second transition on a busy runner.
+        await Promise.all([
+          page.waitForFunction(()=>{
+            const opacity = Number(getComputedStyle(document.querySelector(".evening")).opacity);
+            return document.documentElement.classList.contains("changing-sky") && opacity > .02 && opacity < .98;
+          }),
+          width<500 ? theme.tap() : page.keyboard.press("Space"),
+        ]);
         assert.equal(await theme.isChecked(),night);
         const sky = page.locator(".evening");
-        await page.waitForFunction(()=>document.documentElement.classList.contains("changing-sky"));
-        await page.waitForFunction(()=>{
-          const opacity = Number(getComputedStyle(document.querySelector(".evening")).opacity);
-          return opacity > .02 && opacity < .98;
-        });
         await page.waitForFunction(()=>!document.documentElement.classList.contains("changing-sky"));
         assert.equal(await sky.evaluate(el=>getComputedStyle(el).opacity),night?"1":"0");
       };

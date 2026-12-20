@@ -207,6 +207,37 @@ test.describe("touch input", () => {
     await expect(page.locator(".zoom-label")).not.toHaveText("100%");
   });
 
+  test("swipe whole tool pages both ways without moving the board or editing ink", async ({ page }) => {
+    await open(page);
+    const cdp = await page.context().newCDPSession(page);
+    await fingerDrag(cdp, { x: 80, y: 300 }, { x: 300, y: 340 });
+    const before = await items(page);
+    const camera = await view(page);
+    await page.evaluate(() => {
+      const ed = (window as any).whitey.editor;
+      ed.setTool("lasso");
+      ed.selectAll();
+    });
+    const row = page.locator(".dock-scroll");
+    const rect = (await row.boundingBox())!;
+    const left = { x: rect.x + 16, y: rect.y + rect.height / 2 };
+    const right = { x: rect.x + rect.width - 16, y: left.y };
+    await fingerDrag(cdp, right, left);
+    await expect.poll(() => row.evaluate(el => {
+      const offset = el.scrollLeft / el.clientWidth;
+      return offset > 0.5 && Math.abs(offset - Math.round(offset)) < 0.01;
+    })).toBe(true);
+    await expect(page.locator(".dock-done")).toBeInViewport({ ratio: 1 });
+    for (let i = 0; i < 3 && await row.evaluate(el => el.scrollLeft > 1); i++) {
+      const last = await row.evaluate(el => el.scrollLeft);
+      await fingerDrag(cdp, left, right);
+      await expect.poll(() => row.evaluate(el => el.scrollLeft)).toBeLessThan(last - rect.width / 2);
+    }
+    await expect.poll(() => row.evaluate(el => el.scrollLeft)).toBeLessThan(1);
+    expect(await view(page)).toEqual(camera);
+    expect(await items(page)).toEqual(before);
+  });
+
   test("two fingers moving together pan the board", async ({ page }) => {
     await open(page);
     const cdp = await page.context().newCDPSession(page);

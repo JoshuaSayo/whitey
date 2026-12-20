@@ -1,5 +1,5 @@
 .board-back.btn {
-  position:fixed; z-index:8; top:calc(var(--tabs-h) + 76px); left:14px;
+  position:fixed; z-index:8; top:calc(var(--top-base) + 76px); left:14px;
   border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow);
   background:var(--surface); min-height:40px; padding:0 15px 0 8px;
 }

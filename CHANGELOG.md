@@ -2,6 +2,16 @@
 
 Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
 
+## 0.1.48
+
+- On a phone, swipe through selection tools or tap the arrow. Each page fits whole buttons, with Done always on the right.
+- If the keyboard covers a note or text box, the words move into view while you type. The board stays put.
+- Zoom out to see frame names and item counts along the top edges. Labels leave more room for your drawing.
+- Switch boards with the arrow keys when a tab has focus. Keep your place after a rename or a text style change.
+- The save status, selection tools and confirmation buttons are easier to read on light paper.
+- Pinned references and Back stay below the toolbar when it needs a second row.
+- Save the last words you typed when switching boards. Closing a tab just after a pan now saves the view without a false warning.
+
 ## 0.1.47
 
 - If Whitey can’t save, keep the window open and try again. Whitey checks every open board and your time-lapse before closing on Windows or installing an update.

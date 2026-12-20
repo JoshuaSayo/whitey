@@ -189,12 +189,19 @@ export class Editor {
     for (const k of kinds) this.pending.add(k);
     if (this.flushScheduled) return;
     this.flushScheduled = true;
+    const batch = this.pending;
     queueMicrotask(() => {
-      this.flushScheduled = false;
-      const ks = this.pending;
-      this.pending = new Set();
-      for (const l of this.listeners) l(ks);
+      if (this.pending === batch) this.flushChanges();
     });
+  }
+
+  /** Deliver the current batch before a save reads the board's dirty state. */
+  flushChanges(): void {
+    if (!this.flushScheduled) return;
+    this.flushScheduled = false;
+    const kinds = this.pending;
+    this.pending = new Set();
+    for (const listen of this.listeners) listen(kinds);
   }
 
   // ----- document state -------------------------------------------------

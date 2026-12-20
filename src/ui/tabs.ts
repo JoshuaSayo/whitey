@@ -98,13 +98,17 @@ export class TabStrip {
     this.boardsBtn.setAttribute("aria-label", `Boards: ${active?.name ?? ""} (${list.tabs.length} open)`);
     this.boardsBtn.dataset.count = String(list.tabs.length);
     this.boardsBtn.toggleAttribute("data-unsaved", list.tabs.some((t) => this.hooks.unsaved(t.id)));
-    if (this.drag?.moving) return;
+    if (this.drag?.moving || this.renaming) return;
+    const hadFocus = this.scroll.contains(document.activeElement);
     this.scroll.replaceChildren();
     for (const t of list.tabs) {
       const tab = document.createElement("div");
       tab.className = "tab";
       tab.dataset.tab = t.id;
       tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-label", t.name);
+      tab.setAttribute("aria-keyshortcuts", "Delete F2");
+      tab.setAttribute("aria-description", "F2 to rename, Delete to close");
       tab.tabIndex = t.id === list.active ? 0 : -1;
       tab.setAttribute("aria-selected", String(t.id === list.active));
       tab.dataset.tip = escapeHtml(t.name);
@@ -117,12 +121,12 @@ export class TabStrip {
       const name = document.createElement("span");
       name.className = "tab-name";
       name.textContent = t.name;
-      const x = document.createElement("button");
-      x.type = "button";
+      // A tab is one stop. Delete and the tab menu expose the same close
+      // action to the keyboard without a second button inside the tab name.
+      const x = document.createElement("span");
       x.className = "tab-x";
       x.innerHTML = ICONS.close;
-      x.tabIndex = -1;
-      x.setAttribute("aria-label", `Close ${t.name}`);
+      x.setAttribute("aria-hidden", "true");
       x.addEventListener("click", (e) => {
         e.stopPropagation();
         this.hooks.close(t.id);
@@ -150,7 +154,9 @@ export class TabStrip {
       this.scroll.append(tab);
     }
     this.fit();
-    this.scroll.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const current = this.scroll.querySelector<HTMLElement>('[aria-selected="true"]');
+    current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (hadFocus) current?.focus({ preventScroll: true });
   }
 
   /** Narrow windows (a pinned Whitey): each tab shrinks to the board's first letter. */
@@ -169,7 +175,7 @@ export class TabStrip {
       const next = list.tabs[(i + (e.key === "ArrowLeft" ? -1 : 1) + list.tabs.length) % list.tabs.length];
       if (e.ctrlKey || e.shiftKey) this.hooks.move(id, i + (e.key === "ArrowLeft" ? -1 : 1));
       else this.hooks.switchTo(next.id);
-      requestAnimationFrame(() => this.scroll.querySelector<HTMLElement>(`[data-tab="${e.ctrlKey || e.shiftKey ? id : next.id}"]`)?.focus());
+      // render() follows the active board once the save and switch finish.
     } else if (e.key === "F2" || e.key === "Enter") {
       e.preventDefault();
       this.startRename(id);
@@ -202,6 +208,11 @@ export class TabStrip {
     this.renaming = id;
     this.el.classList.remove("compact");
     tab.classList.add("renaming");
+    tab.removeAttribute("role");
+    tab.removeAttribute("aria-selected");
+    tab.removeAttribute("aria-keyshortcuts");
+    tab.removeAttribute("aria-description");
+    tab.removeAttribute("tabindex");
     const input = document.createElement("input");
     input.type = "text";
     input.className = "tab-rename";

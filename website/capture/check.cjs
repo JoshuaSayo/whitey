@@ -146,6 +146,18 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
         }
       }
     }
+    for (const [section, file] of [["organize", "selection-phone.png"], ["present", "frame-titles.jpg"]]) {
+      await locate('.categories a[href="#' + section + '"]').click();
+      const link = locate('#' + section + ' a[href="/media/' + file + '"]');
+      assert.equal(await link.evaluate(el => getComputedStyle(el).textDecorationLine), "underline");
+      await link.press("Enter");
+      const image = locate("#preview[open] img");
+      await image.evaluate(img => img.decode());
+      assert.ok((await image.getAttribute("src")).endsWith("/media/" + file));
+      await locate('#preview [aria-label="Close preview"]').click();
+      await page.waitForFunction(() => document.activeElement?.matches('a[aria-haspopup="dialog"]'));
+      assert.ok(await link.evaluate(el => document.activeElement === el));
+    }
     await locate('.categories a[href="#present"]').click();
     await locate('#present [data-watch="point-demo"]').click();
     const demo = locate("#point-demo");
@@ -212,6 +224,20 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     await summary.waitFor({ state: "visible" });
     assert.ok((await summary.textContent()).includes(current));
     assert.ok(await summary.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    // On narrow screens the right end of the download sits under the return ride.
+    // Check the actual hit target without starting either download.
+    await published.evaluate(() => document.fonts.ready.then(() => true));
+    for (const selector of ["#download [data-exe]", "#download [data-apk]"]) {
+      const download = published.locator(selector);
+      await download.evaluate(el => scrollBy({ top: el.getBoundingClientRect().bottom - innerHeight + 24, behavior: "instant" }));
+      await published.waitForFunction(selector => {
+        const el = document.querySelector(selector);
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.right - 14, r.top + r.height / 2));
+      }, selector);
+    }
+    await published.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await published.getByRole("link", { name: "Back to top", exact: true }).waitFor();
     const destination = summary.locator('a[href^="#"]').first();
     if (await destination.count()) {
       const anchor = await destination.getAttribute("href");

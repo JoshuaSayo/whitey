@@ -515,3 +515,100 @@ test("Undo after Restore brings back the current board, paper, saved places and 
   await page.keyboard.press("Control+y");
   expect(await saved()).toMatchObject(older);
 });
+
+async function prepareTyping(page: Page, manual: boolean) {
+  await open(page);
+  await page.evaluate(async manual => {
+    const app = (window as any).whitey;
+    await app.createBoard("blank");
+    await app.switchTab("main");
+    if (manual) app.autosaver.setTiming(null);
+    app.ui.editNote("visible");
+  }, manual);
+  await page.locator("#note-editor").fill("Before I go");
+}
+
+test("closing just after a pan saves the last view and closes on the first try", async ({ page }) => {
+  await open(page);
+  const result = await page.evaluate(async () => {
+    const app = (window as any).whitey;
+    await app.createBoard("blank");
+    await app.switchTab("main");
+    app.editor.setView({ x: 250, y: 100, zoom: 1 });
+    await Promise.resolve();
+    app.editor.setView({ x: 278, y: 104, zoom: 1 });
+    await app.closeTab();
+    return {
+      closed: app.tabs.closed[0]?.id,
+      view: JSON.parse((await app.platform.loadWorkspace("main")).main).view,
+    };
+  });
+  expect(result).toEqual({ closed: "main", view: { x: 278, y: 104, zoom: 1 } });
+});
+
+test("closing while the camera moves finishes the save at the last visible position", async ({ page }) => {
+  await open(page);
+  const result = await page.evaluate(async () => {
+    const app = (window as any).whitey;
+    await app.createBoard("blank");
+    await app.switchTab("main");
+    const frame = () => new Promise<void>(done => requestAnimationFrame(() => done()));
+    const write = app.platform.saveWorkspace.bind(app.platform);
+    app.platform.saveWorkspace = async (...args: unknown[]) => {
+      await frame();
+      await frame();
+      return write(...args);
+    };
+    app.editor.glideTo({ x: 300, y: 200, zoom: 2 }, 10000);
+    await frame();
+    await frame();
+    const before = app.editor.view;
+    await app.closeTab();
+    const saved = JSON.parse((await app.platform.loadWorkspace("main")).main);
+    return { closed: app.tabs.closed[0]?.id, before, after: saved.view };
+  });
+  expect(result.closed).toBe("main");
+  expect(result.after.x).toBeCloseTo(result.before.x, 1);
+  expect(result.after.y).toBeCloseTo(result.before.y, 1);
+  expect(result.after.zoom).toBeCloseTo(result.before.zoom, 3);
+});
+
+test("manual close asks about the words still being typed before detaching the tab", async ({ page }) => {
+  await prepareTyping(page, true);
+  await page.evaluate(() => {
+    const w = window as any;
+    w.closing = w.whitey.closeTab();
+  });
+  await button(page, "Save and close").click({ timeout: 4000 });
+  const result = await page.evaluate(async () => {
+    const w = window as any;
+    await w.closing;
+    const app = w.whitey;
+    const saved = JSON.parse((await app.platform.loadWorkspace("main")).main);
+    await app.reopenTab("main");
+    return [saved.items[0].text, app.editor.items[0].text];
+  });
+  expect(result).toEqual(["Before I go", "Before I go"]);
+});
+
+test("Save during typing finishes with the words on disk and no further edit pending", async ({ page }) => {
+  await prepareTyping(page, true);
+  const result = await page.evaluate(async () => {
+    const app = (window as any).whitey;
+    await app.saveNow();
+    return [JSON.parse((await app.platform.loadWorkspace("main")).main).items[0].text, app.autosaver.pending];
+  });
+  expect(result).toEqual(["Before I go", false]);
+});
+
+test("switching while typing saves the words to the outgoing board before the switch completes", async ({ page }) => {
+  await prepareTyping(page, false);
+  const result = await page.evaluate(async () => {
+    const app = (window as any).whitey;
+    // The editor has been open long enough for the last autosave to finish.
+    await app.autosaver.flush();
+    await app.switchTab(app.tabs.tabs.find((tab: any) => tab.id !== "main").id);
+    return [JSON.parse((await app.platform.loadWorkspace("main")).main).items[0].text, app.editor.items.length];
+  });
+  expect(result).toEqual(["Before I go", 0]);
+});

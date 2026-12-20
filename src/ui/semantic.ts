@@ -7,6 +7,20 @@ export function semanticZoom(ed: Editor, visit: (id: string) => void) {
   layer.className = "semantic-titles";
   document.getElementById("app")!.append(layer);
   let frames: ReturnType<typeof frameTitles> | undefined;
+  const widths = new WeakMap<object, number>();
+  const ctx = document.createElement("canvas").getContext("2d")!;
+  const family = getComputedStyle(layer).fontFamily;
+  function measure(frame: ReturnType<typeof frameTitles>[number]): number {
+    const cached = widths.get(frame);
+    if (cached !== undefined) return cached;
+    ctx.font = "600 14px " + family;
+    const name = ctx.measureText(frame.name).width;
+    ctx.font = "600 12px " + family;
+    // Border, padding, gap and count chip plus rounding across WebViews.
+    const width = Math.ceil(name + ctx.measureText(String(frame.count)).width) + 46;
+    widths.set(frame, width);
+    return width;
+  }
   let scheduled = false;
   function render() {
     scheduled = false;
@@ -15,7 +29,7 @@ export function semanticZoom(ed: Editor, visit: (id: string) => void) {
       return;
     }
     frames ??= frameTitles(ed.items);
-    const labels = captions(frames, ed.view, ed.viewportW, ed.viewportH);
+    const labels = captions(frames, ed.view, ed.viewportW, ed.viewportH, measure);
     // Preserve focus and pointer capture while panning and zooming.
     const old = new Map(Array.from(layer.querySelectorAll("button"), (b) => [b.dataset.id, b]));
     for (const c of labels) {
@@ -24,7 +38,7 @@ export function semanticZoom(ed: Editor, visit: (id: string) => void) {
         b = document.createElement("button");
         b.type = "button";
         b.dataset.id = c.id;
-        b.innerHTML = "<span></span><small></small>";
+        b.innerHTML = "<span></span> <small></small>";
         b.onclick = () => visit(c.id);
         layer.append(b);
       }
