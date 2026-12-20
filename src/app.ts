@@ -400,7 +400,8 @@ export class WhiteyApp implements AppActions {
     window.addEventListener("pointerdown", touched, true);
     window.addEventListener("keydown", touched, true);
     this.clipboard = new ClipboardController(this.editor, this.renderer, this.assets, document.getElementById("stage")!, {
-      blocked: () => this.editor.presenting || this.ui.isEditingNote || this.ui.dialog.open,
+      board: () => this.tabs.active,
+      blocked: () => this.switching || this.editor.presenting || this.ui.isEditingNote || this.ui.dialog.open,
       toast: (text, ms) => this.ui.toast(text, ms),
       onToolChanged: () => this.onToolPrefsChanged(),
       newTextFont: () => this.fonts.newTextFont(),

@@ -4914,6 +4914,7 @@ name = "whitey"
 version = "0.1.47"
 dependencies = [
  "chrono",
+ "gtk",
  "reqwest",
  "rustls",
  "serde",

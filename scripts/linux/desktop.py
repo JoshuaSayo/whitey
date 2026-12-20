@@ -181,6 +181,7 @@ def check(app, data, small):
     xdo("key", "--clearmodifiers", "ctrl+v")
     try:
         app.step("drop")
+        assert (data / "assets" / (hashlib.sha256(png).hexdigest() + ".png")).read_bytes() == png
     finally:
         print("Clipboard events", app.js("return window.clipEvents"))
     draw()

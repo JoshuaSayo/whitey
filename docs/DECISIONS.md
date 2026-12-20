@@ -560,3 +560,7 @@ Before an update or a desktop close, commit the active note and check the curren
 Use a fresh temporary file in the destination directory for each write. Flush the file before replacement. Leave interrupted files alone. A damaged primary is moved aside before recovery, and a partly readable file gets an exact snapshot before the surviving items can be edited. Do not replace the tab list when reading or enumerating local boards fails. This leaves the board format at 18.
 
 Exercise Linux on the same source in a separate desktop test job. Do not offer the Windows update or login controls there. The job has an isolated home, no external network during the trial and a small temporary filesystem to test an actual failed write.
+
+Keep picture insertion on the board where it started. Decoding, the file chooser and clipboard reads can take longer than a tab switch. Cancel if the destination changes before the picture is ready.
+
+WebKitGTK 2.52.6 delivered a trusted paste with no formats, files or items even though the X11 clipboard held a verified PNG. Only for such an empty user paste on Linux, request PNG from GTK in the focused main window. Ignore synthetic events and leave ordinary file, text and Whitey clipboard handling alone. The fallback cannot request other types or a file path.

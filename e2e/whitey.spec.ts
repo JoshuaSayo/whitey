@@ -381,6 +381,35 @@ test.describe("pictures and text", () => {
       return a.bitmap(src) !== null && !a.isMissing(src);
     }, src);
 
+  test("a slow picture paste cannot land on a different board", async ({ page }) => {
+    await page.evaluate(() => {
+      const w = window as any;
+      const app = w.whitey;
+      const add = app.assets.add.bind(app.assets);
+      app.assets.add = async (file: File) => {
+        const saved = await add(file);
+        await new Promise<void>(resolve => { w.finishPicture = resolve; });
+        return saved;
+      };
+      const paste = app.clipboard.pasteData.bind(app.clipboard);
+      app.clipboard.pasteData = (dt: DataTransfer) => (w.pasting = paste(dt, null));
+    });
+    await pastePicture(page, 120, 60);
+    await page.waitForFunction(() => !!(window as any).finishPicture);
+    await page.evaluate(async () => {
+      const w = window as any;
+      await w.whitey.createBoard("blank");
+      w.finishPicture();
+      await w.pasting;
+      await w.whitey.flushAll();
+    });
+    expect(await page.evaluate(() => (window as any).whitey.tabs.active)).not.toBe("main");
+    expect(await items(page)).toEqual([]);
+    await page.reload();
+    await page.waitForFunction(() => (window as any).whitey?.tabs?.tabs.length === 2);
+    expect(await items(page)).toEqual([]);
+  });
+
   test("a pasted picture becomes a selected layer, survives a reload, and Ctrl+Z removes it", async ({ page }) => {
     await pastePicture(page, 600, 300);
     await expect.poll(async () => (await items(page)).length).toBe(1);

@@ -35,6 +35,9 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+
 # Find in handwriting: the recognizer built into Windows (Windows Ink).
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = ["Foundation", "Foundation_Collections", "UI_Input_Inking"] }
