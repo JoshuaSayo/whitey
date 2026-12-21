@@ -596,3 +596,5 @@ Find measures the bottom of the search bar and any prompt before framing the sel
 At low zoom, use the free edge above or below each frame, respecting the toolbar and board switcher. When the full name and count do not fit, wrap the name and keep the count in the accessible label and tooltip. These buttons belong to the editor. Saved boards, exports and the file format stay unchanged.
 
 Use the same marker positions for drawing and opening links. At overview scale, shrink the visible icons while keeping the original touch area. Resolve overlapping targets by distance, then layer order.
+
+Reserve a line for the positioning hint before fitting a copied section. The controls set the bottom edge of the preview, so changing their height on the first resize could move the copy under a finger.

@@ -60,7 +60,8 @@
   box-shadow: 0 4px 22px #19122730;
 }
 .placement-controls strong { font-size: 15px; }
-.placement-controls span { display: block; color: #61594f; font-size: 13px; line-height: 1.3; }
+/* The preview fits above these controls before the first hint is written. */
+.placement-controls span { display: block; color: #61594f; font-size: 13px; line-height: 1.3; min-height: 1.3em; }
 .dlg .placement-controls button { min-height: 44px; padding: 0 14px; white-space: nowrap; }
 .dlg .placement-controls .primary { color: white; background: #604bc6; }
 .dlg .placement-controls .primary:disabled { opacity: .55; cursor: default; }

@@ -343,7 +343,19 @@ test("a section larger than the minimum zoom still moves when the user chooses a
     ed.select(["plan"]);
   });
   await section(p);
-  await button(p, "Place on board").click();
+  // The first hint used to resize the controls and shift the preview under the user's finger.
+  const tops = await button(p, "Place on board").evaluate(async trigger => {
+    (trigger as HTMLButtonElement).click();
+    const positions: number[] = [];
+    for (let frame = 0; frame < 30 && positions.length < 3; frame++) {
+      await new Promise<number>(requestAnimationFrame);
+      const preview = document.querySelector<HTMLCanvasElement>(".placement-stage canvas");
+      if (preview?.style.transform) positions.push(preview.getBoundingClientRect().top);
+    }
+    return positions;
+  });
+  expect(tops).toHaveLength(3);
+  expect(new Set(tops).size).toBe(1);
   const stage = p.locator(".placement-stage");
   await expect(p.locator("#placement-hint")).toContainText("Too big");
   await expect(button(p, "Place copy")).toBeDisabled();
