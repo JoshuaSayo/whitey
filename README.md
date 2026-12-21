@@ -10,7 +10,7 @@
 <p align="center">
   <strong>An infinite whiteboard for Windows, Android and Linux.</strong><br>
   Draw on PDFs, link sticky notes and present one frame at a time.<br>
-  Free, open source and offline.
+  Free and open source. Draw offline without an account.
 </p>
 
 <p align="center">
@@ -21,16 +21,93 @@
   <a href="https://ko-fi.com/deuswa"><img src="https://img.shields.io/badge/Ko--fi_Support-B13257?logo=kofi&amp;logoColor=white" alt="Support Whitey on Ko-fi"></a>
 </p>
 
-<details align="center">
-  <summary>Setup and handwriting support</summary>
-  <p>
-    <a href="docs/GETTING_STARTED.md">Windows and Android</a> can search handwritten notes on compatible devices.<br>
-    On Android, install updates over the existing app to keep your boards.<br>
-    <a href="docs/LINUX.md">Linux setup</a> requires Flatpak on x86-64. Find searches typed text only.
-  </p>
-</details>
+<p align="center">
+  <a href="docs/GETTING_STARTED.md">First board</a> · <a href="docs/README.md">Documentation</a> ·
+  <a href="CHANGELOG.md">Changelog</a> · <a href="#contributing">Contribute</a>
+</p>
+
+## Open a real board
+
+[**Night Class**](https://whitey-app.vercel.app/boards/Whitey-Night-Class.whitey) is a science club talk about Saturn. Download the board, open it in Whitey and tap the arrow on **Draw the rings**. Sketch over the diagram, then zoom out to see where it fits in the talk.
 
 <p align="center">
-  <a href="docs/README.md">Docs</a> · <a href="CHANGELOG.md">Changes</a> ·
-  <a href="https://github.com/JoshuaSayo/whitey/issues/new/choose">Issues</a> · <a href="CONTRIBUTING.md">Contribute</a>
+  <a href="https://whitey-app.vercel.app/boards/Whitey-Night-Class.whitey"><img src="website/media/frame-titles.jpg" width="720" alt="Night Class in Whitey, with six frames showing linked notes, a telescope photo, a checklist and sketches of Saturn’s rings."></a>
 </p>
+
+Prefer storyboards? In [**Paper Flight**](https://whitey-app.vercel.app/boards/Whitey-Paper-Flight.whitey), move a shape in the flight plan and watch the arrows follow. Both examples are editable `.whitey` files.
+
+## Install Whitey
+
+Choose your device on the [download page](https://whitey-app.vercel.app/#download). The [latest GitHub release](https://github.com/JoshuaSayo/whitey/releases/latest) includes all four installers and their SHA-256 checksums.
+
+| Platform | What to install |
+| --- | --- |
+| Windows 10 or 11 · x64 | Run the Windows installer. Whitey offers updates in the app. |
+| [Android](docs/ANDROID.md) 7 or later | Use the ARM64 APK or the 32-bit APK for older ARM devices. Install updates over the existing app to keep your boards. |
+| [Linux](docs/LINUX.md) · x86-64 | Install the Flatpak. Use the same account when updating. |
+
+**Handwriting** · Compatible Windows and Android devices can search handwriting. On Linux, type a label for a pen mark to find it later.
+
+**Your files** · Whitey saves boards and backups on your device. To switch devices, choose **Boards & backups → Device handoff**, transfer the file and compare the codes. Each copy is independent. Save a copy outside the app before uninstalling.
+
+## Run from source
+
+With Git and Node.js LTS, you can run the TypeScript editor in a browser.
+
+```sh
+git clone https://github.com/JoshuaSayo/whitey.git
+cd whitey
+npm ci
+npm run dev
+```
+
+Open `http://localhost:1420`. This preview uses browser storage. You can try the sample boards without opening your desktop workspace.
+
+<details>
+<summary><strong>Desktop and Android development</strong></summary>
+
+The desktop app uses Tauri 2 and Rust. Install stable Rust and the [platform prerequisites](CONTRIBUTING.md), then stop the browser server before running `npm run app:dev`. Tauri starts its own server on the same port.
+
+A native development build can open your usual boards. To keep test boards separate, start in a fresh terminal and set `WHITEY_DATA_DIR` to a folder you only use for development.
+
+**Windows · PowerShell**
+
+```powershell
+$env:WHITEY_DATA_DIR = Join-Path $HOME "Whitey-dev"
+npm run app:dev
+```
+
+**Linux · Bash**
+
+```sh
+WHITEY_DATA_DIR="$HOME/Whitey-dev" npm run app:dev
+```
+
+For the Android toolchain, emulator and APK builds, see [Android development](docs/ANDROID.md).
+
+</details>
+
+## Contributing
+
+[![Whitey CI](https://github.com/JoshuaSayo/whitey/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JoshuaSayo/whitey/actions/workflows/ci.yml)
+
+- **Found a bug?** Check the [known issues](docs/KNOWN_ISSUES.md), then [report the bug](https://github.com/JoshuaSayo/whitey/issues/new?template=bug_report.yml) with the Whitey version, device and steps to reproduce it. Use a sample board to keep personal notes out of public reports.
+- **Have an idea?** [Suggest a change](https://github.com/JoshuaSayo/whitey/issues/new?template=idea.yml) and tell us what you were trying to do. Discuss larger changes before starting a patch.
+- **Writing code or docs?** Read the [contributing guide](CONTRIBUTING.md). Start with the [architecture](docs/ARCHITECTURE.md) for the editor or the [website guide](website/README.md) for the demos.
+
+Look for board data in [`src/model`](src/model), operating system calls in [`src/platform`](src/platform) and native storage in [`src-tauri/src`](src-tauri/src).
+
+Run the editor checks from the repository root. The third command installs Chromium for browser tests.
+
+```sh
+npm run typecheck
+npm test
+npx playwright install chromium
+npm run e2e
+```
+
+The [testing guide](docs/TESTING.md) covers native and manual checks. In your pull request, list the platforms you tried and any checks you couldn’t run.
+
+## License and credits
+
+Whitey’s code is available under the [MIT License](LICENSE). The [credits](docs/README.md#credits) list the bundled fonts and libraries. Whitey’s [hand and body references](docs/ARTWORK.md) adapt Innerscene’s CC0 models.
