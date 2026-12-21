@@ -1,5 +1,7 @@
 # Known issues and limitations
 
+- **Frame focus on Android** uses Back to close the frontmost panel before leaving the frame. If the on-screen keyboard is open, Android may hide it first. Tap **Done** beside the frame name to return to the previous view.
+
 - At low zoom, frame names have room for up to two lines, including when an item count is visible. Very long names or enlarged text can still exceed two lines. If the space above and below is occupied, Whitey skips the label to keep nearby frames clear. Open **Mini-map → Frame overview** to find any frame by name.
 
 - **When storage is full**, keep Whitey open and free up space. Save again or save a copy to another drive. A failed desktop close can be cancelled. Android may stop a background app before it finishes writing. Check the saved status before leaving. If the board list is read-only, restore access to the storage folder and reopen Whitey.

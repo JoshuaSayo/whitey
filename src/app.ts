@@ -1332,7 +1332,7 @@ export class WhiteyApp implements AppActions {
     this.connected.dismissPin();
     if (this.find.open) this.find.close();
     this.layers.close();
-    startFrameFocus(this.ui, this.editor, id, this.platform.mobile);
+    startFrameFocus(this.ui, this.editor, id, this.platform);
   }
 
   reviewPages(): void {

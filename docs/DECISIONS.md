@@ -642,3 +642,7 @@ The first video capability check took up to six seconds on a cold browser. Play 
 ## D94. Give lines two endpoints and make attachment intentional (2026-12-21)
 
 A diagonal line crossing two notes could turn into a horizontal connector. Line, Arrow and straightened pen strokes now keep their coordinates by default. Connector, Make connector and the optional Connect on hold setting express the intent to attach. Use the same screen coordinates for drawing each grip and accepting pointer input. Rotate around the midpoint of the endpoints, even when a label makes the visible bounds asymmetric. Detach frees the ends in place and Undo restores their targets. Existing pins remain intact until edited. This uses format 18 and a local tool preference.
+
+## D95. Handle Android Back while a frame is focused (2026-12-21)
+
+The first signed build closed Layers on Back but could leave the app on a second press. A browser test that called history.back() twice missed this on the Xiaomi. Use the Tauri Android Back listener while a frame has focus. Dismiss one control per press even if the WebView reports that it cannot navigate back. Release the listener on exit, including when registration is still pending. Keep WebView history for browser navigation and as a fallback.

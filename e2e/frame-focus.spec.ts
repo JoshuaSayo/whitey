@@ -139,6 +139,51 @@ test("Android tablet Back cancels the open match dialog before leaving the frame
 
 test.describe("narrow touch", () => {
   test.use({hasTouch:true,viewport:{width:320,height:640},reducedMotion:"reduce"});
+  test("native Android Back closes Layers, then the frame even without a second WebView history event", async ({ page }) => {
+    await open(page, true);
+    await tool(page, "lasso");
+    const before = await editor(page);
+    await page.evaluate(() => {
+      const win = window as any;
+      win.whitey.platform.onHardwareBack = (handler: () => void) => {
+        if (win.sendBack) throw Error("two native Back listeners");
+        win.sendBack = handler;
+        return () => { delete win.sendBack; };
+      };
+    });
+    const listening = () => page.evaluate(() => typeof (window as any).sendBack === "function");
+    const back = () => page.evaluate(() => (window as any).sendBack());
+    const enter = async () => {
+      await page.touchscreen.tap(114, 165);
+      await page.touchscreen.tap(114, 165);
+      await expect(page.getByRole("button", { name: "Done with frame focus" })).toBeVisible();
+      expect(await listening()).toBe(true);
+    };
+    expect(await listening()).toBe(false);
+    await enter();
+    await page.locator('[data-tour="layers"]').tap();
+    await expect(page.locator("#layers")).toBeVisible();
+    await back();
+    await expect(page.locator("#layers")).toBeHidden();
+    expect((await editor(page)).focus).toBe("Lesson");
+    expect(await listening()).toBe(true);
+    await back();
+    expect(await editor(page)).toEqual(before);
+    expect(await listening()).toBe(false);
+    await expect.poll(() => page.evaluate(() => !!history.state?.whiteyFrame)).toBe(false);
+    await enter();
+    await page.locator(".add-btn").tap();
+    const line = page.locator(".sheet-tile").getByText("Line", { exact: true });
+    await expect(line).toBeVisible();
+    await back();
+    await expect(line).toBeHidden();
+    await expect.poll(() => page.evaluate(() => !!history.state?.whiteyFrame)).toBe(true);
+    expect((await editor(page)).focus).toBe("Lesson");
+    await page.getByRole("button", { name: "Done with frame focus" }).tap();
+    expect(await listening()).toBe(false);
+    expect(await editor(page)).toEqual(before);
+  });
+
   test("Android Back closes Layers before releasing frame protection", async ({ page }) => {
     await open(page, true);
     await tool(page, "lasso");

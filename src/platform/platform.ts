@@ -205,6 +205,8 @@ export interface Platform {
   setAlwaysOnTop(on: boolean): Promise<void>;
   /** Fill the whole screen (presenting) or go back to a normal window. */
   setFullscreen(on: boolean): Promise<void>;
+  /** Temporarily consume Android Back. The returned function restores normal navigation. */
+  onHardwareBack?(handle: () => void): () => void;
   /** A desktop window can close only when the last save or an explicit discard succeeds. */
   onCloseRequested(flush: () => Promise<boolean>): void;
 
