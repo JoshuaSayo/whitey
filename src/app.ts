@@ -1899,6 +1899,11 @@ export class WhiteyApp implements AppActions {
             this.editor.alignmentGuides = on;
             this.onToolPrefsChanged();
           },
+          connectOnHold: () => this.editor.connectOnHold,
+          setConnectOnHold: (on) => {
+            this.editor.connectOnHold = on;
+            this.onToolPrefsChanged();
+          },
           straighten: () => this.editor.straighten,
           setStraighten: (on) => {
             this.editor.straighten = on;
@@ -1993,6 +1998,7 @@ export class WhiteyApp implements AppActions {
             this.settings.penControls = undefined;
             this.editor.lassoFilter = "all";
             this.editor.straighten = true;
+            this.editor.connectOnHold = false;
             this.editor.alignmentGuides = true;
             this.editor.steady = 0;
             this.editor.hlSteady = 0;
@@ -2036,6 +2042,7 @@ export class WhiteyApp implements AppActions {
     ed.penControls = penControls(s.penControls);
     ed.favorites = sanitizeFavorites(s.favorites);
     ed.straighten = s.straighten !== false;
+    ed.connectOnHold = s.connectOnHold === true;
     ed.alignmentGuides = s.alignmentGuides !== false;
     ed.steady = sanitizeSteady(s.steady?.pen);
     ed.hlSteady = sanitizeSteady(s.steady?.highlighter);
@@ -2053,6 +2060,7 @@ export class WhiteyApp implements AppActions {
       eraserMode: ed.eraserMode,
       favorites: ed.favorites,
       straighten: ed.straighten,
+      connectOnHold: ed.connectOnHold,
       alignmentGuides: ed.alignmentGuides,
       steady:
         ed.steady || ed.hlSteady

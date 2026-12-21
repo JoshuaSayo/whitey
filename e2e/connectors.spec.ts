@@ -32,6 +32,154 @@ async function drag(page: Page, x: number, y: number, toX: number, toY: number, 
   await page.mouse.up();
 }
 
+async function useShape(page: Page, kind: "line" | "arrow") {
+  await page.evaluate(kind => {
+    const ed = (window as any).whitey.editor;
+    ed.shapeKind = kind;
+    ed.setTool("shape");
+  }, kind);
+}
+
+for (const kind of ["line", "arrow"] as const) {
+  test(`free vector: ${kind} keeps both points over notes, through a crossing and after reopening`, async ({ page }) => {
+    await open(page);
+    await useShape(page, kind);
+    await page.mouse.move(176, 314);
+    await page.mouse.down();
+    await page.mouse.move(928, 385, { steps: 6 });
+    const preview = await page.evaluate(() => (window as any).whitey.editor.live.shape);
+    await page.mouse.up();
+    const original = await line(page);
+    const points = { x1: 176, y1: 314, x2: 928, y2: 385 };
+    expect(preview).toMatchObject({ kind, ...points });
+    expect(original).toMatchObject({ kind, ...points });
+    expect(original.connector).toBeUndefined();
+    await page.keyboard.press("l");
+    await page.mouse.click(552, 350);
+    await expect(page.locator("#contextbar").getByRole("button", { name: "Rotate", exact: true })).toBeVisible();
+    await drag(page, 928, 385, 142, 569);
+    expect(await line(page)).toMatchObject({ x1: 176, y1: 314, x2: 142, y2: 569 });
+    await drag(page, 176, 314, 833, 602);
+    const moved = await line(page);
+    expect(moved).toMatchObject({ x1: 833, y1: 602, x2: 142, y2: 569 });
+    expect(moved.connector).toBeUndefined();
+    await page.keyboard.press("Control+z");
+    await page.keyboard.press("Control+z");
+    expect(await line(page)).toEqual(original);
+    await page.keyboard.press("Control+y");
+    await page.keyboard.press("Control+y");
+    await expect(page.locator(".save-state")).toHaveText(/Saved/);
+    await page.reload();
+    await expect(page.locator(".save-state")).toHaveText(/Saved/);
+    expect(await line(page)).toEqual(moved);
+  });
+}
+
+test("free vector: the context bar leaves a right-to-left line's turn handle reachable", async ({ page }) => {
+  await open(page);
+  await useShape(page, "line");
+  await drag(page, 690, 470, 330, 470);
+  await page.keyboard.press("l");
+  await page.mouse.click(510, 470);
+  const bar = page.locator("#contextbar");
+  await expect(bar).toBeVisible();
+  const b = (await bar.boundingBox())!;
+  expect(b.y + b.height <= 434 - 12 || b.y >= 470 + 12).toBe(true);
+  await drag(page, 510, 434, 546, 470);
+  const turned = await line(page);
+  expect(turned.x1).toBeCloseTo(510);
+  expect(turned.y1).toBeCloseTo(650);
+  expect(turned.x2).toBeCloseTo(510);
+  expect(turned.y2).toBeCloseTo(290);
+});
+
+test("free vector: move the entire line, use Shift to aim and drag an end back to its origin", async ({ page }) => {
+  await open(page);
+  await useShape(page, "arrow");
+  await drag(page, 330, 465, 573, 465);
+  await page.keyboard.press("l");
+  await page.mouse.click(463, 465);
+  await drag(page, 461, 465, 465, 398);
+  const placed = await line(page);
+  expect(placed).toMatchObject({ x1: 334, y1: 398, x2: 577, y2: 398 });
+  await page.keyboard.down("Shift");
+  await drag(page, 334, 398, 333, 391);
+  await page.keyboard.up("Shift");
+  const angled = await line(page);
+  expect(angled.y1).toBeCloseTo(398);
+  expect(angled.x1).toBeCloseTo(577 - Math.hypot(244, 7));
+  await drag(page, 577, 398, 333, 398);
+  expect(await line(page)).toEqual(angled);
+  await page.mouse.move(577, 398);
+  await page.mouse.down();
+  await page.mouse.move(582, 492);
+  await page.mouse.move(577, 398);
+  await page.mouse.up();
+  expect(await line(page)).toEqual(angled);
+  // No change means no extra undo step.
+  await page.keyboard.press("Control+z");
+  expect(await line(page)).toEqual(placed);
+});
+
+test("free vector: editing an endpoint turns just that end, without a box resize or a snap", async ({ page }) => {
+  await open(page);
+  await useShape(page, "line");
+  await drag(page, 310, 464, 630, 464);
+  await page.keyboard.press("l");
+  await page.mouse.click(490, 464);
+  await drag(page, 630, 464, 620, 223);
+  expect(await line(page)).toMatchObject({ x1: 310, y1: 464, x2: 620, y2: 223 });
+  await drag(page, 310, 464, 899, 353);
+  expect(await line(page)).toMatchObject({ x1: 899, y1: 353, x2: 620, y2: 223 });
+  expect((await line(page)).connector).toBeUndefined();
+  // The empty corner of a line's bounds is board space, not a move target.
+  await drag(page, 625, 349, 633, 363);
+  expect(await line(page)).toMatchObject({ x1: 899, y1: 353, x2: 620, y2: 223 });
+});
+
+test("free vector: release coordinates win when Windows delivers no final move", async ({ page }) => {
+  await open(page);
+  await useShape(page, "line");
+  const cdp = await page.context().newCDPSession(page);
+  const draw = (type: "mousePressed" | "mouseMoved" | "mouseReleased", x: number, y: number) =>
+    cdp.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1 });
+  await draw("mousePressed", 310, 468);
+  await draw("mouseMoved", 536, 468);
+  await draw("mouseReleased", 631, 468);
+  expect(await line(page)).toMatchObject({ x1: 310, y1: 468, x2: 631, y2: 468 });
+  await page.keyboard.press("l");
+  await page.mouse.click(453, 468);
+  await draw("mousePressed", 631, 468);
+  await draw("mouseReleased", 472, 206);
+  expect(await line(page)).toMatchObject({ x1: 310, y1: 468, x2: 472, y2: 206 });
+  await draw("mousePressed", 391, 337);
+  await draw("mouseMoved", 405, 363);
+  await draw("mouseReleased", 421, 385);
+  expect(await line(page)).toMatchObject({ x1: 340, y1: 516, x2: 502, y2: 254 });
+});
+
+test("free vector: detach an existing connection, rotate about its center and undo the two steps", async ({ page }) => {
+  await open(page);
+  await page.keyboard.press("c");
+  await drag(page, 210, 350, 870, 350);
+  const attached = await line(page);
+  const bar = page.locator("#contextbar");
+  await bar.getByRole("button", { name: "Detach", exact: true }).click({ timeout: 2200 });
+  const free = await line(page);
+  expect(free.connector?.from).toBeUndefined();
+  expect(free.connector?.to).toBeUndefined();
+  await bar.getByRole("button", { name: "Rotate", exact: true }).click();
+  const turned = await line(page);
+  expect(turned.x1).toBeCloseTo(540);
+  expect(turned.x2).toBeCloseTo(540);
+  expect(turned.y1).toBeCloseTo(80);
+  expect(turned.y2).toBeCloseTo(620);
+  await page.keyboard.press("Control+z");
+  expect(await line(page)).toEqual(free);
+  await page.keyboard.press("Control+z");
+  expect(await line(page)).toEqual(attached);
+});
+
 test("a connector follows a note, keeps its style through undo, save, reload and SVG export", async ({ page }) => {
   await open(page);
   await page.keyboard.press("c");
@@ -83,11 +231,63 @@ test("drag a ring to reattach, free one end, undo and detach both", async ({ pag
   expect(await line(page)).toEqual(moved);
   await edit(page).click();
   await page.locator(".connector-menu").getByText("Detach").click();
-  expect((await line(page)).connector).toEqual({ route: "straight", heads: "end" });
+  expect(await line(page)).toMatchObject({ kind: "arrow", x1: moved.x1, y1: moved.y1, x2: moved.x2, y2: moved.y2 });
+  expect((await line(page)).connector).toBeUndefined();
+});
+
+async function connectOnHold(page: Page) {
+  await page.keyboard.press("Control+,");
+  const toggle = page.locator('[data-pref="connect-on-hold"]');
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await toggle.click();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("whitey.settings")!).connectOnHold)).toBe(true);
+}
+
+test("free vector: a held pen line stays where drawn until I opt in to attaching", async ({ page }) => {
+  await open(page);
+  await page.keyboard.press("p");
+  await drag(page, 178, 319, 904, 381, true);
+  const drawn = await line(page);
+  expect(drawn).toMatchObject({ kind: "line", x1: 178, y1: 319, x2: 904, y2: 381 });
+  expect(drawn.connector).toBeUndefined();
+  await connectOnHold(page);
+  await page.reload();
+  await expect(page.locator(".save-state")).toHaveText(/Saved/);
+  await page.keyboard.press("p");
+  await drag(page, 210, 350, 870, 350, true);
+  expect(await line(page)).toMatchObject({ kind: "line", connector: { from: "A", to: "B", heads: "none" } });
+  await useShape(page, "arrow");
+  await drag(page, 187, 375, 880, 322);
+  expect((await line(page)).connector).toBeUndefined();
+});
+
+test("free vector: drag the turn handle, keep length, cancel a second edit and undo once", async ({ page }) => {
+  await open(page);
+  await useShape(page, "line");
+  await drag(page, 318, 462, 618, 462);
+  const before = await line(page);
+  await page.keyboard.press("l");
+  await page.mouse.click(450, 462);
+  await drag(page, 468, 498, 420, 462);
+  const after = await line(page);
+  expect(after.x1).toBeCloseTo(468);
+  expect(after.x2).toBeCloseTo(468);
+  expect(after.y1).toBeCloseTo(312);
+  expect(after.y2).toBeCloseTo(612);
+  await page.mouse.move(468, 312);
+  await page.mouse.down();
+  await page.mouse.move(380, 263, { steps: 6 });
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  expect(await line(page)).toEqual(after);
+  await page.keyboard.press("Control+z");
+  expect(await line(page)).toEqual(before);
 });
 
 test("pen hold between two notes sticks the straightened line to both", async ({ page }) => {
   await open(page);
+  await connectOnHold(page);
   await page.keyboard.press("p");
   await drag(page, 210, 350, 870, 350, true);
   expect(await line(page)).toMatchObject({ kind: "line", connector: { from: "A", to: "B", heads: "none" } });
@@ -95,6 +295,7 @@ test("pen hold between two notes sticks the straightened line to both", async ({
 
 test("a pen-drawn barb and hold creates an attached arrow", async ({ page }) => {
   await open(page);
+  await connectOnHold(page);
   await page.keyboard.press("p");
   const cdp = await page.context().newCDPSession(page);
   const pen = (type: "mousePressed" | "mouseMoved" | "mouseReleased", x: number, y: number) =>
@@ -111,6 +312,32 @@ test("a pen-drawn barb and hold creates an attached arrow", async ({ page }) => 
 
 test.describe("phone", () => {
   test.use({ viewport: { width: 320, height: 600 }, hasTouch: true, isMobile: true });
+  test("free vector: on a phone drag either end without disturbing the other", async ({ page }) => {
+    await open(page, true);
+    await page.locator(".add-btn").tap();
+    await page.locator(".sheet-tile").getByText("Line", { exact: true }).tap();
+    const cdp = await page.context().newCDPSession(page);
+    async function stroke(x: number, y: number, dx: number, dy: number) {
+      for (let i = 0; i <= 10; i++) {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: i ? "touchMove" : "touchStart",
+          touchPoints: [{ x: x + dx * i / 10, y: y + dy * i / 10, id: 1 }],
+        });
+      }
+      await page.waitForTimeout(180);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    }
+    await stroke(74, 157, 176, 204);
+    expect(await line(page)).toMatchObject({ kind: "line", x1: 74, y1: 157, x2: 250, y2: 361 });
+    await page.keyboard.press("l");
+    await page.touchscreen.tap(162, 259);
+    await stroke(250, 361, -160, 0);
+    expect(await line(page)).toMatchObject({ x1: 74, y1: 157, x2: 90, y2: 361 });
+    await stroke(74, 157, 176, 28);
+    expect(await line(page)).toMatchObject({ x1: 250, y1: 185, x2: 90, y2: 361 });
+    expect((await line(page)).connector).toBeUndefined();
+  });
+
   test("Add offers Connector and the whole editing panel fits", async ({ page }) => {
     await open(page, true);
     await page.locator(".add-btn").tap();

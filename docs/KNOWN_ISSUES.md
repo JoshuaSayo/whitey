@@ -149,7 +149,8 @@ The tracing demo reveals a drawing beneath a picture. Paste sample link cycles t
 
 ## Sticky connectors (v0.1.23)
 
-- A freehand stroke needs to be in a group to serve as a target. For an ordinary line or arrow, draw across a single item or start on empty paper. Drawing between two targets attaches both ends.
+- Line and Arrow stay free as of v0.2.3. Choose Connector (C) for ends that follow objects. A freehand stroke needs to be in a group to serve as a target. For the pen shortcut, turn on **Connect on hold** in Preferences → General with Hold to straighten enabled.
+- Older boards keep their connections. Select a pinned line and choose **Detach** to rotate it or move both ends. This keeps the current endpoints. The file has no record of where the pointer was before the original snap. A styled connector keeps its label, route and arrowheads.
 - Elbows try short detours around nearby objects. Overlaps can remain in crowded layouts, especially near endpoints. A label can cover a very short line. Leave space between the targets or choose a different route.
 - Saving in format 8 requires v0.1.23 or later to edit that file. Keep the original when working across versions.
 

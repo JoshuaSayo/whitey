@@ -71,6 +71,8 @@ export interface PrefsHooks {
   setFingerDraws(on: boolean): void;
   alignmentGuides(): boolean;
   setAlignmentGuides(on: boolean): void;
+  connectOnHold(): boolean;
+  setConnectOnHold(on: boolean): void;
   straighten(): boolean;
   setStraighten(on: boolean): void;
   /** Steady lines (0 to 10) for the pen and the highlighter. */
@@ -275,6 +277,13 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
       hooks.straighten(),
       (on) => hooks.setStraighten(on),
       "straighten",
+    ),
+    switchRow(
+      "Connect on hold",
+      "When you hold to straighten a pen line or arrow between two items, attach its ends to them.",
+      hooks.connectOnHold(),
+      (on) => hooks.setConnectOnHold(on),
+      "connect-on-hold",
     ),
     switchRow(
       "Alignment guides",

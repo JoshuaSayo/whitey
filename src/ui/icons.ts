@@ -305,6 +305,10 @@ export const ICONS = {
     `<path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l3.3-3.3a3.6 3.6 0 0 0-5.1-5.1l-1.2 1.2" stroke="#2e7bd6" stroke-width="1.8"/>` +
       `<path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-3.3 3.3a3.6 3.6 0 0 0 5.1 5.1l1.2-1.2" stroke="${O}" stroke-width="1.8"/>`,
   ),
+  detach: svg(
+    `<path d="m8 12-2 2a3 3 0 0 0 4 4l2-2m0-8 2-2a3 3 0 0 1 4 4l-2 2" stroke="${O}" stroke-width="1.8"/>` +
+      `<path d="m5 5 3 3m8 8 3 3M3 9h2m14 6h2" stroke="#7466e8" stroke-width="1.9"/>`,
+  ),
   openLink: svg(
     `<path d="M11 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V13" stroke="${O}" stroke-width="1.6"/>` +
       `<path d="M10.5 13.5L19 5M14 5h5v5" stroke="#7466e8" stroke-width="1.8"/>`,

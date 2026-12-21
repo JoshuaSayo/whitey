@@ -143,6 +143,7 @@ const mockDownloads = require("./preview.cjs");
       }
     }
     for (const [section, file] of [
+      ["organize", "line-handles.png"],
       ["organize", "layers-phone.png?v=023"],
       ["organize", "selection-phone.png?v=021"],
       ["present", "frame-titles.jpg?v=021"],
