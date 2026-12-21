@@ -45,26 +45,24 @@ function Get-WhiteyStartup {
 # Use the installed app's controls, scoped to its own window. No global keystrokes or registry writes.
 function Invoke-WhiteyControl([string]$Name) {
     $until = [DateTime]::UtcNow.AddSeconds(15)
-    $condition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $Name)
     do {
-        $elements = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        $elements = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
         foreach ($element in $elements) {
-            if (!$element.Current.IsEnabled) { continue }
-            $pattern = $null
-            if ($element.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) {
-                $pattern.Toggle()
+            if ($element.Current.Name -ne $Name -or !$element.Current.IsEnabled) { continue }
+            $patterns = $element.GetSupportedPatterns().ProgrammaticName
+            if ($patterns -contains [System.Windows.Automation.TogglePattern]::Pattern.ProgrammaticName) {
+                $element.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
                 return
             }
-            if ($element.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
-                $pattern.Invoke()
+            if ($patterns -contains [System.Windows.Automation.InvokePattern]::Pattern.ProgrammaticName) {
+                $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
                 return
             }
+            if (!$logged) { Write-Host "Control $Name patterns $patterns"; $logged=$true }
         }
         Start-Sleep -Milliseconds 200
     } while ([DateTime]::UtcNow -lt $until)
-    $items=$window.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
-    Write-Host "Whitey controls $($window.Current.ClassName) $($window.Current.Name) $($items.Count)"
-    $items | Where-Object { $_.Current.Name -match 'menu|whitey|preferences|windows|close|launch|workspace' -or $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 35 | ForEach-Object {Write-Host "Control $($_.Current.Name) $($_.Current.ClassName) $($_.Current.ControlType.ProgrammaticName) $($_.Current.IsEnabled)"}
+    foreach ($e in $elements) {if ($e.Current.Name -match 'menu|workspace|preferences|windows|start'){Write-Host "Control $($e.Current.Name) $($e.Current.ControlType.ProgrammaticName) $($e.GetSupportedPatterns().ProgrammaticName)" }}
     throw "Could not activate $Name inside Whitey"
 }
 
