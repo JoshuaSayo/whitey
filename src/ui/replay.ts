@@ -119,9 +119,9 @@ export function showReplay(ui: WhiteyUI, ed: Editor, rec: Recording, renderer: R
     function refresh() {
       const disabled = !timeline.art.length || !ready;
       resolution.disabled = !ready || format.value === "gif";
-      play.disabled = seek.disabled = disabled;
+      play.disabled = seek.disabled = !timeline.art.length || !previewReady;
       save.disabled = disabled && !exportJob;
-      save.textContent = exportJob ? "Cancel export" : "Export " + format.selectedOptions[0].text;
+      save.textContent = exportJob ? "Cancel export" : ready ? "Export " + format.selectedOptions[0].text : "Checking…";
       empty.hidden = !!timeline.art.length;
       if (!empty.hidden && tape.frames.length) empty.textContent = "No visible layers in this replay.";
       const [w, h] = ratios[shape.value as Ratio];
@@ -203,7 +203,14 @@ export function showReplay(ui: WhiteyUI, ed: Editor, rec: Recording, renderer: R
       }
       refresh();
     }
-    const loaded = assets.whenLoaded(files);
+    // A cold video encoder can take seconds to answer. Previewing only needs
+    // the artwork. Keep export gated on both the artwork and supported sizes.
+    let previewReady = files.length === 0;
+    const loaded = assets.whenLoaded(files).then(() => {
+      if (previewReady || controller.signal.aborted) return;
+      previewReady = true;
+      refresh();
+    });
     async function checkSizes() {
       stop();
       const id = ++request;

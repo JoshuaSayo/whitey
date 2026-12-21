@@ -52,6 +52,7 @@ interface Hold {
 
 type Gesture =
   | { kind: "pan"; lastX: number; lastY: number; inert?: boolean; quick?: boolean }
+  | { kind: "blockedMove"; start: Vec; lockedFrame: boolean }
   | { kind: "check"; note: NoteItem; line: number; sx: number; sy: number; moved: boolean }
   | { kind: "point" }
   | { kind: "pinch"; ids: [number, number]; start: View; a0: Vec; b0: Vec }
@@ -129,6 +130,7 @@ export interface InputCallbacks {
   tuck?(item: Item, side: EdgeSide): void;
   toast?(message: string): void;
   jumpTo?(id: string): void;
+  focusFrame?(id: string): void;
 }
 
 /** Dashes and opacity for new pen ink and shapes, left out when they are off. */
@@ -166,6 +168,7 @@ export class InputController {
   fingerDraws = true;
   /** What the mouse wheel does: scroll the board or zoom (Preferences > Keyboard shortcuts). */
   wheelMode: WheelMode = DEFAULT_WHEEL;
+  private titleTap?: { id: string; time: number; x: number; y: number };
   private lastTap = { time: -Infinity, x: 0, y: 0 };
   /** Fingers on the board, in board-local screen pixels. */
   private touches = new Map<number, Vec>();
@@ -187,8 +190,20 @@ export class InputController {
     private readonly cb: InputCallbacks,
   ) {
     editor.onChange(kinds => {
-      if (kinds.has("tool") || kinds.has("load")) this.hideTip();
+      if (kinds.has("tool") || kinds.has("load")) {
+        this.hideTip();
+        this.titleTap = undefined;
+      }
+      // Choosing Focus from the menu also consumes the title tap that selected it.
+      if (editor.focusFrameId) this.titleTap = undefined;
     });
+    // Opening a menu between two canvas taps breaks a double-tap, even
+    // when a quick user dismisses the dialog within the gesture interval.
+    window.addEventListener("pointerdown", e => {
+      if (e.composedPath().includes(el)) return;
+      this.titleTap = undefined;
+      this.lastTap.time = -Infinity;
+    }, true);
     el.addEventListener("pointerdown", this.onDown);
     el.addEventListener("pointermove", this.onMove);
     el.addEventListener("pointerup", this.onUp);
@@ -292,7 +307,7 @@ export class InputController {
     const isPenEraser = mapping === "erase";
     const quick = !ed.presenting && !ed.readOnly && !ed.editingNoteId &&
       (mapping === "auto" || (e.pointerType === "mouse" && e.button === 2));
-    const wantsPan =
+    let wantsPan =
       mapping === "pan" || mapping === "auto" ||
       e.button === 1 ||
       e.button === 2 ||
@@ -316,6 +331,29 @@ export class InputController {
       return;
     }
 
+    const first = this.titleTap;
+    this.titleTap = undefined;
+    if (!ed.focusFrameId && !ed.readOnly && !ed.presenting && !ed.editingNoteId && !ed.annotationFrame &&
+        this.cb.focusFrame && e.button === 0 && !key && !this.spaceHeld && !e.shiftKey &&
+        (ed.tool === "lasso" || ed.tool === "hand" || ed.tool === "pen" || ed.tool === "highlighter" || wantsPan)) {
+      const p = this.world(e);
+      // Only reserve a visible title, never a note or ink lying over it.
+      if (ed.items.some(it => isBoardFrame(it) && p.y >= it.y1 && p.y < Math.min(it.y2, it.y1 + 32) &&
+          p.x >= it.x1 && p.x <= it.x2)) {
+        const title = topItemAt(ed.items, p, 0);
+        if (isBoardFrame(title)) {
+          const time = performance.now();
+          if (first?.id === title.id && time - first.time < 400 && Math.hypot(first.x - sx, first.y - sy) < 12) {
+            this.lastTap.time = -Infinity;
+            this.cb.focusFrame(title.id);
+            return;
+          }
+          this.titleTap = { id: title.id, x: sx, y: sy, time };
+          // A title tap with the pen must not leave a dot before the second tap.
+          if (ed.tool !== "lasso") wantsPan = true;
+        }
+      }
+    }
     let check: Gesture | null = null;
     // The round link button opens the link (with Select, the hand, or while presenting).
     if (e.button === 0 && !isPenEraser && !this.spaceHeld && !ed.editingNoteId && (ed.tool === "lasso" || ed.tool === "hand" || ed.presenting)) {
@@ -325,7 +363,7 @@ export class InputController {
       const handleReach = e.pointerType === "touch" ? HANDLE_HIT_TOUCH : HANDLE_HIT;
       const onHandle = !!box && [...selectionHandles(box), rotateHandle(box)].some((h) => Math.hypot(h.x - sx, h.y - sy) <= handleReach);
       const pool = ed.tool === "lasso" && !ed.presenting && ed.lassoFilter !== "all"
-        ? ed.items.filter(i => matchesFilter(i, ed.lassoFilter)) : ed.items;
+        ? ed.interactionItems.filter(i => matchesFilter(i, ed.lassoFilter)) : ed.interactionItems;
       const linked = onHandle ? undefined : linkBadgeAt(pool, this.world(e), reach, LINK_BADGE_INSET / ed.view.zoom);
       if (linked?.jump && this.cb.jumpTo) { this.cb.jumpTo(linked.id); return; }
       if (!onHandle && !linked && !ed.presenting && !ed.readOnly && (ed.tool === "lasso" || ed.tool === "hand")) {
@@ -361,7 +399,7 @@ export class InputController {
       if (ed.readOnly) return;
       const at = this.world(e);
       ed.beginTransient();
-      ed.updateTransient(eraseAlong(ed.items, at, at, ed.eraserWorldRadius(), ed.eraserMode));
+      ed.updateTransient(eraseAlong(ed.items, at, at, ed.eraserWorldRadius(), ed.eraserMode, ed.focusProtection));
       ed.setLive({ eraser: { at, radius: ed.eraserWorldRadius() } });
       gesture = { kind: "erase", last: at };
     } else if (ed.readOnly) {
@@ -381,6 +419,7 @@ export class InputController {
 
   /** Two fingers: whatever one finger was doing is undone, and the board follows both. */
   private startPinch(a: number, b: number): void {
+    this.titleTap = undefined;
     if (this.active) this.finish(true, null);
     this.cb.commitNoteEdit();
     const pa = this.touches.get(a)!;
@@ -412,7 +451,7 @@ export class InputController {
           points: [start.x, start.y, hl ? 0.5 : this.pressureOf(e)],
           ...(hl ? { highlight: true as const } : inkStyle(ed)),
         };
-        const stroke = captureInPanel(ed.items, rawStroke, start);
+        const stroke = captureInPanel(ed.interactionItems, rawStroke, start);
         const g: Gesture & { kind: "draw" } = { kind: "draw", stroke, lastSX: sx, lastSY: sy, lastPressure: stroke.points[2], hold: { sx, sy, timer: null } };
         g.project = project;
         if (ed.ruler?.kind === "symmetry") {
@@ -441,7 +480,7 @@ export class InputController {
           fill: ed.shapeFill,
           ...inkStyle(ed),
         };
-        return { kind: "shape", start: p, shape: ed.shapeKind === "boardFrame" ? { ...shape, frame: "Frame", fill: false, color: "#7153be", width: 2 } : captureInPanel(ed.items, shape, p) };
+        return { kind: "shape", start: p, shape: ed.shapeKind === "boardFrame" ? { ...shape, frame: "Frame", fill: false, color: "#7153be", width: 2 } : captureInPanel(ed.interactionItems, shape, p) };
       }
       case "note":
         return { kind: "note", start: p };
@@ -459,7 +498,8 @@ export class InputController {
   private selectGesture(e: PointerEvent, p: Vec, sx: number, sy: number): Gesture {
     const ed = this.editor;
     const tol = 6 / ed.view.zoom;
-    const candidates = ed.lassoFilter === "all" ? ed.items : ed.items.filter(i => matchesFilter(i, ed.lassoFilter));
+    const displayed = this.renderer.screenItems(ed.interactionItems);
+    const candidates = ed.lassoFilter === "all" ? displayed : displayed.filter(i => matchesFilter(i, ed.lassoFilter));
     const box = this.renderer.selectionScreenBox();
 
     const single = ed.selection.size === 1 ? ed.selectedItems()[0] : undefined;
@@ -557,33 +597,32 @@ export class InputController {
   private startMove(p: Vec): Gesture {
     const ed = this.editor;
     const base = new Map<string, Item>();
-    const sel = ed.selectedItems();
+    const sel = ed.selectedItems().map(it => this.renderer.screenItem(it));
     // A line pinned at both ends only moves with its targets or by its handles.
     if (sel.length === 1 && isConnector(sel[0]) && sel[0].connector.from && sel[0].connector.to) {
-      return { kind: "pan", lastX: 0, lastY: 0, inert: true };
+      return { kind: "blockedMove", start: p, lockedFrame: false };
     }
     const moving = frameMembers(ed.items, ed.selection);
     if (sel.some(isBoardFrame) && ed.items.some(it => it.locked && moving.has(it.id))) {
-      this.cb.toast?.("Unlock the contents before moving this frame.");
-      return { kind: "pan", lastX: 0, lastY: 0, inert: true };
+      return { kind: "blockedMove", start: p, lockedFrame: true };
     }
     for (const it of ed.items) if (moving.has(it.id)) base.set(it.id, it);
     ed.beginTransient();
     const area = snapArea(visibleWorldRect(ed.view, ed.viewportW, ed.viewportH), 200 / ed.view.zoom);
     const aligned = sel.filter(it=>!isConnector(it) && (it.type !== "stroke" || it.groupId));
     return { kind: "move", start: p, base, moved: false, box: itemsBBox(aligned.length ? aligned : sel),
-      targets: ed.alignmentGuides && aligned.length ? snapTargets(ed.items, moving, area) : [] };
+      targets: ed.alignmentGuides && aligned.length ? snapTargets(this.renderer.screenItems(ed.interactionItems), moving, area) : [] };
   }
 
   /** Turn the selection around its middle with the round handle under the selection box. */
   private startRotate(p: Vec): Gesture {
     const ed = this.editor;
-    const sel = ed.selectedItems();
+    const sel = ed.selectedItems().map(it => this.renderer.screenItem(it));
     const b = itemsBBox(sel);
     const pivot = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
     const base = new Map<string, Item>();
     const ids = withContents(ed.items, ed.selection);
-    for (const it of ed.items) if (ids.has(it.id)) base.set(it.id, it);
+    for (const it of ed.items) if (ids.has(it.id)) base.set(it.id, this.renderer.screenItem(it));
     ed.beginTransient();
     const one = sel.length === 1 ? sel[0] : null;
     const boxLike = one && (one.type === "note" || one.type === "image" || one.type === "pose" || one.type === "link" || one.type === "text" || (one.type === "shape" && one.kind !== "line" && one.kind !== "arrow"));
@@ -604,7 +643,7 @@ export class InputController {
     // The reflected stroke may start in a different panel, or outside all panels.
     if (!g.twinBase) {
       const other = bindPanel({ ...ink, id: newId("s"), points });
-      g.twinBase = captureInPanel(this.editor.items, other, { x: points[0], y: points[1] });
+      g.twinBase = captureInPanel(this.editor.interactionItems, other, { x: points[0], y: points[1] });
     }
     return { ...g.twinBase, points };
   }
@@ -675,15 +714,15 @@ export class InputController {
     const item = straightenedItem(res, g.stroke, newId("h"));
     if (!item) return;
     g.snapped = { res, item };
-    ed.setLive(item.type === "shape" ? { shape: connectShape(item, ed.items, 14 / ed.view.zoom) } : { stroke: item as StrokeItem });
+    ed.setLive(item.type === "shape" ? { shape: connectShape(item, ed.interactionItems, 14 / ed.view.zoom) } : { stroke: item as StrokeItem });
   }
 
   private startResize(handle: HandleId, start: Vec): Gesture {
     const ed = this.editor;
-    const sel = ed.selectedItems();
+    const sel = ed.selectedItems().map(it => this.renderer.screenItem(it));
     const base = new Map<string, Item>();
     const ids = withContents(ed.items, ed.selection);
-    for (const it of ed.items) if (ids.has(it.id)) base.set(it.id, it);
+    for (const it of ed.items) if (ids.has(it.id)) base.set(it.id, this.renderer.screenItem(it));
     const turnedSide = handle.length === 1 && [...base.values()].some(it => itemRotation(it) !== 0);
     const box = itemsBBox(sel, turnedSide ? resizeBounds : undefined);
     const one = sel.length === 1 ? sel[0] : null;
@@ -739,6 +778,8 @@ export class InputController {
       return;
     }
     if (e.pointerId !== this.active.id) return;
+    if (this.titleTap && Math.hypot(this.titleTap.x - e.clientX, this.titleTap.y - e.clientY) > TAP_SLOP)
+      this.titleTap = undefined;
     const g = this.active.gesture;
     const { sx, sy } = this.local(e);
     switch (g.kind) {
@@ -773,7 +814,7 @@ export class InputController {
           if (item.type === "shape") g.snapped.item = { ...item, x2: w.x, y2: w.y };
           else if (item.type === "stroke") g.snapped.item = { ...item, points: [item.points[0], item.points[1], 0.5, w.x, w.y, 0.5] };
           const it = g.snapped.item;
-          ed.setLive(it.type === "shape" ? { shape: connectShape(it, ed.items, 14 / ed.view.zoom) } : { stroke: it as StrokeItem });
+          ed.setLive(it.type === "shape" ? { shape: connectShape(it, ed.interactionItems, 14 / ed.view.zoom) } : { stroke: it as StrokeItem });
           break;
         }
         // Coalesced events give every sample the digitizer reported, for smooth ink.
@@ -800,7 +841,7 @@ export class InputController {
       }
       case "erase": {
         const at = this.world(e);
-        ed.updateTransient(eraseAlong(ed.items, g.last, at, ed.eraserWorldRadius(), ed.eraserMode));
+        ed.updateTransient(eraseAlong(ed.items, g.last, at, ed.eraserWorldRadius(), ed.eraserMode, ed.focusProtection));
         g.last = at;
         ed.setLive({ eraser: { at, radius: ed.eraserWorldRadius() } });
         break;
@@ -819,7 +860,7 @@ export class InputController {
       case "endpoint": {
         const p = this.world(e);
         if (Math.hypot(p.x - g.start.x, p.y - g.start.y) * ed.view.zoom < TAP_SLOP) break;
-        const next = dragEnd(g.base, g.end, p, ed.items, 14 / ed.view.zoom);
+        const next = dragEnd(g.base, g.end, p, ed.interactionItems, 14 / ed.view.zoom);
         ed.updateTransient(ed.items.map(it => it.id === g.base.id ? next : it));
         break;
       }
@@ -932,7 +973,7 @@ export class InputController {
           }
         }
         g.shape = { ...s, x2, y2 };
-        ed.setLive({ shape: connectShape(g.shape, ed.items, 14 / ed.view.zoom, ed.shapeKind === "connector") });
+        ed.setLive({ shape: connectShape(g.shape, ed.interactionItems, 14 / ed.view.zoom, ed.shapeKind === "connector") });
         break;
       }
       case "note":
@@ -1038,8 +1079,8 @@ export class InputController {
           }
           if (g.snapped) {
             const it = g.snapped.item;
-            const result = it.type === "shape" ? connectShape(it, ed.items, 14 / ed.view.zoom) : it;
-            ed.commit([...ed.items, captureInPanel(ed.items, result, { x: g.stroke.points[0], y: g.stroke.points[1] })], isConnector(result) ? "Connect" : "Straighten");
+            const result = it.type === "shape" ? connectShape(it, ed.interactionItems, 14 / ed.view.zoom) : it;
+            ed.commit([...ed.items, captureInPanel(ed.interactionItems, result, { x: g.stroke.points[0], y: g.stroke.points[1] })], isConnector(result) ? "Connect" : "Straighten");
           } else {
             const stroke = { ...g.stroke, points: this.finishedPoints(g) };
             const twin = this.twin(g, stroke);
@@ -1065,7 +1106,7 @@ export class InputController {
         const sy = e ? this.local(e).sy : g.startSY;
         const isTap = (g.rect || g.points.length <= 6) && Math.hypot(sx - g.startSX, sy - g.startSY) < TAP_SLOP;
         if (isTap) break;
-        const hits = ed.items.filter(it => isPickable(it) && matchesFilter(it, ed.lassoFilter) && itemInLasso(it, g.points)).map(it => it.id);
+        const hits = this.renderer.screenItems(ed.interactionItems).filter(it => isPickable(it) && matchesFilter(it, ed.lassoFilter) && itemInLasso(it, g.points)).map(it => it.id);
         ed.selectWithLasso(hits, g.additive);
         break;
       }
@@ -1101,6 +1142,10 @@ export class InputController {
         const sizePx = Math.hypot(s.x2 - s.x1, s.y2 - s.y1) * ed.view.zoom;
         if (sizePx < 6) break;
         if (s.frame) {
+          if (ed.focusFrameId) {
+            this.cb.toast?.("Tap Done before adding another frame.");
+            break;
+          }
           const x = Math.min(s.x1, s.x2), y = Math.min(s.y1, s.y2);
           const box = { minX: x, minY: y, maxX: Math.max(x + 120, s.x1, s.x2), maxY: Math.max(y + 80, s.y1, s.y2) };
           const frame = makeFrame(box, "Frame " + (ed.items.filter(isBoardFrame).length + 1), 0);
@@ -1108,7 +1153,7 @@ export class InputController {
           ed.commit(frameItems(ed.items, frame), "Draw frame", [frame.id]);
           break;
         }
-        const result = connectShape(s, ed.items, 14 / ed.view.zoom, ed.shapeKind === "connector");
+        const result = connectShape(s, ed.interactionItems, 14 / ed.view.zoom, ed.shapeKind === "connector");
         if (ed.shapeKind === "connector") {
           ed.setTool("lasso");
           ed.commit([...ed.items, result], "Connect", [result.id]);
@@ -1129,7 +1174,7 @@ export class InputController {
       }
       case "note": {
         if (cancelled) break;
-        const hit = topItemAt(ed.items, g.start, 2 / ed.view.zoom);
+        const hit = topItemAt(this.renderer.screenItems(ed.interactionItems), g.start, 2 / ed.view.zoom);
         if (hit && hit.type === "note") {
           ed.select([hit.id]);
           this.cb.editNote(hit.id);
@@ -1148,14 +1193,14 @@ export class InputController {
           color: ed.noteColor,
           fontSize: 20 / ed.view.zoom,
         };
-        ed.commit([...ed.items, captureInPanel(ed.items, note, g.start)], "Add note");
+        ed.commit([...ed.items, captureInPanel(ed.interactionItems, note, g.start)], "Add note");
         this.cb.editNote(note.id);
         break;
       }
       case "text": {
         if (cancelled) break;
         // Tapping text that is already there edits it instead of starting a new box.
-        const hit = topItemAt(ed.items, g.start, 4 / ed.view.zoom);
+        const hit = topItemAt(this.renderer.screenItems(ed.interactionItems), g.start, 4 / ed.view.zoom);
         if (hit && (hit.type === "text" || hit.type === "note")) {
           ed.setTool("lasso");
           ed.select([hit.id]);
@@ -1170,6 +1215,16 @@ export class InputController {
         break;
       case "point":
         this.cb.point(cancelled ? "cancel" : "end", e?.clientX ?? 0, e?.clientY ?? 0);
+        break;
+      case "blockedMove":
+        // Picking a protected frame or pinned line is still a valid selection.
+        // Wait for a drag before explaining why it cannot move.
+        if (g.lockedFrame && !cancelled && e) {
+          const p = this.world(e);
+          if (Math.hypot(p.x - g.start.x, p.y - g.start.y) * ed.view.zoom > TAP_SLOP)
+            this.cb.toast?.("Unlock the contents before moving this frame.");
+        }
+        ed.emit("selection");
         break;
       case "pan":
         if (g.quick && !cancelled && e && Math.hypot(e.clientX - g.lastX, e.clientY - g.lastY) <= TAP_SLOP) {

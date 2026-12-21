@@ -312,5 +312,6 @@ const evidence = process.env.REVIEW_DIR;
     await button("Close tour",dialog).click();
     assert.deepEqual(errors,[]);
     console.log("Tour playback, pause, seeking, replay and reduced motion passed");
+    await require("./focus.cjs")(browser);
   } finally { await browser.close(); }
 })();

@@ -143,10 +143,11 @@ const mockDownloads = require("./preview.cjs");
       }
     }
     for (const [section, file] of [
-      ["organize", "layers-phone.png?v=022"],
+      ["organize", "layers-phone.png?v=023"],
       ["organize", "selection-phone.png?v=021"],
       ["present", "frame-titles.jpg?v=021"],
       ["present", "frame-titles-phone.png"],
+      ["present", "frame-contents.png"],
     ]) {
       await locate('.categories a[href="#' + section + '"]').click();
       const link = locate('#' + section + ' a[href="/media/' + file + '"]');
@@ -220,11 +221,11 @@ const mockDownloads = require("./preview.cjs");
     }
     console.log("All 16 practice guides use the current artwork revision and decode successfully");
     const current = "v" + require("../../package.json").version;
-    const prior = await open({}, "v0.2.1");
+    const prior = await open({}, "v0.2.2");
     await prior.locator("#stable-note").waitFor();
     assert.equal(await prior.locator("#release-note").isVisible(), false);
-    assert.match(await prior.locator("[data-exe]").first().getAttribute("href"), /v0\.2\.1\/.*\.exe$/);
-    assert.match(await prior.locator("[data-flatpak]").getAttribute("href"), /v0\.2\.1\/.*\.flatpak$/);
+    assert.match(await prior.locator("[data-exe]").first().getAttribute("href"), /v0\.2\.2\/.*\.exe$/);
+    assert.match(await prior.locator("[data-flatpak]").getAttribute("href"), /v0\.2\.2\/.*\.flatpak$/);
     await prior.close();
 
     for (const scenario of ["draft", "preview", "different", "empty", "missing hash", "foreign", "offline"]) {

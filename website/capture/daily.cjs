@@ -6,6 +6,35 @@ const fs = require("node:fs");
 const dir = path.resolve("dist");
 const board = fs.readFileSync("website/boards/Whitey-Night-Class.whitey", "utf8");
 
+async function captureFrameCheck(p) {
+  await p.setViewportSize({ width: 1136, height: 720 });
+  // In this disposable copy, two lines of the ring belong to the board. One star crosses the page edge.
+  await p.evaluate(() => {
+    const ed = whitey.editor;
+    ed.setTool("lasso");
+    ed.fitToContent();
+    ed.commit(ed.items.map(item => {
+      if (item.id === "sky-45" || item.id === "sky-46") return { ...item, frameId: undefined };
+      if (item.id === "sky-54") return { ...item, points: item.points.map((n, i) => i % 3 ? n : n + 170) };
+      return item;
+    }), "Prepare the Saturn exercise", ["rings"]);
+  });
+  await p.locator(".save-state").filter({ hasText: /Saved/ }).waitFor();
+  await p.getByRole("button", { name: "Board tools", exact: true }).click();
+  await p.getByRole("button", { name: "Check frame contents", exact: true }).click();
+  const review = p.locator(".frame-contents");
+  await review.getByText("31 attached · 31 in PDF").waitFor();
+  await review.getByText(/1 may be clipped/).waitFor();
+  await review.getByText(/0 of 2 chosen/).waitFor();
+  await review.getByLabel("Select all loose ink").check();
+  await review.getByText("33 attached · 33 in PDF").waitFor();
+  await review.getByLabel("Select all loose ink").uncheck();
+  await review.getByText("31 attached · 31 in PDF").waitFor();
+  await p.locator(".toast-msg").waitFor({ state: "hidden" });
+  await p.mouse.move(10, 10);
+  await p.screenshot({ path: "website/media/frame-contents.png", animations: "disabled" });
+}
+
 async function capture(browser, phone) {
   const p = await browser.newPage({
     viewport: phone ? { width: 360, height: 716 } : { width: 1440, height: 900 },
@@ -64,18 +93,25 @@ async function capture(browser, phone) {
     await p.locator(".main-menu").getByText("View & layers").tap();
     await p.locator(".popover").getByText("View layers").tap();
     const panel = p.locator("#layers");
+    await panel.getByRole("button", { name: "Find layers" }).tap();
+    await panel.getByLabel("Layer frame").selectOption({ label: "Talk plan" });
+    await panel.getByLabel("Layer type").selectOption({ label: "Notes" });
     await panel.getByRole("button", { name: "Select multiple" }).tap();
-    await panel.locator(".layers-scroll").evaluate(el => { el.scrollTop = el.scrollHeight; });
     for (const title of ["Note: Find a view", "Note: Draw the rings"]) {
       await panel.locator(".layer-name").filter({ hasText: title }).tap();
     }
     await panel.getByText("2 selected").waitFor();
     await panel.getByRole("button", { name: "Group", exact: true }).waitFor();
-    const selected = panel.getByRole("option", { selected: true });
+    await panel.getByRole("button", { name: "Move", exact: true }).waitFor();
+    const list = panel.getByRole("listbox");
+    assert.equal(await list.getByRole("option").count(), 3);
+    const selected = list.getByRole("option", { selected: true });
     assert.equal(await selected.count(), 2);
-    await panel.getByText("Note: Give the talk", { exact: true }).evaluate(el => el.closest(".layer-row").scrollIntoView({ block: "start" }));
+    await panel.getByText("Note: Give the talk", { exact: true }).waitFor();
     await p.evaluate(() => document.fonts.ready);
     await p.screenshot({ path: "website/media/layers-phone.png", animations: "disabled" });
+  } else {
+    await captureFrameCheck(p);
   }
   await p.close();
 }

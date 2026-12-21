@@ -4,6 +4,42 @@
   background:var(--surface); min-height:40px; padding:0 15px 0 8px;
 }
 .board-back[hidden], [data-presenting] .board-back { display:none; }
+.dlg.similar { width: min(390px, calc(100vw - 36px)); }
+.similar-sample, .similar-scope {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.similar-sample {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  padding: 6px 12px;
+  border-radius: 14px;
+}
+.similar-sample label:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.similar-sample input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.similar-sample i { width: 20px; height: 20px; border: 1px solid #0002; border-radius: 6px; }
+.similar-scope { overflow-wrap: anywhere; font-size: 14px; }
+.similar-scope select {
+  min-height: 44px;
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding-inline: 10px;
+}
+.similar .actions button { min-height: 44px; }
 .dlg.board-choices { width:min(390px,calc(100vw - 36px)); }
 .board-list { overflow-y:auto; max-height:50dvh; }
 .board-list .menu-item { min-height:44px; white-space:normal; text-align:left; width:100%; }

@@ -189,6 +189,8 @@ def media_and_ink(app, data):
     draw()
     app.step("annotated")
     app.screenshot("annotation")
+    app.step("organize")
+    app.screenshot("organized")
 
 
 def check(app, data, small):

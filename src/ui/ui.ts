@@ -76,6 +76,7 @@ export interface AppActions {
   insertPicture(): void;
   ideas(): void;
   presentFrames(id: string): void;
+  focusFrame(id: string): void;
   practiceCopy(): void;
   /** A link card for this address, in the middle of the screen (or at `at`). */
   addLinkCard(url: string, at?: Vec | null): void;
@@ -311,8 +312,10 @@ export class WhiteyUI {
     private readonly editor: Editor,
     private readonly renderer: Renderer,
     private readonly actions: AppActions,
-    assets: AssetStore,
+    readonly assets: AssetStore,
   ) {
+    // Crop, replay and page export keep original bitmaps while their dialog is open.
+    assets.originalsInUse = () => this.dialog.open;
     this.edges = new EdgeNotes(this,editor,renderer,assets);
     this.boardTools = new BoardTools(this, editor, renderer, actions);
     this.maps = new MapTools(editor, this);
@@ -885,17 +888,17 @@ export class WhiteyUI {
           this.tile("note", "Sticky note", () => this.addNoteAt(this.screenCenter())),
           this.tile("text", "Text", () => this.addText(this.screenCenter())),
           this.tile("picture", "Picture", () => this.actions.insertPicture()),
-          this.tile("pdf", "PDF pages", () => this.actions.insertPdf()),
+          ...(ed.focusFrameId ? [] : [this.tile("pdf", "PDF pages", () => this.actions.insertPdf())]),
           this.tile("link", "Link", () => void this.askForLink()),
           shape("rect"),
           shape("ellipse"),
           shape("line"),
           shape("arrow"),
           shape("connector"),
-          shape("boardFrame"),
+          ...(ed.focusFrameId ? [] : [shape("boardFrame")]),
           shape("diamond"),
           shape("triangle"),
-          this.tile("tidy", "Make Room", () => this.makeRoom()),
+          ...(ed.focusFrameId ? [] : [this.tile("tidy", "Make Room", () => this.makeRoom())]),
           this.tile("inkText", "Ideas to sticky notes", () => this.actions.ideas()),
           this.tile("mindMap", "Mind map", () => this.maps.start(this.screenCenter())),
         ),
@@ -910,7 +913,7 @@ export class WhiteyUI {
     const w = 220 / ed.view.zoom;
     const h = 160 / ed.view.zoom;
     const note: NoteItem = { id: newId("n"), type: "note", x: at.x - w / 2, y: at.y - h / 2, w, h, text: "", color: ed.noteColor, fontSize: 20 / ed.view.zoom };
-    ed.commit([...ed.items, captureInPanel(ed.items, note, at)], "Add note");
+    ed.commit([...ed.items, captureInPanel(ed.interactionItems, note, at)], "Add note");
     this.editNote(note.id);
   }
 
@@ -1085,8 +1088,8 @@ export class WhiteyUI {
     for (const s of document.querySelectorAll<HTMLElement>("[data-width]"))
       s.setAttribute("aria-pressed", String(Number(s.dataset.width) === ed.activeWidthIndex));
     this.paletteCompactBtn.innerHTML = `<span style="width:20px;height:20px;border-radius:50%;background:${ed.activeColor};box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)${ed.dash && inkTool ? ";outline:2px dashed rgba(59,56,51,.5);outline-offset:2px" : ""}"></span>`;
-    this.undoBtn.disabled = !ed.history.canUndo || ed.readOnly;
-    this.redoBtn.disabled = !ed.history.canRedo || ed.readOnly;
+    this.undoBtn.disabled = !ed.canUndo || ed.readOnly;
+    this.redoBtn.disabled = !ed.canRedo || ed.readOnly;
     const pinned = this.actions.isPinned();
     this.pinBtn.innerHTML = pinned ? ICONS.pin : ICONS.pinOff;
     this.pinBtn.setAttribute("aria-pressed", String(pinned));
@@ -1241,6 +1244,7 @@ export class WhiteyUI {
     const ed = this.editor;
     this.popover(this.shapeBtn, (p) => {
       for (const k of ["rect", "ellipse", "line", "arrow", "diamond", "triangle", "connector", "boardFrame"] as DrawingTool[]) {
+        if (ed.focusFrameId && k === "boardFrame") continue;
         p.append(
           this.menuItem(k, SHAPE_LABEL[k], SHAPE_KEY[k], () => {
             ed.shapeKind = k;
@@ -1250,7 +1254,7 @@ export class WhiteyUI {
           }),
         );
       }
-      p.append(this.menuItem("tidy", "Make Room", null, () => this.makeRoom()));
+      if (!ed.focusFrameId) p.append(this.menuItem("tidy", "Make Room", null, () => this.makeRoom()));
       p.append(this.menuItem("inkText", "Ideas to sticky notes", null, () => this.actions.ideas()));
       p.append(this.menuItem("mindMap", "Mind map", null, () => this.maps.start(this.screenCenter())));
       const sepEl = document.createElement("div");
@@ -2171,7 +2175,7 @@ export class WhiteyUI {
   }
 
   /** Space taken by the toolbar at the top and the status bar or dock at the bottom. */
-  chromeInsets(): { top: number; bottom: number; left: number; right: number } {
+  chromeInsets(includeFocus = true): { top: number; bottom: number; left: number; right: number } {
     // Phones lay out their own dock, whatever side the desktop toolbar was set to.
     const pos = this.isPhone() ? "top" : this.layout.pos;
     const tabs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tabs-h")) || 0;
@@ -2199,6 +2203,10 @@ export class WhiteyUI {
         if (pos === "left") left = Math.max(left, bar.right + 6);
         if (pos === "right") right = Math.max(right, window.innerWidth - bar.left + 6);
       }
+    }
+    if (includeFocus && this.editor.focusFrameId) {
+      const focus = document.querySelector(".frame-focus");
+      if (focus) top = Math.max(top, focus.getBoundingClientRect().bottom + 6);
     }
     return { top, bottom, left, right };
   }
@@ -2417,6 +2425,16 @@ export class WhiteyUI {
     this.zoomLabel.textContent = `${Math.round(this.editor.view.zoom * 100)}%`;
   }
 
+  /** A hardware Back first dismisses the control in front of the focused frame. */
+  backInFrame(): void {
+    if (this.dialog.open) {
+      if (this.dialog.requestClose) this.dialog.requestClose();
+      else this.dialog.close();
+    } else if (this.openPopover) this.closePopover();
+    else if (this.isEditingNote) this.commitNoteEdit();
+    else this.actions.dismissOverlays();
+  }
+
   setLayersOpen(open: boolean): void {
     this.layersBtn.setAttribute("aria-pressed", String(open));
   }
@@ -2474,7 +2492,7 @@ export class WhiteyUI {
   /** Open the inline editor for a sticky note or a text layer. */
   editNote(id: string): void {
     if (this.editingId) this.commitNoteEdit();
-    const note = this.editor.items.find((i) => i.id === id);
+    const note = this.editor.interactionItems.find((i) => i.id === id);
     if (!note || (note.type !== "note" && note.type !== "text") || this.editor.readOnly) return;
     if (note.type==="text"&&note.letter) return this.actions.comics("edit",note.id);
     if (isIdea(note)) this.maps.revealForTyping(note);
@@ -2550,7 +2568,7 @@ export class WhiteyUI {
   private positionNoteEditor(): void {
     const id = this.editingId;
     if (!id) return;
-    const note = this.editor.items.find((i) => i.id === id);
+    const note = this.editor.interactionItems.find((i) => i.id === id);
     if (!note || (note.type !== "note" && note.type !== "text")) {
       this.editingId = null;
       this.noteEditor.hidden = true;
@@ -2637,7 +2655,7 @@ export class WhiteyUI {
       ...this.actions.fonts.newTextFont(),
     };
     ed.setTool("lasso");
-    ed.commit([...ed.items, captureInPanel(ed.items, item, at)], "Add text", [item.id]);
+    ed.commit([...ed.items, captureInPanel(ed.interactionItems, item, at)], "Add text", [item.id]);
     this.editNote(item.id);
   }
 

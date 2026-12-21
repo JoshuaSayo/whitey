@@ -1,3 +1,4 @@
+import { frameProtection, focusedEdit } from "../model/frame-focus";
 import { captureNew, frameMembers, isBoardFrame } from "../model/board-frames";
 import type { Ruler } from "../model/aids";
 import { withContents } from "../model/masks";
@@ -107,6 +108,85 @@ export class Editor {
   tool: Tool = "pen";
   /** Temporary preference for capturing new marks when two frames overlap. */
   annotationFrame?: string;
+  private focus?: {
+    id: string;
+    view: View;
+    tool: Tool;
+    previous: Tool;
+    shape: Editor["shapeKind"];
+    protectedIds: Set<string>;
+    steps: WeakSet<HistoryEntry>;
+    cache?: { source: readonly Item[]; members: readonly Item[] };
+  };
+  onFocusBlocked?: () => void;
+
+  get focusFrameId() { return this.focus?.id; }
+  get focusProtection(): ReadonlySet<string> | undefined { return this.focus?.protectedIds; }
+  get documentView(): View { return this.focus?.view ?? this.view; }
+
+  /** The document always contains every layer. Only picking and input use this list. */
+  get interactionItems(): readonly Item[] {
+    const f = this.focus;
+    if (!f) return this.items;
+    if (f.cache?.source !== this.items) {
+      f.cache = { source: this.items, members: this.items.filter(it => !f.protectedIds.has(it.id)) };
+    }
+    return f.cache.members;
+  }
+
+  enterFrameFocus(id: string): boolean {
+    const frame = this.items.find(it => it.id === id);
+    if (this.focus || this.readOnly || this.presenting || this.inTransient ||
+        !isBoardFrame(frame) || !isPickable(frame)) return false;
+    this.stopGlide();
+    this.focus = { id, view: this.view, tool: this.tool, previous: this.previousTool,
+      shape: this.shapeKind, protectedIds: frameProtection(this.items, id), steps: new WeakSet() };
+    // A frame cannot nest inside itself. Offer an ordinary rectangle until Done.
+    if (this.shapeKind === "boardFrame") this.shapeKind = "rect";
+    this.selection = new Set();
+    this.live = {};
+    this.emit("selection", "view", "overlay");
+    return true;
+  }
+
+  leaveFrameFocus(): boolean {
+    const f = this.focus;
+    if (!f) return false;
+    this.cancelTransient();
+    this.focus = undefined;
+    this.shapeKind = f.shape;
+    this.selection = new Set();
+    this.live = {};
+    this.setTool(f.tool);
+    this.previousTool = f.previous;
+    this.setView(f.view);
+    this.emit("selection", "overlay");
+    return true;
+  }
+
+  private record(entry: HistoryEntry) {
+    this.focus?.steps.add(entry);
+    this.history.push(entry);
+  }
+
+  get canUndo() {
+    const step = this.history.peek();
+    return !!step && (!this.focus || this.focus.steps.has(step));
+  }
+
+  get canRedo() {
+    const step = this.history.peekRedo();
+    return !!step && (!this.focus || this.focus.steps.has(step));
+  }
+
+  private scopeEdit(next: readonly Item[]) {
+    const f = this.focus;
+    if (!f) return next;
+    const result = focusedEdit(this.items, next, f.id, f.protectedIds);
+    if (!result) this.onFocusBlocked?.();
+    return result;
+  }
+
   previousTool: Tool = "eraser";
   penControls = penControls();
   lassoFilter: LassoFilter = "all";
@@ -159,6 +239,7 @@ export class Editor {
   }
   set readOnly(locked: boolean) {
     if (locked === this.lockedForEditing) return;
+    if (locked) this.leaveFrameFocus();
     this.lockedForEditing = locked;
     // A safety copy can finish after the loaded items have already painted.
     this.emit("access");
@@ -208,6 +289,7 @@ export class Editor {
 
   /** Put a board on screen. `history` brings back its Undo steps (another tab she returns to). */
   load(items: readonly Item[], view: View, look: BoardLook = DEFAULT_LOOK, spots: readonly Spot[] = [], history?: HistoryState): void {
+    this.leaveFrameFocus();
     this.stopGlide();
     this.ruler = undefined;
     this.fade = undefined;
@@ -244,11 +326,13 @@ export class Editor {
   /** Replace the item list as one undoable step. */
   commit(next: readonly Item[], label: string, selectionAfter?: Iterable<string>): void {
     if (this.readOnly) return;
-    next = followTargets(captureNew(this.items, next, this.annotationFrame));
+    const scoped = this.scopeEdit(next);
+    if (!scoped) return;
+    next = followTargets(this.focus ? scoped : captureNew(this.items, scoped, this.annotationFrame));
     const selBefore = [...this.selection];
-    const selAfter = selectionAfter ? [...selectionAfter] : this.pruneSelection(next, this.selection);
+    const selAfter = selectionAfter ? [...selectionAfter].filter(id => !this.focusProtection?.has(id)) : this.pruneSelection(next, this.selection);
     if (next === this.items && sameIds(selBefore, selAfter)) return;
-    this.history.push({ label, before: this.items, after: next, selectionBefore: selBefore, selectionAfter: selAfter });
+    this.record({ label, before: this.items, after: next, selectionBefore: selBefore, selectionAfter: selAfter });
     this.items = next;
     this.selection = new Set(selAfter);
     this.emit("items", "selection", "history");
@@ -263,7 +347,9 @@ export class Editor {
   updateTransient(next: readonly Item[]): void {
     if (this.transientBase === null || this.readOnly) return;
     if (next === this.items) return;
-    this.items = followTargets(next);
+    const scoped = this.scopeEdit(next);
+    if (!scoped) return;
+    this.items = followTargets(scoped);
     this.emit("items");
   }
 
@@ -271,9 +357,9 @@ export class Editor {
     const base = this.transientBase;
     this.transientBase = null;
     if (base === null) return;
-    const selAfter = selectionAfter ? [...selectionAfter] : this.pruneSelection(this.items, this.selection);
+    const selAfter = selectionAfter ? [...selectionAfter].filter(id => !this.focusProtection?.has(id)) : this.pruneSelection(this.items, this.selection);
     if (base !== this.items) {
-      this.history.push({
+      this.record({
         label,
         before: base,
         after: this.items,
@@ -299,6 +385,7 @@ export class Editor {
   /** Replace the whole board. Frames on the outgoing board must not capture incoming items. */
   restoreBackup(doc: WhiteyDocument): void {
     if (this.inTransient || this.readOnly) return;
+    this.leaveFrameFocus();
     const entry: HistoryEntry = {
       label: "Restore backup",
       before: this.items, after: followTargets(doc.items),
@@ -329,12 +416,14 @@ export class Editor {
 
   undo(): void {
     if (this.inTransient || this.readOnly) return;
+    if (!this.canUndo) return;
     const entry = this.history.undo();
     if (entry) this.applyStep(entry, "before");
   }
 
   redo(): void {
     if (this.inTransient || this.readOnly) return;
+    if (!this.canRedo) return;
     const entry = this.history.redo();
     if (entry) this.applyStep(entry, "after");
   }
@@ -347,7 +436,7 @@ export class Editor {
   dropLastStep(label: string, id: string): boolean {
     if (this.inTransient || this.readOnly) return false;
     const e = this.history.peek();
-    if (!e || e.label !== label || e.before.some((i) => i.id === id) || !e.after.some((i) => i.id === id)) return false;
+    if (!this.canUndo || !e || e.label !== label || e.before.some((i) => i.id === id) || !e.after.some((i) => i.id === id)) return false;
     if (e.after !== this.items) return false;
     this.history.dropLast();
     this.items = e.before;
@@ -365,7 +454,7 @@ export class Editor {
   // ----- selection --------------------------------------------------------
 
   select(ids: Iterable<string>, additive = false): void {
-    const expanded = this.pickable(expandToGroups(this.items, ids));
+    const expanded = this.pickable(expandToGroups(this.interactionItems, ids));
     if (additive) for (const id of this.selection) expanded.add(id);
     this.selection = expanded;
     this.emit("selection");
@@ -380,7 +469,7 @@ export class Editor {
   private pickable(ids: Iterable<string>): Set<string> {
     const want = new Set(ids);
     if (want.size === 0) return want;
-    return new Set(this.items.filter((i) => want.has(i.id) && isPickable(i)).map((i) => i.id));
+    return new Set(this.interactionItems.filter((i) => want.has(i.id) && isPickable(i)).map((i) => i.id));
   }
 
   clearSelection(): void {
@@ -397,7 +486,7 @@ export class Editor {
   }
 
   selectAll(): void {
-    this.selection = new Set(this.items.filter(isPickable).map((i) => i.id));
+    this.selection = new Set(this.interactionItems.filter(isPickable).map((i) => i.id));
     this.emit("selection");
   }
 
@@ -505,6 +594,7 @@ export class Editor {
    */
   patchItem(id: string, patch: (it: Item) => Item, label: string, foldInto?: string): boolean {
     if (this.readOnly || this.inTransient) return false;
+    if (this.focusProtection?.has(id)) return false;
     const at = this.items.findIndex((i) => i.id === id);
     if (at < 0) return false;
     const changed = patch(this.items[at]);
@@ -512,10 +602,12 @@ export class Editor {
     const next = this.items.slice();
     next[at] = changed;
     const last = this.history.peek();
-    if (foldInto && last && last.label === foldInto && last.after === this.items && !last.before.some((i) => i.id === id)) {
+    if (foldInto && this.canUndo && last && last.label === foldInto && last.after === this.items && !last.before.some((i) => i.id === id)) {
+      const scoped = this.scopeEdit(next);
+      if (!scoped) return false;
       this.history.dropLast();
-      this.items = followTargets(next);
-      this.history.push({ ...last, after: this.items });
+      this.items = followTargets(scoped);
+      this.record({ ...last, after: this.items });
       this.emit("items", "history");
       return true;
     }

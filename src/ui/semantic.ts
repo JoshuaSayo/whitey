@@ -31,7 +31,7 @@ export function semanticZoom(
   let scheduled = false;
   function render() {
     scheduled = false;
-    if (ed.view.zoom >= 0.58) {
+    if (ed.focusFrameId || ed.view.zoom >= 0.58) {
       layer.replaceChildren();
       return;
     }

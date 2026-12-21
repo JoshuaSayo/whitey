@@ -254,7 +254,7 @@ export class ClipboardController {
     if (ed.readOnly || items.length === 0) return;
     const d = pasteOffset(items, ed.items, STEP_PX / ed.view.zoom);
     const placed = translateAll(items, d, d).map(it =>
-      it.type === "image" || it.type === "pose" || it.type === "text" ? captureInPanel(ed.items, it, { x: it.x + it.w/2, y: it.y + it.h/2 }) : it);
+      it.type === "image" || it.type === "pose" || it.type === "text" ? captureInPanel(ed.interactionItems, it, { x: it.x + it.w/2, y: it.y + it.h/2 }) : it);
     if (ed.tool !== "lasso") {
       ed.setTool("lasso");
       this.hooks.onToolChanged();

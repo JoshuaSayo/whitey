@@ -134,7 +134,7 @@ test("GIF has a real animation and video exports have the correct container and 
   await draw(page, 410);
   await page.locator("#record-badge").click();
   const format = page.getByLabel("Format",{exact:true});
-  await expect(format).toBeEnabled();
+  await expect(format).toBeEnabled({ timeout: 15_000 });
   const supported = await format.locator("option").evaluateAll(list => list.map(o => (o as HTMLOptionElement).value));
   expect(supported).toContain("gif");
   for (const kind of supported) {
@@ -165,13 +165,41 @@ test("GIF has a real animation and video exports have the correct container and 
   await expect(page.locator(".replay-status")).toContainText("cancelled");
 });
 
+test("replay can be viewed while the device checks video formats", async ({ page }) => {
+  await page.addInitScript(() => {
+    const probe = new Promise<void>(resolve => window.addEventListener("finish-probe", () => resolve(), { once: true }));
+    VideoEncoder.isConfigSupported = async config => {
+      await probe;
+      return { supported: false, config };
+    };
+  });
+  await open(page);
+  await draw(page);
+  await menu(page);
+  const play = page.locator(".replay-play");
+  const seek = page.getByLabel("Replay position");
+  const save = page.locator(".save-replay");
+  await expect(play).toBeEnabled();
+  await seek.fill("240");
+  await expect(seek).toHaveValue("240");
+  await expect(page.getByLabel("Format", { exact: true })).toBeDisabled();
+  await expect(save).toBeDisabled();
+  await expect(save).toHaveText("Checking…");
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-probe")));
+  await expect(save).toHaveText("Export GIF");
+  await expect(save).toBeEnabled();
+  await expect(seek).toHaveValue("240");
+});
+
 test("video presets render a full HD file, keep previews small and leave GIF independent", async ({ page }) => {
+  // The first hardware capability probe can take over five seconds on a cold device.
+  test.setTimeout(60_000);
   await open(page);
   await draw(page);
   await menu(page);
   const format = page.getByLabel("Format", { exact: true });
   const size = page.getByLabel("Resolution");
-  await expect(format).toBeEnabled();
+  await expect(format).toBeEnabled({ timeout: 15_000 });
   await format.selectOption("webm");
   await size.selectOption("2160");
   await expect(page.locator(".replay-pixels")).toHaveText("3840 × 2160");

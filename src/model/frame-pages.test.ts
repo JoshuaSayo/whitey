@@ -1,5 +1,6 @@
 import { it, expect } from "vitest";
 import { framePages } from "./frame-pages";
+import { resolvePanels } from "./masks";
 import { buildPagePdf } from "./pdf";
 import { captureNew, makeFrame, resolveFrameIds } from "./board-frames";
 import { placePages } from "./pdf-pages";
@@ -32,6 +33,21 @@ it("defaults to board order and excludes hidden, unrelated and off-page work", (
   ]);
   expect(framePages([{ ...first, hidden: true }, ...items.slice(1)]).map((p) => p.name)).toEqual(["Two"]);
 });
+it("uses the same masked and reflowed bounds in the frame check and the exported page", () => {
+  const panel = { ...first, id: "panel", frame: undefined, panel: { radius: 0 }, frameId: first.id, x2: 75 };
+  const items = resolvePanels([
+    first, second, panel,
+    { ...mark, id: "foreign", frameId: second.id, panelId: panel.id },
+    { ...mark, id: "outside", frameId: first.id, panelId: panel.id, points: [95, 30, .5, 111, 32, .5] },
+    { ...mark, id: "ink", frameId: first.id, panelId: panel.id },
+    { id: "reflowed", type: "text", x: 5, y: -90, w: 85, h: 20, fontSize: 20, color: "#333333",
+      text: "Restored type", frameId: first.id },
+  ]);
+  const pages = framePages(items, i => i.id === "reflowed"
+    ? { minX: 5, minY: -90, maxX: 90, maxY: 45 } : { minX: 0, minY: 0, maxX: 120, maxY: 300 });
+  expect(pages.map(p => [p.id, p.items.map(i => i.id)])).toEqual([[first.id, ["panel", "ink", "reflowed"]]]);
+});
+
 it("keeps a renamed PDF sheet at its original paper size", () => {
   const placed = placePages([], [{ number: 3, width: 360, height: 480, src: "sheet.jpg" }], "grid", {
     x: 240,

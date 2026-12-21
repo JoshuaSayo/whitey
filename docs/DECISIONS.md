@@ -620,3 +620,21 @@ Keep the original angle. A box or oval stretches along its own axes to meet the 
 D17 calls for a per-user startup choice. The plugin’s default could register for all accounts on an elevated launch. Keep its status check and route writes through one desktop command. On Windows, request current-user registration explicitly and check the saved state. Refuse to change a startup target belonging to another install.
 
 The standard uninstaller removes the per-user entry. On a full uninstall the additional hook checks the legacy machine entry against this installation’s executable before removing it. Updates leave both alone. Never request elevation for cleanup. A protected legacy entry can require an administrator.
+
+## D90. Keep frame focus local to the editing session (2026-12-21)
+
+One board can hold several overlapping drafts. Keep the complete immutable scene available for saving, replay and export. While a frame has focus, offer only its editable members as interaction targets. Protect a group, clipping panel, linked endpoint or branch that spans the boundary as a unit. Check identity and relative order of the protected items at the editor write boundary. Newly drawn work belongs to the active frame even across its margin.
+
+Keep the entry camera, tool and history boundary in memory. Done restores the view. Save uses the entry camera, and reopening always shows the full board. The document stays at format 18.
+
+## D91. Review printed and loose work before changing ownership (2026-12-21)
+
+Moving a frame can carry panel and mind map children. A PDF additionally requires explicit page membership and visible artwork in the page bounds. The contents check shares the page planner with PDF export. It previews eligible loose strokes with an optional attachment step. A loose note contributes to a count only. Confirmation applies the selected strokes in one undoable edit after checking the board is still current.
+
+## D92. Move layers by identity (2026-12-21)
+
+The destination is a real layer, even when search hides neighboring rows. Gather the selected items in their existing order and insert them together above or below that layer. Focused moves use only the frame's slots in the full stack. A Drawing row is a convenience for adjacent strokes. Only real groups and clipped panels require their members to stay together.
+
+## D93. Let the replay start while video support is checked (2026-12-21)
+
+The first video capability check took up to six seconds on a cold browser. Play and seek need only the board artwork. Enable them as soon as it is ready and preserve the playback position when the supported formats arrive. Keep export disabled until the device has confirmed the choices for the current layout.
