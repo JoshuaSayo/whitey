@@ -17,6 +17,7 @@ import {
   linkBadgeAt,
   linkOf,
   normalizeAngle,
+  resizeNoteSide,
   rotateItem,
   scaleItem,
   topItemAt,
@@ -82,6 +83,7 @@ type Gesture =
   | {
       kind: "resize";
       handle: HandleId;
+      start: Vec;
       anchor: Vec;
       box: BBox;
       base: Map<string, Item>;
@@ -501,11 +503,20 @@ export class InputController {
 
     if (box && !isConnector(single)) {
       const reach = e.pointerType === "touch" ? HANDLE_HIT_TOUCH : HANDLE_HIT;
-      const rh = rotateHandle(box);
-      if (!ed.selectedItems().some(isBoardFrame) && Math.hypot(rh.x - sx, rh.y - sy) <= reach) return this.startRotate(p);
-      for (const h of selectionHandles(box)) {
-        if (Math.hypot(h.x - sx, h.y - sy) <= reach) return this.startResize(h.id);
+      // Touch targets overlap below a selection. Follow the nearest handle.
+      const handles: { id: HandleId | "rotate"; x: number; y: number }[] = selectionHandles(box);
+      if (!ed.selectedItems().some(isBoardFrame)) handles.push({ id: "rotate", ...rotateHandle(box) });
+      let nearest: HandleId | "rotate" | undefined;
+      let distance = reach;
+      for (const h of handles) {
+        const d = Math.hypot(h.x - sx, h.y - sy);
+        if (d <= distance) {
+          nearest = h.id;
+          distance = d;
+        }
       }
+      if (nearest === "rotate") return this.startRotate(p);
+      if (nearest) return this.startResize(nearest, p);
       if (!isBoardFrame(single) && sx >= box.minX && sx <= box.maxX && sy >= box.minY && sy <= box.maxY && !e.shiftKey) {
         return this.startMove(p);
       }
@@ -655,7 +666,7 @@ export class InputController {
     ed.setLive(item.type === "shape" ? { shape: connectShape(item, ed.items, 14 / ed.view.zoom) } : { stroke: item as StrokeItem });
   }
 
-  private startResize(handle: HandleId): Gesture {
+  private startResize(handle: HandleId, start: Vec): Gesture {
     const ed = this.editor;
     const sel = ed.selectedItems();
     const box = itemsBBox(sel);
@@ -672,6 +683,7 @@ export class InputController {
     return {
       kind: "resize",
       handle,
+      start,
       anchor,
       box,
       base,
@@ -841,12 +853,11 @@ export class InputController {
         const { box, anchor, handle } = g;
         const bw = Math.max(1e-6, box.maxX - box.minX);
         const bh = Math.max(1e-6, box.maxY - box.minY);
-        let sxScale = 1;
-        let syScale = 1;
-        if (handle.includes("e")) sxScale = (p.x - anchor.x) / bw;
-        if (handle.includes("w")) sxScale = (anchor.x - p.x) / bw;
-        if (handle.includes("s")) syScale = (p.y - anchor.y) / bh;
-        if (handle.includes("n")) syScale = (anchor.y - p.y) / bh;
+        // Use pointer travel. The handle sits outside the artwork and can be
+        // grabbed off-centre, especially with a fingertip.
+        const dx = (p.x - g.start.x) / bw, dy = (p.y - g.start.y) / bh;
+        let sxScale = 1 + (handle.includes("e") ? dx : handle.includes("w") ? -dx : 0);
+        let syScale = 1 + (handle.includes("s") ? dy : handle.includes("n") ? -dy : 0);
         // Minimum size and no mirroring keep resize predictable.
         const minS = 8 / ed.view.zoom;
         sxScale = Math.max(minS / bw, sxScale);
@@ -865,6 +876,10 @@ export class InputController {
           ed.items.map((it) => {
             const base = g.base.get(it.id);
             if (!base) return it;
+            if (g.reflow && g.base.size === 1 && base.type === "note" && (handle === "e" || handle === "w" || handle === "s" || handle === "n")) {
+              const distance = handle === "e" || handle === "w" ? (sxScale - 1) * bw : (syScale - 1) * bh;
+              return this.renderer.fitList(resizeNoteSide(base, handle, distance));
+            }
             const scaled = scaleItem(base, anchor.x, anchor.y, sxScale, syScale, g.reflow);
             // Text layers grow or shrink in height to fit their rewrapped text.
             return scaled.type === "text" ? this.renderer.fitText(scaled) :

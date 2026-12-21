@@ -1,11 +1,15 @@
 # Testing
 
-## Whitey 0.2.1 · Phone search and frame navigation · 2026-12-21
+## Whitey 0.2.1 · Phone search, frame navigation and exports · 2026-12-21
 
 - Reproduced on a Xiaomi running Android 16 with Whitey 0.2.0. The optional handwriting prompt remained after closing Find, the keyboard left the typed match underneath it and only four of six frame names appeared on the fitted Night Class board. Browser tests reproduced these failures before the fixes.
-- Windows passed type checking, production build, 613 unit tests and 368 Chrome tests with two workers and retries off. The 360 × 461 viewport kept the matched note between the prompt and status row. Rotating from 640 × 320 to 320 × 400 kept the search controls clear of the pen rail. Closing Find and selecting Unchecked both hid the offer. Simulated recognition and downloads use the browser stand-in.
+- Windows passed type checking, production build, 614 unit tests and 372 Chrome tests with two workers and retries off. The 360 × 461 viewport kept the matched note between the prompt and status row. Rotating from 640 × 320 to 320 × 400 kept the search controls clear of the pen rail. Closing Find and selecting Unchecked both hid the offer. Simulated recognition and downloads use the browser stand-in.
 - The fitted phone example showed all six names without covering the frames. A jump with no web link in view was visible on the canvas and opened its destination. Overlapping touch areas selected the nearest marker. The desktop sample kept all six counts.
+- Compared 64 side drags on sticky notes using a mouse and simulated touch. All four sides followed the off-centre grab through eight angles, held the opposite edge and undid cleanly. Model tests include shrinking to minimum size.
+- Restoring the wide test font left three of six lines visible in a whole-board PNG and a rotated selection PNG. After the fix both downloads contained six lines. Decoded PNG, JPG and PDF artwork each showed six rows. SVG included six lines and the test font. A simulated Android share returned the complete PNG. The tests compare the saved items and check that Undo remains empty. Windows WebView2 also drew all six lines in a 528 × 596 PNG and a single undo restored the original board.
+- On a 320 × 600 screen an oversized copy moved 8.4 pixels when its hint appeared. The regression test caught the shift and then measured the same position on three consecutive frames. Early input, touch rotation and oversized placement passed three runs each. A separate browser check found no further resize warnings.
 - Windows passed formatting, Clippy with warnings denied, 25 Rust tests and the separate live fetch. Three native WebView2 sessions on a disposable profile reopened an independent tab, preserved the disk copy during a refused save, retried the edit and recovered 137 items and all five images after interrupting both working files.
+- A 1080p export test hit its time limit during a local build. A second run waited five seconds for codec support. A timed WebM decoded at 1080 × 1920. Both the isolated video suite and full run passed the original timing checks with retries off.
 - The update rehearsal used the 0.2.0 and 0.2.1 browser bundles. The sample kept its 22 strokes, pre-update backup and pin. A simulated Android bridge picked the intended APK at three sizes. The website checks covered both release summaries, offline links, motion, keyboard and touch previews.
 
 ## Whitey 0.2.0 · Stable desktop upgrade · 2026-12-21

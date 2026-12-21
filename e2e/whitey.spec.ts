@@ -539,6 +539,27 @@ test.describe("pictures and text", () => {
     expect(it[0].id).not.toBe(s0.id);
   });
 
+  test("a sticky note's side follows the grab point without tilting or moving the opposite edge", async ({ page }) => {
+    for (const rot of [0, Math.PI / 4]) {
+      const note = { id: "card", type: "note", x: -120, y: -65, w: 240, h: 130, text: "Draft", color: "#ffe498", fontSize: 18, rot };
+      const box = await page.evaluate(n => {
+        const { editor, renderer } = (window as any).whitey;
+        editor.commit([n], "Add note");
+        editor.setTool("lasso");
+        editor.select([n.id]);
+        return renderer.selectionScreenBox();
+      }, note);
+      const x = Math.round(box.maxX) + 4, y = (box.maxY + box.minY) / 2;
+      await drag(page, [[x, y], [x + 120, y]]);
+      const next = await page.evaluate(() => (window as any).whitey.renderer.selectionScreenBox());
+      expect(next.minX).toBeCloseTo(box.minX, 1);
+      expect(next.maxX - box.maxX).toBeCloseTo(120, 1);
+      expect((await items(page))[0].rot ?? 0).toBeCloseTo(rot);
+      await page.keyboard.press("Control+z");
+      expect(await items(page)).toEqual([note]);
+    }
+  });
+
   test("a picture keeps its proportions from a side handle; text gets wider without growing its font", async ({ page }) => {
     await pastePicture(page, 400, 200);
     await expect.poll(async () => (await items(page)).length).toBe(1);

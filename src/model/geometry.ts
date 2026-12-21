@@ -210,9 +210,9 @@ export function itemBBox(item: Item): BBox {
   return b;
 }
 
-export function itemsBBox(items: Iterable<Item>): BBox {
+export function itemsBBox(items: Iterable<Item>, bounds = itemBBox): BBox {
   let b = emptyBBox();
-  for (const it of items) b = unionBBox(b, itemBBox(it));
+  for (const it of items) b = unionBBox(b, bounds(it));
   return b;
 }
 
@@ -471,6 +471,25 @@ export function translateItem(item: Item, dx: number, dy: number): Item {
     case "text":
       return { ...item, x: item.x + dx, y: item.y + dy };
   }
+}
+
+/** Project a side drag onto a sticky note's own axes. The opposite handle
+ * stays in place even when a minimum dimension limits how far it can shrink. */
+export function resizeNoteSide(note: NoteItem, side: "n" | "s" | "e" | "w", distance: number): NoteItem {
+  const horizontal = side === "e" || side === "w";
+  const a = note.rot ?? 0;
+  const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+  const u = horizontal ? c : s, v = horizontal ? s : c;
+  const dw = Math.max(40 - note.w, distance * u);
+  const dh = Math.max(30 - note.h, distance * v);
+  const travel = (side === "w" || side === "n" ? -1 : 1) * (u * dw + v * dh);
+  return {
+    ...note,
+    w: note.w + dw,
+    h: note.h + dh,
+    x: note.x + ((horizontal ? travel : 0) - dw) / 2,
+    y: note.y + ((horizontal ? 0 : travel) - dh) / 2,
+  };
 }
 
 /**

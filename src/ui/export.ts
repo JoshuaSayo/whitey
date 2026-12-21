@@ -26,7 +26,7 @@ import {
 } from "../model/export";
 import { imageTarget } from "../platform/clipboard";
 import type { Platform } from "../platform/platform";
-import { backgroundColor, exportBytes } from "../render/export";
+import { backgroundColor, exportBytes, outputBounds } from "../render/export";
 import { paperColor, type Renderer } from "../render/renderer";
 import { ICONS } from "./icons";
 import { previewCanvas } from "./preview";
@@ -137,7 +137,7 @@ export function openExportDialog(d: ExportDeps, asImage = false): void {
     if (target) actions.append(save);
     actions.append(go);
 
-    const region = () => asImage ? image : exportRegion(items, opts.area, selection, screen);
+    const region = () => exportRegion(items, opts.area, selection, screen, it => outputBounds(d.renderer, it));
     const active = () => !!root.closest("dialog[open]");
 
     const render = () => {
@@ -289,14 +289,17 @@ export function openExportDialog(d: ExportDeps, asImage = false): void {
     go.onclick = () => run(!!target);
     save.onclick = () => run(false);
 
-    if (image) {
-      // Avoid promising a preview before a selected picture or font is ready.
+    // Measure the actual font before sizing the preview or enabling export.
+    const source = image?.items ?? items;
+    if (image || source.some(it => it.type === "text" && it.font && forOutput(it))) {
       go.disabled = save.disabled = true;
-      go.textContent = target ? verb + " PNG" : "Save PNG";
+      go.textContent = asImage ? (target ? verb + " PNG" : "Save PNG") : "Export";
       previewBox.textContent = "Preparing preview…";
-      void Promise.all([d.assets.whenLoaded(referencedAssets(image.items)), d.fonts?.whenReady(image.items)])
-        .then(() => { if (active()) render(); })
-        .catch(() => { previewBox.textContent = "Could not preview this selection. Try a smaller one."; });
+      void Promise.all([
+        image && d.assets.whenLoaded(referencedAssets(image.items)),
+        d.fonts?.whenReady(source),
+      ]).then(() => { if (active()) render(); })
+        .catch(() => { previewBox.textContent = "Could not prepare a preview. Try a smaller selection."; });
     } else render();
     if (!asImage && d.pages && items.some(i => isBoardFrame(i) && forOutput(i))) {
       const pages = document.createElement("button");

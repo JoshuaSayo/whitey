@@ -7,6 +7,9 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 - Find keeps the selected note above the phone keyboard. On Android, closing Find or switching to Unchecked also clears the handwriting download prompt.
 - Zoom out to see frame names above or below the drawings. On a small screen, names can wrap to two lines. Tap a name to see the frame up close.
 - Linked notes keep their arrows in view. When two arrows are close together, tapping opens the nearest one.
+- On phones, large copies stay in place when the positioning hint appears.
+- When you restore a missing font, whole-board and selection exports now include every line, even in rotated text.
+- Resize a sticky note from the side without tilting it. The handle follows your drag even if you grab it a little off centre.
 
 ## 0.2.0
 

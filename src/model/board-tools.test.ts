@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDocument, migrate, parseDocument, sanitizeLook, sanitizeSpots, serializeDocument } from "./document";
 import { eraseAt } from "./erase";
-import { hitTest, isPickable, itemBBox, itemInLasso, rotateItem, scaleItem, topItemAt, visibleItems } from "./geometry";
+import { hitTest, isPickable, itemBBox, itemInLasso, resizeNoteSide, rotateItem, scaleItem, topItemAt, visibleItems } from "./geometry";
 import { findMatches } from "./find";
 import { inkLines } from "./ink";
 import { DEFAULT_FAVORITES, sanitizeFavorites, samePreset } from "./pens";
@@ -254,6 +254,28 @@ describe("turning items", () => {
     // A tall thin lasso around the turned note.
     expect(itemInLasso(n, [35, -45, 65, -45, 65, 65, 35, 65])).toBe(true);
     expect(itemInLasso(note("flat", 0, 0, { w: 100, h: 20 }), [35, -45, 65, -45, 65, 65, 35, 65])).toBe(false);
+  });
+
+  it("keeps the opposite handle and angle when a note is stretched or reaches its minimum size", () => {
+    for (const rot of [0, Math.PI / 4, -Math.PI / 6, Math.PI / 2]) {
+      const n = note("n", 20, -15, { w: 220, h: 150, rot });
+      const before = itemBBox(n);
+      for (const [side, fixed, moving, sign] of [
+        ["e", "minX", "maxX", 1], ["w", "maxX", "minX", -1],
+        ["n", "maxY", "minY", -1], ["s", "minY", "maxY", 1],
+      ] as const) {
+        for (const distance of [70, -40, -1000]) {
+          const next = resizeNoteSide(n, side, distance);
+          const b = itemBBox(next);
+          expect(b[fixed]).toBeCloseTo(before[fixed]);
+          if (distance !== -1000) expect(b[moving]).toBeCloseTo(before[moving] + sign * distance);
+          expect(next.rot).toBe(rot);
+          expect(next.fontSize).toBe(n.fontSize);
+          expect(next.w).toBeGreaterThanOrEqual(40);
+          expect(next.h).toBeGreaterThanOrEqual(30);
+        }
+      }
+    }
   });
 
   it("scales a turned box evenly without losing its turn", () => {
