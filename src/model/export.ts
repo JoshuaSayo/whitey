@@ -55,17 +55,18 @@ export function exportRegion(
   area: ExportArea,
   selection: ReadonlySet<string>,
   screen: BBox,
+  bounds = itemBBox,
 ): { items: Item[]; bbox: BBox } | null {
   // Hidden layers stay out of exports, like in a design tool.
   items = items.filter(forOutput);
   if (area === "screen") {
-    const inView = items.filter((it) => bboxIntersects(itemBBox(it), screen));
+    const inView = items.filter((it) => bboxIntersects(bounds(it), screen));
     return { items: inView, bbox: screen };
   }
   if (area === "selection") selection = frameMembers(items, selection);
   const chosen = area === "selection" ? items.filter((it) => selection.has(it.id)) : [...items];
   if (chosen.length === 0) return null;
-  const b = itemsBBox(chosen);
+  const b = itemsBBox(chosen, bounds);
   if (isEmptyBBox(b)) return null;
   return { items: chosen, bbox: inflate(b, EXPORT_PADDING) };
 }

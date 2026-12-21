@@ -219,6 +219,53 @@ test("a board with a font this device doesn't have says so, and gets the font ba
   expect((await items(page))[0].font).toBe(otherFile);
 });
 
+for (const turned of [false, true]) {
+  test(`restoring a wider font keeps every line in a ${turned ? "rotated selection" : "whole board"} PNG without editing the board`, async ({ page }) => {
+    const caption = text("caption", 0, 0, {
+      w: 200, h: 78, text: "IIII IIII IIII IIII IIII IIII", font: FONT_FILE, fontName: FONT_NAME,
+      rot: turned ? Math.PI / 2 : 0,
+    });
+    await open(page, turned ? [caption, text("other", 500, 0)] : [caption]);
+    const before = await items(page);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Add fonts" }).click();
+    await (await chooser).setFiles(FONT_PATH);
+    await expect.poll(() => page.evaluate(f => (window as any).whitey.fonts.state(f), FONT_FILE)).toBe("ready");
+    if (turned) await selectText(page, "caption");
+
+    await page.keyboard.press("Control+Shift+E");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export PNG", exact: true }).click();
+    const bytes = readFileSync(await (await download).path());
+    // Count the actual rows of ink, reading across the image for turned text.
+    const bands = await page.evaluate(async ({ png, turned }) => {
+      const image = await createImageBitmap(new Blob([Uint8Array.from(png)], { type: "image/png" }));
+      const canvas = document.createElement("canvas");
+      canvas.width = turned ? image.height : image.width;
+      canvas.height = turned ? image.width : image.height;
+      const ctx = canvas.getContext("2d")!;
+      if (turned) ctx.setTransform(0, -1, 1, 0, 0, image.width);
+      ctx.drawImage(image, 0, 0);
+      image.close();
+      const { width, height, data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let lines = 0, inLine = false;
+      for (let y = 0; y < height; y++) {
+        let ink = false;
+        for (let x = 0; x < width; x++) {
+          const i = 4 * (y * width + x);
+          if (data[i] < 140 && data[i + 3] > 70) { ink = true; break; }
+        }
+        if (ink && !inLine) lines++;
+        inLine = ink;
+      }
+      return lines;
+    }, { png: [...bytes], turned });
+    expect(bands).toBe(6);
+    expect(await items(page)).toEqual(before);
+    expect(await page.evaluate(() => (window as any).whitey.editor.history.canUndo)).toBe(false);
+  });
+}
+
 test("Save a copy carries her fonts, and opening the copy on a fresh device adds them", async ({ page, browser }) => {
   await open(page, [text("t1", 0, 0)]);
   await selectText(page, "t1");

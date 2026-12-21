@@ -178,6 +178,32 @@ for (const [name, size] of Object.entries(SIZES)) {
 test.describe("touch input", () => {
   test.use({ viewport: SIZES["phone portrait"], hasTouch: true, isMobile: true });
 
+  test("tablet fingers can grab both sides of a tilted note without hitting the toolbar or turn handle", async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 800 });
+    await open(page);
+    const cdp = await page.context().newCDPSession(page);
+    const box = () => page.evaluate(() => (window as any).whitey.renderer.selectionScreenBox());
+    await page.evaluate(() => {
+      const e = (window as any).whitey.editor;
+      e.commit([{ id: "n", type: "note", x: -120, y: -65, w: 240, h: 130, rot: Math.PI / 4,
+        color: "#fbeb85", text: "Draft", fontSize: 18 }], "Add note");
+      e.setTool("lasso");
+      e.select(["n"]);
+    });
+    await expect(page.locator("#contextbar")).toBeVisible();
+    for (const side of ["minY", "maxY"]) {
+      const before = await box();
+      const x = Math.round((before.minX + before.maxX) / 2);
+      const y = Math.round(before[side]) + (side === "minY" ? -8 : 8);
+      const opposite = side === "minY" ? "maxY" : "minY";
+      await fingerDrag(cdp, { x, y }, { x, y: y + 40 });
+      const after = await box();
+      expect(after[side] - before[side]).toBeCloseTo(40, 1);
+      expect(after[opposite]).toBeCloseTo(before[opposite], 1);
+      expect((await items(page))[0].rot).toBeCloseTo(Math.PI / 4);
+    }
+  });
+
   test("one finger draws; two fingers pinch to zoom without leaving a mark", async ({ page }) => {
     await open(page);
     const cdp = await page.context().newCDPSession(page);

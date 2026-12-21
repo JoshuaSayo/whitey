@@ -1,4 +1,3 @@
-import { shapeVertices } from "../model/geometry";
 import { measuredLabel } from "./shape-label";
 import {forOutput} from "../model/types";
 import { checkedSurface } from "./capacity";
@@ -18,8 +17,22 @@ import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, 
 import { photoHeight } from "../model/edge";
 import { notePadding } from "./renderer";
 import { HIGHLIGHT_ALPHA, NOTE_FONT, PAPER, TEXT_FONT, TEXT_LINE, clampLines, noteFill, noteLayout, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
-import { itemBBox, itemRotation, localBox } from "../model/geometry";
+import { itemBBox, itemRotation, localBox, rotatePoint, shapeVertices, unionBBox } from "../model/geometry";
 import { CARD_TEXT_H, CARD_W, siteName } from "../model/links";
+
+/** Fonts can change the line count after a board opens. Grow the export bounds
+ * without shifting the drawing, its rotation centre or the saved text box. */
+export function outputBounds(renderer: Renderer, item: Item): BBox {
+  const box = itemBBox(item);
+  if (item.type !== "text") return box;
+  const fitted = renderer.fitText(item);
+  const extra = (fitted.h - item.h) / 2;
+  if (extra <= 0) return box;
+
+  // Lettering centres its lines. Plain text grows down from its local top edge.
+  const shift = item.letter ? { x: 0, y: 0 } : rotatePoint(0, extra, 0, 0, itemRotation(item));
+  return unionBBox(box, itemBBox({ ...fitted, x: item.x + shift.x, y: item.y + shift.y - extra }));
+}
 
 /** The export's background: none, white, or the board's own paper color. */
 export function backgroundColor(bg: ExportBackground, format: ExportFormat, paper: string = PAPER): string | null {
@@ -80,7 +93,7 @@ async function bakeMasks(job: ExportJob) {
   let total = 0;
   for (const it of job.items) {
     if (!needsBaking(it) || isHidden(it)) continue;
-    const b = itemBBox(it);
+    const b = outputBounds(job.renderer, it);
     const box = { minX: Math.max(b.minX-2, job.bbox.minX), minY: Math.max(b.minY-2, job.bbox.minY),
       maxX: Math.min(b.maxX+2, job.bbox.maxX), maxY: Math.min(b.maxY+2, job.bbox.maxY) };
     const w = box.maxX-box.minX, h = box.maxY-box.minY;

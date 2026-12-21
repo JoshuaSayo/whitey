@@ -37,7 +37,7 @@ import type { PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeItem, ShapeKin
 import { canFlip } from "../model/geometry";
 import { typedUrl } from "../model/links";
 import type { Renderer } from "../render/renderer";
-import { notePadding, TEXT_LINE } from "../render/renderer";
+import { notePadding, rotateHandle, TEXT_LINE } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
 import { actionForCombo, comboFromEvent, isFunctionKey } from "../model/keybinds";
 import { keymap } from "./keymap";
@@ -2160,8 +2160,10 @@ export class WhiteyUI {
       return;
     }
     const maxTop = window.innerHeight - bh - bottomRoom;
-    let top = box.minY - bh - 12;
-    if (top < minTop) top = box.maxY + 12;
+    // Leave room for a finger and the rotation handle below the selection.
+    const clearance = navigator.maxTouchPoints ? 28 : 16;
+    let top = box.minY - bh - clearance;
+    if (top < minTop) top = (containsFrame ? box.maxY : rotateHandle(box).y) + clearance;
     if (top > maxTop) top = Math.max(minTop, Math.min(box.minY + 8, maxTop));
     const left = Math.min(Math.max(minLeft, (box.minX + box.maxX) / 2 - bw / 2), window.innerWidth - bw - rightRoom);
     bar.style.left = `${left}px`;

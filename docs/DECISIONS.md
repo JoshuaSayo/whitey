@@ -598,3 +598,11 @@ At low zoom, use the free edge above or below each frame, respecting the toolbar
 Use the same marker positions for drawing and opening links. At overview scale, shrink the visible icons while keeping the original touch area. Resolve overlapping targets by distance, then layer order.
 
 Reserve a line for the positioning hint before fitting a copied section. The controls set the bottom edge of the preview, so changing their height on the first resize could move the copy under a finger.
+
+## D85. Measure text for export without editing a board (2026-12-21)
+
+A restored font can wrap onto more lines than the stored box allows. Wait for fonts before sizing the export preview. Extend the output area from the original top edge for plain text and around the centre for lettering. Keep the original rotation pivot, explicit screen bounds and panel masks. Opening a board on a device with different fonts must leave its saved geometry and undo history alone.
+
+## D86. Keep the grab point when resizing (2026-12-21)
+
+Measure movement from the initial press. The selection outline sits six screen pixels beyond the drawing, and a finger can grab the handle off-centre. Neither gap should count as movement. For a side drag on a single sticky note, project that movement onto the note’s own axes. Keep its angle, opposite handle and text size. Multi-item transforms still scale the selection together. Where resize and rotation handles overlap, use the closest one. Leave clearance above and below the selection for the floating toolbar.
