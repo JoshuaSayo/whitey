@@ -62,6 +62,9 @@ function Invoke-WhiteyControl([string]$Name) {
         }
         Start-Sleep -Milliseconds 200
     } while ([DateTime]::UtcNow -lt $until)
+    $items=$window.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
+    Write-Host "Whitey controls $($window.Current.ClassName) $($window.Current.Name) $($items.Count)"
+    $items | Where-Object { $_.Current.Name -match 'menu|whitey|preferences|windows|close|launch|workspace' -or $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 35 | ForEach-Object {Write-Host "Control $($_.Current.Name) $($_.Current.ClassName) $($_.Current.ControlType.ProgrammaticName) $($_.Current.IsEnabled)"}
     throw "Could not activate $Name inside Whitey"
 }
 
@@ -89,9 +92,8 @@ function Test-WhiteyStartup([string]$Version, [string]$Action) {
     $before = (Get-FileHash -LiteralPath $board).Hash
     $backups = Join-Path $workspace 'backups'
     $existing = @(Get-ChildItem -LiteralPath $backups -File -Filter '*-session-start.whitey')
-    $app = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden -Environment @{
-        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--force-renderer-accessibility'
-    }
+    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--force-renderer-accessibility'
+    $app = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
     $limit = [DateTime]::UtcNow.AddSeconds(60)
     do {
         if ($app.HasExited) { throw "Whitey $Version exited at startup" }
