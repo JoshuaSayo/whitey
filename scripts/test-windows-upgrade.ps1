@@ -50,6 +50,10 @@ function Invoke-WhiteyControl([string]$Name) {
         foreach ($element in $elements) {
             if ($element.Current.Name -ne $Name -or !$element.Current.IsEnabled) { continue }
             $patterns = $element.GetSupportedPatterns().ProgrammaticName
+            if ($patterns -contains [System.Windows.Automation.ExpandCollapsePattern]::Pattern.ProgrammaticName) {
+                $element.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+                return
+            }
             if ($patterns -contains [System.Windows.Automation.TogglePattern]::Pattern.ProgrammaticName) {
                 $element.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
                 return
