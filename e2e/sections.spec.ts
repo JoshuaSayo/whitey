@@ -334,9 +334,13 @@ test("My Stuff protects its own pictures and excludes hidden layers in legacy sa
   expect(result).toHaveLength(13);
 });
 
-test("a section larger than the minimum zoom still moves when the user chooses a spot", async ({ page: p }) => {
-  await p.setViewportSize({ width: 320, height: 600 });
+async function checkOversizedPlacement(p: Page, wrapped = false) {
+  await p.setViewportSize(wrapped ? { width: 481, height: 760 } : { width: 320, height: 600 });
   await openDemo(p);
+  if (wrapped) {
+    // Force a second line regardless of the system font on the test runner.
+    await p.addStyleTag({ content: "#placement-hint { font-size: 16px; max-width: 160px }" });
+  }
   await p.evaluate(() => {
     const ed = (window as any).whitey.editor;
     ed.commit(ed.items.map((i: Item) => i.id === "plan" ? { ...i, x2: 18000, y2: 18000 } : i), "Enlarge");
@@ -357,7 +361,12 @@ test("a section larger than the minimum zoom still moves when the user chooses a
   expect(tops).toHaveLength(3);
   expect(new Set(tops).size).toBe(1);
   const stage = p.locator(".placement-stage");
-  await expect(p.locator("#placement-hint")).toContainText("Too big");
+  const hint = p.locator("#placement-hint");
+  await expect(hint).toHaveText("Too big to fit. Tap or use arrows.");
+  await expect(stage).toHaveAccessibleDescription("Too big to fit. Tap or use arrows.");
+  if (wrapped) {
+    expect(await hint.evaluate(el => el.clientHeight > parseFloat(getComputedStyle(el).lineHeight) * 1.5)).toBe(true);
+  }
   await expect(button(p, "Place copy")).toBeDisabled();
   const pos = () => stage.locator("canvas").evaluate(el => el.getBoundingClientRect().x);
   const x = await pos();
@@ -365,4 +374,12 @@ test("a section larger than the minimum zoom still moves when the user chooses a
   expect(await pos()).toBeGreaterThan(x);
   await button(p, "Place copy").click();
   expect(await read(p)).toHaveLength(149);
+}
+
+test("a section larger than the minimum zoom still moves when the user chooses a spot", async ({ page }) => {
+  await checkOversizedPlacement(page);
+});
+
+test("a wrapped positioning hint keeps the oversized copy still", async ({ page }) => {
+  await checkOversizedPlacement(page, true);
 });

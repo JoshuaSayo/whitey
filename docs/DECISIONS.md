@@ -597,7 +597,7 @@ At low zoom, use the free edge above or below each frame, respecting the toolbar
 
 Use the same marker positions for drawing and opening links. At overview scale, shrink the visible icons while keeping the original touch area. Resolve overlapping targets by distance, then layer order.
 
-Reserve a line for the positioning hint before fitting a copied section. The controls set the bottom edge of the preview, so changing their height on the first resize could move the copy under a finger.
+Fit the placement preview above controls that already have room for every hint. A fixed line height missed the browser’s minimum font size and wrapped instructions. Stack hidden samples in the same grid cell so the browser measures them at the actual width and font size. Only the current instruction is exposed to assistive technology.
 
 ## D85. Measure text for export without editing a board (2026-12-21)
 
