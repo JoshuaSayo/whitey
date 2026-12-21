@@ -6,7 +6,7 @@ import type { WhiteyUI } from "./ui";
 import { ICONS } from "./icons";
 import "./frame-focus.css";
 
-export function startFrameFocus(ui: WhiteyUI, ed: Editor, id: string) {
+export function startFrameFocus(ui: WhiteyUI, ed: Editor, id: string, mobile: boolean) {
   const frame = ed.items.find(i => i.id === id);
   if (!isBoardFrame(frame) || !ed.enterFrameFocus(id)) return;
   const bounds = itemBBox(frame);
@@ -21,10 +21,17 @@ export function startFrameFocus(ui: WhiteyUI, ed: Editor, id: string) {
   fit.title = "Fit " + frame.frame + " to the screen";
   fit.setAttribute("aria-label", fit.title);
   document.getElementById("app")!.append(bar);
+  const layers = document.getElementById("layers")!;
 
   function position(refit: boolean, animate = false) {
     const ins = ui.chromeInsets(false);
-    const w = Math.max(1, innerWidth - ins.left - ins.right);
+    // Layers is a bottom sheet in portrait and a side panel in landscape.
+    // Keep both actions in the exposed space, including after a rotation.
+    const panel = layers.getBoundingClientRect();
+    const limit = panel.width && panel.top < ins.top + 60 ? panel.left - 8 : innerWidth;
+    const w = Math.max(1, Math.min(innerWidth - ins.right, limit) - ins.left);
+    bar.hidden = w < 140;
+    if (bar.hidden) return;
     bar.style.left = ins.left + w / 2 + "px";
     bar.style.maxWidth = w + "px";
     bar.style.top = ins.top + "px";
@@ -44,12 +51,19 @@ export function startFrameFocus(ui: WhiteyUI, ed: Editor, id: string) {
   const resize = () => position(!ed.editingNoteId);
   const observer = new ResizeObserver(() => position(false));
   observer.observe(document.getElementById("toolbar")!);
+  observer.observe(layers);
   window.addEventListener("resize", resize);
   // A sheet sits above this session in Android's back stack. Back from
   // that sheet should return to the frame, then a second Back leaves it.
-  const phone = ui.isPhone();
-  const back = () => { if (!history.state?.whiteyFrame && ed.focusFrameId === id) finish(); };
-  if (phone) {
+  const useBack = mobile || ui.isPhone();
+  const back = () => {
+    if (history.state?.whiteyFrame || ed.focusFrameId !== id) return;
+    ui.backInFrame();
+    // Layers and dialogs have no separate WebView entry. Keep the frame's
+    // Back step while it is still active underneath the dismissed control.
+    if (ed.focusFrameId === id) history.pushState({ whiteyFrame: true }, "");
+  };
+  if (useBack) {
     history.pushState({ whiteyFrame: true }, "");
     window.addEventListener("popstate", back);
   }
@@ -59,7 +73,7 @@ export function startFrameFocus(ui: WhiteyUI, ed: Editor, id: string) {
     observer.disconnect();
     window.removeEventListener("resize", resize);
     window.removeEventListener("popstate", back);
-    if (phone && history.state?.whiteyFrame) history.back();
+    if (useBack && history.state?.whiteyFrame) history.back();
     bar.remove();
   });
   position(true, true);

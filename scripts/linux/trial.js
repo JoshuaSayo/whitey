@@ -187,6 +187,75 @@ window.trial = {
     check(await app.flushAll(), "save annotated page");
     return content(app.renderer.main);
   },
+  async organize() {
+    app.pageReview.dismiss();
+    await app.createBoard("blank");
+    check(!editor.items.length && app.tabs.tabs.length === 4, "separate frame board");
+    const note = (id, x, color) => ({ type: "note", id, text: id, x, y: 120, w: 112, h: 92,
+      color, fontSize: 18, frameId: "sky" });
+    const now = () => editor.items.map(i => i.id).join(",");
+    const outside = { ...note("Outside", 560, "#ffeaa8"), frameId: undefined };
+    editor.commit([
+      { type: "shape", kind: "rect", id: "sky", frame: "Night sky", x1: 30, y1: 50,
+        x2: 510, y2: 330, fill: false, color: "#7153be", width: 2 },
+      note("Moon", 66, "#ffeaa8"), outside, note("Sun", 198, "#ffeaa8"), note("Star", 330, "#ffb8b8"),
+      { type: "stroke", id: "ink", points: [80, 250, .5, 225, 260, .5], color: "#137662", width: 6, pressure: false },
+    ], "Night sky");
+    const tools = async (id, action) => {
+      editor.selectExact([id]);
+      editor.flushChanges();
+      await wait(() => q("#contextbar .board-actions"), "board tools");
+      q("#contextbar .board-actions").click();
+      const command = [...document.querySelectorAll(".popover button")].find(b => b.textContent.trim() === action);
+      check(command, action);
+      command.click();
+    };
+    editor.setTool("lasso");
+    const before = editor.items;
+    await tools("sky", "Check frame contents");
+    await wait(() => button("PDF page") && q(".frame-contents [role=status]").innerText.includes("attached"), "preview");
+    button("PDF page").click();
+    check(q(".frame-contents [role=status]").innerText.includes("3 in PDF"), "page excludes loose ink");
+    button("Cancel").click();
+    check(editor.items === before, "cancel changed the board");
+    await tools("sky", "Check frame contents");
+    await wait(() => q("dialog[open] .contents-ink input"), "loose ink");
+    q(".contents-ink input").click();
+    await wait(() => button("Attach ink"), "attach action");
+    button("Attach ink").click();
+    check(editor.items.at(-1).frameId === "sky", "attach ink");
+    editor.undo();
+    check(!editor.items.at(-1).frameId, "undo attachment");
+    editor.redo();
+    const camera = JSON.stringify(editor.view);
+    app.focusFrame("sky");
+    check(editor.focusFrameId === "sky" && !editor.canUndo, "frame boundary");
+    await tools("Moon", "Select similar");
+    await wait(() => button("Select 2"), "two yellow notes");
+    button("Select 2").click();
+    check(editor.selection.has("Moon") && editor.selection.has("Sun") && editor.selection.size === 2, "matching notes");
+    app.layers.show();
+    q("#layers [aria-label='Find layers']").click();
+    const query = q("#layer-filters input");
+    query.value = "Star";
+    query.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait(() => q("#layers [data-key='Star']") && document.querySelectorAll("#layers .layer-row").length === 1, "filtered row");
+    const layerButton = name => [...document.querySelectorAll("#layers button:enabled")].find(b => b.textContent.trim() === name);
+    const order = now();
+    layerButton("Move").click();
+    layerButton("Above").click();
+    q("#layers [data-key='Star']").click();
+    await wait(() => now() !== order, "move matching layers");
+    check(now() === "sky,Star,Outside,Moon,Sun,ink" && editor.items[2] === outside, "outside layer moved");
+    editor.undo();
+    check(now() === order, "undo move");
+    editor.redo();
+    app.layers.close();
+    q(".focus-done").click();
+    check(!editor.focusFrameId && JSON.stringify(editor.view) === camera, "restore camera");
+    check(await app.flushAll(), "save frame changes");
+    return now();
+  },
   async capacity() {
     const write = json => window.__TAURI_INTERNALS__.invoke("write_board_file", { path: full + "/original.whitey", json });
     await write("intact");
@@ -220,11 +289,13 @@ window.trial = {
   },
   async recovered() {
     check(editor.items.at(-1).text === "After retry", "backup missing last edit");
-    check(app.tabs.tabs.length === 3, "lost tabs on restart");
+    check(app.tabs.tabs.length === 4, "lost tabs on restart");
     await board(137);
     check(await app.flushAll(), "save restored backup");
-    const tab = app.tabs.tabs.at(-1);
-    await app.switchTab(tab.id);
+    await app.switchTab(app.tabs.tabs[3].id);
+    check(!editor.focusFrameId && editor.items.at(-1)?.frameId === "sky", "frame attachment after restart");
+    check(editor.items.map(i => i.id).join(",") === "sky,Star,Outside,Moon,Sun,ink", "layer order after restart");
+    await app.switchTab(app.tabs.tabs[2].id);
     check(editor.items.some(i => i.type === "stroke" && i.highlight && i.frameId), "missing PDF markup after restart");
     check(editor.items.filter(i => i.type === "image").length === 2, "missing page or paste");
     await app.switchTab("main");

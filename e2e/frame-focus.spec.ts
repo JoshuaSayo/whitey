@@ -90,8 +90,103 @@ test("Board tools can enter focus, Escape leaves it, and a normal pen double-tap
   expect(await editor(page)).toEqual(before);
 });
 
+test("a frame with a locked member shows Board tools on the first click without moving it", async ({ page }) => {
+  await open(page);
+  await tool(page, "lasso");
+  await page.evaluate(() => {
+    const ed: Editor = (window as any).whitey.editor;
+    ed.setLocked(["Mine"], true);
+  });
+  const before = await editor(page);
+  await page.mouse.click(114, 165);
+  const tools = page.locator("#contextbar .board-actions");
+  await expect(tools).toBeVisible();
+  await expect(page.locator("#toast")).not.toContainText("Unlock the contents");
+  await tools.click();
+  await page.getByRole("button", { name: "Check frame contents", exact: true }).click();
+  await expect(page.locator(".frame-contents")).toContainText("Unlock the frame");
+  await page.keyboard.press("Escape");
+  await page.mouse.move(114, 165);
+  await page.mouse.down();
+  await page.mouse.move(180, 205, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator("#toast")).toContainText("Unlock the contents");
+  await expect(tools).toBeVisible();
+  expect((await editor(page)).items).toEqual(before.items);
+});
+
+test("Android tablet Back cancels the open match dialog before leaving the frame", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, true);
+  await tool(page, "lasso");
+  const before = await editor(page);
+  await page.mouse.dblclick(114, 165);
+  const strip = page.getByRole("group", { name: "Frame focus" });
+  await expect(strip).toBeVisible();
+  await page.evaluate(() => (window as any).whitey.editor.selectExact(["Mine"]));
+  await page.locator("#contextbar .board-actions").click();
+  await page.getByRole("button", { name: "Select similar", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => history.back());
+  await expect(dialog).toBeHidden();
+  await expect(strip).toBeVisible();
+  expect((await editor(page)).selection).toEqual(["Mine"]);
+  await page.evaluate(() => history.back());
+  await expect(strip).toBeHidden();
+  expect(await editor(page)).toEqual(before);
+});
+
 test.describe("narrow touch", () => {
   test.use({hasTouch:true,viewport:{width:320,height:640},reducedMotion:"reduce"});
+  test("Android Back closes Layers before releasing frame protection", async ({ page }) => {
+    await open(page, true);
+    await tool(page, "lasso");
+    const before = await editor(page);
+    await page.touchscreen.tap(114, 165);
+    await page.touchscreen.tap(114, 165);
+    const strip = page.getByRole("group", { name: "Frame focus" });
+    await expect(strip).toBeVisible();
+    await page.getByRole("button", { name: "Menu", exact: true }).tap();
+    await page.locator(".main-menu").getByText("View & layers").tap();
+    await page.locator(".popover").getByText("View layers").tap();
+    const panel = page.locator("#layers");
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText("Mine");
+    await expect(panel).not.toContainText("Adjacent");
+    await page.evaluate(() => history.back());
+    await expect(panel).toBeHidden();
+    await expect(strip).toBeVisible();
+    expect((await editor(page)).focus).toBe("Lesson");
+    await page.evaluate(() => history.back());
+    await expect(strip).toBeHidden();
+    expect(await editor(page)).toEqual(before);
+  });
+
+  test("landscape Layers leaves the focus controls visible and tappable", async ({ page }) => {
+    await open(page, true);
+    await tool(page, "lasso");
+    await page.touchscreen.tap(114, 165);
+    await page.touchscreen.tap(114, 165);
+    const done = page.getByRole("button", { name: "Done with frame focus", exact: true });
+    await expect(done).toBeVisible();
+    await page.getByRole("button", { name: "Menu", exact: true }).tap();
+    await page.locator(".main-menu").getByText("View & layers").tap();
+    await page.locator(".popover").getByText("View layers").tap();
+    await page.getByRole("button", { name: "Find layers" }).tap();
+    for (const [width, height] of [[640, 320], [780, 360]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => done.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const panel = document.getElementById("layers")!.getBoundingClientRect();
+        return r.right <= panel.left && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      })).toBe(true);
+    }
+    await done.tap();
+    await expect(page.locator("#layers")).toBeHidden();
+    await expect(done).toBeHidden();
+  });
+
   test("double tap, fit and Android Back return to the original view",async({page})=>{
     await open(page,true);
     await tool(page, "lasso");

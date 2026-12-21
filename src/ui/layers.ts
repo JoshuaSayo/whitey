@@ -74,6 +74,7 @@ export class LayersPanel {
   private tab: "all" | "overlap" = "all";
   private expanded = new Set<string>();
   private rows: Row[] = [];
+  private painted?: { rows: Row[]; first: number; placing: boolean; readOnly: boolean };
   private entries: LayerEntry[] = [];
   private byId = new Map<string, Item>();
   private thumbs = new Map<string, { refs: Item[]; canvas: HTMLCanvasElement }>();
@@ -104,6 +105,7 @@ export class LayersPanel {
     });
     editor.onChange((kinds) => {
       if (kinds.has("load") || editor.focusFrameId !== this.focusId) {
+        if (this.open && this.focusId && !editor.focusFrameId) this.close();
         this.focusId = editor.focusFrameId;
         this.resetList();
         this.multiple = false;
@@ -247,6 +249,7 @@ export class LayersPanel {
     this.filters.hidden = true;
     this.findButton.setAttribute("aria-expanded", "false");
     this.rows = [];
+    this.painted = undefined;
     this.rowsBox.replaceChildren();
     if (keepIndex) return;
     this.scene = this.allRows = undefined;
@@ -400,6 +403,18 @@ export class LayersPanel {
     const h = this.scroller.clientHeight || 400;
     const first = Math.max(0, Math.floor(top / ROW_H) - 4);
     const last = Math.min(this.rows.length, Math.ceil((top + h) / ROW_H) + 4);
+    // Selection and ResizeObserver notifications can arrive between pointerdown
+    // and a drag. Keep the handles and keyboard focus on the same DOM nodes.
+    const visible = this.painted;
+    const windowRows = this.rows.slice(first, last);
+    // A filter may return new Row wrappers for the same immutable layer entries.
+    if (visible && visible.first === first && visible.rows.length === windowRows.length &&
+        visible.placing === !!this.placing && visible.readOnly === ed.readOnly &&
+        visible.rows.every(({ entry, childId }, i) => entry === windowRows[i].entry && childId === windowRows[i].childId)) {
+      for (let i = first; i < last; i++) this.markSelected(this.rowsBox.children[i - first], this.rows[i]);
+      return;
+    }
+    this.painted = { rows: windowRows, first, placing: !!this.placing, readOnly: ed.readOnly };
     const used = new Set<string>();
     const frag = document.createDocumentFragment();
     for (let i = first; i < last; i++) frag.append(this.rowEl(this.rows[i], i, ed, used));
@@ -410,20 +425,25 @@ export class LayersPanel {
     if (this.thumbs.size > 400) for (const k of this.thumbs.keys()) if (!used.has(k)) this.thumbs.delete(k);
   }
 
+  private markSelected(el: Element, { entry, childId }: Row): void {
+    const selection = this.editor.selection;
+    const ids = childId ? [childId] : entry.ids;
+    const selected = !childId && entry.panelId ? selection.has(entry.panelId) : ids.every(id => selection.has(id));
+    el.classList.toggle("selected", selected);
+    el.classList.toggle("partial", !selected && ids.some(id => selection.has(id)));
+    el.setAttribute("aria-selected", String(selected));
+  }
+
   private rowEl(row: Row, index: number, ed: Editor, used: Set<string>): HTMLElement {
     const { entry, childId } = row;
     const ids = childId ? [childId] : entry.ids;
-    const selected = !childId && entry.panelId ? ed.selection.has(entry.panelId) : ids.every((id) => ed.selection.has(id));
     const el = document.createElement("div");
     el.className = "layer-row";
     if (childId) el.classList.add("child");
     if (isFolder(entry) && !childId) el.classList.add(entry.kind);
-    if (selected) el.classList.add("selected");
-    // Some strokes of a drawing picked on the board: show the row as partly selected.
-    else if (ids.some((id) => ed.selection.has(id))) el.classList.add("partial");
     el.style.top = `${index * ROW_H}px`;
     el.setAttribute("role", "option");
-    el.setAttribute("aria-selected", String(selected));
+    this.markSelected(el, row);
     el.tabIndex = 0;
     el.addEventListener("keydown", (e) => {
       if (e.target !== el) return;
@@ -456,6 +476,7 @@ export class LayersPanel {
         e.stopPropagation();
         if (open) this.expanded.delete(entry.key);
         else this.expanded.add(entry.key);
+        this.painted = undefined; // The caret changes even if the children are offscreen.
         this.render();
       });
       el.append(caret);
@@ -533,7 +554,10 @@ export class LayersPanel {
         changed = true;
       }
     }
-    if (changed && this.open) this.queueRender();
+    if (changed && this.open) {
+      this.painted = undefined;
+      this.queueRender();
+    }
   }
 
   /** A font finished loading: text previews ("Aa" in the text's font) are drawn again. */
@@ -545,7 +569,10 @@ export class LayersPanel {
         changed = true;
       }
     }
-    if (changed && this.open) this.queueRender();
+    if (changed && this.open) {
+      this.painted = undefined;
+      this.queueRender();
+    }
   }
 
   private thumb(key: string, ids: string[]): HTMLCanvasElement {

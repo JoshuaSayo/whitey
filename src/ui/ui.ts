@@ -2425,6 +2425,16 @@ export class WhiteyUI {
     this.zoomLabel.textContent = `${Math.round(this.editor.view.zoom * 100)}%`;
   }
 
+  /** A hardware Back first dismisses the control in front of the focused frame. */
+  backInFrame(): void {
+    if (this.dialog.open) {
+      if (this.dialog.requestClose) this.dialog.requestClose();
+      else this.dialog.close();
+    } else if (this.openPopover) this.closePopover();
+    else if (this.isEditingNote) this.commitNoteEdit();
+    else this.actions.dismissOverlays();
+  }
+
   setLayersOpen(open: boolean): void {
     this.layersBtn.setAttribute("aria-pressed", String(open));
   }

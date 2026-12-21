@@ -634,3 +634,7 @@ Moving a frame can carry panel and mind map children. A PDF additionally require
 ## D92. Move layers by identity (2026-12-21)
 
 The destination is a real layer, even when search hides neighboring rows. Gather the selected items in their existing order and insert them together above or below that layer. Focused moves use only the frame's slots in the full stack. A Drawing row is a convenience for adjacent strokes. Only real groups and clipped panels require their members to stay together.
+
+## D93. Let the replay start while video support is checked (2026-12-21)
+
+The first video capability check took up to six seconds on a cold browser. Play and seek need only the board artwork. Enable them as soon as it is ready and preserve the playback position when the supported formats arrive. Keep export disabled until the device has confirmed the choices for the current layout.

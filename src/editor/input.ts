@@ -52,6 +52,7 @@ interface Hold {
 
 type Gesture =
   | { kind: "pan"; lastX: number; lastY: number; inert?: boolean; quick?: boolean }
+  | { kind: "blockedMove"; start: Vec; lockedFrame: boolean }
   | { kind: "check"; note: NoteItem; line: number; sx: number; sy: number; moved: boolean }
   | { kind: "point" }
   | { kind: "pinch"; ids: [number, number]; start: View; a0: Vec; b0: Vec }
@@ -196,6 +197,13 @@ export class InputController {
       // Choosing Focus from the menu also consumes the title tap that selected it.
       if (editor.focusFrameId) this.titleTap = undefined;
     });
+    // Opening a menu between two canvas taps breaks a double-tap, even
+    // when a quick user dismisses the dialog within the gesture interval.
+    window.addEventListener("pointerdown", e => {
+      if (e.composedPath().includes(el)) return;
+      this.titleTap = undefined;
+      this.lastTap.time = -Infinity;
+    }, true);
     el.addEventListener("pointerdown", this.onDown);
     el.addEventListener("pointermove", this.onMove);
     el.addEventListener("pointerup", this.onUp);
@@ -592,12 +600,11 @@ export class InputController {
     const sel = ed.selectedItems().map(it => this.renderer.screenItem(it));
     // A line pinned at both ends only moves with its targets or by its handles.
     if (sel.length === 1 && isConnector(sel[0]) && sel[0].connector.from && sel[0].connector.to) {
-      return { kind: "pan", lastX: 0, lastY: 0, inert: true };
+      return { kind: "blockedMove", start: p, lockedFrame: false };
     }
     const moving = frameMembers(ed.items, ed.selection);
     if (sel.some(isBoardFrame) && ed.items.some(it => it.locked && moving.has(it.id))) {
-      this.cb.toast?.("Unlock the contents before moving this frame.");
-      return { kind: "pan", lastX: 0, lastY: 0, inert: true };
+      return { kind: "blockedMove", start: p, lockedFrame: true };
     }
     for (const it of ed.items) if (moving.has(it.id)) base.set(it.id, it);
     ed.beginTransient();
@@ -1208,6 +1215,16 @@ export class InputController {
         break;
       case "point":
         this.cb.point(cancelled ? "cancel" : "end", e?.clientX ?? 0, e?.clientY ?? 0);
+        break;
+      case "blockedMove":
+        // Picking a protected frame or pinned line is still a valid selection.
+        // Wait for a drag before explaining why it cannot move.
+        if (g.lockedFrame && !cancelled && e) {
+          const p = this.world(e);
+          if (Math.hypot(p.x - g.start.x, p.y - g.start.y) * ed.view.zoom > TAP_SLOP)
+            this.cb.toast?.("Unlock the contents before moving this frame.");
+        }
+        ed.emit("selection");
         break;
       case "pan":
         if (g.quick && !cancelled && e && Math.hypot(e.clientX - g.lastX, e.clientY - g.lastY) <= TAP_SLOP) {

@@ -118,6 +118,27 @@ test("search works across virtualized rows and offers keyboard selection", async
   await expect(panel.locator(".layers-empty")).toContainText("Nothing here yet");
 });
 
+for (const filtered of [false, true]) {
+  test(`selecting and resizing keep a visible layer grip and keyboard focus (${filtered ? "filtered" : "all"})`, async ({ page }) => {
+    const panel = await open(page);
+    const rows = panel.getByRole("listbox").getByRole("option");
+    if (filtered) {
+      await panel.getByRole("button", { name: "Find layers" }).click();
+      await panel.getByLabel("Layer type").selectOption("note");
+      await expect(rows).toHaveCount(3);
+    }
+    const row = rows.nth(1);
+    await row.focus();
+    const grip = await row.locator(".layer-handle").elementHandle();
+    await page.keyboard.press("Enter");
+    await expect(row).toHaveAttribute("aria-selected", "true");
+    await page.setViewportSize({ width: 1230, height: 744 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await grip.evaluate(el => el.isConnected)).toBe(true);
+    await expect(row).toBeFocused();
+  });
+}
+
 test("dragging a selected row moves the picks as a block in one undo step", async ({ page }) => {
   const panel = await open(page);
   const rows = panel.getByRole("option");
