@@ -2,6 +2,12 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.1
+
+- Find keeps the selected note above the phone keyboard. On Android, closing Find or switching to Unchecked also clears the handwriting download prompt.
+- Zoom out to see frame names above or below the drawings. On a small screen, names can wrap to two lines. Tap a name to see the frame up close.
+- Linked notes keep their arrows in view. When two arrows are close together, tapping opens the nearest one.
+
 ## 0.2.0
 
 - Whitey now runs on x86-64 Linux. Download the Flatpak from the release page. If you tried the beta, close Whitey and install the new file with the same user account to keep your boards.

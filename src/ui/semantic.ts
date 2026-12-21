@@ -2,7 +2,10 @@ import type { Editor } from "../editor/editor";
 import { captions, frameTitles } from "../model/connected";
 
 /** DOM only. The paper, capture renderer and saved scene never receive these labels. */
-export function semanticZoom(ed: Editor, visit: (id: string) => void) {
+export function semanticZoom(
+  ed: Editor, visit: (id: string) => void,
+  insets: () => { left: number; right: number; top: number; bottom: number },
+) {
   const layer = document.createElement("div");
   layer.className = "semantic-titles";
   document.getElementById("app")!.append(layer);
@@ -29,7 +32,7 @@ export function semanticZoom(ed: Editor, visit: (id: string) => void) {
       return;
     }
     frames ??= frameTitles(ed.items);
-    const labels = captions(frames, ed.view, ed.viewportW, ed.viewportH, measure);
+    const labels = captions(frames, ed.view, ed.viewportW, ed.viewportH, measure, insets());
     // Preserve focus and pointer capture while panning and zooming.
     const old = new Map(Array.from(layer.querySelectorAll("button"), (b) => [b.dataset.id, b]));
     for (const c of labels) {
@@ -46,6 +49,8 @@ export function semanticZoom(ed: Editor, visit: (id: string) => void) {
       if (b.firstChild!.textContent !== c.name) b.firstChild!.textContent = c.name;
       if (b.lastChild!.textContent !== String(c.count)) b.lastChild!.textContent = String(c.count);
       b.title = "Focus " + c.name + " · " + c.count + " item" + (c.count === 1 ? "" : "s");
+      b.classList.toggle("compact", c.compact);
+      b.setAttribute("aria-label", b.title);
       b.style.width = c.width + "px";
       b.style.transform = "translate(" + Math.round(c.left) + "px," + Math.round(c.top) + "px)";
     }

@@ -588,3 +588,11 @@ The Linux beta uses its own tag, workflow and website download check. A draft or
 Install the previous public Flatpak by exact filename and SHA-256. Close it with a saved edit, install the candidate and check the private workspace before the new process can write to it. Keep the network disabled during the Ubuntu editing sessions. Installation can contact the runtime repository.
 
 The draft takes the same Flatpak that passed the desktop jobs. Validate its hash again before upload. Serve stable links for each installer only when GitHub confirms the matching file on a public stable release. Keep the guide available without a release lookup. No automatic Linux installer, store submission or board format change.
+
+## D84. Leave the drawing visible on small screens (2026-12-21)
+
+Find measures the bottom of the search bar and any prompt before framing the selected match. A short phone viewport gives the top row to Find until it closes. The optional Android handwriting download still needs a tap.
+
+At low zoom, use the free edge above or below each frame, respecting the toolbar and board switcher. When the full name and count do not fit, wrap the name and keep the count in the accessible label and tooltip. These buttons belong to the editor. Saved boards, exports and the file format stay unchanged.
+
+Use the same marker positions for drawing and opening links. At overview scale, shrink the visible icons while keeping the original touch area. Resolve overlapping targets by distance, then layer order.

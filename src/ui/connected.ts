@@ -51,7 +51,7 @@ export class Connected {
     back.title = "Return to the previous board view";
     back.onclick = () => void this.returnToView();
     document.getElementById("app")!.append(back);
-    semanticZoom(ed, (id) => ui.visitFrame(id));
+    semanticZoom(ed, (id) => ui.visitFrame(id), () => ui.chromeInsets());
     this.reference = new ReferenceView(ed, ui, renderer, assets, access, (ref) => void this.visit(ref));
     ed.onChange((k) => {
       if (k.has("load")) {

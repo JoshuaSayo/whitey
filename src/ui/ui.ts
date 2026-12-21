@@ -2182,8 +2182,10 @@ export class WhiteyUI {
       const r = dock.getBoundingClientRect();
       const appbar = this.toolbar.querySelector<HTMLElement>(".appbar");
       top = Math.max(appbar?.getBoundingClientRect().bottom ?? 56, this.boardsBtn?.isConnected ? this.boardsBtn.getBoundingClientRect().bottom : 0) + 8;
-      // A dock along the bottom also pushes the status bar up.
-      if (r.width > r.height) bottom = window.innerHeight - r.top + 52;
+      // Find can temporarily use the status row above a short keyboard.
+      const status = this.statusbar.offsetHeight > 0;
+      if (!status) bottom = 8;
+      if (r.width > r.height) bottom = window.innerHeight - r.top + (status ? 52 : 8);
       else if (r.right < window.innerWidth / 2) left = Math.max(left, r.right + 8);
       else right = Math.max(right, window.innerWidth - r.left + 8);
     } else {

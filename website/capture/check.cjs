@@ -142,7 +142,11 @@ const mockDownloads = require("./preview.cjs");
         }
       }
     }
-    for (const [section, file] of [["organize", "selection-phone.png"], ["present", "frame-titles.jpg"]]) {
+    for (const [section, file] of [
+      ["organize", "selection-phone.png?v=021"],
+      ["present", "frame-titles.jpg?v=021"],
+      ["present", "frame-titles-phone.png"],
+    ]) {
       await locate('.categories a[href="#' + section + '"]').click();
       const link = locate('#' + section + ' a[href="/media/' + file + '"]');
       assert.equal(await link.evaluate(el => getComputedStyle(el).textDecorationLine), "underline");
@@ -215,12 +219,11 @@ const mockDownloads = require("./preview.cjs");
     }
     console.log("All 16 practice guides use the current artwork revision and decode successfully");
     const current = "v" + require("../../package.json").version;
-    const prior = await open({}, "v0.1.48");
+    const prior = await open({}, "v0.2.0");
     await prior.locator("#stable-note").waitFor();
-    await prior.locator("#linux h3 span").waitFor();
     assert.equal(await prior.locator("#release-note").isVisible(), false);
-    assert.match(await prior.locator("[data-exe]").first().getAttribute("href"), /v0\.1\.48\/.*\.exe$/);
-    assert.match(await prior.locator("[data-flatpak]").getAttribute("href"), /v0\.2\.0-beta\.1\/.*\.flatpak$/);
+    assert.match(await prior.locator("[data-exe]").first().getAttribute("href"), /v0\.2\.0\/.*\.exe$/);
+    assert.match(await prior.locator("[data-flatpak]").getAttribute("href"), /v0\.2\.0\/.*\.flatpak$/);
     await prior.close();
 
     for (const scenario of ["draft", "preview", "different", "empty", "missing hash", "foreign", "offline"]) {
@@ -241,7 +244,7 @@ const mockDownloads = require("./preview.cjs");
     assert.ok((await summary.textContent()).includes(current));
     assert.ok(await summary.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     assert.equal(await published.locator("#stable-note").isVisible(), false);
-    assert.equal(await published.locator("#linux h3 span").isVisible(), false);
+    assert.ok((await published.locator("#linux h3").innerText()).trim() === "Linux");
     assert.equal(await published.locator("[data-guide]").isVisible(), false);
     assert.equal(await published.locator(".hero [data-linux]").isVisible(), true);
     assert.equal(await published.locator(".hero [data-exe]").isVisible(), false);

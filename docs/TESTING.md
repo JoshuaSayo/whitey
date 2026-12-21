@@ -1,5 +1,13 @@
 # Testing
 
+## Whitey 0.2.1 · Phone search and frame navigation · 2026-12-21
+
+- Reproduced on a Xiaomi running Android 16 with Whitey 0.2.0. The optional handwriting prompt remained after closing Find, the keyboard left the typed match underneath it and only four of six frame names appeared on the fitted Night Class board. Browser tests reproduced these failures before the fixes.
+- Windows passed type checking, production build, 613 unit tests and 368 Chrome tests with two workers and retries off. The 360 × 461 viewport kept the matched note between the prompt and status row. Rotating from 640 × 320 to 320 × 400 kept the search controls clear of the pen rail. Closing Find and selecting Unchecked both hid the offer. Simulated recognition and downloads use the browser stand-in.
+- The fitted phone example showed all six names without covering the frames. A jump with no web link in view was visible on the canvas and opened its destination. Overlapping touch areas selected the nearest marker. The desktop sample kept all six counts.
+- Windows passed formatting, Clippy with warnings denied, 25 Rust tests and the separate live fetch. Three native WebView2 sessions on a disposable profile reopened an independent tab, preserved the disk copy during a refused save, retried the edit and recovered 137 items and all five images after interrupting both working files.
+- The update rehearsal used the 0.2.0 and 0.2.1 browser bundles. The sample kept its 22 strokes, pre-update backup and pin. A simulated Android bridge picked the intended APK at three sizes. The website checks covered both release summaries, offline links, motion, keyboard and touch previews.
+
 ## Whitey 0.2.0 · Stable desktop upgrade · 2026-12-21
 
 - Local Windows checks passed for type checking, the production build, 611 unit tests and all 363 Chrome cases with one worker and no retries. The simulated v0.1.48 update kept 22 strokes, the window pin setting and a backup. The mobile harness selected the correct APK for three phone sizes. In two touch layouts a changed file was rejected and the intact 137-item board with five pictures survived an edit and restart.

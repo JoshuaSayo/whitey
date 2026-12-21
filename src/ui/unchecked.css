@@ -88,6 +88,14 @@
   .find-tasks header { font-size: 12px; }
   .find-task-list { max-height: min(155px, 22dvh); }
 }
+/* A landscape phone has a pen rail on the left and room for one Find row. */
+@media (min-width: 601px) and (max-height: 500px) {
+  #find-bar {
+    display: flex;
+    max-width: calc(100vw - 88px);
+    left: calc(50% + 32px);
+  }
+}
 @media (max-height: 440px) {
   .find-task-list { max-height: 22dvh; }
 }
