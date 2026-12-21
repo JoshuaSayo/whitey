@@ -104,7 +104,6 @@ function download(release, type, suffix) {
     $("[data-install]").textContent = "flatpak install --user --or-update ./" + name;
     $("[data-linux-digest]").textContent = hash;
     $("[data-linux-source]").href = releases + "/tag/" + tag;
-    $("#linux h3 span").hidden = !release.prerelease;
     $("[data-guide]").hidden = true;
     $("[data-flatpak]").hidden = $("[data-package]").hidden = false;
   }
@@ -134,19 +133,11 @@ async function updateDownloads() {
     const windows = download(release, "exe", "x64-setup.exe");
     const android = download(release, "apk", "android.apk");
     const older = download(release, "apk32", "android-32bit.apk");
-    const note = $("#release-note");
-    // While the new draft is being verified, keep the public Linux beta reachable.
-    if (tag === "v0.1.48") {
-      $("#stable-note").hidden = !(windows && android && older);
-      const preview = await fetch(releaseApi + "/tags/v0.2.0-beta.1");
-      if (!preview.ok) return;
-      const beta = await preview.json();
-      if (beta.draft === false && beta.prerelease === true && beta.tag_name === "v0.2.0-beta.1" &&
-          Array.isArray(beta.assets)) download(beta, "flatpak", "x86_64.flatpak");
-      return;
-    }
     const linux = download(release, "flatpak", "x86_64.flatpak");
-    if (windows && android && older && linux && tag === "v" + note.dataset.version) note.hidden = false;
+    if (windows && android && older && linux) {
+      // Keep the prior summary while the next release is still a draft.
+      for (const note of all("#stable-note, #release-note")) note.hidden = tag !== "v" + note.dataset.version;
+    }
   } catch {
     // The static guide and links still work without release metadata.
   }

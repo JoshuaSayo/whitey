@@ -171,6 +171,64 @@ test.describe("selection dock", () => {
   });
 });
 
+test("a frame link stays visible and opens its own frame with no web link in view", async ({ page: p }) => {
+  await p.setViewportSize({ width: 360, height: 716 });
+  await nightClass(p, true);
+  const { x, y } = await p.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    ed.setTool("hand");
+    ed.stopGlide();
+    ed.setView({ x: -32, y: -495, zoom: 0.285 });
+    const n = ed.items.find((i: any) => i.id === "idea-0");
+    return { x: (n.x + n.w - ed.view.x) * ed.view.zoom - 20, y: (n.y - ed.view.y) * ed.view.zoom + 20 };
+  });
+  // The white arrow cuts across a purple disc on the yellow note.
+  await expect.poll(() => p.locator("#board").evaluate((el, { x, y }) => {
+    const ctx = (el as HTMLCanvasElement).getContext("2d")!;
+    const { data } = ctx.getImageData(x - 8, y - 8, 16, 16);
+    let purple = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i + 2] > data[i] + 60 && data[i + 2] > data[i + 1] + 60) purple++;
+    return purple;
+  }, { x, y })).toBeGreaterThan(90);
+  await p.mouse.click(x, y);
+  await expect(p.locator(".board-back")).toBeVisible();
+  await expect.poll(() => p.evaluate(() => (window as any).whitey.editor.view.x)).toBeGreaterThan(1000);
+});
+
+test("phone zoom labels leave all six Night Class frames and the board switcher clear", async ({ page: p }) => {
+  await p.setViewportSize({ width: 360, height: 716 });
+  await nightClass(p, true);
+  const labels = p.locator(".semantic-titles button");
+  // The Night Class handoff, fitted to a phone with 48px margins.
+  await p.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    ed.stopGlide();
+    ed.fitToContent();
+  });
+  await expect(labels).toHaveCount(6);
+  const collisions = () => labels.evaluateAll(buttons => {
+    const { editor: ed, ui } = (window as any).whitey;
+    const v = ed.view;
+    const { top, bottom } = ui.chromeInsets();
+    const frames = ed.items.filter((it: any) => it.frame);
+    return buttons.filter(b => {
+      const r = b.getBoundingClientRect();
+      const s = b.querySelector("span")!;
+      return r.top < top || r.bottom > innerHeight - bottom || r.left < 0 || r.right > innerWidth ||
+        s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1 ||
+        frames.some((f: any) => r.right > (f.x1 - v.x) * v.zoom && r.left < (f.x2 - v.x) * v.zoom &&
+          r.bottom > (f.y1 - v.y) * v.zoom && r.top < (f.y2 - v.y) * v.zoom);
+    }).map(b => b.textContent);
+  });
+  expect(await collisions()).toEqual([]);
+  // Pan up under the board switcher, as on reopening a saved board.
+  await p.evaluate(() => (window as any).whitey.editor.setView({ x: -440, y: -1000, zoom: 0.105 }));
+  await expect.poll(collisions).toEqual([]);
+  const rings = labels.filter({ hasText: "Draw the rings" });
+  await rings.click();
+  await expect.poll(() => p.evaluate(() => (window as any).whitey.editor.view.zoom)).toBeGreaterThan(0.15);
+});
+
 test("zoom labels leave the artwork clear and fit wide glyphs and two-digit counts", async ({ page: p }) => {
   await p.setViewportSize({ width: 1440, height: 900 });
   await nightClass(p);

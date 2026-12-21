@@ -43,12 +43,18 @@ async function capture(browser, phone) {
     });
     assert.deepEqual(tools, ["Board tools", "Make it text", "Turn into shape"]);
     await p.screenshot({ path: "website/media/selection-phone.png" });
-  } else {
-    const labels = p.locator(".semantic-titles span");
-    assert.equal(await labels.count(), 6);
-    assert.ok(await labels.evaluateAll(es => es.every(e => e.scrollWidth <= e.clientWidth + 1)));
-    await p.screenshot({ path: "website/media/frame-titles.jpg", quality: 93 });
+    await p.evaluate(() => {
+      const ed = whitey.editor;
+      ed.clearSelection();
+      ed.fitToContent();
+    });
   }
+  await p.waitForFunction(() => document.querySelectorAll(".semantic-titles button").length === 6);
+  await p.locator(".save-state").filter({ hasText: /Saved/ }).waitFor();
+  const labels = p.locator(".semantic-titles span");
+  assert.ok(await labels.evaluateAll(es => es.every(e => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1)));
+  if (phone) await p.screenshot({ path: "website/media/frame-titles-phone.png" });
+  else await p.screenshot({ path: "website/media/frame-titles.jpg", quality: 93 });
   await p.close();
 }
 

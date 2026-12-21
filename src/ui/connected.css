@@ -22,8 +22,25 @@
   color: #473791;
   background: #fbfaff;
   font: inherit;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+}
+.semantic-titles button.compact {
+  justify-content: center;
+  padding: 2px 4px;
+  font-size: 12px;
+  line-height: 1.25;
+  border-radius: 10px;
+}
+.semantic-titles .compact small { display: none; }
+.semantic-titles .compact span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .semantic-titles button:focus-visible {
   outline: 2px solid var(--accent-ring);

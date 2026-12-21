@@ -1,6 +1,6 @@
 # Whitey website
 
-To refresh **See the phone controls** and **See the whole lesson**, build the app and run `node website/capture/daily.cjs`. It opens the public Night Class board offline in a clean browser with a phone layout and a desktop layout. Check that the first page of tools is complete and that all six frame labels leave the handwriting clear.
+To refresh the selection tools and the two **Semantic Zoom** previews, build the app and run `node website/capture/daily.cjs`. It opens the public Night Class board offline in a clean browser. Check that the phone selection tools fit, that all six frame names are readable on both screens and that the labels leave the drawings clear. Change the image revision in the page and preview checks when replacing a cached screenshot.
 
 The [public website](https://whitey-app.vercel.app/) is a static page. Vercel serves `website/` as the root with no build step. The editor and desktop installer are separate.
 

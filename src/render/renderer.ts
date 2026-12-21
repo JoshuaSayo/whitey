@@ -327,7 +327,7 @@ export class Renderer {
     this.applyView(ctx, v);
     const visible = inflate(visibleWorldRect(v, w, h), 4 / v.zoom);
     this.drawBranches(ctx, e.items);
-    let linked = false;
+    const badges: Vec[] = [];
     const onscreen = this.viewport.visible(e.items, visible);
     this.assets.trim(new Set(referencedAssets(onscreen)));
     for (const it of onscreen) {
@@ -339,15 +339,13 @@ export class Renderer {
         this.drawItem(ctx, it);
         ctx.restore();
       } else this.drawItem(ctx, it, it.id === e.editingNoteId);
-      if (it.type !== "stroke" && (it.type === "link" || it.link)) linked = true;
+      const c = linkBadgeCenter(it, LINK_BADGE_INSET / v.zoom);
+      if (c) badges.push(c);
     }
-    // Small "open link" buttons on top of everything, the same size at any zoom.
-    if (linked) {
-      for (const it of onscreen) {
-        const c = linkBadgeCenter(it, LINK_BADGE_INSET / v.zoom);
-        if (c) drawLinkBadge(ctx, c.x, c.y, LINK_BADGE_PX / v.zoom);
-      }
-    }
+    // At overview scale three full-size markers can cover an entire row of
+    // stickies. Scale the icons together while retaining the same touch area.
+    const radius = Math.min(LINK_BADGE_PX, Math.max(5, 80 * v.zoom));
+    for (const c of badges) drawLinkBadge(ctx, c.x, c.y, radius / v.zoom);
   }
 
   /** Grid squares (both directions) or ruled lines (across only), fixed to the board as it moves. */

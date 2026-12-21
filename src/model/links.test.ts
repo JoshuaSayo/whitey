@@ -229,6 +229,16 @@ describe("flip", () => {
 });
 
 describe("links on the board", () => {
+  it("prefers the nearest visible marker when two small notes share touch padding", () => {
+    const left = note({ w: 16, h: 14, jump: { kind: "frame", id: "a" } });
+    const right = note({ id: "n2", x: 18, w: 16, h: 14, jump: { kind: "frame", id: "b" } });
+    const centre = linkBadgeCenter(left, 20)!;
+    expect(linkBadgeAt([left, right], centre, 19, 20)).toBe(left);
+    expect(linkBadgeAt([left, right], linkBadgeCenter(right, 20)!, 19, 20)).toBe(right);
+    const copy = { ...left, id: "copy" };
+    expect(linkBadgeAt([left, copy], centre, 19, 20)).toBe(copy);
+  });
+
   it("knows which items open a link and where their button is", () => {
     expect(linkOf(card())).toBe(card().url);
     expect(linkOf(note())).toBeUndefined();

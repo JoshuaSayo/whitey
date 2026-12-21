@@ -685,18 +685,27 @@ export function linkBadgeCenter(item: Item, inset = 0): Vec | null {
     return { x: item.x2 + (item.x1 - item.x2) * t, y: item.y2 + (item.y1 - item.y2) * t };
   }
   const { cx, cy, w, h } = localBox(item as BoxItem | ShapeItem);
-  const dx = Math.min(inset, w / 2);
-  const dy = Math.min(inset, h / 2);
+  // Leave the middle of a zoomed-out sticky clear, even at minimum zoom.
+  const divisor = item.type === "note" ? 4 : 2;
+  const dx = Math.min(inset, w / divisor);
+  const dy = Math.min(inset, h / divisor);
   return rotatePoint(cx + w / 2 - dx, cy - h / 2 + dy, cx, cy, itemRotation(item));
 }
 
-/** The topmost visible item whose "open link" button is within `radius` of `p`. */
+/** Prefer the closest marker when touch areas overlap. The topmost wins ties. */
 export function linkBadgeAt(items: readonly Item[], p: Vec, radius: number, inset = 0): Item | undefined {
+  let nearest: Item | undefined;
+  let best = Infinity;
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
     if (isHidden(it)) continue;
     const c = linkBadgeCenter(it, inset);
-    if (c && Math.hypot(c.x - p.x, c.y - p.y) <= radius) return it;
+    if (!c) continue;
+    const distance = Math.hypot(c.x - p.x, c.y - p.y);
+    if (distance <= radius && distance < best) {
+      nearest = it;
+      best = distance;
+    }
   }
-  return undefined;
+  return nearest;
 }
