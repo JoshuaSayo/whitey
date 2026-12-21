@@ -9,6 +9,14 @@ import type { Renderer } from "../render/renderer";
 import type { WhiteyUI } from "./ui";
 import "./place-section.css";
 
+const hints = {
+  oversized: "Too big to fit. Tap or use arrows.",
+  blocked: "No clear space. Tap or use arrows.",
+  overlap: "This overlaps existing work.",
+  ready: "Tap, drag or use the arrow keys.",
+  checking: "Checking the source board…",
+};
+
 interface PlaceOptions {
   at?: Vec;
   current?: () => boolean | Promise<boolean>;
@@ -33,14 +41,22 @@ export function placeSection(ui: WhiteyUI, ed: Editor, renderer: Renderer, items
         <canvas aria-hidden="true"></canvas>
       </div>
       <div class="placement-controls">
-        <div><strong>Position copy</strong><span id="placement-hint" role="status"></span></div>
+        <div><strong>Position copy</strong><span id="placement-hint" role="status"><span></span></span></div>
         <button class="secondary">Cancel</button>
         <button class="primary" disabled>Place copy</button>
       </div>`;
     const stage = root.querySelector<HTMLElement>(".placement-stage")!;
     const ghost = stage.querySelector("canvas")!;
     const controls = root.querySelector<HTMLElement>(".placement-controls")!;
-    const hint = controls.querySelector("span")!;
+    const hint = controls.querySelector("#placement-hint > span")!;
+    // Size the grid for every hint before positioning the copy. Only the
+    // active message contributes text to the live region.
+    for (const message of Object.values(hints)) {
+      const sample = document.createElement("span");
+      sample.setAttribute("aria-hidden", "true");
+      sample.dataset.sample = message;
+      hint.after(sample);
+    }
     const place = controls.querySelector<HTMLButtonElement>(".primary")!;
     const open = () => root.isConnected && ui.dialog.open;
     let preview = original, visible: BBox, center: Vec | undefined = options.at;
@@ -69,9 +85,7 @@ export function placeSection(ui: WhiteyUI, ed: Editor, renderer: Renderer, items
       ghost.classList.toggle("overlaps", overlaps);
       manual = deliberate;
       place.disabled = busy || (!manual && (overlaps || oversized));
-      const msg = oversized ? "Too big to fit. Tap or use arrows."
-        : place.disabled ? "No clear space. Tap or use arrows."
-        : overlaps ? "This overlaps existing work." : "Tap, drag or use the arrow keys.";
+      const msg = oversized ? hints.oversized : place.disabled ? hints.blocked : overlaps ? hints.overlap : hints.ready;
       if (hint.textContent !== msg) hint.textContent = msg;
     }
 
@@ -128,7 +142,7 @@ export function placeSection(ui: WhiteyUI, ed: Editor, renderer: Renderer, items
       busy = place.disabled = true;
       let current = true;
       if (options.current) {
-        hint.textContent = "Checking the source board…";
+        hint.textContent = hints.checking;
         try { current = await options.current(); }
         catch { current = false; }
       }
