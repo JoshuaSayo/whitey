@@ -1183,6 +1183,10 @@ dialog { overflow-y: auto; }
   .dock .btn { width: 36px; }
   .appbar .btn { width: 37px; }
 }
+@media (max-width: 345px) {
+  /* Fit is already beside the zoom controls. Keep Menu fully on-screen. */
+  #toolbar .appbar .btn.tb-fit { display: none; }
+}
 
 /* Touch tablets: slightly smaller buttons so the toolbar keeps to one row. */
 @media (min-width: 601px) and (max-width: 1100px) and (min-height: 501px) and (pointer: coarse) {

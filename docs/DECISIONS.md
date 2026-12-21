@@ -609,7 +609,7 @@ Measure movement from the initial press through the release. A quick lift can be
 
 ## D87. Pick several layers by touch (2026-12-21)
 
-Keep a normal tap as a single selection. **Select multiple** applies the same additive selection rules as a modifier key. Count editable items, including the available members of groups. **Done** leaves the selection on the board. Closing Layers or changing boards ends this mode. A swipe on a row scrolls the list. The grip reorders it. Mouse dragging still works across the row.
+Keep a normal tap as a single selection. **Select multiple** applies the same additive selection rules as a modifier key. Count editable items, including the available members of groups. **Done** leaves the selection on the board. Closing Layers or changing boards ends this mode. A swipe on a row scrolls the list. The grip reorders it. Mouse dragging still works across the row. Below 346 CSS px, keep Fit beside the zoom controls and omit its top duplicate so all of Menu is reachable.
 
 ## D88. Resize turned artwork without changing its angle (2026-12-21)
 

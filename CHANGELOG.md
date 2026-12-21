@@ -4,7 +4,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 
 ## 0.2.2
 
-- In Layers, tap Select multiple and pick the items you want to group. Swipe the list to scroll, or drag the dots to move a layer.
+- In Layers, tap Select multiple and pick the items you want to group. Swipe the list to scroll, or drag the dots to move a layer. Menu stays in reach on small phones.
 - Drag a side handle to resize a tilted box or oval without turning it. Groups with rotated artwork scale together to keep their angles.
 - On Windows, your startup choice stays with your account across updates. Uninstalling Whitey removes its startup entry and keeps your boards.
 

@@ -103,6 +103,20 @@ test("touch scrolls long lists without editing, and the grip still moves a whole
   await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
 });
 
+test("the full Menu target stays reachable beside Layers on small phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 710 });
+  const panel = await open(page);
+  await panel.getByRole("button", { name: "Close layers" }).tap();
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  for (const width of [320, 345, 346, 360]) {
+    await page.setViewportSize({ width, height: 710 });
+    const bounds = (await menu.boundingBox())!;
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 8);
+    await expect(page.locator(".zoom-box").getByRole("button", { name: "Fit everything in view" })).toBeInViewport();
+    await expect(page.locator(".appbar .tb-fit")).toBeVisible({ visible: width >= 346 });
+  }
+});
+
 test("multiple selection fits in landscape and leaves room to pick another layer", async ({ page }) => {
   const panel = await open(page);
   await panel.getByRole("button", { name: "Select multiple" }).tap();
