@@ -42,18 +42,55 @@ function Get-WhiteyStartup {
     }
 }
 
+# Use the installed app's controls, scoped to its own window. No global keystrokes or registry writes.
+function Invoke-WhiteyControl([string]$Name) {
+    $until = [DateTime]::UtcNow.AddSeconds(15)
+    $condition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $Name)
+    do {
+        $elements = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        foreach ($element in $elements) {
+            if (!$element.Current.IsEnabled) { continue }
+            $pattern = $null
+            if ($element.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) {
+                $pattern.Toggle()
+                return
+            }
+            if ($element.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
+                $pattern.Invoke()
+                return
+            }
+        }
+        Start-Sleep -Milliseconds 200
+    } while ([DateTime]::UtcNow -lt $until)
+    throw "Could not activate $Name inside Whitey"
+}
+
+function Test-WhiteyPreference([IntPtr]$Handle, [string]$Action) {
+    Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+    $window = [System.Windows.Automation.AutomationElement]::FromHandle($Handle)
+    Invoke-WhiteyControl 'Menu'
+    Invoke-WhiteyControl 'Workspace'
+    Invoke-WhiteyControl 'Preferences'
+    $states = if ($Action -eq 'cycle') { 0, 1 } else { 1 }
+    foreach ($count in $states) {
+        Invoke-WhiteyControl 'Open Whitey when Windows starts'
+        $until = [DateTime]::UtcNow.AddSeconds(10)
+        do {
+            Start-Sleep -Milliseconds 200
+            $entries = @(Get-WhiteyStartup)
+        } until ($entries.Count -eq $count -or [DateTime]::UtcNow -gt $until)
+        if ($entries.Count -ne $count) { throw "Expected $count startup entries, found $entries" }
+        Write-Host "PASS Windows startup switch set $count $entries"
+    }
+    Invoke-WhiteyControl 'Close preferences'
+}
+
 function Test-WhiteyStartup([string]$Version, [string]$Action) {
     $before = (Get-FileHash -LiteralPath $board).Hash
     $backups = Join-Path $workspace 'backups'
     $existing = @(Get-ChildItem -LiteralPath $backups -File -Filter '*-session-start.whitey')
-    # Playwright attaches only to this fresh, local WebView2 on the disposable runner.
-    $profile = Join-Path $env:RUNNER_TEMP ("whitey-webview-" + [guid]::NewGuid())
-    $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
-    $listener.Start()
-    try { $port = $listener.LocalEndpoint.Port } finally { $listener.Stop() }
     $app = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden -Environment @{
-        WEBVIEW2_USER_DATA_FOLDER = $profile
-        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$port"
+        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--force-renderer-accessibility'
     }
     $limit = [DateTime]::UtcNow.AddSeconds(60)
     do {
@@ -66,8 +103,7 @@ function Test-WhiteyStartup([string]$Version, [string]$Action) {
     if ($fresh.Count -ne 1 -or (Get-FileHash -LiteralPath $fresh[0].FullName).Hash -ne $before) {
         throw "Missing or changed first-open backup in $Version"
     }
-    node scripts/test-windows-startup.cjs $port $Action
-    if ($LASTEXITCODE) { throw "Failed to exercise startup preference on $Version" }
+    Test-WhiteyPreference $app.MainWindowHandle $Action
     if (!$app.CloseMainWindow() -or !$app.WaitForExit(30000)) { throw "Whitey $Version did not close normally" }
     if ((Get-Content -LiteralPath $board -Raw | ConvertFrom-Json).items.Count -ne 136) { throw 'Incomplete board' }
     Write-Host "PASS installed Whitey $Version opened 136 items, made an exact backup and closed"
