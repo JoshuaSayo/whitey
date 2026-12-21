@@ -944,6 +944,26 @@ test("pin toggle is remembered between sessions", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.dataset.ontop)).toBe("true");
 });
 
+test("a denied startup change leaves the switch in sync and can be retried", async ({ page }) => {
+  await page.evaluate(() => {
+    const platform = (window as any).whitey.platform;
+    const write = platform.setAutostart.bind(platform);
+    platform.setAutostart = async () => {
+      platform.setAutostart = write;
+      throw new Error("Permission denied");
+    };
+  });
+  await page.keyboard.press("Control+,");
+  const startup = page.getByRole("switch", { name: "Open Whitey when Windows starts" });
+  await startup.click();
+  await expect(page.locator(".toast-msg").last()).toContainText("Permission denied");
+  await expect(startup).toHaveAttribute("aria-checked", "false");
+  await expect(startup).toBeEnabled();
+  await startup.click();
+  await expect(startup).toHaveAttribute("aria-checked", "true");
+  expect(await page.evaluate(() => localStorage.getItem("whitey.e2e.autostart"))).toBe("on");
+});
+
 test("Preferences > General > Window: Open when Windows starts and Keep on top", async ({ page }) => {
   const openPrefs = async () => {
     await page.getByRole("button", { name: "Menu" }).click();
