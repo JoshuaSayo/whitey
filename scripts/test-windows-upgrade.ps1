@@ -48,9 +48,12 @@ function Test-WhiteyStartup([string]$Version, [string]$Action) {
     $existing = @(Get-ChildItem -LiteralPath $backups -File -Filter '*-session-start.whitey')
     # Playwright attaches only to this fresh, local WebView2 on the disposable runner.
     $profile = Join-Path $env:RUNNER_TEMP ("whitey-webview-" + [guid]::NewGuid())
+    $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    $listener.Start()
+    try { $port = $listener.LocalEndpoint.Port } finally { $listener.Stop() }
     $app = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden -Environment @{
         WEBVIEW2_USER_DATA_FOLDER = $profile
-        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=0'
+        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$port"
     }
     $limit = [DateTime]::UtcNow.AddSeconds(60)
     do {
@@ -63,9 +66,6 @@ function Test-WhiteyStartup([string]$Version, [string]$Action) {
     if ($fresh.Count -ne 1 -or (Get-FileHash -LiteralPath $fresh[0].FullName).Hash -ne $before) {
         throw "Missing or changed first-open backup in $Version"
     }
-    $portFile = Get-ChildItem -LiteralPath $profile -Filter DevToolsActivePort -File -Recurse
-    if (@($portFile).Count -ne 1) { throw 'Expected one test WebView2 endpoint' }
-    $port = Get-Content -LiteralPath $portFile.FullName -TotalCount 1
     node scripts/test-windows-startup.cjs $port $Action
     if ($LASTEXITCODE) { throw "Failed to exercise startup preference on $Version" }
     if (!$app.CloseMainWindow() -or !$app.WaitForExit(30000)) { throw "Whitey $Version did not close normally" }
