@@ -1,6 +1,6 @@
 # Known issues and limitations
 
-- At low zoom, frame names have room for up to two lines. If the space above and below is occupied, Whitey skips the label to keep nearby frames clear. Open **Mini-map → Frame overview** to find any frame by name.
+- At low zoom, frame names have room for up to two lines, including when an item count is visible. Very long names or enlarged text can still exceed two lines. If the space above and below is occupied, Whitey skips the label to keep nearby frames clear. Open **Mini-map → Frame overview** to find any frame by name.
 
 - **When storage is full**, keep Whitey open and free up space. Save again or save a copy to another drive. A failed desktop close can be cancelled. Android may stop a background app before it finishes writing. Check the saved status before leaving. If the board list is read-only, restore access to the storage folder and reopen Whitey.
 - The [Linux Flatpak](LINUX.md) targets x86-64 desktops with Flatpak and a working file picker. The app has no automatic Linux updater. Install the next verified file under the same account. On Wayland the desktop can override pinning and window placement. If access to a recent file expires, reopen it through the picker.
@@ -69,7 +69,7 @@
 - **Uninstalling may leave the startup entry behind.** If "Open Whitey when Windows starts" (Preferences > General) was on, uninstalling Whitey can leave its Run entry in the registry; Windows skips it because the program is gone. Switch it off before uninstalling to be tidy.
 - **Hold to straighten guesses.** It turns a stroke into a clean shape only when the drawing is close to a line, box, circle, triangle or arrow; other shapes (stars, hearts, wobbly loops) stay as drawn. A triangle stays ink with straight sides (Whitey has no triangle shape to resize). Holding still mid-word can straighten a letter stroke; Undo puts it back, and My pens can switch it off.
 - **Guides only while moving.** Things snap into line when they are dragged, not when they are resized or turned, and loose pen strokes are never snapped to (so handwriting doesn't pull things around).
-- **Resizing rotated items.** Drag a side handle on a single sticky note to keep its angle. A checklist or photo can set a minimum height. Other rotated shapes and groups can still tilt when stretched unevenly. Use a corner handle with Shift to preserve proportions.
+- **Resizing rotated items.** Drag a side handle on a single sticky note to keep its angle. A checklist or photo can set a minimum height. Stretching a rotated shape or group from the side can change its angle. Drag a corner instead to keep its proportions, even on a touchscreen. For a single sticky note, hold Shift while dragging a corner to keep its proportions.
 - **Background and spots aren't undo steps.** Changing the board background or adding, renaming or removing a spot is saved right away, but Undo doesn't take it back (change it again instead).
 - **The board pattern isn't exported.** Exports with the Paper background use the paper color, without dots, grid or lines.
 - **Present: full screen not yet tried on Windows.** Presenting asks the window to go full screen (Tauri `setFullscreen`); it is tested in the browser build only. If Windows keeps the taskbar visible or the window doesn't come back to its old size, Esc still ends presenting.

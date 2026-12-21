@@ -16,7 +16,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 0 10px;
   pointer-events: auto;
   box-shadow: 0 3px 8px #31235f1c;
   color: #473791;
@@ -24,6 +24,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.125;
   cursor: pointer;
 }
 .semantic-titles button.compact {
@@ -34,7 +35,10 @@
   border-radius: 10px;
 }
 .semantic-titles .compact small { display: none; }
-.semantic-titles .compact span {
+/* Android can enlarge text beyond the measured width, even beside a count. */
+.semantic-titles span {
+  min-width: 0;
+  overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -49,12 +53,12 @@
 .semantic-titles small {
   flex: none;
   font-size: 12px;
+  line-height: normal;
   margin-left: auto;
   background: #ebe5ff;
   padding: 3px 6px;
   border-radius: 9px;
 }
-.semantic-titles span,
 .reference-pin strong,
 .scope-hit span,
 .scope-hit small,

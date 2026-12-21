@@ -207,6 +207,32 @@ test("link to a Spot, restore on restart, return to exact tool and view, handle 
   await btn(p, "Remove link").click();
   expect((await read(p)).items[0].jump).toBeUndefined();
 });
+test("larger phone text keeps the full frame name next to its count", async ({ page: p }) => {
+  await p.setViewportSize({ width: 360, height: 716 });
+  await setup(p, true);
+  // Phone text scaling can make a label wider than its canvas measurement.
+  await p.addStyleTag({ content: ".semantic-titles button { font-size: 16px } .semantic-titles small { font-size: 14px }" });
+  await p.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    const frame = { type: "shape", kind: "rect", x1: 100, x2: 1300, width: 2, color: "#7153be", fill: false };
+    const titles = ["Talk plan", "Telescope view", "Draw the rings"];
+    ed.commit(titles.flatMap((name, i) => {
+      const y = 760 + i * 450;
+      const id = "frame" + i;
+      return [{ ...frame, id, frame: name, y1: y, y2: y + 160 }, { ...ed.items[0], id: "note" + i, y, frameId: id }];
+    }), "Add frames");
+    ed.setView({ x: 0, y: 0, zoom: 0.25 });
+  });
+  const labels = p.locator(".semantic-titles button");
+  await expect(labels).toHaveCount(3);
+  await expect(labels.locator("small:visible")).toHaveCount(3);
+  const clipped = await labels.locator("span").evaluateAll(names => names.filter(el =>
+    el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight + 1 ||
+    el.getBoundingClientRect().height > el.parentElement!.getBoundingClientRect().height
+  ).map(el => el.textContent));
+  expect(clipped).toEqual([]);
+});
+
 test("semantic titles focus without moving artwork and mobile previews fit", async ({ page: p }) => {
   await p.setViewportSize({ width: 320, height: 640 });
   await setup(p, true);
