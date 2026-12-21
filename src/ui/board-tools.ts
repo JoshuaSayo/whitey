@@ -9,6 +9,9 @@ import type { AppActions, WhiteyUI } from "./ui";
 import { ICONS } from "./icons";
 import { canTuck, isCard } from "../model/edge";
 import { openListStyle } from "./checklist";
+import { similarKind } from "../model/similar";
+import { selectSimilar } from "./select-similar";
+import { openFrameContents } from "./frame-contents";
 import { openTidy } from "./tidy";
 import "./board-tools.css";
 
@@ -23,6 +26,8 @@ export class BoardTools {
     const frame = sel.find(isBoardFrame);
     if (frame && sel.length === 1) {
       options.push(
+        { icon: "boardFrame", label: "Focus frame", run: () => this.actions.focusFrame(frame.id) },
+        { icon: "layers", label: "Check frame contents", run: () => openFrameContents(this.ui, ed, this.renderer, frame.id) },
         { icon: "boardFrame", label: "Rename frame", run: () => void this.rename(frame) },
         { icon: "spot", label: "Fit frame", run: () => this.go({kind:"frame",id:frame.id}) },
         { icon: "spot", label: "Peek & pin", run: () => this.actions.connected.peekFrame(frame.id) },
@@ -33,6 +38,9 @@ export class BoardTools {
       );
     } else if (!frame) {
       const note = sel[0];
+      if (sel.length === 1 && similarKind(note)) {
+        options.push({ icon: "lasso", label: "Select similar", run: () => selectSimilar(this.ui, ed, this.renderer, note) });
+      }
       if (sel.length === 1 && note.type === "note" && !note.topic) {
         options.push({icon:"listMap",label:"List style",run:()=>openListStyle(this.ui,ed,this.renderer,note)});
       }
@@ -43,22 +51,20 @@ export class BoardTools {
         options.push({icon:"palette",label:note.type==="note" ? "Note & sticker…" : "Picture sticker…",
           run:()=>this.ui.edges.edit(note)});
       }
-      options.push({ icon: "boardFrame", label: "Frame selection", run: () => void this.wrap() });
+      if (!ed.focusFrameId) options.push({ icon: "boardFrame", label: "Frame selection", run: () => void this.wrap() });
       if (sel.length > 1) options.push({icon:"tidy", label:"Tidy Up", run:()=>openTidy(this.ui,ed,this.renderer)});
       if (sel.some(i=>i.type==="stroke" && !i.highlight)) {
         options.push({ icon: "inkText", label: "Ideas to sticky notes", run: () => this.actions.ideas() });
       }
       if (canPracticeCopy(sel)) options.push({icon:"pose",label:"Practice from this",run:()=>this.actions.practiceCopy()});
-      if (ed.items.some(isBoardFrame)) options.push({icon:"layers",label:"Move to frame",run:()=>this.chooseFrame()});
-      if (sel.some(it=>it.frameId)) options.push({icon:"ungroup",label:"Leave frame",run:()=>this.assign()});
+      if (!ed.focusFrameId && ed.items.some(isBoardFrame)) options.push({icon:"layers",label:"Move to frame",run:()=>this.chooseFrame()});
+      if (!ed.focusFrameId && sel.some(it=>it.frameId)) options.push({icon:"ungroup",label:"Leave frame",run:()=>this.assign()});
     } else {
       options.push({icon:"boardFrame",label:"Select frame only",run:()=>ed.selectExact([frame.id])});
     }
-    options.push(
-      {icon:"duplicate",label:"Copy section",run:()=>this.actions.copySection()},
-      {icon:"tidy",label:"Make Room",run:()=>this.ui.makeRoom()},
-      {icon:"exportImage",label:this.actions.isMobile()?"Share as image":"Copy as image",run:()=>this.actions.exportBoard(true)}
-    );
+    options.push({ icon:"duplicate", label:"Copy section", run:()=>this.actions.copySection() });
+    if (!ed.focusFrameId) options.push({ icon:"tidy", label:"Make Room", run:()=>this.ui.makeRoom() });
+    options.push({ icon:"exportImage", label:this.actions.isMobile()?"Share as image":"Copy as image", run:()=>this.actions.exportBoard(true) });
     this.ui.showMenu(anchor, options);
   }
 
@@ -153,6 +159,7 @@ export class BoardTools {
     const ed=this.ed;
     const dest=navigationTarget(jump,this.slides(),ed.spots);
     if (!dest) return false;
+    ed.leaveFrameFocus();
     if (!ed.presenting) this.actions.connected.remember();
     ed.clearSelection();
     ed.glideTo(viewForSpot(dest,ed.viewportW,ed.viewportH), 400);

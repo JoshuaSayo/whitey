@@ -4,14 +4,16 @@ import { referencedAssets } from "../model/assets";
 import { exportFileName, exportPixelSize } from "../model/export";
 import { framePages, type FramePage } from "../model/frame-pages";
 import { buildPagePdf, pdfPageSize, type PdfPage } from "../model/pdf";
-import { canvasBytes, rasterize } from "../render/export";
+import { canvasBytes, outputBounds, rasterize } from "../render/export";
 import type { StudioDeps } from "./export";
+import { openFrameContents } from "./frame-contents";
 import { ICONS } from "./icons";
 import { previewCanvas } from "./preview";
 import { action } from "./reference";
 import "./page-review.css";
 
 const MAX_PAGES = 24;
+type PageChoices = { order: string[]; checked: Set<string>; quality: string };
 
 function iconButton(icon: "left" | "right" | "up" | "down" | "pdf" | "close", title: string, run: () => void) {
   const b = action("", run, title);
@@ -25,7 +27,7 @@ function iconButton(icon: "left" | "right" | "up" | "down" | "pdf" | "close", ti
  * of the artwork. The control strip and capture preference are session-only. */
 export class PageReview {
   private end?: () => void;
-  private choices?: { order: string[]; checked: Set<string>; quality: string };
+  private choices?: PageChoices;
   constructor(
     private readonly d: StudioDeps,
     private readonly clearPin: () => void,
@@ -38,9 +40,9 @@ export class PageReview {
   annotate(id: string) {
     const { editor: ed, ui } = this.d;
     this.dismiss();
-    const editable = () => framePages(ed.items).filter((p) => !p.locked);
+    const editable = () => framePages(ed.items, i => outputBounds(this.d.renderer, i)).filter((p) => !p.locked);
     let pages = editable();
-    if (ed.presenting || ed.readOnly || !pages.some((p) => p.id === id)) return;
+    if (ed.presenting || ed.readOnly || ed.focusFrameId || !pages.some((p) => p.id === id)) return;
     this.clearPin();
     const tool = ed.tool;
     const strip = document.createElement("div");
@@ -123,17 +125,17 @@ export class PageReview {
     step(0);
   }
 
-  open() {
+  open(returning?: PageChoices & { inspected: string }) {
     const { editor: ed, ui, renderer, assets, fonts, platform } = this.d;
     ui.closePopover();
     ui.commitNoteEdit();
     const snapshot = ed.items;
-    const pages = framePages(snapshot);
+    const pages = framePages(snapshot, i => outputBounds(renderer, i));
     if (!pages.length) {
       ui.toast("Add a PDF or put some work in a frame first.");
       return;
     }
-    const saved = this.choices;
+    const saved = returning ?? this.choices;
     if (saved) {
       const order = new Map(saved.order.map((id, i) => [id, i]));
       pages.sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity));
@@ -141,11 +143,11 @@ export class PageReview {
     const selected = new Set(
       pages
         .filter((p) =>
-          saved?.checked.size ? saved.checked.has(p.id) : ed.selection.has(p.id) || p.id === ed.annotationFrame,
+          saved && (returning || saved.checked.size) ? saved.checked.has(p.id) : ed.selection.has(p.id) || p.id === ed.annotationFrame,
         )
         .map((p) => p.id),
     );
-    if (pages.length === 1) selected.add(pages[0].id);
+    if (!returning && pages.length === 1) selected.add(pages[0].id);
     ui.openDialog((root, close) => {
       root.classList.add("page-pdf");
       root.innerHTML = `<h2>${ICONS.pdf} Frames to PDF</h2>
@@ -240,6 +242,11 @@ export class PageReview {
         box.focus({ preventScroll: true });
         box.closest(".pdf-row")?.scrollIntoView({ block: "nearest" });
       }
+      const choices = (): PageChoices => ({
+        order: pages.map(p => p.id),
+        checked: new Set(selected),
+        quality: quality.value,
+      });
       const render = () => {
         rows.replaceChildren();
         pages.forEach((p, i) => {
@@ -273,19 +280,28 @@ export class PageReview {
           up.disabled = i === 0;
           down.disabled = i === pages.length - 1;
           row.append(label);
-          if (!ed.readOnly && !p.locked) {
+          const inspect = action("Contents", () => {
+            if (busy || !current()) return;
+            if (ed.items !== snapshot) {
+              status.textContent = "The board changed. Reopen the preview.";
+              return;
+            }
+            const resume = { ...choices(), inspected: p.id };
+            close();
+            // Rebuild the PDF from the latest items even when the checkbox choices stay the same.
+            openFrameContents(ui, ed, renderer, p.id, () => this.open(resume));
+          }, "Check contents of " + p.name);
+          inspect.className = "secondary page-inspect";
+          inspect.setAttribute("aria-label", inspect.title);
+          row.append(inspect);
+          if (!ed.readOnly && !p.locked && !ed.focusFrameId) {
             const annotate = action(
               "Mark up",
               () => {
                 if (ed.items === snapshot) {
                   close();
                   this.annotate(p.id);
-                  if (ed.annotationFrame === p.id)
-                    this.choices = {
-                      order: pages.map((page) => page.id),
-                      checked: new Set(selected),
-                      quality: quality.value,
-                    };
+                  if (ed.annotationFrame === p.id) this.choices = choices();
                 }
               },
               "Mark up " + p.name,
@@ -300,6 +316,12 @@ export class PageReview {
         update();
       };
       render();
+      if (returning) queueMicrotask(() => {
+        if (!current()) return;
+        const row = checks.get(returning.inspected)?.closest(".pdf-row");
+        row?.querySelector<HTMLButtonElement>(".page-inspect")?.focus({ preventScroll: true });
+        row?.scrollIntoView({ block: "nearest" });
+      });
 
       async function run() {
         if (busy || save.disabled) return;

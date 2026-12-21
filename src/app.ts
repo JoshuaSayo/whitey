@@ -83,6 +83,7 @@ import { importPdf } from "./ui/pdf-import";
 import { ClipboardController } from "./ui/clipboard";
 import { offerInkGesture } from "./ui/ink-gesture";
 import { offerContinuation } from "./ui/continue-end";
+import { startFrameFocus } from "./ui/frame-focus";
 import { PageReview } from "./ui/page-review";
 import { openExportDialog } from "./ui/export";
 import { FindBar } from "./ui/find";
@@ -258,9 +259,11 @@ export class WhiteyApp implements AppActions {
       editShape: shape=>this.ui.editShape(shape),
       openLink: (url) => void this.links.open(url),
       jumpTo: id => this.ui.followBoardLink(id),
+      focusFrame: id => this.focusFrame(id),
       toast: message => this.ui.toast(message),
     });
     this.ui.input = this.input;
+    this.editor.onFocusBlocked = () => this.ui.toast("Tap Done to edit outside this frame.");
     this.tabStrip = new TabStrip(this.ui, {
       tabs: () => this.tabs,
       switchTo: (id) => void this.switchTab(id),
@@ -374,6 +377,7 @@ export class WhiteyApp implements AppActions {
     this.presenter = new Presenter(this.editor, {
       cancelInput: () => this.input.cancel(),
       clearPanels: () => {
+        this.editor.leaveFrameFocus();
         this.pageReview.dismiss();
         this.input.cancel();
         if (this.tour.active) this.tour.end(false);
@@ -472,7 +476,7 @@ export class WhiteyApp implements AppActions {
 
   private serialize(): string {
     const ed = this.editor;
-    this.doc = { ...this.doc, items: ed.items as WhiteyDocument["items"], view: ed.view, look: { ...ed.look }, spots: [...ed.spots] };
+    this.doc = { ...this.doc, items: ed.items as WhiteyDocument["items"], view: ed.documentView, look: { ...ed.look }, spots: [...ed.spots] };
     return serializeDocument(this.doc);
   }
 
@@ -1321,8 +1325,19 @@ export class WhiteyApp implements AppActions {
     });
   }
 
+  focusFrame(id: string) {
+    this.ui.closePopover();
+    this.ui.commitNoteEdit();
+    this.pageReview.dismiss();
+    this.connected.dismissPin();
+    if (this.find.open) this.find.close();
+    this.layers.close();
+    startFrameFocus(this.ui, this.editor, id);
+  }
+
   reviewPages(): void {
     this.input.cancel();
+    this.editor.leaveFrameFocus();
     this.pageReview.open();
   }
 
@@ -1655,6 +1670,7 @@ export class WhiteyApp implements AppActions {
 
   insertPdf(): void {
     this.ui.closePopover();
+    if (this.editor.focusFrameId) return this.editor.onFocusBlocked?.();
     if (this.editor.readOnly) return;
     const board = this.tabs.active;
     const input = document.createElement("input");
@@ -1668,6 +1684,7 @@ export class WhiteyApp implements AppActions {
   }
 
   private openPdf(file: File, at: Vec | null): void {
+    if (this.editor.focusFrameId) return this.editor.onFocusBlocked?.();
     const board = this.tabs.active;
     const current = () => !this.switching && !this.presenter.active && board === this.tabs.active;
     if (!current() || this.editor.readOnly || this.ui.dialog.open) return;
@@ -1738,7 +1755,15 @@ export class WhiteyApp implements AppActions {
       this.manual.close();
       return true;
     }
-    return this.pageReview.dismiss() || this.connected.dismissPin();
+    if (this.pageReview.dismiss() || this.connected.dismissPin()) return true;
+    if (!this.editor.focusFrameId) return false;
+    if (this.layers.open) {
+      this.layers.close();
+      return true;
+    }
+    this.ui.closePopover();
+    this.input.cancel();
+    return this.editor.leaveFrameFocus();
   }
 
   // ----------------------------------------------------------------- touch

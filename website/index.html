@@ -37,6 +37,7 @@
     <link rel="stylesheet" href="/connected.css?v=46" />
     <script defer src="/connected.js?v=46"></script>
     <link rel="stylesheet" href="/episode.css" />
+    <link rel="stylesheet" href="/focus.css" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -52,7 +53,8 @@
     </script>
     <script defer src="/main.js?v=021"></script>
     <script defer src="/playground.js"></script>
-    <script defer src="/journey.js?v=020"></script>
+    <script defer src="/journey.js?v=023"></script>
+    <script defer src="/focus.js"></script>
     <script defer src="/cinema.js"></script>
     <script defer src="/flowchart.js"></script>
     <script defer src="/episode.js"></script>
@@ -61,6 +63,18 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <g id="night-telescope">
+        <path d="M63 46 39 81m27-31-2 33m6-35 23 33M41 41l-16 8 3 8 17-8m-23-2 7 15"/>
+        <path fill="#fff9ec" d="m37 35 56-25 11 23-56 25Z"/>
+        <path fill="#a995fb" d="M86 11q9-6 15-6l13 27-15 7ZM40 34l8-4 12 24-9 5Z"/>
+        <path d="m66 28 15-7M26 12q1 9 9 9-9 1-10 10-1-8-9-10 9-2 10-9M112 55v12m-6-6 13-1"/>
+      </g>
+      <g id="night-easel">
+        <path d="M68 6v9M57 63 45 82m35-18 14 17M24 64l91-1"/>
+        <path fill="#fff9ec" d="m30 14 80-2 1 51-83 1Z"/>
+        <path fill="#ffda82" d="M55 38C56 16 88 19 85 39c-2 22-32 18-30-1Z"/>
+        <path d="m37 41 65-5-34 4m50-26 9-7m-6 17 10-1M10 43h10m-5-6v12"/>
+      </g>
       <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
       <symbol id="talk-arrow" viewBox="0 0 42 42"><path d="M15 4Q28 14 20 37"/><path d="m13 28 7 10 10-8"/></symbol>
       <!-- Local origin is the felt tip. Keep the barrel above and to the right of the stroke. -->
@@ -762,6 +776,7 @@
           <label class="demo-picker">Try a demo<select aria-label="Interactive demos"></select></label>
           <div class="experiments" role="group" aria-label="Interactive demos">
             <button aria-pressed="true" aria-controls="flowchart">Flowchart</button>
+            <button aria-pressed="false" aria-controls="frame-focus">Frame Focus</button>
             <button aria-pressed="false" aria-controls="connected">Connected boards</button>
             <button aria-pressed="false" aria-controls="sections">Reuse a section</button>
             <button aria-pressed="false" aria-controls="demo-connectors">Sticky connectors</button>
@@ -937,6 +952,76 @@
               <h3>One sketch. Two boards.</h3>
               <p>Try drawing a reflection under the train. Jump to its source and come back to your sketch. Zoom out to see how frame names stay readable. This sample keeps one clipping and clears when you reload.</p>
             </article>
+            <article id="frame-focus" aria-label="Frame Focus sample" hidden>
+              <div class="frame focus-board">
+                <div class="focus-neighbours" aria-hidden="true">
+                  <div>
+                    <svg viewBox="0 0 140 90">
+                      <use href="#night-telescope"/>
+                    </svg>
+                    Find a view
+                  </div>
+                  <div>
+                    <svg viewBox="0 0 140 90">
+                      <use href="#night-easel"/>
+                    </svg>
+                    Give the talk
+                  </div>
+                  <svg class="focus-cat" viewBox="-7 -5 190 166">
+                    <use href="#whitey-sitting"/>
+                    <use href="#whitey-alert" transform="rotate(8 70 58)"/>
+                    <use href="#whitey-paw" transform="translate(62 134)"/>
+                    <use href="#whitey-paw" transform="translate(99 135) rotate(-5)"/>
+                  </svg>
+                  <svg class="focus-arrows" viewBox="0 0 800 450" preserveAspectRatio="none">
+                    <path d="M92 210q0 70 57 66m-20-16 21 16-19 17M669 134q60-7 61 71m-17-18 18 20 15-22"/>
+                  </svg>
+                </div>
+                <div class="focus-page">
+                  <button type="button" class="focus-title" aria-describedby="focus-help">Draw the rings</button>
+                  <svg class="focus-sky" viewBox="0 0 520 320" role="img" aria-label="Saturn against the stars. Draw on the sky in Frame Focus.">
+                    <defs>
+                      <path id="saturn-globe" d="M171 155C178 62 309 38 342 128c26 73-47 146-121 112-31-13-54-45-50-85Z"/>
+                      <clipPath id="saturn-bands"><use href="#saturn-globe"/></clipPath>
+                      <path id="sky-spark" d="M0-14Q1-1 11 0 1 1 0 15-1 2-11 1-2-1 0-14Z"/>
+                    </defs>
+                    <g stroke="#b6b6fc" stroke-width="3">
+                      <path d="m74 52 27 19 35-29 23 3m236 226 32-32 35 13 22-47" opacity=".64" stroke-dasharray="5 7"/>
+                      <path stroke-width="6" d="M74 52h1m26 19v1m35-30h1m22 3v1M395 271h1m31-32v1m35 13h1m21-47h1"/>
+                      <path d="M31 116h.5m37 155h1m221 11h1m-95-14h1m242-70h1M238 36h1m133 0h1m-48 19h1m58 140h1m65-158h1"/>
+                      <path d="m51 156 5 1m-2-4v7m124-65 8-1m-4-3v8m167 134 9-1m-5-4v9m88-88h7m-4-4v8"/>
+                    </g>
+                    <g stroke="#ffe392" fill="#ffe392">
+                      <use href="#sky-spark" x="409" y="54"/>
+                      <use href="#sky-spark" x="133" y="142"/>
+                      <use href="#sky-spark" transform="translate(164 275) scale(.8)"/>
+                    </g>
+                    <g transform="rotate(-18 260 160)">
+                      <use href="#saturn-globe" fill="#ffd387" stroke="#f6b678" stroke-width="5"/>
+                      <g clip-path="url(#saturn-bands)" stroke="none">
+                        <path d="M193 83q45 27 135 4l32 27q-92 29-192-4Z" fill="#ffb072"/>
+                        <path d="M154 126q102 25 207-2l3 16q-85 27-211 7Z" fill="#ffecb4"/>
+                        <path d="M155 175q121 23 209-6l-7 24q-119 26-209 3Z" fill="#fb9c69"/>
+                        <path d="M162 196q104 39 195 4l-8 5q-98 35-176 3Z" fill="#f18a67"/>
+                        <path d="M161 211q93 47 155 8q41-23 36-76l15 89-80 39-100-12Z" fill="#d77773"/>
+                        <path stroke="#fff2c6" stroke-width="6" d="M194 113q11-15 37-22m8-3 6-1"/>
+                      </g>
+                      <use href="#saturn-globe" stroke="#252342" stroke-width="3"/>
+                    </g>
+                    <g class="focus-ink" stroke="#fff7df" stroke-width="5"></g>
+                  </svg>
+                </div>
+              </div>
+              <div class="demo-actions">
+                <button type="button" class="focus-toggle" data-demo-start>Focus</button>
+                <button type="button" class="focus-rings" disabled>Add rings</button>
+                <button type="button" aria-label="Undo drawing" disabled><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+                <button type="button" aria-label="Redo drawing" disabled><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
+                <output aria-live="polite">Whole board</output>
+              </div>
+              <h3>One frame at a time.</h3>
+              <p id="focus-help">Double-tap <b>Draw the rings</b> or choose <b>Focus</b>. Sketch a ring around Saturn, then choose <b>Done</b> to see the whole board. Your drawing clears when you reload.</p>
+            </article>
             <article id="sections" aria-label="Reuse a section sample" hidden>
               <h3>What goes in your talk?</h3>
               <p id="section-prompt">Copy the Talk plan from <i>Night Class</i>. Pick which linked frames to bring along.</p>
@@ -949,10 +1034,7 @@
                   <label>
                     <span class="talk-sticky hand" aria-hidden="true">
                       <svg viewBox="0 0 140 90">
-                        <path d="M63 46 39 81m27-31-2 33m6-35 23 33M41 41l-16 8 3 8 17-8m-23-2 7 15"/>
-                        <path fill="#fff9ec" d="m37 35 56-25 11 23-56 25Z"/>
-                        <path fill="#a995fb" d="M86 11q9-6 15-6l13 27-15 7ZM40 34l8-4 12 24-9 5Z"/>
-                        <path d="m66 28 15-7M26 12q1 9 9 9-9 1-10 10-1-8-9-10 9-2 10-9M112 55v12m-6-6 13-1"/>
+                        <use href="#night-telescope"/>
                       </svg>
                       Find a view
                     </span>
@@ -974,10 +1056,7 @@
                   <label>
                     <span class="talk-sticky hand" aria-hidden="true">
                       <svg viewBox="0 0 140 90">
-                        <path d="M68 6v9M57 63 45 82m35-18 14 17M24 64l91-1"/>
-                        <path fill="#fff9ec" d="m30 14 80-2 1 51-83 1Z"/>
-                        <path fill="#ffda82" d="M55 38C56 16 88 19 85 39c-2 22-32 18-30-1Z"/>
-                        <path d="m37 41 65-5-34 4m50-26 9-7m-6 17 10-1M10 43h10m-5-6v12"/>
+                        <use href="#night-easel"/>
                       </svg>
                       Give the talk
                     </span>
@@ -1297,7 +1376,8 @@
             <h3>From a sketch to a plan.</h3>
             <p><b>Turn into shape.</b> Select one ink outline. Preview a box, ellipse, triangle or diamond and keep the writing inside. Double-tap a shape to edit its label.</p>
             <p><b>Insert step.</b> Pick an arrow attached at both ends. Add a box or sticky in the middle and preview Make Room if the gap is tight. Undo restores the whole connection.</p>
-            <p><b>Board frames.</b> Name a section and move its contents together. Link a note to a frame or saved Spot on the same board. Back returns you to your previous view.</p>
+            <p><b>Board frames.</b> Name a section and move its contents together. Link a note to a frame or a saved Spot. Back takes you to your previous view.</p>
+            <p><b>Frame Focus.</b> Double-tap a frame title. Draw, erase or rearrange the pieces inside while the rest of the board stays put. <a href="#frame-focus" class="rail-jump" hidden>Try it with Saturn</a></p>
             <p><b>Checklists.</b> Turn lines on a sticky into bullets or checkboxes. In Find, choose Unchecked to see what’s left by frame and tick the original line.</p>
             <a class="flow-jump" href="#flowchart" hidden>Try the flowchart <span aria-hidden="true">↗</span></a>
           </div>
@@ -1320,7 +1400,8 @@
             <p><b>Make it text.</b> Circle handwriting, check the words and turn them into editable text or mind map branches. Keep the ink too if you like.</p>
             <p><b>Mind maps.</b> Grow a sticky note into a story tree. Paste an outline, fold a branch to focus, then copy the map back to a Markdown list.</p>
             <p><b>Sticky connectors.</b> Drag between ideas. End an arrow in empty space to continue with a new sticky or text box. The lines follow when you move.</p>
-            <p><b>Selection &amp; layers.</b> Lasso just the ink on a picture or filter for notes, text and shapes. In Layers, tap <b>Select multiple</b> to pick items across the board, then group them. Swipe to scroll or drag the dots to reorder. See <a href="/media/layers-phone.png?v=022" data-title="Two notes selected in Layers">Layers</a> and the <a href="/media/selection-phone.png?v=021" data-title="Selected ink on a phone">selection tools</a> on a phone.</p>
+            <p><b>Select similar.</b> Pick one yellow sticky note to find others of the same type and color in your view or focused frame. Lasso just the ink on a picture.</p>
+            <p><b>Layers.</b> Search by name or filter by frame, type or lock. Move a single stroke or choose <b>Select multiple</b> to move several layers together. See <a href="/media/layers-phone.png?v=023" data-title="Two notes selected in the Talk plan frame">Layers</a> and the <a href="/media/selection-phone.png?v=021" data-title="Selected ink on a phone">selection tools</a> on a phone.</p>
             <p><b>Tidy Up.</b> Preview rows, columns or a grid. For a smaller change, drag one item until the guides show equal gaps. Make Room opens a strip of space without cutting a stroke.</p>
             <p><b>Organize boards.</b> Star a favorite and group drafts in a collection. Backlinks show which ideas point here, grouped by frame or saved Spot.</p>
             <p><b>Tabs &amp; history.</b> Keep up to 30 boards open, each with its own Undo. With a tab focused, use the arrow keys to switch boards and F2 to rename one. Reopen closed tabs for 30 days or choose from eight recent files.</p>
@@ -1361,12 +1442,12 @@
         <article id="present" class="feature">
           <div>
             <h3>Show how the story took shape.</h3>
-            <p><b>Semantic Zoom.</b> Zoom out to see frame names. When space is tight, the names wrap and the item counts tuck away. Tap a name to focus, then use Back to return. See Night Class <a href="/media/frame-titles.jpg?v=021" data-title="Six frames on the Night Class board">on desktop</a> or <a href="/media/frame-titles-phone.png" data-title="All six frames on a phone">on a phone</a>.</p>
+            <p><b>Semantic Zoom.</b> Zoom out to see frame names. When space is tight, the names wrap and the item counts tuck away. Tap a name to zoom in, then use Back to return. See Night Class <a href="/media/frame-titles.jpg?v=021" data-title="Six frames on the Night Class board">on desktop</a> or <a href="/media/frame-titles-phone.png" data-title="All six frames on a phone">on a phone</a>.</p>
             <p><b>Mini-map.</b> Find a frame or saved Spot. Reorder frames for a presentation without changing the layers, then present or export one section at a time.</p>
             <p><b>Time-lapse.</b> Tap Record, then draw. Tap Whitey’s camera to replay your work and save a GIF or video. <a href="/media/replay-4k.mp4" download="Whitey-Fuji-4K.mp4">Download the 4K Fuji sketch</a> (15 seconds, 5.2 MB).</p>
             <p><b>Present mode.</b> Order your Spots like slides. Press F5 on Windows to hide the tools and glide between views with the arrow keys.</p>
             <p><b>Point things out.</b> Guide the eye with a laser or spotlight. Underline a word with ink that fades in two seconds and leaves the board untouched. <a href="/media/point.mp4" data-watch="point-demo">Watch the 10-second demo</a></p>
-            <p><b>Export.</b> Save the board, selection, or visible area as PNG, JPG, SVG, or PDF. With <b>Frames to PDF</b>, choose frames and set a page order just for that file.</p>
+            <p><b>Export.</b> Save the board, selection, or visible area as PNG, JPG, SVG, or PDF. Use <a href="/media/frame-contents.png" data-title="Two loose lines around Saturn and a star at the PDF page edge">Check frame contents</a> to compare what moves with a frame and what fits on the PDF page. Attach loose marks you want to keep. In <b>Frames to PDF</b>, choose the page order.</p>
           </div>
           <div class="reel">
             <div class="screen">
@@ -1589,8 +1670,8 @@
       <section class="section shell" id="download" tabindex="-1">
         <h2>Get Whitey<span>.</span></h2>
         <p class="intro">Free under the MIT license. No sign-up, ads, or subscription.</p>
-          <p id="stable-note" data-version="0.2.1" hidden><b>New in v0.2.1</b> Find keeps notes above the phone keyboard and dismisses the handwriting prompt when you close it. Large copies stay put when the hint wraps, and tilted sticky notes keep their angle as you drag a side. The handle stops where you lift your finger. Exports fit every line after you restore a font. <a href="#present">See how frame names fit on a small screen</a></p>
-          <p id="release-note" data-version="0.2.2" hidden><b>New in v0.2.2</b> In Layers, choose Select multiple and tap each row you want. Menu now fits on small phones. Resize a tilted shape or group without changing its angle. Windows updates keep your startup choice, and uninstall removes Whitey’s startup entry for your account. <a href="#organize">See how to organize a board</a></p>
+          <p id="stable-note" data-version="0.2.2" hidden><b>New in v0.2.2</b> In Layers, choose Select multiple and tap each row you want. Menu now fits on small phones. Resize a tilted shape or group without changing its angle. Windows updates keep your startup choice, and uninstall removes Whitey’s startup entry for your account. <a href="#organize">See how to organize a board</a></p>
+          <p id="release-note" data-version="0.2.3" hidden><b>New in v0.2.3</b> Focus on one frame, select matching notes and move layers together. Check which marks will make it onto the PDF page. <a href="#frame-focus" hidden>Try Frame Focus</a></p>
         <div class="downloads platforms">
           <article>
             <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows</h3>

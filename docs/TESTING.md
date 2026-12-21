@@ -1,5 +1,14 @@
 # Testing
 
+## Whitey 0.2.3 · Focus, Layers and frame contents · 2026-12-21
+
+- TypeScript, the production build, 646 unit tests and 406 Chrome tests passed with retries disabled. Rust formatting, strict Clippy and 26 tests passed, plus the opt-in network test. All seven website suites passed, including keyboard and touch drawing in the frame demo, 320 px, night mode, reduced motion and offline downloads.
+- Reproduced an extra dot on a quick frame title double-tap. After clearing the previous title tap, 12 repeated runs passed. Checked overlapping frames, mixed groups, locked and hidden items, precise eraser splitting, cancellation, undo, redo, saved camera and reopen. Covered a connector over an unrelated panel and compared PDF pixels against previews, including clipped ink and an overlapping private note.
+- A native Windows QA build opened the 138-item Linux handoff in a fresh profile. The five new workflows passed. Moving a pair kept every other frame's stacking positions. The app restored the edit and saved places on restart, and all five image digests matched. Touch simulations at 360 × 760 and 720 × 310 rejected an altered file, then preserved the originals through a new stroke and restart.
+- The 0.2.2 and 0.2.3 browser bundles rehearsed an update with an older board. The backup, 22 strokes and pin survived. A simulated Android bridge picked the correct package at 320, 393 and 640 px. The physical Xiaomi baseline exposed duplicate Group and Done controls with Layers open. The 320 px regression now checks one reachable action and restores the dock on close. Full spoken TalkBack and physical pen behavior need separate device checks.
+- Tested restored font handles upright and rotated before editing. The 4096 × 2048 image test retained the source through crop and Undo. After zooming out, Chrome released the full bitmap and used 1536 × 768 on desktop or 1024 × 512 in the mobile simulation. These are decoded pixels. The app and WebView use additional memory.
+- Three alternating Chrome runs per bundle at 1280 × 800 measured median synchronous work in milliseconds. At 1,000 notes, pan, selection, Layers reopen and row selection were 4.4 / 5.3 / 10.4 / 15.5 in 0.2.2 and 4.5 / 5.6 / 9.8 / 14.8 in 0.2.3. At 10,000 they were 4.6 / 7.0 / 12.1 / 19.0 and 4.5 / 8.4 / 13.2 / 20.9. Both kept 17 rows in the DOM. These local samples exclude display latency and vary with machine load.
+
 ## Whitey 0.2.2 · Layers, rotation and Windows startup · 2026-12-21
 
 - On a Xiaomi running Android 16 with the published v0.2.1, tapping a second row in Layers replaced the first selection. Browser regressions cover adding and removing rows, grouping, Undo, scrolling, reordering and a short landscape viewport. At 320 CSS px, the Menu button extended 14 px past the edge. Check its full width and the bottom Fit button at 320, 345, 346 and 360 px.

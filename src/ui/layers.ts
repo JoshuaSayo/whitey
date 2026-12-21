@@ -1,30 +1,33 @@
 import { openAncestors } from "../model/mindmap";
 import type { Editor } from "../editor/editor";
 import { itemsBBox, isEmptyBBox, isPickable } from "../model/geometry";
-import { isFolder, itemLabel, layerEntries, layerLabel, overlappingEntries, type LayerEntry } from "../model/layers";
-import type { Item } from "../model/types";
+import { isBoardFrame } from "../model/board-frames";
+import {
+  isFolder, itemLabel, layerEntries, layerLabel, layerRows, layerTypes, movableLayers, overlappingEntries, placeLayers,
+  type LayerEntry, type LayerRow as Row,
+} from "../model/layers";
+import { isHidden, type Item } from "../model/types";
 import type { Renderer } from "../render/renderer";
 import { ICONS } from "./icons";
+import "./layer-tools.css";
 
 const ROW_H = 52;
 const THUMB_W = 46;
 const THUMB_H = 36;
 const DRAG_SLOP = 5;
 
-interface Row {
-  entry: LayerEntry;
-  /** Set for a member row inside an open group. */
-  childId?: string;
-}
+type Side = "above" | "below";
 
 interface Press {
   pointerId: number;
   row: Row;
+  rowIndex: number;
   startX: number;
   startY: number;
   additive: boolean;
   canDrag: boolean;
   dragging: boolean;
+  moving?: ReadonlySet<string>;
   ghost?: HTMLElement;
 }
 
@@ -56,6 +59,18 @@ export class LayersPanel {
   private indicator!: HTMLElement;
   private message!: HTMLElement;
   private foot!: HTMLElement;
+  private findButton!: HTMLButtonElement;
+  private filters!: HTMLElement;
+  private query!: HTMLInputElement;
+  private frame!: HTMLSelectElement;
+  private type!: HTMLSelectElement;
+  private state!: HTMLSelectElement;
+  private clearFilters!: HTMLButtonElement;
+  private scene?: readonly Item[];
+  private allRows?: Row[];
+  private placing: Side | null = null;
+  private focusId?: string;
+  private phone = matchMedia("(max-width: 600px), (max-height: 500px)");
   private tab: "all" | "overlap" = "all";
   private expanded = new Set<string>();
   private rows: Row[] = [];
@@ -78,15 +93,31 @@ export class LayersPanel {
     this.build();
     document.body.append(this.panel);
     this.panel.addEventListener("pointerdown", (e) => e.stopPropagation());
+    this.phone.addEventListener("change", () => this.syncDock());
+    this.panel.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && (this.placing || !this.filters.hidden || this.press)) {
+        e.preventDefault();
+        if (this.press) this.endPress();
+        else if (this.placing) this.setPlacement(null);
+        else this.toggleFind(false);
+      }
+    });
     editor.onChange((kinds) => {
-      if (kinds.has("load")) {
+      if (kinds.has("load") || editor.focusFrameId !== this.focusId) {
+        this.focusId = editor.focusFrameId;
+        this.resetList();
         this.multiple = false;
         this.tab = "all";
         this.expanded.clear();
         this.scroller.scrollTop = 0;
         this.endPress();
       }
-      if (this.open && (kinds.has("items") || kinds.has("selection") || kinds.has("access"))) this.queueRender();
+      if (!this.open && this.scene && kinds.has("items")) this.resetList();
+      if (this.open && (kinds.has("items") || kinds.has("selection") || kinds.has("access"))) {
+        this.endPress();
+        this.placing = null;
+        this.queueRender();
+      }
     });
   }
 
@@ -118,6 +149,20 @@ export class LayersPanel {
     this.tabOverlap = this.tabButton("Overlapping", "overlap");
     tabs.append(this.tabAll, this.tabOverlap);
 
+    const tools = document.createElement("div");
+    tools.className = "layer-tools";
+    this.findButton = document.createElement("button");
+    this.findButton.type = "button";
+    this.findButton.className = "btn";
+    this.findButton.innerHTML = ICONS.search;
+    this.findButton.title = "Find layers";
+    this.findButton.setAttribute("aria-label", "Find layers");
+    this.findButton.setAttribute("aria-controls", "layer-filters");
+    this.findButton.setAttribute("aria-expanded", "false");
+    this.findButton.onclick = () => this.toggleFind(this.filters.hidden);
+    tools.append(tabs, this.findButton);
+    this.buildFilters();
+
     const caption = document.createElement("div");
     caption.className = "layers-caption";
     this.caption = document.createElement("span");
@@ -144,6 +189,10 @@ export class LayersPanel {
     this.spacer.append(this.rowsBox, this.indicator);
     this.scroller.append(this.spacer, this.message);
     this.scroller.addEventListener("scroll", () => this.renderRows());
+    // Rotation and the soft keyboard can change the visible rows without a scroll.
+    new ResizeObserver(() => {
+      if (this.open) this.renderRows();
+    }).observe(this.scroller);
     this.rowsBox.addEventListener("pointerleave", () => {
       if (!this.press && this.editor.live.highlight) this.editor.setLive({});
     });
@@ -151,7 +200,80 @@ export class LayersPanel {
     this.foot = document.createElement("div");
     this.foot.className = "layers-foot";
 
-    this.panel.append(head, tabs, caption, this.scroller, this.foot);
+    this.panel.append(head, tools, this.filters, caption, this.scroller, this.foot);
+  }
+
+  private buildFilters(): void {
+    this.filters = document.createElement("div");
+    this.filters.id = "layer-filters";
+    this.filters.hidden = true;
+    this.query = document.createElement("input");
+    this.query.type = "search";
+    this.query.placeholder = "Search layers";
+    this.query.setAttribute("aria-label", "Search layers");
+    this.query.autocomplete = "off";
+    this.query.oninput = () => this.filterChanged();
+    this.query.onkeydown = (e) => {
+      if (e.key === "Enter" && !e.isComposing) this.rowsBox.querySelector<HTMLElement>(".layer-row")?.focus();
+    };
+    this.clearFilters = document.createElement("button");
+    this.clearFilters.type = "button";
+    this.clearFilters.className = "btn wide";
+    this.clearFilters.setAttribute("aria-label", "Clear layer filters");
+    this.clearFilters.textContent = "Reset";
+    this.clearFilters.onclick = () => {
+      this.resetFilters();
+      this.filterChanged();
+    };
+    const choices = (label: string, options: Record<string, string>) => {
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", label);
+      for (const [value, text] of Object.entries(options)) select.add(new Option(text, value));
+      select.onkeydown = (e) => e.stopPropagation();
+      select.onchange = () => this.filterChanged();
+      return select;
+    };
+    this.frame = choices("Layer frame", { "": "All frames" });
+    this.type = choices("Layer type", { "": "All types", ...layerTypes });
+    this.state = choices("Layer state", { "": "All states", locked: "Locked", unlocked: "Unlocked", hidden: "Hidden", visible: "Visible" });
+    const picks = document.createElement("div");
+    picks.append(this.frame, this.type, this.state);
+    this.filters.append(this.query, this.clearFilters, picks);
+  }
+
+  /** A closed panel can reuse the active board's index until the first edit or switch. */
+  private resetList(keepIndex = false): void {
+    this.resetFilters();
+    this.filters.hidden = true;
+    this.findButton.setAttribute("aria-expanded", "false");
+    this.rows = [];
+    this.rowsBox.replaceChildren();
+    if (keepIndex) return;
+    this.scene = this.allRows = undefined;
+    this.entries = [];
+    this.byId.clear();
+    this.thumbs.clear();
+    this.frame.replaceChildren();
+  }
+
+  private resetFilters(): void {
+    this.query.value = this.frame.value = this.type.value = this.state.value = "";
+  }
+
+  private filterChanged(): void {
+    this.scroller.scrollTop = 0;
+    this.render();
+  }
+
+  private toggleFind(open: boolean): void {
+    this.filters.hidden = !open;
+    this.findButton.setAttribute("aria-expanded", String(open));
+    if (open) this.query.focus();
+    else {
+      this.resetFilters();
+      this.findButton.focus();
+    }
+    this.filterChanged();
   }
 
   private tabButton(label: string, tab: "all" | "overlap"): HTMLButtonElement {
@@ -179,6 +301,7 @@ export class LayersPanel {
     this.hooks.onShow();
     this.open = true;
     this.panel.hidden = false;
+    this.syncDock();
     this.lastSelectionSig = "";
     this.render();
     this.hooks.onVisibilityChange(true);
@@ -187,13 +310,22 @@ export class LayersPanel {
   close(): void {
     if (!this.open) return;
     this.open = false;
+    this.syncDock();
     this.multiple = false;
+    this.placing = null;
+    this.resetList(this.scene === this.editor.interactionItems);
     this.panel.hidden = true;
     this.endPress();
     if (this.editor.live.highlight) this.editor.setLive({});
     const active = document.activeElement as HTMLElement | null;
     if (active && this.panel.contains(active)) active.blur();
     this.hooks.onVisibilityChange(false);
+  }
+
+  // On a phone, the sheet covers the selection dock (including Group and Done).
+  private syncDock(): void {
+    const bar = document.getElementById("contextbar");
+    if (bar) bar.inert = this.open && this.phone.matches;
   }
 
   private queueRender(): void {
@@ -209,23 +341,37 @@ export class LayersPanel {
 
   render(): void {
     const ed = this.editor;
-    this.byId = new Map(ed.items.map((it) => [it.id, it]));
-    const all = layerEntries(ed.items);
-    this.entries = all;
+    const scene = ed.interactionItems;
+    if (scene !== this.scene) {
+      this.scene = scene;
+      this.allRows = undefined;
+      this.byId.clear();
+      for (const it of scene) this.byId.set(it.id, it);
+      this.entries = layerEntries(scene);
+      if (this.expanded.size) {
+        const keys = new Set(this.entries.map(e => e.key));
+        for (const k of this.expanded) if (!keys.has(k)) this.expanded.delete(k);
+      }
+      const frame = this.frame.value;
+      const pages = scene.filter(isBoardFrame).filter(it => !isHidden(it));
+      this.frame.replaceChildren(new Option("All frames", ""), ...pages.map(p => new Option(p.frame, p.id)));
+      this.frame.value = pages.some(p => p.id === frame) ? frame : "";
+      this.frame.hidden = !pages.length || !!ed.focusFrameId;
+    }
     const hasSelection = ed.selection.size > 0;
-    let shown = all;
+    let shown = this.entries;
     if (this.tab === "overlap") {
       const area = itemsBBox(ed.selectedItems());
-      shown = hasSelection && !isEmptyBBox(area) ? overlappingEntries(ed.items, all, area) : [];
+      shown = hasSelection && !isEmptyBBox(area) ? overlappingEntries(scene, shown, area) : [];
     }
-    // forget open groups that no longer exist
-    for (const k of this.expanded) if (!all.some((e) => e.key === k)) this.expanded.delete(k);
-
-    const rows: Row[] = [];
-    for (const e of shown) {
-      rows.push({ entry: e });
-      if (isFolder(e) && this.expanded.has(e.key)) for (const id of e.ids) rows.push({ entry: e, childId: id });
-    }
+    const filter = { query: this.query.value, frame: this.frame.value, type: this.type.value, state: this.state.value };
+    const filtering = !!(filter.query.trim() || filter.frame || filter.type || filter.state);
+    this.panel.classList.toggle("finding", !this.filters.hidden);
+    this.clearFilters.disabled = !filtering;
+    // A selection only changes row highlighting. Reuse the index of the common All view.
+    const unfiltered = !filtering && !this.expanded.size && this.tab === "all";
+    const rows = (unfiltered && this.allRows) || layerRows(shown, this.byId, this.expanded, filter);
+    if (unfiltered) this.allRows = rows;
     this.rows = rows;
 
     this.tabAll.setAttribute("aria-selected", String(this.tab === "all"));
@@ -236,16 +382,16 @@ export class LayersPanel {
     this.message.hidden = rows.length > 0;
     if (!rows.length) {
       this.message.textContent =
-        this.tab === "overlap"
+        filtering ? "No matching layers. Try another name or reset the filters." : this.tab === "overlap"
           ? hasSelection
             ? "Nothing else overlaps this."
             : "Select something on the board to see what overlaps it."
           : "Nothing here yet. Everything you draw shows up here, newest on top.";
     }
     this.spacer.style.height = `${rows.length * ROW_H}px`;
+    this.renderFoot();
     this.scrollSelectionIntoView();
     this.renderRows();
-    this.renderFoot();
   }
 
   private renderRows(): void {
@@ -257,7 +403,10 @@ export class LayersPanel {
     const used = new Set<string>();
     const frag = document.createDocumentFragment();
     for (let i = first; i < last; i++) frag.append(this.rowEl(this.rows[i], i, ed, used));
+    const active = document.activeElement;
+    const focused = active instanceof HTMLElement && active.matches(".layer-row:focus-visible") ? active.dataset.key : undefined;
     this.rowsBox.replaceChildren(frag);
+    if (focused) this.rowsBox.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
     if (this.thumbs.size > 400) for (const k of this.thumbs.keys()) if (!used.has(k)) this.thumbs.delete(k);
   }
 
@@ -275,6 +424,22 @@ export class LayersPanel {
     el.style.top = `${index * ROW_H}px`;
     el.setAttribute("role", "option");
     el.setAttribute("aria-selected", String(selected));
+    el.tabIndex = 0;
+    el.addEventListener("keydown", (e) => {
+      if (e.target !== el) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        this.selectRow(row, this.multiple || e.ctrlKey || e.metaKey || e.shiftKey);
+      } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const next = e.key === "ArrowUp" ? el.previousElementSibling : el.nextElementSibling;
+        if (next instanceof HTMLElement) next.focus();
+      }
+    });
+    el.addEventListener("click", (e) => {
+      // Accessibility services can activate a row without sending a pointer sequence.
+      if (e.detail === 0) this.selectRow(row, this.multiple);
+    });
     el.dataset.key = childId ?? entry.key;
 
     if (isFolder(entry) && !childId) {
@@ -307,6 +472,7 @@ export class LayersPanel {
     const name = document.createElement("span");
     name.className = "layer-name";
     name.textContent = childId ? itemLabel(this.byId.get(childId)!) : layerLabel(entry, this.byId);
+    name.title = name.textContent;
     el.append(name);
 
     // Eye and lock, like in Canva and drawing apps. A group or drawing row hides or locks all of it.
@@ -315,7 +481,7 @@ export class LayersPanel {
     const locked = members.length > 0 && members.every((i) => i.locked);
     if (hidden) el.classList.add("is-hidden");
     if (locked) el.classList.add("is-locked");
-    if (!ed.readOnly) {
+    if (!ed.readOnly && !this.placing) {
       const eye = this.rowToggle(hidden ? "eyeOff" : "eye", hidden ? "Show on the board" : "Hide from the board", hidden, () =>
         ed.setHidden(ids, !hidden),
       );
@@ -327,7 +493,7 @@ export class LayersPanel {
       el.append(eye, lock);
     }
 
-    if (!childId && !ed.readOnly) {
+    if ((!childId || entry.kind === "drawing") && !ed.readOnly && !this.placing && members.every(isPickable)) {
       const handle = document.createElement("span");
       handle.className = "layer-handle";
       handle.title = "Drag to move up or down";
@@ -336,9 +502,9 @@ export class LayersPanel {
     }
 
     el.addEventListener("pointerenter", () => {
-      if (!this.press) ed.setLive({ highlight: ids });
+      if (!this.press) ed.setLive({ highlight: ids.filter(id => !isHidden(this.byId.get(id)!)) });
     });
-    el.addEventListener("pointerdown", (e) => this.onRowDown(e, row));
+    el.addEventListener("pointerdown", (e) => this.onRowDown(e, row, index));
     return el;
   }
 
@@ -383,7 +549,7 @@ export class LayersPanel {
   }
 
   private thumb(key: string, ids: string[]): HTMLCanvasElement {
-    const refs = ids.map((id) => this.byId.get(id)!).filter(Boolean);
+    const refs = ids.map(id => this.byId.get(id)!).filter(it => it && !isHidden(it));
     const cached = this.thumbs.get(key);
     if (cached && cached.refs.length === refs.length && cached.refs.every((r, i) => r === refs[i])) return cached.canvas;
     const canvas = cached?.canvas ?? document.createElement("canvas");
@@ -399,14 +565,32 @@ export class LayersPanel {
   private renderFoot(): void {
     const ed = this.editor;
     const n = ed.selection.size;
-    this.multiButton.disabled = ed.items.length === 0;
-    if (this.multiButton.disabled) this.multiple = false;
+    this.panel.classList.toggle("placing", !!this.placing);
+    this.multiButton.disabled = ed.interactionItems.length === 0 || !!this.placing;
+    if (!ed.interactionItems.length) this.multiple = false;
     this.multiButton.textContent = this.multiple ? "Done" : "Select multiple";
     this.multiButton.classList.toggle("primary", this.multiple);
-    this.caption.textContent = this.multiple ? "Tap to add or remove" : "Top of the board first";
+    this.caption.textContent = this.placing ? "Tap a destination layer" :
+      !this.clearFilters.disabled ? `${this.rows.length} matching ${this.rows.length === 1 ? "row" : "rows"}` :
+      this.multiple ? "Tap to add or remove" : "Top of the board first";
     const label = this.multiple || n ? `${n} selected` : "";
     if (this.count.textContent !== label) this.count.textContent = label;
     this.foot.replaceChildren();
+    if (this.placing) {
+      const buttons = document.createElement("div");
+      buttons.className = "layer-placement";
+      for (const side of ["above", "below", null] as const) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn wide";
+        b.textContent = side === "above" ? "Above" : side === "below" ? "Below" : "Cancel";
+        if (side) b.setAttribute("aria-pressed", String(side === this.placing));
+        b.onclick = () => this.setPlacement(side);
+        buttons.append(b);
+      }
+      this.foot.append(buttons);
+      return;
+    }
     if (n === 0) {
       const hint = document.createElement("p");
       hint.className = "layers-hint";
@@ -417,16 +601,26 @@ export class LayersPanel {
     if (ed.readOnly) return;
     const actions = document.createElement("div");
     actions.className = "layers-actions";
+    const moving = movableLayers(ed.interactionItems, ed.selection);
+    if (moving && moving.size < ed.interactionItems.length)
+      actions.append(this.footButton("layers", "Move", () => this.setPlacement("above")));
     if (n > 1 && !ed.selectionIsOneGroup) actions.append(this.footButton("group", "Group", () => ed.groupSelection()));
     if (ed.selectionIsGrouped) actions.append(this.footButton("ungroup", "Ungroup", () => ed.ungroupSelection()));
     actions.append(
       this.footButton("duplicate", "Duplicate", () => ed.duplicateSelection()),
       this.footButton("trash", "Delete", () => ed.deleteSelection(), "danger"),
     );
+    actions.classList.toggle("compact", actions.childElementCount > 3);
     this.foot.append(actions);
   }
 
-  private footButton(icon: "group" | "ungroup" | "duplicate" | "trash", label: string, run: () => void, extra = ""): HTMLButtonElement {
+  private setPlacement(side: Side | null): void {
+    this.placing = side;
+    this.render();
+    if (side) this.foot.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+  }
+
+  private footButton(icon: "layers" | "group" | "ungroup" | "duplicate" | "trash", label: string, run: () => void, extra = ""): HTMLButtonElement {
     const b = document.createElement("button");
     b.type = "button";
     b.className = `btn wide labeled ${extra}`.trim();
@@ -455,15 +649,16 @@ export class LayersPanel {
 
   // --------------------------------------------------------------- gestures
 
-  private onRowDown(e: PointerEvent, row: Row): void {
+  private onRowDown(e: PointerEvent, row: Row, rowIndex: number): void {
     if (this.press || (e.button !== 0 && e.pointerType === "mouse")) return;
     e.preventDefault();
     // A finger can scroll from anywhere on a row except its reorder grip.
     const grip = e.target instanceof Element && e.target.closest(".layer-handle");
     this.press = {
-      pointerId: e.pointerId, row, startX: e.clientX, startY: e.clientY,
+      pointerId: e.pointerId, row, rowIndex, startX: e.clientX, startY: e.clientY,
       additive: this.multiple || e.ctrlKey || e.metaKey || e.shiftKey,
-      canDrag: !row.childId && !this.editor.readOnly && (e.pointerType !== "touch" || !!grip),
+      canDrag: !this.placing && (!row.childId || row.entry.kind === "drawing") &&
+        !this.editor.readOnly && (e.pointerType !== "touch" || !!grip),
       dragging: false,
     };
     window.addEventListener("pointermove", this.onMove);
@@ -480,14 +675,28 @@ export class LayersPanel {
         return;
       }
       if (Math.abs(e.clientY - p.startY) < DRAG_SLOP) return;
+      const { entry, childId } = p.row;
+      const ids = childId ? [childId] : entry.panelId ? [entry.panelId] : entry.ids;
+      const selected = this.editor.selection;
+      const picked = ids.every(id => selected.has(id)) ? selected : new Set(ids);
+      const moving = movableLayers(this.editor.interactionItems, picked);
+      if (!moving) {
+        this.endPress();
+        this.hooks.toast("Choose an unlocked, visible layer or a whole group.");
+        return;
+      }
+      p.moving = moving;
       p.dragging = true;
       this.panel.classList.add("dragging");
       this.editor.setLive({});
-      const src = this.rowsBox.querySelector<HTMLElement>(`[data-key="${CSS.escape(p.row.entry.key)}"]`);
+      const src = this.rowsBox.querySelector<HTMLElement>(`[data-key="${CSS.escape(childId ?? entry.key)}"]`);
       if (src) {
         const ghost = src.cloneNode(true) as HTMLElement;
         const r = src.getBoundingClientRect();
         ghost.classList.add("layer-ghost");
+        ghost.inert = true;
+        const name = ghost.querySelector(".layer-name");
+        if (name && moving.size > ids.length) name.textContent = moving.size + " items";
         ghost.style.width = `${r.width}px`;
         ghost.style.left = `${r.left}px`;
         ghost.style.top = `${r.top}px`;
@@ -514,10 +723,12 @@ export class LayersPanel {
   private onUp = (e: PointerEvent): void => {
     const p = this.press;
     if (!p || e.pointerId !== p.pointerId) return;
-    if (p.dragging) {
-      const to = this.targetIndex(p.row.entry, this.slotAt(e.clientY));
+    if (p.dragging && p.moving) {
+      const slot = this.slotAt(e.clientY);
+      const above = slot <= p.rowIndex;
+      const target = this.rows[above ? slot : slot - 1];
       this.endPress();
-      if (to !== null) this.editor.moveLayer(p.row.entry.key, to);
+      if (target && target !== p.row) this.place(p.moving, target, above ? "above" : "below");
     } else {
       this.endPress();
       this.selectRow(p.row, p.additive);
@@ -554,38 +765,26 @@ export class LayersPanel {
     return Math.max(0, Math.min(this.rows.length, Math.round(y / ROW_H)));
   }
 
-  /** Where the dragged layer lands in the full top-first list, or null for "no move". */
-  private targetIndex(moving: LayerEntry, slot: number): number | null {
-    const from = this.entries.findIndex((e) => e.key === moving.key);
-    if (from < 0) return null;
-    const indexOf = (e: LayerEntry) => this.entries.findIndex((x) => x.key === e.key);
-    // the first whole layer at or after the slot, skipping rows inside open groups
-    let below: LayerEntry | null = null;
-    for (let i = slot; i < this.rows.length; i++) {
-      const r = this.rows[i];
-      if (r.childId || r.entry.key === moving.key) continue;
-      below = r.entry;
-      break;
+  private place(ids: ReadonlySet<string>, target: Row, side: Side): void {
+    const ed = this.editor;
+    const anchor = target.childId && target.entry.kind === "drawing" ? [target.childId] : target.entry.ids;
+    if (anchor.every(id => ids.has(id))) {
+      if (this.placing) this.hooks.toast("Choose a layer outside the selection.");
+      return;
     }
-    if (below) {
-      const b = indexOf(below);
-      return b > from ? b - 1 : b;
+    const next = placeLayers(ed.items, ids, anchor, side, ed.interactionItems);
+    if (next === ed.items) {
+      if (this.placing) this.hooks.toast("The layers are already there.");
+      return;
     }
-    let lastEntry: LayerEntry | null = null;
-    for (let i = this.rows.length - 1; i >= 0; i--) {
-      const r = this.rows[i];
-      if (!r.childId && r.entry.key !== moving.key) {
-        lastEntry = r.entry;
-        break;
-      }
-    }
-    if (!lastEntry) return null;
-    const l = indexOf(lastEntry);
-    return l > from ? l : l + 1;
+    this.lastSelectionSig = "";
+    ed.commit(next, "Reorder layers");
   }
 
   private selectRow(row: Row, additive: boolean): void {
     const ed = this.editor;
+    if (document.activeElement === this.query) this.query.blur();
+    if (this.placing) return this.place(ed.selection, row, this.placing);
     const ids = row.childId ? [row.childId] : row.entry.panelId ? [row.entry.panelId] : row.entry.ids;
     const members = ids.map((id) => this.byId.get(id)).filter((i): i is Item => !!i);
     if (members.length && members.every((i) => i.hidden || i.locked)) {

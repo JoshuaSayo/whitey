@@ -17,7 +17,7 @@ import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, 
 import { photoHeight } from "../model/edge";
 import { notePadding } from "./renderer";
 import { HIGHLIGHT_ALPHA, NOTE_FONT, PAPER, TEXT_FONT, TEXT_LINE, clampLines, noteFill, noteLayout, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
-import { itemBBox, itemRotation, localBox, rotatePoint, shapeVertices, unionBBox } from "../model/geometry";
+import { itemBBox, itemRotation, localBox, shapeVertices, unionBBox } from "../model/geometry";
 import { CARD_TEXT_H, CARD_W, siteName } from "../model/links";
 
 /** Fonts can change the line count after a board opens. Grow the export bounds
@@ -25,13 +25,8 @@ import { CARD_TEXT_H, CARD_W, siteName } from "../model/links";
 export function outputBounds(renderer: Renderer, item: Item): BBox {
   const box = itemBBox(item);
   if (item.type !== "text") return box;
-  const fitted = renderer.fitText(item);
-  const extra = (fitted.h - item.h) / 2;
-  if (extra <= 0) return box;
-
-  // Lettering centres its lines. Plain text grows down from its local top edge.
-  const shift = item.letter ? { x: 0, y: 0 } : rotatePoint(0, extra, 0, 0, itemRotation(item));
-  return unionBBox(box, itemBBox({ ...fitted, x: item.x + shift.x, y: item.y + shift.y - extra }));
+  const fitted = renderer.measuredText(item);
+  return fitted.h > item.h ? unionBBox(box, itemBBox(fitted)) : box;
 }
 
 /** The export's background: none, white, or the board's own paper color. */

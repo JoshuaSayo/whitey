@@ -833,7 +833,7 @@ export function openPoses(d: StudioDeps, library: () => void, id?: string) {
       const pt = destination(d);
       const side = (0.72 * Math.min(ed.viewportW, ed.viewportH)) / ed.view.zoom;
       const placed = captureInPanel(
-        source,
+        ed.interactionItems,
         { type: "pose", id: newId("pose"), pose: from, x: 0, y: 0, w: side, h: side } as PoseItem,
         pt,
       );

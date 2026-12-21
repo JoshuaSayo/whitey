@@ -68,6 +68,10 @@ export class History {
     return this.undoStack[this.undoStack.length - 1];
   }
 
+  peekRedo(): HistoryEntry | undefined {
+    return this.redoStack[this.redoStack.length - 1];
+  }
+
   /** Forget the last step without offering it to Redo. */
   dropLast(): HistoryEntry | undefined {
     return this.undoStack.pop();

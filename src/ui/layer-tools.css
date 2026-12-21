@@ -1,0 +1,65 @@
+/* Find shares the tab row. Keep the result list and grip targets at their original size. */
+.layer-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 12px 2px 14px;
+}
+.layer-tools .layers-tabs { flex: 1; margin: 0; }
+.layer-tools > .btn { height: 38px; width: 38px; }
+.layer-tools > .btn[aria-expanded="true"] { background: var(--accent-soft); }
+#layer-filters:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  margin: 4px 14px;
+}
+#layer-filters input,
+#layer-filters select {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  font: inherit;
+}
+#layer-filters input { user-select: text; width: 100%; }
+#layer-filters input:focus-visible,
+#layer-filters select:focus-visible,
+.layer-row:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: -2px;
+}
+#layer-filters button { height: 36px; color: var(--accent); padding: 0 7px; }
+#layer-filters > div { display: flex; grid-column: 1 / -1; gap: 5px; }
+#layer-filters select { flex: 1; font-size: 12.5px; padding-inline: 5px 0; }
+#layer-filters select:not([hidden]):first-child { flex: 1.12; }
+
+.layer-placement,
+.layers-actions.compact {
+  display: flex;
+  flex-wrap: nowrap;
+  width: 100%;
+  gap: 4px;
+}
+.layer-placement .btn { flex: 1; justify-content: center; padding: 0 5px; }
+.layer-placement .btn:last-child { color: var(--muted); }
+.layers-actions.compact .btn.labeled { flex: auto; justify-content: center; padding-inline: 4px; font-size: 12.5px; }
+.layers-actions.compact .btn svg { display: none; }
+#layers.placing .layer-row.selected { opacity: 0.55; }
+#layers.placing .layer-row:not(.selected):hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
+#contextbar[inert] { visibility: hidden; }
+
+@media (max-height: 460px) {
+  .layer-tools { margin-block: 1px; }
+  .layers-actions .btn.labeled { font-size: 12.5px; }
+  /* Fit two touch rows even with the live search open in phone landscape. */
+  #layers.finding .layer-tools { position: absolute; top: 3px; right: 48px; margin: 0; }
+  #layers.finding .layers-tabs { display: none; }
+  #layers.finding .layers-multiple { margin-right: 46px; }
+  #layer-filters:not([hidden]) { gap: 2px; margin-block: 1px; }
+  #layer-filters input, #layer-filters select, #layer-filters button { height: 30px; }
+  #layer-filters:not([hidden]) + .layers-caption { display: none; }
+}

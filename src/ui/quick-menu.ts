@@ -110,7 +110,7 @@ export class QuickMenu {
             b.setAttribute("aria-label", quickNames[id]);
             b.innerHTML = ICONS[pen?.tool ?? glyph[id]] + "<span>" + (short[id] ?? quickNames[id]) + "</span>";
             if (pen) b.style.setProperty("--ink", pen.color);
-            b.disabled = (id === "undo" && !ed.history.canUndo) || (id === "redo" && !ed.history.canRedo);
+            b.disabled = (id === "undo" && !ed.canUndo) || (id === "redo" && !ed.canRedo);
             if (id === ed.tool) b.setAttribute("aria-pressed", "true");
             b.onclick = () => { close(); this.run(id); };
           }

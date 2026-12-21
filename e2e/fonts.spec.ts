@@ -220,6 +220,32 @@ test("a board with a font this device doesn't have says so, and gets the font ba
 });
 
 for (const turned of [false, true]) {
+  test(`restored font updates live ${turned ? "turned" : "upright"} hit targets and handles without an edit`, async ({page}) => {
+    const caption = text("caption", 0, 0, {
+      w:200, h:78, text:"IIII IIII IIII IIII IIII IIII", font:FONT_FILE, fontName:FONT_NAME,
+      rot:turned ? Math.PI / 2 : 0,
+    });
+    await open(page,[caption]);
+    const before=await items(page);
+    await selectText(page,"caption");
+    const chooser=page.waitForEvent("filechooser");
+    await page.getByRole("button",{name:"Add fonts"}).click();
+    await (await chooser).setFiles(FONT_PATH);
+    await expect.poll(()=>page.evaluate(f=>(window as any).whitey.fonts.state(f),FONT_FILE)).toBe("ready");
+    // The fixture has six 39px lines. At 90° the old local top edge is x=139.
+    const box = await page.evaluate(()=>(window as any).whitey.renderer.selectionScreenBox());
+    expect(turned ? box.maxX - box.minX : box.maxY - box.minY).toBeCloseTo(6 * 39 + 12);
+    expect(turned ? box.maxX : box.minY).toBeCloseTo(turned ? 640 + 139 + 6 : 400 - 6);
+    await page.evaluate(()=>(window as any).whitey.editor.clearSelection());
+    const part = turned ? S(-72,-10) : S(46,215);
+    await page.mouse.click(part.x,part.y);
+    await expect(page.locator("#contextbar .font-pick")).toBeVisible();
+    expect(await items(page)).toEqual(before);
+    expect(await page.evaluate(()=>(window as any).whitey.editor.history.canUndo)).toBe(false);
+  });
+}
+
+for (const turned of [false, true]) {
   test(`restoring a wider font keeps every line in a ${turned ? "rotated selection" : "whole board"} PNG without editing the board`, async ({ page }) => {
     const caption = text("caption", 0, 0, {
       w: 200, h: 78, text: "IIII IIII IIII IIII IIII IIII", font: FONT_FILE, fontName: FONT_NAME,

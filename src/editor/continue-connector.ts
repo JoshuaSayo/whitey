@@ -13,7 +13,7 @@ export function continueConnector(ed: Editor, id: string, target: NoteItem | Tex
   const pad = 8 / ed.view.zoom;
   const x = line.x2 - (alongX ? dx >= 0 ? -pad : target.w + pad : target.w/2);
   const y = line.y2 - (alongX ? target.h/2 : dy >= 0 ? -pad : target.h + pad);
-  const placed = captureInPanel(ed.items, { ...target, x, y }, { x: x + target.w/2, y: y + target.h/2 });
+  const placed = captureInPanel(ed.interactionItems, { ...target, x, y }, { x: x + target.w/2, y: y + target.h/2 });
   const linked = { ...line, connector: { ...line.connector, to: placed.id } };
   // Only fold the immediately preceding draw. Never replace an intervening edit.
   if (!ed.dropLastStep("Connect", line.id)) return;

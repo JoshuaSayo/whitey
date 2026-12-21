@@ -39,9 +39,9 @@
     showDemo(i);
     const target = demos[i];
     target.scrollIntoView({ block: "start" });
-    target.querySelector("input, button")?.focus({ preventScroll: true });
+    (target.querySelector("[data-demo-start]") || target.querySelector("input, button"))?.focus({ preventScroll: true });
   }
-  for (const link of all('a[href="#flowchart"], a[href="#connected"], a[href="#sections"]')) {
+  for (const link of all('a[href="#flowchart"], a[href="#connected"], a[href="#sections"], a[href="#frame-focus"]')) {
     link.hidden = false;
     link.onclick = event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

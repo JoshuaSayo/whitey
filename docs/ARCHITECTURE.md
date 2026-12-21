@@ -168,6 +168,10 @@ Before a desktop close or an update, check all pending boards, the tab list and 
 
 ## Board editing and image sharing
 
+- `model/frame-focus.ts` computes protected items once on entry. `Editor.interactionItems` feeds canvas picking, Layers and Select similar. The full scene stays available for persistence and output. The renderer dims the surrounding work in the screen pass. Transient edits, commits and in-place history replacements all go through the same membership check.
+- `model/layers.ts` keeps row filtering separate from stack placement. On small screens the open panel makes the covered selection controls inert. The virtual list reuses its current scene index across open/close and clears it on board or scope changes.
+- `model/frame-contents.ts` plans the optional attachment. `model/frame-pages.ts` applies the same visibility and measured bounds for the PDF preview and output. `Renderer.measuredText` preserves the rotated top edge for plain text and keeps balloons centered after a font change.
+
 - `model/edge.ts` tucks an independent note or image by setting its side and hiding the original item. Its ID, position and picture asset stay with the board. Showing the layer removes its side. `ui/edge.ts` builds rails for the active board and owns the temporary peek and pin state. Returning, moving and editing use the editor's undo history.
 - A note picture uses the existing local asset store. `model/assets.ts` includes it in portable copies, and the note renderer and SVG exporter reserve the same space above the text. A checklist tap must land below that picture.
 
@@ -180,7 +184,7 @@ Before a desktop close or an update, check all pending boards, the tab list and 
 ## Reliability on large boards
 
 - The renderer uses the immutable items array as its cache key. After a second frame with the same large scene, `model/viewport.ts` indexes nearby items in 512-unit cells. Wide items and large queries have bounded fallback paths. Results are deduplicated and sorted by layer index before exact bounds tests. Branch paths are cached by scene.
-- `editor/assets.ts` keeps smaller screen previews when possible, upgrades them for zoom, cropping and export, and releases older off-screen pixels over a soft memory budget. The source file stays intact. The cache can exceed the budget while items are visible or an export is in progress.
+- `editor/assets.ts` keeps smaller screen previews when possible, upgrades them for zoom, cropping and export, and releases older off-screen pixels over a soft memory budget. After zooming out, idle originals can shrink back to previews. Asset preparation and active dialogs protect pixels in use. The source file stays intact. The cache can exceed the budget while items are visible or an export is in progress.
 - `src-tauri/src/cleanup.rs` inspects local board and JSON files, including previous saves, closed boards, backups, replays and settings. The editor supplies in-memory references, including other tabs and undo history. The native layer protects files saved in this session, refuses unsafe folders and repeats the scan under locks before removing the exact reviewed set. The web layer never supplies a deletion path.
 - The Android board picker uses `ACTION_OPEN_DOCUMENT`. After a successful open, Whitey requests persistent read access where supported. The plugin remembers only its own grants and releases them when the corresponding entries leave Recent boards. Users can reselect a moved file without replacing the current board.
 - Editable copies use a single captured document throughout asynchronous asset collection. The visible-only choice filters hidden layers, tucked items and collapsed descendants before collecting files. It preserves source images, including pixels outside a reversible crop.

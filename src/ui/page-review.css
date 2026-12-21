@@ -49,7 +49,7 @@
   display: none;
 }
 dialog:has(.page-pdf) {
-  width: min(640px, calc(100vw - 24px));
+  width: min(720px, calc(100vw - 24px));
   max-height: calc(100dvh - 20px);
 }
 .dlg.page-pdf {
@@ -151,14 +151,14 @@ dialog:has(.page-pdf) {
 .dlg button.frame-pdf-link {
   align-self: flex-start;
 }
-@media (max-width: 520px) {
+@media (max-width: 624px) {
   .dlg.page-pdf {
     padding: 12px;
     gap: 8px;
   }
   .page-pdf .pdf-row {
     display: grid;
-    grid-template-columns: 1fr auto auto auto;
+    grid-template-columns: 1fr auto auto auto auto;
     gap: 3px;
     padding: 5px;
   }
@@ -172,8 +172,9 @@ dialog:has(.page-pdf) {
   .page-pdf .pdf-row button:first-of-type {
     grid-column: 2;
   }
-  .page-pdf .pdf-row button:first-of-type.btn {
-    grid-column: 3;
+  .page-pdf .pdf-row button.secondary {
+    padding-inline: 7px;
+    font-size: 13px;
   }
 }
 @media (max-height: 450px) {

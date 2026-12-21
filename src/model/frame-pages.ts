@@ -1,6 +1,7 @@
 import { isBoardFrame, orderedFrames, type BoardFrame } from "./board-frames";
 import { bboxIntersects, itemBBox } from "./geometry";
-import { forOutput, type BBox, type Item } from "./types";
+import { overlapsPanel } from "./panel-visibility";
+import { forOutput, frameState, type BBox, type Item } from "./types";
 
 export interface FramePage {
   id: string;
@@ -32,13 +33,22 @@ function pageBox(f: BoardFrame, items: readonly Item[]) {
   return { box: { minX, minY, maxX, maxY }, paper: false };
 }
 
+/** A masked item can move with a panel, but cannot borrow another frame's art.
+ * Use this same visibility check for the contents preview and the PDF. */
+export function visibleFrameArt(i: Item, id: string): boolean {
+  if (isBoardFrame(i) || !forOutput(i) || (i.frameId && i.frameId !== id)) return false;
+  if ((i.type === "image" || i.type === "note") && i.edge) return false;
+  if (!i.panelId) return true;
+  const panel = i[frameState];
+  return !!panel && (!panel.frameId || panel.frameId === id) && (!!i.bleed || overlapsPanel(i, panel));
+}
+
 // Membership matters. A private sticky or a second frame can occupy the same
 // coordinates. Only explicit members of this page can appear in its preview or PDF.
-export function framePages(items: readonly Item[]): FramePage[] {
+export function framePages(items: readonly Item[], bounds = itemBBox): FramePage[] {
   const byFrame = new Map<string, Item[]>();
   for (const it of items) {
-    if (!it.frameId || isBoardFrame(it) || !forOutput(it) || ((it.type === "image" || it.type === "note") && it.edge))
-      continue;
+    if (!it.frameId || !visibleFrameArt(it, it.frameId)) continue;
     const members = byFrame.get(it.frameId) ?? [];
     members.push(it);
     byFrame.set(it.frameId, members);
@@ -49,7 +59,7 @@ export function framePages(items: readonly Item[]): FramePage[] {
     if (!members) continue;
     const { box, paper } = pageBox(frame, members);
     if (!(box.maxX > box.minX && box.maxY > box.minY)) continue;
-    const visible = members.filter((i) => bboxIntersects(itemBBox(i), box));
+    const visible = members.filter((i) => bboxIntersects(bounds(i), box));
     if (visible.length)
       result.push({ id: frame.id, name: frame.frame, box, paper, items: visible, locked: !!frame.locked });
   }

@@ -1,6 +1,6 @@
 # Whitey website
 
-To refresh the phone controls, multi-selection in Layers and the two **Semantic Zoom** previews, build the app and run `node website/capture/daily.cjs`. It opens the public Night Class board offline in a clean browser. Check that both selected notes and the Group button are visible in Layers, that the phone selection tools fit, that all six frame names are readable on both screens and that the labels leave the drawings clear. Change the image revision in the page and preview checks when replacing a cached screenshot.
+To refresh the phone controls, multi-selection in Layers and the two **Semantic Zoom** previews, build the app and run `node website/capture/daily.cjs`. It opens the public Night Class board offline in a clean browser. The Frame contents preview uses a temporary copy with two loose lines in Saturn’s rings and one star crossing the page edge. Check that Layers shows the three notes in Talk plan, with two selected and both Move and Group visible, that the phone selection tools fit, that all six frame names are readable on both screens and that the labels leave the drawings clear. Change the image revision in the page and preview checks when replacing a cached screenshot.
 
 The [public website](https://whitey-app.vercel.app/) is a static page. Vercel serves `website/` as the root with no build step. The editor and desktop installer are separate.
 
@@ -25,6 +25,10 @@ node website/capture/ink.cjs
 ```
 
 Set `PW_CHANNEL=chrome` to use installed Chrome. In PowerShell use `$env:PW_CHANNEL = "chrome"`. Set `SITE_URL` to change the preview origin, including the trailing slash. The checks stub the GitHub response, including offline behavior. They never run an installer.
+
+### Frame Focus
+
+The Frame Focus tab at `#frame-focus` is a temporary drawing surface based on Night Class. Double-tap the frame title or use Focus, draw on the sky, then use Done or Escape. The keyboard alternative, Add rings, shares the same undo history. No board data leaves the tab. Run `node website/capture/focus.cjs` for a quick check, or run the full journey check, which includes it. Set `REVIEW_DIR` for desktop, phone and night screenshots.
 
 ### Image previews
 

@@ -298,7 +298,7 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
           const p = (!at && !panel && suggestPlacement(b, board.filter(i => !isHidden(i)).map(itemBBox),
             visibleWorldRect(ed.view, ed.viewportW, ed.viewportH))) || destination(d, at);
           const copy = translateAll(withNewIds(items), p.x - (b.minX + b.maxX) / 2, p.y - (b.minY + b.maxY) / 2);
-          const attached = copy.map((i) => (i.panelId || isPanel(i) ? i : captureInPanel(ed.items, i, p)));
+          const attached = copy.map((i) => (i.panelId || isPanel(i) ? i : captureInPanel(ed.interactionItems, i, p)));
           ed.setTool("lasso");
           ed.lassoFilter = "all";
           ed.commit(
