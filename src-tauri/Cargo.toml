@@ -1,6 +1,6 @@
 [package]
 name = "whitey"
-version = "0.2.1"
+version = "0.2.2"
 description = "Whitey: a personal infinite whiteboard"
 license = "MIT"
 edition = "2021"
@@ -40,6 +40,8 @@ gtk = "0.19"
 
 # Find in handwriting: the recognizer built into Windows (Windows Ink).
 [target.'cfg(windows)'.dependencies]
+auto-launch = "0.6.1"
+windows-registry = "0.6"
 windows = { version = "0.62", features = ["Foundation", "Foundation_Collections", "UI_Input_Inking"] }
 windows-collections = "0.3"
 

@@ -16,7 +16,9 @@ import {
   itemsBBox,
   linkBadgeAt,
   linkOf,
+  minimumGroupScale,
   normalizeAngle,
+  resizeBounds,
   resizeNoteSide,
   rotateItem,
   scaleItem,
@@ -86,11 +88,13 @@ type Gesture =
       start: Vec;
       last?: Vec;
       anchor: Vec;
+      /** Actual opposite grip and the smallest scale all boxes can share. */
+      fixed?: Vec & { minScale: number };
       box: BBox;
       base: Map<string, Item>;
       /** Keep font sizes: a single note, or a single text layer resized from its side. */
       reflow: boolean;
-      /** Always keep proportions: a single picture, or a text layer from its top or bottom. */
+      /** Keep proportions for pictures, turned groups and text that is not rewrapping. */
       keepRatio: boolean;
     }
   | { kind: "endpoint"; base: Connected; end: "from" | "to"; start: Vec }
@@ -130,6 +134,13 @@ export interface InputCallbacks {
 /** Dashes and opacity for new pen ink and shapes, left out when they are off. */
 function inkStyle(ed: Editor): { dash?: true; opacity?: number } {
   return { ...(ed.dash ? { dash: true as const } : {}), ...(ed.opacity < 1 ? { opacity: ed.opacity } : {}) };
+}
+
+function oppositeHandle(box: BBox, handle: HandleId): Vec {
+  return {
+    x: handle.includes("w") ? box.maxX : handle.includes("e") ? box.minX : (box.minX + box.maxX) / 2,
+    y: handle.includes("n") ? box.maxY : handle.includes("s") ? box.minY : (box.minY + box.maxY) / 2,
+  };
 }
 
 const TAP_SLOP = 4; // screen px
@@ -670,26 +681,28 @@ export class InputController {
   private startResize(handle: HandleId, start: Vec): Gesture {
     const ed = this.editor;
     const sel = ed.selectedItems();
-    const box = itemsBBox(sel);
-    const anchor = {
-      x: handle.includes("w") ? box.maxX : handle.includes("e") ? box.minX : (box.minX + box.maxX) / 2,
-      y: handle.includes("n") ? box.maxY : handle.includes("s") ? box.minY : (box.minY + box.maxY) / 2,
-    };
     const base = new Map<string, Item>();
     const ids = withContents(ed.items, ed.selection);
     for (const it of ed.items) if (ids.has(it.id)) base.set(it.id, it);
-    ed.beginTransient();
+    const turnedSide = handle.length === 1 && [...base.values()].some(it => itemRotation(it) !== 0);
+    const box = itemsBBox(sel, turnedSide ? resizeBounds : undefined);
     const one = sel.length === 1 ? sel[0] : null;
-    const side = handle === "e" || handle === "w";
+    const wrapText = !turnedSide && (handle === "e" || handle === "w");
+    const keepRatio = one?.type === "image" || one?.type === "pose" || one?.type === "link" ||
+      (one?.type === "text" && !wrapText) || (turnedSide && base.size > 1);
+    ed.beginTransient();
     return {
       kind: "resize",
       handle,
       start,
-      anchor,
+      anchor: oppositeHandle(box, handle),
+      fixed: turnedSide && keepRatio
+        ? { ...oppositeHandle(itemsBBox(sel), handle), minScale: minimumGroupScale(base.values()) }
+        : undefined,
       box,
       base,
-      reflow: one?.type === "note" || (one?.type === "text" && side),
-      keepRatio: one?.type === "image" || one?.type === "pose" || one?.type === "link" || (one?.type === "text" && !side),
+      reflow: one?.type === "note" || (one?.type === "text" && wrapText),
+      keepRatio,
     };
   }
 
@@ -870,24 +883,33 @@ export class InputController {
           const s = Math.max(sxScale, syScale);
           sxScale = syScale = s;
         } else if (g.keepRatio) {
-          // A picture never stretches: its side handles scale it evenly too.
+          // Uniform scaling keeps a turned group together without shearing its contents.
           const s = handle === "e" || handle === "w" ? sxScale : syScale;
-          sxScale = syScale = s;
+          sxScale = syScale = Math.max(s, g.fixed?.minScale ?? 0);
         }
-        ed.updateTransient(
-          ed.items.map((it) => {
-            const base = g.base.get(it.id);
-            if (!base) return it;
-            if (g.reflow && g.base.size === 1 && base.type === "note" && (handle === "e" || handle === "w" || handle === "s" || handle === "n")) {
-              const distance = handle === "e" || handle === "w" ? (sxScale - 1) * bw : (syScale - 1) * bh;
-              return this.renderer.fitList(resizeNoteSide(base, handle, distance));
-            }
-            const scaled = scaleItem(base, anchor.x, anchor.y, sxScale, syScale, g.reflow);
-            // Text layers grow or shrink in height to fit their rewrapped text.
-            return scaled.type === "text" ? this.renderer.fitText(scaled) :
-              scaled.type === "note" && g.reflow ? this.renderer.fitList(scaled) : scaled;
-          }),
-        );
+        const selected: Item[] = [];
+        let resized = ed.items.map((it) => {
+          const base = g.base.get(it.id);
+          if (!base) return it;
+          if (g.reflow && g.base.size === 1 && base.type === "note" && (handle === "e" || handle === "w" || handle === "s" || handle === "n")) {
+            const distance = handle === "e" || handle === "w" ? (sxScale - 1) * bw : (syScale - 1) * bh;
+            return this.renderer.fitList(resizeNoteSide(base, handle, distance));
+          }
+          const scaled = scaleItem(base, anchor.x, anchor.y, sxScale, syScale, g.reflow);
+          const item = scaled.type === "text" ? this.renderer.fitText(scaled) :
+            scaled.type === "note" && g.reflow ? this.renderer.fitList(scaled) : scaled;
+          if (g.fixed && ed.selection.has(item.id)) selected.push(item);
+          return item;
+        });
+        if (g.fixed && selected.length) {
+          // Text layout and minimum stroke widths can shift visible bounds.
+          // Compensate as a unit, including any art inside a selected panel.
+          const now = oppositeHandle(itemsBBox(selected), handle);
+          const tx = g.fixed.x - now.x, ty = g.fixed.y - now.y;
+          if (Math.abs(tx) > 1e-6 || Math.abs(ty) > 1e-6)
+            resized = resized.map(it => g.base.has(it.id) ? translateItem(it, tx, ty) : it);
+        }
+        ed.updateTransient(resized);
         break;
       }
       case "shape": {

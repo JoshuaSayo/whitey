@@ -1,5 +1,12 @@
 # Testing
 
+## Whitey 0.2.2 · Layers, rotation and Windows startup · 2026-12-21
+
+- On a Xiaomi running Android 16 with the published v0.2.1, tapping a second row in Layers replaced the first selection. Browser regressions cover adding and removing rows, grouping, Undo, scrolling, reordering and a short landscape viewport.
+- The old side grip turned a 45° box to 34.98° and moved the opposite side 16.8 CSS px. Test mouse and touch on boxes, ovals, groups, thick outlines, minimum sizes and tilted contents in a frame. A separate 582-drag Chrome matrix at 55%, 100% and 165% zoom included 259 drags past minimum size and 60 controls. The largest ordinary travel error was under 0.007 CSS px.
+- On an elevated disposable Windows runner, Preferences in published versions 0.2.0 and 0.2.1 created a machine entry that survived uninstall. The installer test uses Windows UI Automation against the installed window. It checks the actual startup target, a 136-item board and five pictures. A browser test also reproduces denied permission and verifies a retry.
+- The local production build passed TypeScript, 616 unit tests and 384 Chrome tests with retries off. Rust formatting, Clippy with warnings denied and 26 tests passed. The opt-in HTTPS check passed separately. The seven website suites passed with the new two-note Layers preview.
+
 ## Whitey 0.2.1 · Phone search, frame navigation and exports · 2026-12-21
 
 - Reproduced on a Xiaomi running Android 16 with Whitey 0.2.0. The optional handwriting prompt remained after closing Find, the keyboard left the typed match underneath it and only four of six frame names appeared on the fitted Night Class board. Browser tests reproduced these failures before the fixes.

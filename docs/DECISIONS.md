@@ -606,3 +606,17 @@ A restored font can wrap onto more lines than the stored box allows. Wait for fo
 ## D86. Keep the grab point when resizing (2026-12-21)
 
 Measure movement from the initial press through the release. A quick lift can be ahead of the last move event. Apply that last step to the same resize so Undo still takes one action. Without an intermediate move, ignore a shift smaller than the tap threshold. The selection outline sits six screen pixels beyond the drawing, and a finger can grab the handle off-centre. Neither gap should count as movement. For a side drag on a single sticky note, project that movement onto the note’s own axes. Keep its angle, opposite handle and text size. Multi-item transforms still scale the selection together. Where resize and rotation handles overlap, use the closest one. Leave clearance above and below the selection for the floating toolbar.
+
+## D87. Pick several layers by touch (2026-12-21)
+
+Keep a normal tap as a single selection. **Select multiple** applies the same additive selection rules as a modifier key. Count editable items, including the available members of groups. **Done** leaves the selection on the board. Closing Layers or changing boards ends this mode. A swipe on a row scrolls the list. The grip reorders it. Mouse dragging still works across the row.
+
+## D88. Resize turned artwork without changing its angle (2026-12-21)
+
+Keep the original angle. A box or oval stretches along its own axes to meet the dragged edge, accounting for the visible outline. A selection that includes turned artwork scales as a unit. Stop at the first member’s size limit so the others stay in proportion. Recheck the opposite grip after text layout. A straight text layer can still rewrap. At low zoom, hide only a frame title that covers a selection grip, and restore it when the grip moves away. All of this uses the existing board format.
+
+## D89. Match the Windows installer’s account scope (2026-12-21)
+
+D17 calls for a per-user startup choice. The plugin’s default could register for all accounts on an elevated launch. Keep its status check and route writes through one desktop command. On Windows, request current-user registration explicitly and check the saved state. Refuse to change a startup target belonging to another install.
+
+The standard uninstaller removes the per-user entry. On a full uninstall the additional hook checks the legacy machine entry against this installation’s executable before removing it. Updates leave both alone. Never request elevation for cleanup. A protected legacy entry can require an administrator.

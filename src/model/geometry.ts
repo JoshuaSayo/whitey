@@ -136,6 +136,16 @@ function turnedBoxBBox(cx: number, cy: number, w: number, h: number, rot: number
 
 const bboxCache = new WeakMap<Item, BBox>();
 
+// The extra drawing margin does not grow with the artwork.
+function fixedMargin(item: StrokeItem | ShapeItem): number {
+  return item.type === "shape" && item.kind === "arrow" && !item.connector ? 6 : 1;
+}
+
+export function resizeBounds(item: Item): BBox {
+  const b = itemBBox(item);
+  return item.type === "stroke" || item.type === "shape" ? inflate(b, -fixedMargin(item)) : b;
+}
+
 /** Visual bounds of an item, including stroke thickness. Cached per (immutable) item. */
 export function itemBBox(item: Item): BBox {
   const cached = bboxCache.get(item);
@@ -151,15 +161,15 @@ export function itemBBox(item: Item): BBox {
         if (p[i + 1] < b.minY) b.minY = p[i + 1];
         if (p[i + 1] > b.maxY) b.maxY = p[i + 1];
       }
-      b = inflate(b, item.width / 2 + 1);
+      b = inflate(b, item.width / 2 + fixedMargin(item));
       break;
     }
     case "shape": {
       if (item.connector) {
-        b = inflate(connectorBounds(item), item.width / 2 + 1);
+        b = inflate(connectorBounds(item), item.width / 2 + fixedMargin(item));
         break;
       }
-      const pad = item.width / 2 + (item.kind === "arrow" ? item.width * 3 + 6 : 1);
+      const pad = item.width / 2 + (item.kind === "arrow" ? item.width * 3 : 0) + fixedMargin(item);
       const rot = itemRotation(item);
       if (rot) {
         const { cx, cy, w, h } = localBox(item);
@@ -473,6 +483,23 @@ export function translateItem(item: Item, dx: number, dy: number): Item {
   }
 }
 
+const MIN_NOTE = { w: 40, h: 30, font: 4 };
+const MIN_TEXT = { side: 8, font: 2 };
+const MIN_MEDIA = 4;
+
+/** Stop a proportional resize before one box in the group would distort. */
+export function minimumGroupScale(items: Iterable<Item>): number {
+  let min = 0;
+  for (const item of items) {
+    if (item.type === "note") min = Math.max(min, MIN_NOTE.w / item.w, MIN_NOTE.h / item.h, MIN_NOTE.font / item.fontSize);
+    // The renderer fits text height to its lines after scaling.
+    else if (item.type === "text") min = Math.max(min, MIN_TEXT.side / item.w, MIN_TEXT.font / item.fontSize);
+    else if (item.type === "pose" || item.type === "image" || item.type === "link")
+      min = Math.max(min, MIN_MEDIA / item.w, MIN_MEDIA / item.h);
+  }
+  return Math.min(min, 1);
+}
+
 /** Project a side drag onto a sticky note's own axes. The opposite handle
  * stays in place even when a minimum dimension limits how far it can shrink. */
 export function resizeNoteSide(note: NoteItem, side: "n" | "s" | "e" | "w", distance: number): NoteItem {
@@ -480,8 +507,8 @@ export function resizeNoteSide(note: NoteItem, side: "n" | "s" | "e" | "w", dist
   const a = note.rot ?? 0;
   const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
   const u = horizontal ? c : s, v = horizontal ? s : c;
-  const dw = Math.max(40 - note.w, distance * u);
-  const dh = Math.max(30 - note.h, distance * v);
+  const dw = Math.max(MIN_NOTE.w - note.w, distance * u);
+  const dh = Math.max(MIN_NOTE.h - note.h, distance * v);
   const travel = (side === "w" || side === "n" ? -1 : 1) * (u * dw + v * dh);
   return {
     ...note,
@@ -530,20 +557,20 @@ export function scaleItem(item: Item, ax: number, ay: number, sx: number, sy: nu
         ...item,
         x: Math.min(xA, xB),
         y: Math.min(yA, yB),
-        w: Math.max(40, Math.abs(xB - xA)),
-        h: Math.max(30, Math.abs(yB - yA)),
-        fontSize: reflow ? item.fontSize : Math.max(4, item.fontSize * k),
+        w: Math.max(MIN_NOTE.w, Math.abs(xB - xA)),
+        h: Math.max(MIN_NOTE.h, Math.abs(yB - yA)),
+        fontSize: reflow ? item.fontSize : Math.max(MIN_NOTE.font, item.fontSize * k),
       };
     }
     case "pose":
     case "image":
     case "link": {
-      const r = scaleBox(item, tx, ty, 4);
+      const r = scaleBox(item, tx, ty, MIN_MEDIA);
       return { ...item, ...r };
     }
     case "text": {
-      const r = scaleBox(item, tx, ty, 8);
-      return { ...item, ...r, fontSize: reflow ? item.fontSize : Math.max(2, item.fontSize * k) };
+      const r = scaleBox(item, tx, ty, MIN_TEXT.side);
+      return { ...item, ...r, fontSize: reflow ? item.fontSize : Math.max(MIN_TEXT.font, item.fontSize * k) };
     }
   }
 }
@@ -562,9 +589,8 @@ function scaleBox(item: BoxItem, tx: (x: number) => number, ty: (y: number) => n
 }
 
 /**
- * Scale a turned box. Its center follows the scale; its sides grow by how much the
- * scale stretches each side's direction, and an uneven scale tilts it a little, so
- * the result stays a turned box (a true uneven scale would make a slanted one).
+ * Scale along the item's own axes. Uneven board-axis scaling would shear a
+ * turned box, so keep its angle and fit its span along the dragged axis.
  */
 function scaleTurned(
   item: BoxItem | ShapeItem,
@@ -581,40 +607,47 @@ function scaleTurned(
   const s = Math.sin(rot);
   const fw = Math.hypot(sx * c, sy * s);
   const fh = Math.hypot(sx * s, sy * c);
-  const nrot = Math.atan2(sy * s, sx * c);
+  if (sx < 0 || sy < 0) item = withRot(item, Math.atan2(sy * s, sx * c));
   const ncx = tx(cx);
   const ncy = ty(cy);
   switch (item.type) {
     case "shape": {
-      const nw = w * fw * (item.panel?.outline && item.x2 < item.x1 ? -1 : 1);
-      const nh = h * fh * (item.panel?.outline && (item.y2 < item.y1) !== (sx * sy < 0) ? -1 : 1);
-      return withRot(
-        { ...item, x1: ncx - nw / 2, y1: ncy - nh / 2, x2: ncx + nw / 2, y2: ncy + nh / 2, width: item.panel && item.width === 0 ? 0 : Math.max(0.5, item.width * k) },
-        nrot,
-      );
+      let width = item.panel && item.width === 0 ? 0 : Math.max(0.5, item.width * k);
+      let nw = w * fw, nh = h * fh;
+      if (sx !== sy && sx > 0 && sy > 0 && (sx === 1 || sy === 1)) {
+        // Fit the projected width or height including ink. An ellipse reaches
+        // its tangent, a rectangle reaches a corner.
+        const horizontal = sy === 1;
+        const scale = horizontal ? sx : sy;
+        const u = Math.abs(horizontal ? c : s), v = Math.abs(horizontal ? s : c);
+        const span = (x: number, y: number) => item.kind === "ellipse" ? Math.hypot(x * u, y * v) : x * u + y * v;
+        // Shrink a heavy outline with the box so the interior cannot collapse.
+        if (width > 0 && scale < 1) width = Math.max(0.5, item.width * scale);
+        const target = (span(w, h) + item.width) * scale - width;
+        const factor = Math.max(1e-6, target) / Math.max(1e-6, span(nw, nh));
+        nw *= factor;
+        nh *= factor;
+      }
+      if (item.panel?.outline && item.x2 < item.x1) nw = -nw;
+      if (item.panel?.outline && (item.y2 < item.y1) !== (sx * sy < 0)) nh = -nh;
+      return { ...item, x1: ncx - nw / 2, y1: ncy - nh / 2, x2: ncx + nw / 2, y2: ncy + nh / 2, width };
     }
     case "note": {
-      const nw = Math.max(40, w * fw);
-      const nh = Math.max(30, h * fh);
-      return withRot(
-        { ...item, x: ncx - nw / 2, y: ncy - nh / 2, w: nw, h: nh, fontSize: reflow ? item.fontSize : Math.max(4, item.fontSize * k) },
-        nrot,
-      );
+      const nw = Math.max(MIN_NOTE.w, w * fw);
+      const nh = Math.max(MIN_NOTE.h, h * fh);
+      return { ...item, x: ncx - nw / 2, y: ncy - nh / 2, w: nw, h: nh, fontSize: reflow ? item.fontSize : Math.max(MIN_NOTE.font, item.fontSize * k) };
     }
     case "pose":
     case "image":
     case "link": {
-      const nw = Math.max(4, w * fw);
-      const nh = Math.max(4, h * fh);
-      return withRot({ ...item, x: ncx - nw / 2, y: ncy - nh / 2, w: nw, h: nh }, nrot);
+      const nw = Math.max(MIN_MEDIA, w * fw);
+      const nh = Math.max(MIN_MEDIA, h * fh);
+      return { ...item, x: ncx - nw / 2, y: ncy - nh / 2, w: nw, h: nh };
     }
     case "text": {
-      const nw = Math.max(8, w * fw);
-      const nh = Math.max(8, h * fh);
-      return withRot(
-        { ...item, x: ncx - nw / 2, y: ncy - nh / 2, w: nw, h: nh, fontSize: reflow ? item.fontSize : Math.max(2, item.fontSize * k) },
-        nrot,
-      );
+      const nw = Math.max(MIN_TEXT.side, w * fw);
+      const nh = Math.max(MIN_TEXT.side, h * fh);
+      return { ...item, x: ncx - nw / 2, y: ncy - nh / 2, w: nw, h: nh, fontSize: reflow ? item.fontSize : Math.max(MIN_TEXT.font, item.fontSize * k) };
     }
   }
 }

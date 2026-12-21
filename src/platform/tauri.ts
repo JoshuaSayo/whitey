@@ -7,7 +7,7 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { check } from "@tauri-apps/plugin-updater";
 import { readTextFile, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
-import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
+import { isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
 import { fileInfo, type FileFormat } from "../model/export";
 import { androidBridge, checkAndroidUpdate } from "./android-update";
 import { defaultSettings, type FetchedPage, type InkGroup, type InkStatus, type BackupInfo, type BoardFileInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
@@ -249,8 +249,7 @@ export class TauriPlatform implements Platform {
     return autostartEnabled();
   }
   setAutostart(on: boolean) {
-    // A per-user Run entry in the Windows registry (tauri-plugin-autostart); no admin needed.
-    return on ? enableAutostart() : disableAutostart();
+    return invoke<void>("set_autostart", { on });
   }
   async notify(title: string, body: string) {
     if (this.mobile) return;

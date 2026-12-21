@@ -2,6 +2,12 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.2
+
+- In Layers, tap Select multiple and pick the items you want to group. Swipe the list to scroll, or drag the dots to move a layer.
+- Drag a side handle to resize a tilted box or oval without turning it. Groups with rotated artwork scale together to keep their angles.
+- On Windows, your startup choice stays with your account across updates. Uninstalling Whitey removes its startup entry and keeps your boards.
+
 ## 0.2.1
 
 - Find keeps the selected note above the phone keyboard. On Android, closing Find or switching to Unchecked also clears the handwriting download prompt.
