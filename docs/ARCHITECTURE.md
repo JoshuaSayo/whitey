@@ -145,7 +145,7 @@ Drawing, document state, persistence, OS integration and updating are separate m
 
 - **Normal mode** is an ordinary, resizable window. It stays open with its content and view when other windows are minimized or moved, like any app window.
 - **Pinned mode** (pin button / Ctrl+T) calls `setAlwaysOnTop(true)`, which changes z-order without activating the window, so it never steals keyboard focus. The mode is restored at the next start.
-- **Opening with Windows** is optional and off by default: Menu > Open when Windows starts uses `tauri-plugin-autostart` (a per-user Run registry entry). An automatic start looks exactly like a normal launch. See [DECISIONS.md](DECISIONS.md), D17.
+- **Opening with Windows** is optional and off by default. Workspace > Preferences > General reads the OS setting. The desktop command in `src/lib.rs` uses `src/startup.rs` for current-user registration on Windows. `installer-hooks.nsh` checks for a matching legacy machine entry on uninstall. See [D17 and D89](DECISIONS.md).
 - Size, position and maximized state are restored by `tauri-plugin-window-state`. A second launch focuses the existing window (single-instance), which also prevents two copies writing the same board.
 - **Desktop widget / surviving Show Desktop (Win+D)** is a different capability and is not implemented. Windows hides normal and, as far as we know, pinned windows on Win+D; surviving it requires parenting the window into the desktop (`WorkerW`) or similar shell hacks that are fragile across Windows updates. See [DECISIONS.md](DECISIONS.md), D8 for the assessment and alternatives.
 

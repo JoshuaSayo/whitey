@@ -1788,6 +1788,7 @@ export class WhiteyApp implements AppActions {
         4500,
       );
     } catch (err) {
+      this.autostart = await this.platform.isAutostartEnabled().catch(() => this.autostart);
       this.ui.toast(`Could not change the startup setting: ${String(err)}`);
     }
   }

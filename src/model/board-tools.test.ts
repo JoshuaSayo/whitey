@@ -278,6 +278,43 @@ describe("turning items", () => {
     }
   });
 
+  it("keeps a tilted shape's angle and both side handles on axis while stretching", () => {
+    for (const kind of ["rect", "ellipse", "triangle", "diamond"] as const) {
+      for (const rot of [1e-7, Math.PI / 4, -Math.PI / 6, Math.PI / 2, 2.8, -Math.PI]) {
+        const s = rect("tilted", { kind, rot, x1: -135, y1: -20, x2: 55, y2: 110, width: 5 });
+        const box = itemBBox(s);
+        for (const side of ["n", "e", "s", "w"]) {
+          const horizontal = side === "e" || side === "w";
+          const span = horizontal ? box.maxX - box.minX : box.maxY - box.minY;
+          const sx = side === "e" ? 1 : side === "w" ? -1 : 0;
+          const sy = side === "s" ? 1 : side === "n" ? -1 : 0;
+          const cx = (box.minX + box.maxX) / 2;
+          const cy = (box.minY + box.maxY) / 2;
+          for (const distance of [80, -45]) {
+            // The one-unit drawing margin on each side stays the same at every size.
+            const scale = 1 + distance / (span - 2);
+            const resized = scaleItem(s, cx - sx * (span / 2 - 1), cy - sy * (span / 2 - 1),
+              horizontal ? scale : 1, horizontal ? 1 : scale) as ShapeItem;
+            const b = itemBBox(resized);
+            expect(resized.rot).toBeCloseTo(rot, 8);
+            if (horizontal) expect(b.maxX - b.minX).toBeCloseTo(span + distance);
+            else expect(b.maxY - b.minY).toBeCloseTo(span + distance);
+            expect((b.minX + b.maxX) / 2).toBeCloseTo(cx + sx * distance / 2);
+            expect((b.minY + b.maxY) / 2).toBeCloseTo(cy + sy * distance / 2);
+          }
+        }
+      }
+    }
+  });
+
+  it("keeps a thick tilted outline from consuming the whole box at the smallest size", () => {
+    const s = rect("thick", { rot: Math.PI / 4, width: 40, x1: -130, y1: -70, x2: 70, y2: 45 });
+    const resized = scaleItem(s, 0, 0, 0.018, 1) as ShapeItem;
+    expect(resized.x2).toBeGreaterThan(resized.x1);
+    expect(resized.y2).toBeGreaterThan(resized.y1);
+    expect(resized.width).toBeGreaterThanOrEqual(0.5);
+  });
+
   it("scales a turned box evenly without losing its turn", () => {
     const im: ImageItem = { id: "i", type: "image", x: 0, y: 0, w: 100, h: 50, src: "a.png", rot: 0.3 };
     const s = scaleItem(im, 0, 0, 2, 2) as ImageItem;

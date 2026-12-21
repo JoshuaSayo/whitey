@@ -1,6 +1,6 @@
 import { openAncestors } from "../model/mindmap";
 import type { Editor } from "../editor/editor";
-import { itemsBBox, isEmptyBBox } from "../model/geometry";
+import { itemsBBox, isEmptyBBox, isPickable } from "../model/geometry";
 import { isFolder, itemLabel, layerEntries, layerLabel, overlappingEntries, type LayerEntry } from "../model/layers";
 import type { Item } from "../model/types";
 import type { Renderer } from "../render/renderer";
@@ -23,6 +23,7 @@ interface Press {
   startX: number;
   startY: number;
   additive: boolean;
+  canDrag: boolean;
   dragging: boolean;
   ghost?: HTMLElement;
 }
@@ -43,6 +44,10 @@ export interface LayersHooks {
 export class LayersPanel {
   open = false;
   private panel: HTMLElement;
+  private multiple = false;
+  private multiButton!: HTMLButtonElement;
+  private caption!: HTMLElement;
+  private count!: HTMLElement;
   private tabAll!: HTMLButtonElement;
   private tabOverlap!: HTMLButtonElement;
   private scroller!: HTMLElement;
@@ -74,7 +79,14 @@ export class LayersPanel {
     document.body.append(this.panel);
     this.panel.addEventListener("pointerdown", (e) => e.stopPropagation());
     editor.onChange((kinds) => {
-      if (this.open && (kinds.has("items") || kinds.has("selection"))) this.queueRender();
+      if (kinds.has("load")) {
+        this.multiple = false;
+        this.tab = "all";
+        this.expanded.clear();
+        this.scroller.scrollTop = 0;
+        this.endPress();
+      }
+      if (this.open && (kinds.has("items") || kinds.has("selection") || kinds.has("access"))) this.queueRender();
     });
   }
 
@@ -90,7 +102,14 @@ export class LayersPanel {
     close.setAttribute("aria-label", "Close layers");
     close.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="#3b3833" stroke-width="1.8" stroke-linecap="round"/></svg>`;
     close.addEventListener("click", () => this.close());
-    head.append(close);
+    this.multiButton = document.createElement("button");
+    this.multiButton.type = "button";
+    this.multiButton.className = "btn wide labeled layers-multiple";
+    this.multiButton.addEventListener("click", () => {
+      this.multiple = !this.multiple;
+      this.renderFoot();
+    });
+    head.append(this.multiButton, close);
 
     const tabs = document.createElement("div");
     tabs.className = "layers-tabs";
@@ -101,11 +120,16 @@ export class LayersPanel {
 
     const caption = document.createElement("div");
     caption.className = "layers-caption";
-    caption.textContent = "Top of the board first";
+    this.caption = document.createElement("span");
+    this.count = document.createElement("span");
+    this.count.className = "layers-count";
+    this.count.setAttribute("role", "status");
+    caption.append(this.caption, this.count);
 
     this.scroller = document.createElement("div");
     this.scroller.className = "layers-scroll";
     this.scroller.setAttribute("role", "listbox");
+    this.scroller.setAttribute("aria-label", "Board layers");
     this.scroller.setAttribute("aria-multiselectable", "true");
     this.spacer = document.createElement("div");
     this.spacer.className = "layers-spacer";
@@ -163,6 +187,7 @@ export class LayersPanel {
   close(): void {
     if (!this.open) return;
     this.open = false;
+    this.multiple = false;
     this.panel.hidden = true;
     this.endPress();
     if (this.editor.live.highlight) this.editor.setLive({});
@@ -302,7 +327,7 @@ export class LayersPanel {
       el.append(eye, lock);
     }
 
-    if (!childId) {
+    if (!childId && !ed.readOnly) {
       const handle = document.createElement("span");
       handle.className = "layer-handle";
       handle.title = "Drag to move up or down";
@@ -374,29 +399,30 @@ export class LayersPanel {
   private renderFoot(): void {
     const ed = this.editor;
     const n = ed.selection.size;
+    this.multiButton.disabled = ed.items.length === 0;
+    if (this.multiButton.disabled) this.multiple = false;
+    this.multiButton.textContent = this.multiple ? "Done" : "Select multiple";
+    this.multiButton.classList.toggle("primary", this.multiple);
+    this.caption.textContent = this.multiple ? "Tap to add or remove" : "Top of the board first";
+    const label = this.multiple || n ? `${n} selected` : "";
+    if (this.count.textContent !== label) this.count.textContent = label;
     this.foot.replaceChildren();
     if (n === 0) {
       const hint = document.createElement("p");
       hint.className = "layers-hint";
-      hint.textContent =
-        "Tap a layer to select it. Drag it up or down to move it in front or behind. Ctrl + tap picks more than one. The eye hides a layer; the lock keeps it from moving, so you can trace over it. Strokes drawn one after another share one Drawing row.";
+      hint.textContent = ed.readOnly ? "Tap a layer to select it." : "Tap a layer to select it. Drag the dots to reorder.";
       this.foot.append(hint);
       return;
     }
-    const count = document.createElement("span");
-    count.className = "layers-count";
-    count.textContent = `${n} selected`;
-    this.foot.append(count);
+    if (ed.readOnly) return;
     const actions = document.createElement("div");
     actions.className = "layers-actions";
     if (n > 1 && !ed.selectionIsOneGroup) actions.append(this.footButton("group", "Group", () => ed.groupSelection()));
     if (ed.selectionIsGrouped) actions.append(this.footButton("ungroup", "Ungroup", () => ed.ungroupSelection()));
-    if (!ed.readOnly) {
-      actions.append(
-        this.footButton("duplicate", "Duplicate", () => ed.duplicateSelection()),
-        this.footButton("trash", "Delete", () => ed.deleteSelection(), "danger"),
-      );
-    }
+    actions.append(
+      this.footButton("duplicate", "Duplicate", () => ed.duplicateSelection()),
+      this.footButton("trash", "Delete", () => ed.deleteSelection(), "danger"),
+    );
     this.foot.append(actions);
   }
 
@@ -430,9 +456,16 @@ export class LayersPanel {
   // --------------------------------------------------------------- gestures
 
   private onRowDown(e: PointerEvent, row: Row): void {
-    if (e.button !== 0 && e.pointerType === "mouse") return;
+    if (this.press || (e.button !== 0 && e.pointerType === "mouse")) return;
     e.preventDefault();
-    this.press = { pointerId: e.pointerId, row, startX: e.clientX, startY: e.clientY, additive: e.ctrlKey || e.metaKey || e.shiftKey, dragging: false };
+    // A finger can scroll from anywhere on a row except its reorder grip.
+    const grip = e.target instanceof Element && e.target.closest(".layer-handle");
+    this.press = {
+      pointerId: e.pointerId, row, startX: e.clientX, startY: e.clientY,
+      additive: this.multiple || e.ctrlKey || e.metaKey || e.shiftKey,
+      canDrag: !row.childId && !this.editor.readOnly && (e.pointerType !== "touch" || !!grip),
+      dragging: false,
+    };
     window.addEventListener("pointermove", this.onMove);
     window.addEventListener("pointerup", this.onUp);
     window.addEventListener("pointercancel", this.onCancel);
@@ -442,7 +475,10 @@ export class LayersPanel {
     const p = this.press;
     if (!p || e.pointerId !== p.pointerId) return;
     if (!p.dragging) {
-      if (p.row.childId || this.editor.readOnly) return; // members stay inside their group
+      if (!p.canDrag) {
+        if (Math.hypot(e.clientX - p.startX, e.clientY - p.startY) >= DRAG_SLOP) this.endPress();
+        return;
+      }
       if (Math.abs(e.clientY - p.startY) < DRAG_SLOP) return;
       p.dragging = true;
       this.panel.classList.add("dragging");
@@ -564,7 +600,8 @@ export class LayersPanel {
     }
     if (ed.tool !== "lasso") ed.setTool("lasso");
     if (additive) {
-      const all = ids.every((id) => ed.selection.has(id));
+      // A locked or hidden member must not prevent toggling the rest of its group off.
+      const all = members.some(isPickable) && members.every((it) => !isPickable(it) || ed.selection.has(it.id));
       const next = new Set(ed.selection);
       for (const id of ids) {
         if (all) next.delete(id);

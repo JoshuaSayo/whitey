@@ -6,8 +6,8 @@ if (!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -
     throw 'Requires a disposable GitHub-hosted Windows runner.'
 }
 
-$previous = '0.2.0'
-$previousHash = 'd5e12c9b9ca1f94c932b4fbbd5fcf7b188b1430718ef873613bc6127b335bec6'
+$previous = '0.2.1'
+$previousHash = 'aa67d47d3b9acdd79ca7e3836a6cf838576261d083a5d6604aded032301d4aa4'
 $current = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
 $exe = Join-Path $env:LOCALAPPDATA 'Whitey\whitey.exe'
 $config = Join-Path $env:APPDATA 'io.github.joshuasayo.whitey'
@@ -30,10 +30,69 @@ function Install-WhiteyTestBuild([string]$Path, [string]$Version, [string[]]$Opt
     }
 }
 
-function Test-WhiteyStartup([string]$Version) {
+# Every read is of the one value for this test app. Exercise registration through Preferences.
+function Get-WhiteyStartup {
+    $key = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+    foreach ($scope in 'HKEY_CURRENT_USER', 'HKEY_LOCAL_MACHINE') {
+        $value = [Microsoft.Win32.Registry]::GetValue("$scope\$key", 'Whitey', $null)
+        if ($null -ne $value) {
+            if ($value -ne ('"' + $exe + '"')) { throw "Unexpected startup target in $scope" }
+            $scope
+        }
+    }
+}
+
+# Use the installed app's controls, scoped to its own window. No global keystrokes or registry writes.
+function Invoke-WhiteyControl([string]$Name) {
+    $until = [DateTime]::UtcNow.AddSeconds(15)
+    do {
+        $elements = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+        foreach ($element in $elements) {
+            if ($element.Current.Name -ne $Name -or !$element.Current.IsEnabled) { continue }
+            $patterns = $element.GetSupportedPatterns().ProgrammaticName
+            if ($patterns -contains [System.Windows.Automation.ExpandCollapsePattern]::Pattern.ProgrammaticName) {
+                $element.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+                return
+            }
+            if ($patterns -contains [System.Windows.Automation.TogglePattern]::Pattern.ProgrammaticName) {
+                $element.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+                return
+            }
+            if ($patterns -contains [System.Windows.Automation.InvokePattern]::Pattern.ProgrammaticName) {
+                $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                return
+            }
+        }
+        Start-Sleep -Milliseconds 200
+    } while ([DateTime]::UtcNow -lt $until)
+    throw "Could not activate $Name inside Whitey"
+}
+
+function Test-WhiteyPreference([IntPtr]$Handle, [string]$Action) {
+    Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+    $window = [System.Windows.Automation.AutomationElement]::FromHandle($Handle)
+    Invoke-WhiteyControl 'Menu'
+    Invoke-WhiteyControl 'Workspace'
+    Invoke-WhiteyControl 'Preferences'
+    $states = if ($Action -eq 'cycle') { 0, 1 } else { 1 }
+    foreach ($count in $states) {
+        Invoke-WhiteyControl 'Open Whitey when Windows starts'
+        $until = [DateTime]::UtcNow.AddSeconds(10)
+        do {
+            Start-Sleep -Milliseconds 200
+            $entries = @(Get-WhiteyStartup)
+        } until ($entries.Count -eq $count -or [DateTime]::UtcNow -gt $until)
+        if ($entries.Count -ne $count) { throw "Expected $count startup entries, found $entries" }
+        Write-Host "PASS Windows startup switch set $count $entries"
+    }
+    Invoke-WhiteyControl 'Close preferences'
+}
+
+function Test-WhiteyStartup([string]$Version, [string]$Action) {
     $before = (Get-FileHash -LiteralPath $board).Hash
     $backups = Join-Path $workspace 'backups'
     $existing = @(Get-ChildItem -LiteralPath $backups -File -Filter '*-session-start.whitey')
+    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--force-renderer-accessibility'
     $app = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
     $limit = [DateTime]::UtcNow.AddSeconds(60)
     do {
@@ -46,11 +105,25 @@ function Test-WhiteyStartup([string]$Version) {
     if ($fresh.Count -ne 1 -or (Get-FileHash -LiteralPath $fresh[0].FullName).Hash -ne $before) {
         throw "Missing or changed first-open backup in $Version"
     }
+    if ($Action -ne 'open') { Test-WhiteyPreference $app.MainWindowHandle $Action }
     if (!$app.CloseMainWindow() -or !$app.WaitForExit(30000)) { throw "Whitey $Version did not close normally" }
     if ((Get-Content -LiteralPath $board -Raw | ConvertFrom-Json).items.Count -ne 136) { throw 'Incomplete board' }
     Write-Host "PASS installed Whitey $Version opened 136 items, made an exact backup and closed"
 }
 
+function Test-WhiteyUninstall {
+    $uninstaller = Join-Path (Split-Path -Parent $exe) 'uninstall.exe'
+    $saved = (Get-FileHash -LiteralPath $board).Hash
+    $process = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
+    if ($process.ExitCode -ne 0 -or (Test-Path -LiteralPath $exe)) { throw 'Uninstall failed' }
+    if ((Get-FileHash -LiteralPath $board).Hash -ne $saved) { throw 'Uninstall changed the board' }
+    $left = @(Get-WhiteyStartup)
+    Write-Host "Windows startup registration after uninstall: $($left.Count) $left"
+    if ($left.Count) { throw 'Uninstall left a Whitey startup entry' }
+    Write-Host 'PASS Windows uninstall cleared startup and preserved the board'
+}
+
+if (@(Get-WhiteyStartup).Count) { throw 'Expected a clean startup configuration' }
 $oldFile = "Whitey_${previous}_x64-setup.exe"
 $oldPath = Join-Path $env:RUNNER_TEMP $oldFile
 curl.exe --fail --silent --show-error --location --proto '=https' --retry 4 --output $oldPath "https://github.com/JoshuaSayo/whitey/releases/download/v$previous/$oldFile"
@@ -71,11 +144,32 @@ foreach ($name in $sample.assets.Keys) {
 }
 $sample.Remove('assets')
 [IO.File]::WriteAllText($board, ($sample | ConvertTo-Json -Compress -Depth 100))
-Test-WhiteyStartup $previous
+Test-WhiteyStartup $previous enable
+$registration = @(Get-WhiteyStartup)
+Write-Host "Windows startup $previous before upgrade: $registration"
+if ($registration.Count -ne 1) { throw 'Missing or duplicate startup entry' }
 $saved = (Get-FileHash -LiteralPath $board).Hash
 Install-WhiteyTestBuild (Join-Path $BundleDirectory "Whitey_${current}_x64-setup.exe") $current @('/P', '/UPDATE')
 if ((Get-FileHash -LiteralPath $board).Hash -ne $saved) { throw 'Upgrade changed the saved board' }
-Test-WhiteyStartup $current
+if (@(Get-WhiteyStartup).Count -ne 1) { throw 'Upgrade dropped or duplicated startup' }
+# An elevated copy of the old app registered for the whole machine. Leave it untouched until uninstall.
+Test-WhiteyStartup $current open
+Test-WhiteyUninstall
+
+# Retest a path with spaces. A reinstall starts with startup off.
+$exe = Join-Path $env:LOCALAPPDATA 'Whitey QA Install\whitey.exe'
+if (Test-Path -LiteralPath (Split-Path -Parent $exe)) { throw 'Expected an unused directory' }
+Install-WhiteyTestBuild (Join-Path $BundleDirectory "Whitey_${current}_x64-setup.exe") $current @('/S', "/D=$(Split-Path -Parent $exe)")
+Test-WhiteyStartup $current enable
+$registration = @(Get-WhiteyStartup)
+Write-Host "Windows startup $current after enabling: $registration"
+if ($registration.Count -ne 1 -or $registration[0] -ne 'HKEY_CURRENT_USER') { throw 'Startup must be per-user' }
+Install-WhiteyTestBuild (Join-Path $BundleDirectory "Whitey_${current}_x64-setup.exe") $current @('/P', '/UPDATE')
+if (@(Get-WhiteyStartup).Count -ne 1) { throw 'Update changed the startup choice' }
+Test-WhiteyStartup $current cycle
+if ((Get-WhiteyStartup) -ne 'HKEY_CURRENT_USER') { throw 'Wrong startup registration after toggling' }
+Test-WhiteyUninstall
+Write-Host 'PASS Windows reinstall in a custom directory preserved the workspace'
 $images = @(Get-ChildItem -LiteralPath $assets -File)
 if ($images.Count -ne 5) { throw 'Missing pictures' }
 foreach ($image in $images) {

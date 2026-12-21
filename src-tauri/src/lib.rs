@@ -3,6 +3,8 @@
 
 mod board_files;
 mod ink;
+#[cfg(windows)]
+mod startup;
 mod storage;
 mod web;
 
@@ -291,6 +293,26 @@ fn data_dir(app: &tauri::App) -> PathBuf {
         .unwrap_or_else(|_| PathBuf::from("Whitey"))
 }
 
+#[cfg(desktop)]
+#[tauri::command]
+fn set_autostart(app: tauri::AppHandle, on: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        startup::set(&app.package_info().name, on)
+    }
+    #[cfg(not(windows))]
+    {
+        use tauri_plugin_autostart::ManagerExt;
+        let launch = app.autolaunch();
+        let result = if on {
+            launch.enable()
+        } else {
+            launch.disable()
+        };
+        result.map_err(|e| e.to_string())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut builder = tauri::Builder::default();
@@ -312,8 +334,7 @@ pub fn run() {
             .plugin(tauri_plugin_window_state::Builder::default().build())
             // Windows notification when an update is found while Whitey is in the background.
             .plugin(tauri_plugin_notification::init())
-            // "Open Whitey when Windows starts" (off unless she turns it on): a per-user
-            // Run entry in the registry, added and removed from the menu.
+            // Query the OS through the plugin. Only the desktop command may change startup.
             .plugin(tauri_plugin_autostart::init(
                 tauri_plugin_autostart::MacosLauncher::LaunchAgent,
                 None,
@@ -352,6 +373,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             board_files::board_files,
+            #[cfg(desktop)]
+            set_autostart,
             #[cfg(target_os = "linux")]
             read_pasted_png,
             data_location,

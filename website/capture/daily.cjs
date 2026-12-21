@@ -55,6 +55,28 @@ async function capture(browser, phone) {
   assert.ok(await labels.evaluateAll(es => es.every(e => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1)));
   if (phone) await p.screenshot({ path: "website/media/frame-titles-phone.png" });
   else await p.screenshot({ path: "website/media/frame-titles.jpg", quality: 93 });
+  if (phone) {
+    await p.setViewportSize({ width: 360, height: 820 });
+    await p.evaluate(() => {
+      whitey.editor.setView({ x: -150, y: -430, zoom: 0.24 });
+    });
+    await p.getByRole("button", { name: "Menu", exact: true }).tap();
+    await p.locator(".main-menu").getByText("View & layers").tap();
+    await p.locator(".popover").getByText("View layers").tap();
+    const panel = p.locator("#layers");
+    await panel.getByRole("button", { name: "Select multiple" }).tap();
+    await panel.locator(".layers-scroll").evaluate(el => { el.scrollTop = el.scrollHeight; });
+    for (const title of ["Note: Find a view", "Note: Draw the rings"]) {
+      await panel.locator(".layer-name").filter({ hasText: title }).tap();
+    }
+    await panel.getByText("2 selected").waitFor();
+    await panel.getByRole("button", { name: "Group", exact: true }).waitFor();
+    const selected = panel.getByRole("option", { selected: true });
+    assert.equal(await selected.count(), 2);
+    await panel.getByText("Note: Give the talk", { exact: true }).evaluate(el => el.closest(".layer-row").scrollIntoView({ block: "start" }));
+    await p.evaluate(() => document.fonts.ready);
+    await p.screenshot({ path: "website/media/layers-phone.png", animations: "disabled" });
+  }
   await p.close();
 }
 

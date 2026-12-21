@@ -1,9 +1,13 @@
 import type { Editor } from "../editor/editor";
 import { captions, frameTitles } from "../model/connected";
+import { isBoardFrame } from "../model/board-frames";
+import { isConnector } from "../model/connectors";
+import type { Vec } from "../model/types";
+import { rotateHandle, selectionHandles, type Renderer } from "../render/renderer";
 
 /** DOM only. The paper, capture renderer and saved scene never receive these labels. */
 export function semanticZoom(
-  ed: Editor, visit: (id: string) => void,
+  ed: Editor, renderer: Renderer, visit: (id: string) => void,
   insets: () => { left: number; right: number; top: number; bottom: number },
 ) {
   const layer = document.createElement("div");
@@ -33,9 +37,20 @@ export function semanticZoom(
     }
     frames ??= frameTitles(ed.items);
     const labels = captions(frames, ed.view, ed.viewportW, ed.viewportH, measure, insets());
+    // Keep the visible grips clear of the 40px title buttons.
+    const grips: Vec[] = [];
+    const box = labels.length && !ed.readOnly && !ed.editingNoteId && ed.tool === "lasso" ? renderer.selectionScreenBox() : null;
+    if (box) {
+      const selected = ed.selectedItems();
+      if (selected.length !== 1 || !isConnector(selected[0])) {
+        grips.push(...selectionHandles(box));
+        if (!selected.some(isBoardFrame)) grips.push(rotateHandle(box));
+      }
+    }
     // Preserve focus and pointer capture while panning and zooming.
     const old = new Map(Array.from(layer.querySelectorAll("button"), (b) => [b.dataset.id, b]));
     for (const c of labels) {
+      if (grips.some(({ x, y }) => x >= c.left - 8 && x <= c.left + c.width + 8 && y >= c.top - 8 && y <= c.top + 40 + 8)) continue;
       let b = old.get(c.id);
       if (!b) {
         b = document.createElement("button");
@@ -63,7 +78,8 @@ export function semanticZoom(
   }
   ed.onChange((kinds) => {
     if (kinds.has("items")) frames = undefined;
-    if (kinds.has("items") || kinds.has("view")) queue();
+    if (kinds.has("items") || kinds.has("view") || kinds.has("selection") ||
+      kinds.has("tool") || kinds.has("access") || kinds.has("editing")) queue();
   });
   window.addEventListener("resize", queue);
   queue();
