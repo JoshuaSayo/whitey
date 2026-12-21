@@ -32,12 +32,12 @@ import { BUILTIN_FONTS, CLASSIC, isFontFile, type FontEntry } from "../model/fon
 import type { FontStore } from "../editor/fonts";
 import { connectorMenu } from "./connector";
 import { buildMainMenu, showMenuUpdate } from "./mainMenu";
-import { isConnector } from "../model/connectors";
+import { detachLine, isConnector, isLine, pinned } from "../model/connectors";
 import type { PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeItem, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
 import { canFlip } from "../model/geometry";
 import { typedUrl } from "../model/links";
 import type { Renderer } from "../render/renderer";
-import { notePadding, rotateHandle, TEXT_LINE } from "../render/renderer";
+import { lineHandles, notePadding, rotateHandle, TEXT_LINE } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
 import { actionForCombo, comboFromEvent, isFunctionKey } from "../model/keybinds";
 import { keymap } from "./keymap";
@@ -2071,7 +2071,7 @@ export class WhiteyUI {
       this.textControls(bar, texts);
     }
     if (bar.childElementCount) bar.append(sep());
-    const line = sel.length === 1 && sel[0].type === "shape" && (sel[0].kind === "line" || sel[0].kind === "arrow") ? sel[0] : undefined;
+    const line = isLine(one) ? one : undefined;
     if (line) {
       const edit = labeledButton("connector", "Connector", null, () =>
         this.popover(edit, p => connectorMenu(p, ed, line, () => this.closePopover())));
@@ -2079,9 +2079,17 @@ export class WhiteyUI {
       edit.dataset.popoverOwner = "connector";
       bar.append(edit);
     }
-    const rotate = labeledButton("rotate", "Rotate", null, () => ed.rotateSelection(Math.PI / 2));
-    rotate.dataset.tip = "Turn a quarter. Or drag the round handle under the box to turn it any way.";
-    if (!containsFrame && !isConnector(line)) bar.append(rotate);
+    if (line && pinned(line)) {
+      const detach = labeledButton("detach", "Detach", null, () =>
+        ed.patchItem(line.id, it => isLine(it) ? detachLine(it) : it, "Detach"));
+      detach.dataset.tip = "Free both ends here so you can move or rotate the line.";
+      bar.append(detach);
+    } else if (!containsFrame) {
+      const rotate = labeledButton("rotate", "Rotate", null, () => ed.rotateSelection(Math.PI / 2));
+      rotate.dataset.tip = line ? "Turn a quarter, or drag the round handle to turn freely." :
+        "Turn a quarter. Or drag the round handle under the box to turn it any way.";
+      bar.append(rotate);
+    }
     if (!containsFrame && !isConnector(line) && canFlip(sel)) {
       const flip = labeledButton("flip", "Flip", null, () => this.showFlipMenu(flip));
       flip.dataset.tip = sel.some((i) => i.type === "note" || i.type === "text" || i.type === "link")
@@ -2166,8 +2174,11 @@ export class WhiteyUI {
     const maxTop = window.innerHeight - bh - bottomRoom;
     // Leave room for a finger and the rotation handle below the selection.
     const clearance = navigator.maxTouchPoints ? 28 : 16;
-    let top = box.minY - bh - clearance;
-    if (top < minTop) top = (containsFrame ? box.maxY : rotateHandle(box).y) + clearance;
+    // Drawing right to left puts the turn handle above the shaft.
+    const turn = line ? lineHandles(line, ed.view).turn : null;
+    let top = (turn ? Math.min(box.minY, turn.y - 9) : box.minY) - bh - clearance;
+    const below = turn ? Math.max(box.maxY, turn.y + 9) : containsFrame || line ? box.maxY : rotateHandle(box).y;
+    if (top < minTop) top = below + clearance;
     if (top > maxTop) top = Math.max(minTop, Math.min(box.minY + 8, maxTop));
     const left = Math.min(Math.max(minLeft, (box.minX + box.maxX) / 2 - bw / 2), window.innerWidth - bw - rightRoom);
     bar.style.left = `${left}px`;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Editor } from "../editor/editor";
-import { connectShape, dragEnd, followTargets, isConnector, type Connected } from "./connectors";
+import { aimEnd, connectShape, detachLine, dragEnd, followTargets, isConnector, type Connected } from "./connectors";
 import { connectorPath } from "./connector-path";
 import { createDocument, parseDocument, serializeDocument } from "./document";
 import { eraseAt } from "./erase";
@@ -23,6 +23,30 @@ const init = (items: Item[]) => {
 };
 
 describe("sticky connectors", () => {
+  it("places either free end exactly and constrains relative to the fixed end with Shift", () => {
+    const s = Object.freeze({ ...arrow, dash: true as const, opacity: 0.6, frameId: "page" });
+    expect(aimEnd(s, "from", { x: 501, y: -17 })).toEqual({ ...s, x1: 501, y1: -17 });
+    expect(aimEnd(s, "to", { x: 465, y: 35 })).toEqual({ ...s, x2: 465, y2: 35 });
+    const level = aimEnd(s, "from", { x: 45, y: 44 }, true);
+    expect(level.y1).toBeCloseTo(s.y2);
+    expect(level.x1).toBeCloseTo(s.x2 - Math.hypot(405, 4));
+    const diagonal = aimEnd(s, "to", { x: 121, y: 112 }, true);
+    expect(diagonal.x2 - diagonal.x1).toBeCloseTo(diagonal.y2 - diagonal.y1);
+    expect(aimEnd(s, "to", { x: 50, y: 40 }, true)).toMatchObject({ x2: 50, y2: 40 });
+  });
+
+  it("detaches an old automatically pinned line in place, retaining styles on richer connectors", () => {
+    const detached = detachLine(edge);
+    expect(detached).toMatchObject({ kind: "arrow", x1: 100, x2: 400, width: 3 });
+    expect(detached.connector).toBeUndefined();
+    expect(detachLine({ ...edge, kind: "line", connector: { ...edge.connector, heads: "none" } })).toEqual({ ...detached, kind: "line" });
+    const styled = { ...edge, connector: { ...edge.connector, label: "Start", route: "curved" as const, heads: "both" as const } };
+    const free = detachLine(styled);
+    expect(free.connector).toEqual({ label: "Start", route: "curved", heads: "both" });
+    expect(edge.connector).toMatchObject({ from: "a", to: "b" });
+    expect(followTargets([a, b, free])[2]).toMatchObject({ x1: 100, x2: 400 });
+  });
+
   it("fits two edges, follows transient moves and keeps undo atomic", () => {
     expect(edge).toMatchObject({ x1: 100, x2: 400, connector: { from: "a", to: "b" } });
     const ed = init([a,b,edge]);

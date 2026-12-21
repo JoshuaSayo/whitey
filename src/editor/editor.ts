@@ -23,7 +23,7 @@ import {
 import type { EraserMode } from "../model/erase";
 import type { Guide } from "../model/snap";
 import { DEFAULT_HIGHLIGHTER_COLOR, DEFAULT_NOTE_COLOR, WHITEY_COLORS, noteTint } from "../model/palettes";
-import { followTargets } from "../model/connectors";
+import { followTargets, isLine, pinned } from "../model/connectors";
 import { DEFAULT_LOOK, type BoardLook, type ImageItem, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type Vec, type View, type WhiteyDocument } from "../model/types";
 
 export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text" | "picture";
@@ -199,6 +199,7 @@ export class Editor {
   favorites: PenPreset[] = DEFAULT_FAVORITES.map((p) => ({ ...p }));
   /** Hold the pen still at the end of a stroke to turn it into a clean shape. */
   straighten = true;
+  connectOnHold = false;
   alignmentGuides = true;
   /** Steady lines (0 to 10) for the pen and for the highlighter, each its own. */
   steady = 0;
@@ -546,8 +547,10 @@ export class Editor {
     const sel = this.selectedItems();
     const b = itemsBBox(sel);
     if (sel.some(isBoardFrame) || isEmptyBBox(b) || angle === 0) return;
-    const cx = (b.minX + b.maxX) / 2;
-    const cy = (b.minY + b.maxY) / 2;
+    const line = sel.length === 1 && isLine(sel[0]) ? sel[0] : undefined;
+    if (line && pinned(line)) return;
+    const cx = line ? (line.x1 + line.x2) / 2 : (b.minX + b.maxX) / 2;
+    const cy = line ? (line.y1 + line.y2) / 2 : (b.minY + b.maxY) / 2;
     const ids = withContents(this.items, this.selection);
     this.commit(
       this.items.map((it) => (ids.has(it.id) ? rotateItem(it, cx, cy, angle) : it)),

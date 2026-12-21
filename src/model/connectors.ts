@@ -7,6 +7,41 @@ import { isIdea, reconcileMap } from "./mindmap";
 import { bboxContainsPoint, hitTest, inflate, itemBBox, itemRotation, localBox, rotatePoint, unionBBox } from "./geometry";
 import type { BBox, Connector, Item, ShapeItem, Vec } from "./types";
 
+export type Line = ShapeItem & { kind: "line" | "arrow" };
+export function isLine(it: Item | undefined): it is Line {
+  return it?.type === "shape" && (it.kind === "line" || it.kind === "arrow");
+}
+
+export function pinned(s: ShapeItem): boolean {
+  return !!(s.connector?.from || s.connector?.to);
+}
+
+/** Keep the other point fixed, even when the two ends cross. */
+export function aimEnd(s: ShapeItem, end: "from" | "to", p: Vec, constrain = false): ShapeItem {
+  const first = end === "from";
+  let { x, y } = p;
+  if (constrain) {
+    const ax = first ? s.x2 : s.x1, ay = first ? s.y2 : s.y1;
+    const step = Math.PI / 4;
+    const angle = Math.round(Math.atan2(y - ay, x - ax) / step) * step;
+    const length = Math.hypot(x - ax, y - ay);
+    x = ax + length * Math.cos(angle);
+    y = ay + length * Math.sin(angle);
+  }
+  return first ? { ...s, x1: x, y1: y } : { ...s, x2: x, y2: y };
+}
+
+/** Older drawings could acquire pins just by crossing two items. Restore a
+ * plain vector where possible. Labels, routes and nonstandard heads survive. */
+export function detachLine(s: ShapeItem): ShapeItem {
+  const { connector, ...shape } = s;
+  if (!connector) return s;
+  const { route, heads, label } = connector;
+  const kind = heads === "none" ? "line" : "arrow";
+  if (route === "straight" && !label && (heads === "none" || heads === "end")) return { ...shape, kind };
+  return { ...shape, kind, connector: { route, heads, ...(label ? { label } : {}) } };
+}
+
 export type Connected = ShapeItem & { connector: Connector };
 export function isConnector(it: Item | undefined): it is Connected {
   return it?.type === "shape" && !!it.connector;
@@ -135,7 +170,7 @@ export function dragEnd(s: Connected, end: "from" | "to", p: Vec, items: readonl
   const other = s.connector[end === "from" ? "to" : "from"];
   const target = targetAt(items, p, reach, other);
   return {
-    ...s, ...(end === "from" ? { x1: p.x, y1: p.y } : { x2: p.x, y2: p.y }),
+    ...aimEnd(s, end, p),
     connector: { ...s.connector, [end]: target?.id },
   };
 }

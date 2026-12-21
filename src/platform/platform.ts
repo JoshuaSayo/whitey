@@ -41,6 +41,7 @@ export interface Settings {
   favorites?: unknown;
   /** Hold the pen still at the end of a stroke to make a clean shape (on unless she turned it off). */
   straighten?: boolean;
+  connectOnHold?: boolean;
   alignmentGuides?: boolean;
   /** Steady lines for the pen and the highlighter (0 to 10, left out at 0). */
   steady?: { pen?: number; highlighter?: number };

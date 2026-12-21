@@ -638,3 +638,7 @@ The destination is a real layer, even when search hides neighboring rows. Gather
 ## D93. Let the replay start while video support is checked (2026-12-21)
 
 The first video capability check took up to six seconds on a cold browser. Play and seek need only the board artwork. Enable them as soon as it is ready and preserve the playback position when the supported formats arrive. Keep export disabled until the device has confirmed the choices for the current layout.
+
+## D94. Give lines two endpoints and make attachment intentional (2026-12-21)
+
+A diagonal line crossing two notes could turn into a horizontal connector. Line, Arrow and straightened pen strokes now keep their coordinates by default. Connector, Make connector and the optional Connect on hold setting express the intent to attach. Use the same screen coordinates for drawing each grip and accepting pointer input. Rotate around the midpoint of the endpoints, even when a label makes the visible bounds asymmetric. Detach frees the ends in place and Undo restores their targets. Existing pins remain intact until edited. This uses format 18 and a local tool preference.

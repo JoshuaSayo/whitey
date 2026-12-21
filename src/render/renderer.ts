@@ -20,7 +20,7 @@ import { dashPattern, dashRuns } from "../model/dash";
 import { noteColorValue } from "../model/document";
 import { CLASSIC_STACK, fontStack, isFontFile } from "../model/fonts";
 import { connectorPath } from "../model/connector-path";
-import { isConnector } from "../model/connectors";
+import { isLine, pinned } from "../model/connectors";
 import { referencedAssets } from "../model/assets";
 import { ViewportIndex } from "../model/viewport";
 import { visibleWorldRect, worldToScreen } from "../editor/camera";
@@ -944,10 +944,12 @@ export class Renderer {
     const typing = e.editingNoteId !== null && e.selection.size === 1 && e.selection.has(e.editingNoteId);
     const sb = typing ? null : this.selectionScreenBox();
     const wire = live.shape ?? (sb && e.selection.size === 1 ? e.selectedItems()[0] : undefined);
-    if (isConnector(wire)) {
+    if (isLine(wire) && (!live.shape || wire.connector)) {
+      const { from, to, center, turn } = lineHandles(wire, e.view);
+      if (turn && !live.shape && !e.readOnly) drawRotateHandle(ctx, turn, center);
       const rings = [
-        { at: worldToScreen(e.view, wire.x1, wire.y1), attached: !!wire.connector.from },
-        { at: worldToScreen(e.view, wire.x2, wire.y2), attached: !!wire.connector.to },
+        { at: from, attached: !!wire.connector?.from },
+        { at: to, attached: !!wire.connector?.to },
       ];
       for (const { at, attached } of rings) {
         ctx.beginPath();
@@ -979,7 +981,7 @@ export class Renderer {
         ctx.strokeStyle = ACCENT;
         ctx.stroke();
       }
-      if (!e.readOnly && !e.selectedItems().some(isBoardFrame)) drawRotateHandle(ctx, sb);
+      if (!e.readOnly && !e.selectedItems().some(isBoardFrame)) drawRotateHandle(ctx, rotateHandle(sb), { x: (sb.minX + sb.maxX) / 2, y: sb.maxY });
     }
     if (live.angle) {
       // The angle while turning, in a small pill next to the pointer.
@@ -1073,11 +1075,20 @@ export function rotateHandle(b: BBox): { x: number; y: number } {
   return { x: (b.minX + b.maxX) / 2, y: b.maxY + 26 };
 }
 
-function drawRotateHandle(ctx: CanvasRenderingContext2D, sb: BBox): void {
-  const h = rotateHandle(sb);
+/** The drawing and the pointer hit test use the same screen-space grips. */
+export function lineHandles(s: ShapeItem, view: View) {
+  const from = worldToScreen(view, s.x1, s.y1);
+  const to = worldToScreen(view, s.x2, s.y2);
+  const center = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+  const angle = Math.atan2(to.y - from.y, to.x - from.x);
+  const turn = pinned(s) ? null : { x: center.x - 36 * Math.sin(angle), y: center.y + 36 * Math.cos(angle) };
+  return { from, to, center, turn };
+}
+
+function drawRotateHandle(ctx: CanvasRenderingContext2D, h: Vec, start: Vec): void {
   ctx.beginPath();
-  ctx.moveTo(h.x, sb.maxY);
-  ctx.lineTo(h.x, h.y - 9);
+  ctx.moveTo(start.x, start.y);
+  ctx.lineTo(h.x, h.y);
   ctx.lineWidth = 1.25;
   ctx.strokeStyle = ACCENT;
   ctx.stroke();
