@@ -539,6 +539,37 @@ test.describe("pictures and text", () => {
     expect(it[0].id).not.toBe(s0.id);
   });
 
+  test("resize uses the release position even if the last movement was not delivered", async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page);
+    const note = { id: "card", type: "note", x: -120, y: -65, w: 240, h: 130, text: "Draft", color: "#ffe498", fontSize: 18 };
+    const box = await page.evaluate(n => {
+      const { editor, renderer } = (window as any).whitey;
+      editor.commit([n], "Add note");
+      editor.setTool("lasso");
+      editor.select([n.id]);
+      return renderer.selectionScreenBox();
+    }, note);
+    const x = Math.round(box.maxX) + 3, y = Math.round((box.minY + box.maxY) / 2);
+    const send = (type: "mousePressed" | "mouseMoved" | "mouseReleased", dx: number) =>
+      cdp.send("Input.dispatchMouseEvent", { type, x: x + dx, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+
+    for (const last of [114, undefined]) {
+      await send("mousePressed", 0);
+      if (last !== undefined) await send("mouseMoved", last);
+      await send("mouseReleased", 120);
+      const end = await page.evaluate(() => (window as any).whitey.renderer.selectionScreenBox());
+      expect(end.maxX - box.maxX).toBeCloseTo(120, 1);
+      expect(end.minX).toBeCloseTo(box.minX, 1);
+      await page.keyboard.press("Control+z");
+      expect(await items(page)).toEqual([note]);
+    }
+    await send("mousePressed", 0);
+    await send("mouseReleased", 1);
+    expect(await items(page)).toEqual([note]);
+    await page.keyboard.press("Control+z");
+    expect(await items(page)).toEqual([]);
+  });
+
   test("a sticky note's side follows the grab point without tilting or moving the opposite edge", async ({ page }) => {
     for (const rot of [0, Math.PI / 4]) {
       const note = { id: "card", type: "note", x: -120, y: -65, w: 240, h: 130, text: "Draft", color: "#ffe498", fontSize: 18, rot };

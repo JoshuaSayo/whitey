@@ -84,6 +84,7 @@ type Gesture =
       kind: "resize";
       handle: HandleId;
       start: Vec;
+      last?: Vec;
       anchor: Vec;
       box: BBox;
       base: Map<string, Item>;
@@ -850,6 +851,7 @@ export class InputController {
       }
       case "resize": {
         const p = this.world(e);
+        g.last = p;
         const { box, anchor, handle } = g;
         const bw = Math.max(1e-6, box.maxX - box.minX);
         const bh = Math.max(1e-6, box.maxY - box.minY);
@@ -946,6 +948,14 @@ export class InputController {
   private onUp = (e: PointerEvent) => {
     if (this.releaseTouch(e)) return;
     if (!this.active || e.pointerId !== this.active.id) return;
+    // A fast lift can land beyond the last movement sample. Keep it in the
+    // same resize without turning a tap on a handle into an edit.
+    const g = this.active.gesture;
+    if (g.kind === "resize") {
+      const p = this.world(e), last = g.last ?? g.start;
+      const gap = Math.hypot(p.x - last.x, p.y - last.y) * this.editor.view.zoom;
+      if (g.last ? gap > 0 : gap >= TAP_SLOP) this.onMove(e);
+    }
     this.finish(false, e);
   };
 
