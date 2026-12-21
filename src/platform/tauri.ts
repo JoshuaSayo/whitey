@@ -1,5 +1,5 @@
 import { pickedName } from "./picked-name";
-import { getVersion } from "@tauri-apps/api/app";
+import { getVersion, onBackButtonPress } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open, save } from "@tauri-apps/plugin-dialog";
@@ -164,6 +164,24 @@ export class TauriPlatform implements Platform {
     // Android apps already fill the screen.
     if (this.mobile) return;
     return getCurrentWindow().setFullscreen(on);
+  }
+  onHardwareBack(handle: () => void): () => void {
+    if (!this.mobile) return () => {};
+    // The frame can close before the native registration finishes.
+    let active = true;
+    const listener = onBackButtonPress(() => {
+      if (active) handle();
+    }).catch(error => {
+      console.warn("Android Back unavailable, using WebView history", error);
+      return null;
+    });
+    return () => {
+      if (!active) return;
+      active = false;
+      void listener.then(token => token?.unregister()).catch(error => {
+        console.warn("Could not release Android Back listener", error);
+      });
+    };
   }
   onCloseRequested(flush: () => Promise<boolean>) {
     // Android apps are never "closed" like a window; the app saves when it goes to the background.

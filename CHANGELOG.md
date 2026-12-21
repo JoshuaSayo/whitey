@@ -4,7 +4,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 
 ## 0.2.3
 
-- Double-tap a frame title to dim the rest of the board. Draw, erase or rearrange that frame, then tap Done to return to your previous view.
+- Double-tap a frame title to dim the rest of the board. Draw, erase or rearrange that frame, then tap Done to return to your previous view. On Android, Back closes Layers first and returns to the board on the next press.
 - In Board tools, choose Select similar to pick matching colors and item types. Check frame contents shows what moves with a frame, what prints and which loose pen marks you can attach.
 - Search Layers by name or filter by frame, type and lock. Move several layers together, or place a single stroke above or below another layer.
 - Lines and arrows stay where you draw them. Select one to drag either end or rotate it. Choose Detach for an older pinned line. For sticky ends, use Connector or turn on Connect on hold in Preferences.

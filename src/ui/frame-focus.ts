@@ -2,11 +2,12 @@ import { fitView } from "../editor/camera";
 import type { Editor } from "../editor/editor";
 import { isBoardFrame } from "../model/board-frames";
 import { itemBBox } from "../model/geometry";
+import type { Platform } from "../platform/platform";
 import type { WhiteyUI } from "./ui";
 import { ICONS } from "./icons";
 import "./frame-focus.css";
 
-export function startFrameFocus(ui: WhiteyUI, ed: Editor, id: string, mobile: boolean) {
+export function startFrameFocus(ui: WhiteyUI, ed: Editor, id: string, platform: Platform) {
   const frame = ed.items.find(i => i.id === id);
   if (!isBoardFrame(frame) || !ed.enterFrameFocus(id)) return;
   const bounds = itemBBox(frame);
@@ -55,7 +56,10 @@ export function startFrameFocus(ui: WhiteyUI, ed: Editor, id: string, mobile: bo
   window.addEventListener("resize", resize);
   // A sheet sits above this session in Android's back stack. Back from
   // that sheet should return to the frame, then a second Back leaves it.
-  const useBack = mobile || ui.isPhone();
+  // WebView can skip a history entry created by a popstate handler. Keep
+  // Android Back with the frame until all panels and the frame are closed.
+  const releaseBack = platform.mobile ? platform.onHardwareBack?.(() => ui.backInFrame()) : undefined;
+  const useBack = platform.mobile || ui.isPhone();
   const back = () => {
     if (history.state?.whiteyFrame || ed.focusFrameId !== id) return;
     ui.backInFrame();
@@ -70,6 +74,7 @@ export function startFrameFocus(ui: WhiteyUI, ed: Editor, id: string, mobile: bo
   const stop = ed.onChange(() => {
     if (ed.focusFrameId === id) return;
     stop();
+    releaseBack?.();
     observer.disconnect();
     window.removeEventListener("resize", resize);
     window.removeEventListener("popstate", back);
