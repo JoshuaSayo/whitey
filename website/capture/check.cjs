@@ -208,7 +208,8 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     console.log("All 16 practice guides use the current artwork revision and decode successfully");
     const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: "Android" }, true);
     await phone.locator("#digest:not([hidden])").waitFor({ state: "attached" });
-    assert.match(await phone.locator(".hero .primary").getAttribute("href"), /android\.apk$/);
+    assert.equal(await phone.locator(".hero .primary").getAttribute("href"),
+      "https://download-tracker-sooty.vercel.app/dl/whitey/v1/Whitey-android.apk");
     assert.match(await phone.locator("[data-apk32]").getAttribute("href"), /32bit\.apk$/);
     assert.equal(await phone.locator("#digest code").textContent(), "a".repeat(64));
     assert.equal(await phone.locator("#release-note").isVisible(), false, "mismatched release summary");

@@ -542,3 +542,8 @@ Keep stars and collections in device settings, keyed by board ID. They follow a 
 ## D77. Checked device handoff (2026-12-16)
 
 A handoff uses the existing portable .whitey format. The suggested file name carries the first 12 hex digits of SHA-256 over the UTF-8 file. The code helps spot accidental changes. Anyone can rename a file, so the code does not prove who sent it. Validate attachments before writing and read them back before opening the new tab. Keep the current board and its history intact. Hidden items are excluded by default. Named places travel with the copy, while local tab links, stars and collections stay on the original device. Limit checked copies to 32 MiB including encoded attachments to bound memory on phones. The app has no transfer server or automatic synchronization.
+
+## D78. Website downloads go through Download Tracker (2026-12-21)
+
+The site's download buttons point at `download-tracker-sooty.vercel.app/dl/whitey/<tag>/<file>` once the GitHub release lookup succeeds. Download Tracker (separate private repo) adds 1 to the visitor's country in Redis, skipping bots, and answers 302 to the same `releases/download/<tag>/<file>`. GitHub's own counters keep counting, so totals are unchanged. If the lookup fails the static links still go straight to GitHub, with no country recorded. The in-app updater is untouched.
+

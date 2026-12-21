@@ -84,7 +84,11 @@ async function updateDownloads() {
     for (const [type, pattern] of Object.entries(patterns)) {
       const file = release.assets.find((asset) => pattern.test(asset.name));
       if (!file?.browser_download_url?.startsWith(`https://github.com/${repo}/releases/download/`)) continue;
-      for (const link of all(`[data-${type}]`)) link.href = file.browser_download_url;
+      // Download Tracker notes the visitor's country, then redirects to this same GitHub file.
+      const tracked = /^v[\w.+-]+$/.test(release.tag_name) && /^[\w.+-]+$/.test(file.name)
+        ? `https://download-tracker-sooty.vercel.app/dl/whitey/${release.tag_name}/${file.name}`
+        : file.browser_download_url;
+      for (const link of all(`[data-${type}]`)) link.href = tracked;
       const meta = $(`[data-meta="${type}"]`);
       if (meta) meta.textContent = `· ${release.tag_name} · ${Math.max(1, Math.round(file.size / 1e6))} MB`;
       if (type === "exe" && /^sha256:[a-f0-9]{64}$/.test(file.digest)) {
