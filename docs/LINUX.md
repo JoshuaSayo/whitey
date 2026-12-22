@@ -33,7 +33,7 @@ Whitey runs on x86-64 Linux with Flatpak and an XDG file picker. We tested the F
 The board works offline. Fetching a link or picture preview needs a connection. The Linux build requests network, graphics and desktop display access. It uses the desktop portal for opening and saving individual files. It has no general home-folder permission.
 
 - If the file picker never appears, check your desktop's XDG portal setup. For an expired Recent boards entry, use **Open** and select the file again.
-- **Find** and **Make it text** read English and Filipino handwriting with a small reader inside the app (after v0.2.3). It works offline with nothing to download. Clear writing reads best. In v0.2.3 and earlier, type a label for your pen marks instead.
+- **Find** and **Make it text** read English and Filipino handwriting with a small reader inside the app (from v0.2.4). It works offline with nothing to download. Clear writing reads best. In v0.2.3 and earlier, type a label for your pen marks instead.
 - Window placement and pinning depend on the window manager. On Wayland, try the desktop's window menu. Pressure, tilt and pen buttons vary by tablet and driver. Check **Preferences → Pen and buttons** with your own pen.
 
 When [reporting a problem](https://github.com/JoshuaSayo/whitey/issues/new/choose), mention the Whitey version, distribution, desktop, X11 or Wayland and what you tried. Use a sample board if you need to show the issue.

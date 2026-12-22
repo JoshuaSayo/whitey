@@ -46,7 +46,7 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 | [Android](docs/ANDROID.md) 7 or later | Use the ARM64 APK or the 32-bit APK for older ARM devices. Install updates over the existing app to keep your boards. |
 | [Linux](docs/LINUX.md) · x86-64 | Install the Flatpak. Use the same account when updating. |
 
-**Handwriting** · Compatible Windows and Android devices can search handwriting. On Linux, type a label for a pen mark to find it later.
+**Handwriting** · Find searches your pen writing on Windows, Android and Linux, on your own device. Windows uses its installed Handwriting feature (English). Android asks before a one-time download. The Linux app includes its reader. Clear writing works best.
 
 **Your files** · Whitey saves boards and backups on your device. To switch devices, choose **Boards & backups → Device handoff**, transfer the file and compare the codes. Each copy is independent. Save a copy outside the app before uninstalling.
 
