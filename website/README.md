@@ -1,5 +1,7 @@
 # Whitey website
 
+To refresh the phone controls, multi-selection in Layers and the two **Semantic Zoom** previews, build the app and run `node website/capture/daily.cjs`. It opens the public Night Class board offline in a clean browser. The Frame contents preview uses a temporary copy with two loose lines in Saturn’s rings and one star crossing the page edge. Check that Layers shows the three notes in Talk plan, with two selected and both Move and Group visible, that the phone selection tools fit, that all six frame names are readable on both screens and that the labels leave the drawings clear. Change the image revision in the page and preview checks when replacing a cached screenshot.
+
 The [public website](https://whitey-app.vercel.app/) is a static page. Vercel serves `website/` as the root with no build step. The editor and desktop installer are separate.
 
 ## Preview and check
@@ -24,6 +26,10 @@ node website/capture/ink.cjs
 
 Set `PW_CHANNEL=chrome` to use installed Chrome. In PowerShell use `$env:PW_CHANNEL = "chrome"`. Set `SITE_URL` to change the preview origin, including the trailing slash. The checks stub the GitHub response, including offline behavior. They never run an installer.
 
+### Frame Focus
+
+The Frame Focus tab at `#frame-focus` is a temporary drawing surface based on Night Class. Double-tap the frame title or use Focus, draw on the sky, then use Done or Escape. The keyboard alternative, Add rings, shares the same undo history. No board data leaves the tab. Run `node website/capture/focus.cjs` for a quick check, or run the full journey check, which includes it. Set `REVIEW_DIR` for desktop, phone and night screenshots.
+
 ### Image previews
 
 Use a normal link to an image in `/media/` and set a short `data-title` on text links. The shared preview in `main.js` gives those links Zoom, Close, Escape and focus restoration. Explicit downloads and modified clicks retain browser behavior. `capture/flowchart.cjs` covers lettering, phone reader and the Android screenshot at desktop and phone widths.
@@ -37,6 +43,8 @@ The **Mark up** screenshot and two-page study come from Whitey's own editor and 
 The **PDF pages** preview at `#collect` uses the original train illustrations in a three-page field guide. Run `npm run build` then `node website/capture/pdf-pages.cjs` to import pages 1 and 3 in the production editor on a disposable board. Check both frames, the notes and the page numbers before committing the image.
 
 The Connected boards demo at `#connected` uses the two original train illustrations from `boards/mood.whitey`. Search the two examples, pin a picture, clip the windows and draw. Test zoom, source, Back, Undo, Close and Escape at desktop and phone widths. Nothing is saved.
+
+**Reuse a section** at `#sections` reads the public Night Class board only when someone requests a download. It makes an ordinary editable `.whitey` file in the browser. The 13 items in Talk plan include three photo notes. Adding Telescope view, Draw the rings and Look side-on brings the total to 75 of 136 items. The telescope picture retains the NASA link from the omitted answer frame. Run `node website/capture/connected.cjs` to compare all eight downloads with the source and check the mobile picker, keyboard controls and retry after a network error.
 
 The flowchart at `#flowchart` is an in-memory example with up to seven shapes. It accepts pointer and keyboard input. Reloading clears edits. The gallery at `#plan` shows the actual app. Run `npm run build` then `node website/capture/plan.cjs` to refresh its three screenshots from a disposable board. Inspect the images for clipped labels and crossing arrows before committing.
 
@@ -90,9 +98,9 @@ The tour and Spots demo visit Tokyo, Mt. Fuji, Kyoto and Osaka in order. Leave o
 
 ## Interactive examples and board files
 
-`journey.js` controls the illustrated trip, the ten demos, the project prompts and the example picker. The tour, infinite canvas and Spots demos share the `#atlas` layout. `journey.css` controls the layout and transitions. Decorative motion follows the header setting. The tour also has a scrubber, steps and its own playback controls. Reduced motion opens a still first chapter.
+`journey.js` controls the illustrated trip, the interactive demos, the project prompts and the example picker. The tour, infinite canvas and Spots demos share the `#atlas` layout. `journey.css` controls the layout and transitions. Decorative motion follows the header setting. The tour also has a scrubber, steps and its own playback controls. Reduced motion opens a still first chapter.
 
-The first demo lets you move Whitey, a bowl of ramen and a train using a pointer or the arrow keys. Try all three routes and Reset in day and night themes. The v0.1.23 preview uses the same artwork as the editor example. Run `npm run build` and `node website/capture/boards.cjs --connectors` with `PW_CHANNEL=chrome` to regenerate `media/connectors.jpg`. This leaves earlier downloadable boards unchanged. The logo comes from `npm run icons`. Run `website/capture/og.cjs` against the local site to refresh the social image and README header.
+The Sticky connectors demo lets you move Whitey, a bowl of ramen and a train using a pointer or the arrow keys. Try all three routes and Reset in day and night themes. The v0.1.23 preview uses the same artwork as the editor example. Run `npm run build` and `node website/capture/boards.cjs --connectors` with `PW_CHANNEL=chrome` to regenerate `media/connectors.jpg`. This leaves earlier downloadable boards unchanged. The logo comes from `npm run icons`. Run `website/capture/og.cjs` against the local site to refresh the social image and README header.
 
 The pictures and links demo layers a photo over a drawing of Fuji. The slider matches the v0.1.22 picture opacity control (10–100% in steps of five). Both layers flip together. Sample cards cycle through four local gallery previews and never read the clipboard or request external metadata. The app screenshot in `media/links.jpg` comes from PR #38 at `715b04d`. Preserve this image when capturing the other examples.
 
@@ -112,7 +120,9 @@ The generator uses the SVGs in `capture/art.cjs`, renders them into pictures, an
 ## How the page works
 
 - `index.html` contains all the descriptions, platform links, previews and navigation. Without scripts, the full feature list and release links stay available.
-- `main.js` selects feature groups, handles the mobile menu, screenshots and video controls, and resolves the current GitHub release. Keep the Windows, Android ARM64 and Android 32-bit patterns in sync with published filenames. The Windows checksum appears only if the API supplies one for that file.
+- `main.js` selects feature groups, handles the mobile menu, opens screenshots and controls videos. The static setup guide and release links work without the GitHub API.
+- The download buttons use public assets from the same stable tag. Each file needs the expected name, exact project URL, positive size and SHA-256. The release summary appears only when the version and all four downloads match. While v0.1.48 is still current the Linux card can show the verified v0.2.0-beta.1 separately.
+- Exercise missing data, drafts, prereleases and mismatched downloads with `capture/check.cjs`. Confirm Android leads on phones. On x86-64 Linux check the hero, installer, copyable command and checksum. At 320 px ensure Whitey leaves the controls clear.
 - `playground.js` manages a temporary drawing surface. Its edits live in the DOM and clear on reload. The sample travel collage is original website artwork. The pen demo does not open, save, or upload boards.
 - The feature videos and gallery use the browser build of Whitey. Keep the feature descriptions in sync with `src/ui/manual.ts` and template names with `src/model/templates.ts`.
 - Keep the Ko-fi links in HTML, the canonical and social URLs in the head, and the repository in the fallback links and release lookup in sync. Regenerate the social card after changing the hero.

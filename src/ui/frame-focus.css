@@ -1,0 +1,43 @@
+.frame-focus {
+  position: fixed;
+  z-index: 7;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  gap: 4px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.frame-focus[hidden] { display: none; }
+.frame-focus button {
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0 12px;
+}
+.frame-focus .focus-fit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 250px;
+}
+.frame-focus .focus-fit svg { width: 21px; height: 21px; flex: none; }
+.frame-focus .focus-fit span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frame-focus .focus-done { background: var(--accent-soft); }
+.frame-focus button:hover { background: var(--surface-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .frame-focus { animation: focus-in .19s ease-out; }
+  @keyframes focus-in {
+    from { opacity: 0; transform: translate(-50%, -6px); }
+  }
+}

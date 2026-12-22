@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDocument, migrate, parseDocument, sanitizeLook, sanitizeSpots, serializeDocument } from "./document";
 import { eraseAt } from "./erase";
-import { hitTest, isPickable, itemBBox, itemInLasso, rotateItem, scaleItem, topItemAt, visibleItems } from "./geometry";
+import { hitTest, isPickable, itemBBox, itemInLasso, resizeNoteSide, rotateItem, scaleItem, topItemAt, visibleItems } from "./geometry";
 import { findMatches } from "./find";
 import { inkLines } from "./ink";
 import { DEFAULT_FAVORITES, sanitizeFavorites, samePreset } from "./pens";
@@ -254,6 +254,65 @@ describe("turning items", () => {
     // A tall thin lasso around the turned note.
     expect(itemInLasso(n, [35, -45, 65, -45, 65, 65, 35, 65])).toBe(true);
     expect(itemInLasso(note("flat", 0, 0, { w: 100, h: 20 }), [35, -45, 65, -45, 65, 65, 35, 65])).toBe(false);
+  });
+
+  it("keeps the opposite handle and angle when a note is stretched or reaches its minimum size", () => {
+    for (const rot of [0, Math.PI / 4, -Math.PI / 6, Math.PI / 2]) {
+      const n = note("n", 20, -15, { w: 220, h: 150, rot });
+      const before = itemBBox(n);
+      for (const [side, fixed, moving, sign] of [
+        ["e", "minX", "maxX", 1], ["w", "maxX", "minX", -1],
+        ["n", "maxY", "minY", -1], ["s", "minY", "maxY", 1],
+      ] as const) {
+        for (const distance of [70, -40, -1000]) {
+          const next = resizeNoteSide(n, side, distance);
+          const b = itemBBox(next);
+          expect(b[fixed]).toBeCloseTo(before[fixed]);
+          if (distance !== -1000) expect(b[moving]).toBeCloseTo(before[moving] + sign * distance);
+          expect(next.rot).toBe(rot);
+          expect(next.fontSize).toBe(n.fontSize);
+          expect(next.w).toBeGreaterThanOrEqual(40);
+          expect(next.h).toBeGreaterThanOrEqual(30);
+        }
+      }
+    }
+  });
+
+  it("keeps a tilted shape's angle and both side handles on axis while stretching", () => {
+    for (const kind of ["rect", "ellipse", "triangle", "diamond"] as const) {
+      for (const rot of [1e-7, Math.PI / 4, -Math.PI / 6, Math.PI / 2, 2.8, -Math.PI]) {
+        const s = rect("tilted", { kind, rot, x1: -135, y1: -20, x2: 55, y2: 110, width: 5 });
+        const box = itemBBox(s);
+        for (const side of ["n", "e", "s", "w"]) {
+          const horizontal = side === "e" || side === "w";
+          const span = horizontal ? box.maxX - box.minX : box.maxY - box.minY;
+          const sx = side === "e" ? 1 : side === "w" ? -1 : 0;
+          const sy = side === "s" ? 1 : side === "n" ? -1 : 0;
+          const cx = (box.minX + box.maxX) / 2;
+          const cy = (box.minY + box.maxY) / 2;
+          for (const distance of [80, -45]) {
+            // The one-unit drawing margin on each side stays the same at every size.
+            const scale = 1 + distance / (span - 2);
+            const resized = scaleItem(s, cx - sx * (span / 2 - 1), cy - sy * (span / 2 - 1),
+              horizontal ? scale : 1, horizontal ? 1 : scale) as ShapeItem;
+            const b = itemBBox(resized);
+            expect(resized.rot).toBeCloseTo(rot, 8);
+            if (horizontal) expect(b.maxX - b.minX).toBeCloseTo(span + distance);
+            else expect(b.maxY - b.minY).toBeCloseTo(span + distance);
+            expect((b.minX + b.maxX) / 2).toBeCloseTo(cx + sx * distance / 2);
+            expect((b.minY + b.maxY) / 2).toBeCloseTo(cy + sy * distance / 2);
+          }
+        }
+      }
+    }
+  });
+
+  it("keeps a thick tilted outline from consuming the whole box at the smallest size", () => {
+    const s = rect("thick", { rot: Math.PI / 4, width: 40, x1: -130, y1: -70, x2: 70, y2: 45 });
+    const resized = scaleItem(s, 0, 0, 0.018, 1) as ShapeItem;
+    expect(resized.x2).toBeGreaterThan(resized.x1);
+    expect(resized.y2).toBeGreaterThan(resized.y1);
+    expect(resized.width).toBeGreaterThanOrEqual(0.5);
   });
 
   it("scales a turned box evenly without losing its turn", () => {

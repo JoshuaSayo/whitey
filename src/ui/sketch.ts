@@ -21,7 +21,7 @@ export function setupSketch(d: StudioDeps, open: () => void) {
   }
   document.body.append(el);
   ed.onChange((k) => {
-    if (k.has("items") || k.has("load") || k.has("selection")) update();
+    if (k.has("items") || k.has("load") || k.has("selection") || k.has("access")) update();
   });
   update();
 }

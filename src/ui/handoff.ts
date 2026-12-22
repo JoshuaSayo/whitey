@@ -11,6 +11,8 @@ export type PickedCopy = BoardFileRef & { json: string };
 export interface Handoff {
   title: string;
   doc: WhiteyDocument;
+  section?: WhiteyDocument;
+  review?(done: (section: WhiteyDocument) => void, cancel: () => void): void;
   current(): boolean;
   saved(file: BoardFileRef, doc: WhiteyDocument): void;
   receive(file: BoardFileRef, checked: CheckedBoard, current: () => boolean): Promise<void>;
@@ -19,7 +21,9 @@ function count(n: number, name: string) {
   return n + " " + name + (n === 1 ? "" : "s");
 }
 export function openHandoff(ui: WhiteyUI, platform: Platform, request: Handoff, received?: PickedCopy) {
-  const data = manifest(request.doc);
+  const source = request.section ?? request.doc;
+  const title = request.section ? "Board section" : request.title;
+  const data = manifest(source);
   ui.openDialog((root, close) => {
     root.classList.add("handoff");
     root.innerHTML = `<header><h2>Device handoff</h2></header>
@@ -39,6 +43,8 @@ export function openHandoff(ui: WhiteyUI, platform: Platform, request: Handoff, 
     save.className = pick.className = "primary";
     let busy = false,
       all = data.hidden === 0;
+    let revision = 0;
+    let verified: Awaited<ReturnType<typeof prepareHandoff>> | undefined;
     const mounted = () => root.isConnected && ui.dialog.open;
     const current = () => mounted() && request.current();
     const check = () => {
@@ -94,6 +100,8 @@ export function openHandoff(ui: WhiteyUI, platform: Platform, request: Handoff, 
     }
     function start(incoming: boolean) {
       if (busy) return;
+      const token = ++revision;
+      verified = undefined;
       status.textContent = "";
       modes.hidden = false;
       main.replaceChildren();
@@ -106,8 +114,26 @@ export function openHandoff(ui: WhiteyUI, platform: Platform, request: Handoff, 
         line("Your current board stays open. Changes to the two copies are independent.");
         buttons.replaceChildren(pick);
       } else {
-        const doc = handoffCopy(request.doc, all);
-        details(request.title, doc);
+        if (request.review) {
+          const scope = line("", "div");
+          scope.className = "handoff-modes";
+          const board = action("Whole board", () => {
+            if (request.section && current()) openHandoff(ui, platform, { ...request, section: undefined });
+          });
+          const selected = action("Selection", () => {
+            if (!current()) return message("The board changed. Open Device handoff again.", true);
+            request.review!(
+              section => openHandoff(ui, platform, { ...request, section }),
+              () => openHandoff(ui, platform, request),
+            );
+          }, "Review selected items");
+          board.className = selected.className = "secondary";
+          board.setAttribute("aria-pressed", String(!request.section));
+          selected.setAttribute("aria-pressed", String(!!request.section));
+          scope.append(board, selected);
+        }
+        const doc = handoffCopy(source, all);
+        details(title, doc);
         if (data.hidden) {
           const label = line("", "label"),
             include = document.createElement("input");
@@ -123,27 +149,43 @@ export function openHandoff(ui: WhiteyUI, platform: Platform, request: Handoff, 
         line(
           "Save an editable .whitey file, then move it by USB or a file app you use. Whitey checks pictures and custom fonts first.",
         );
-        line(
-          "Up to 32 MB. Saved places travel with the board. Stars, collections and links to other tabs stay here.",
-          "small",
-        );
+        line(request.section
+          ? "Only the reviewed selection and its pictures and fonts travel. Saved places stay here. Up to 32 MB."
+          : "Up to 32 MB. Saved places travel with the board. Stars, collections and links to other tabs stay here.", "small");
         if (data.localLinks) line(count(data.localLinks, "link") + " to other tabs will be left out.", "small");
         buttons.replaceChildren(save);
         save.disabled = !doc.items.length && !!data.hidden;
         if (save.disabled) message("Include the hidden items to transfer this board.");
+        else if (request.section) {
+          // Use the exact checked bytes for saving. A previous view cannot enable this button.
+          save.disabled = true;
+          message("Checking the selection…");
+          const active = () => token === revision && current();
+          queueMicrotask(() => {
+            void prepareHandoff(doc, platform, active).then(file => {
+              if (!active()) return;
+              verified = file;
+              save.disabled = false;
+              message("Checked · " + transferSize(file.size));
+            }).catch(error => {
+              if (token === revision && mounted()) message(
+                error instanceof Error ? error.message : "Couldn’t check this selection.", true);
+            });
+          });
+        }
       }
     }
     async function send() {
       if (busy) return;
       lock(true);
       message("Checking this copy…");
-      const copy = handoffCopy(request.doc, all);
+      const copy = handoffCopy(source, all);
       try {
         check();
-        const file = await prepareHandoff(copy, platform, current);
+        const file = verified ?? await prepareHandoff(copy, platform, current);
         check();
         message("Choose where to save the copy.");
-        const ref = await platform.saveBoardFileAs(file.json, transferName(request.title, file.code));
+        const ref = await platform.saveBoardFileAs(file.json, transferName(title, file.code));
         if (!mounted()) return;
         if (!ref) {
           message("Save cancelled.");

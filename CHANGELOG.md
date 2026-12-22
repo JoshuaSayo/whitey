@@ -1,6 +1,69 @@
 # Changelog
 
-Release notes here are shown to her in Whitey's update dialog. Keep each entry short and friendly.
+The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
+
+## 0.2.3
+
+- Double-tap a frame title to dim the rest of the board. Draw, erase or rearrange that frame, then tap Done to return to your previous view. On Android, Back closes Layers first and returns to the board on the next press.
+- In Board tools, choose Select similar to pick matching colors and item types. Check frame contents shows what moves with a frame, what prints and which loose pen marks you can attach.
+- Search Layers by name or filter by frame, type and lock. Move several layers together, or place a single stroke above or below another layer.
+- Lines and arrows stay where you draw them. Select one to drag either end or rotate it. Choose Detach for an older pinned line. For sticky ends, use Connector or turn on Connect on hold in Preferences.
+- Large pictures use less memory after zooming out. Text selection follows the lines when a missing font returns. You can preview a time-lapse while your device checks video formats.
+
+## 0.2.2
+
+- In Layers, tap Select multiple and pick the items you want to group. Swipe the list to scroll, or drag the dots to move a layer. Menu stays in reach on small phones.
+- Drag a side handle to resize a tilted box or oval without turning it. Groups with rotated artwork scale together to keep their angles.
+- On Windows, your startup choice stays with your account across updates. Uninstalling Whitey removes its startup entry and keeps your boards.
+
+## 0.2.1
+
+- Find keeps the selected note above the phone keyboard. On Android, closing Find or switching to Unchecked also clears the handwriting download prompt.
+- Zoom out to see frame names above or below the drawings. Names can wrap to two lines, even beside an item count. Tap a name to see the frame up close.
+- Linked notes keep their arrows in view. When two arrows are close together, tapping opens the nearest one.
+- On phones, large copies stay in place even when the positioning hint wraps onto two lines.
+- When you restore a missing font, whole-board and selection exports now include every line, even in rotated text.
+- Resize a sticky note from the side without tilting it. The handle follows your drag from where you press to where you lift, even if you start a little off centre.
+
+## 0.2.0
+
+- Whitey now runs on x86-64 Linux. Download the Flatpak from the release page. If you tried the beta, close Whitey and install the new file with the same user account to keep your boards.
+- Continue a sketch on another device. Open Boards & backups, choose Device handoff and move the .whitey file yourself. Check the code on arrival. You can keep drawing offline on either copy.
+- Your existing boards open on Windows, Android and Linux. Handwriting recognition still needs a supported Windows or Android device. On Linux, you can type labels for pen marks.
+
+## 0.2.0-beta.1
+
+- Try the Whitey board on x86-64 Linux with a direct Flatpak download. Windows and Android stay on the stable release.
+- Draw offline, mark up a PDF or bring a .whitey handoff from another device. Use a copy of your work while you try the beta.
+- Whitey keeps boards and backups in its private app folder. Choose Save a copy to put a file somewhere you can reach outside Whitey.
+- Linux updates use the new Flatpak file. You can type a label for your pen marks on Linux. Automatic handwriting recognition is available on supported Windows and Android devices.
+
+## 0.1.48
+
+- On a phone, swipe through selection tools or tap the arrow. Each page fits whole buttons, with Done always on the right.
+- If the keyboard covers a note or text box, the words move into view while you type. The board stays put.
+- Zoom out to see frame names and item counts along the top edges. Labels leave more room for your drawing.
+- Switch boards with the arrow keys when a tab has focus. Keep your place after a rename or a text style change.
+- The save status, selection tools and confirmation buttons are easier to read on light paper.
+- Pinned references and Back stay below the toolbar when it needs a second row.
+- Save the last words you typed when switching boards. Closing a tab just after a pan now saves the view without a false warning.
+
+## 0.1.47
+
+- If Whitey can’t save, keep the window open and try again. Whitey checks every open board and your time-lapse before closing on Windows or installing an update.
+- If you save by hand, switching tabs now waits for the last write. You can keep editing after a failed close.
+- If you switch boards while a picture is loading, the paste stops so the picture won’t land on the wrong board.
+- Whitey keeps a copy of a partly damaged board before you edit it. If the board won’t open, Whitey tries your previous save, then checks backups from newest to oldest.
+- Undo a restore to get your drawing, paper, saved places and zoom back together. A failed restore leaves your current board in place.
+
+## 0.1.46
+
+- Select a frame and choose Board tools > Copy section. Add loose pen marks or linked frames. Links stay inside your copy.
+- Drag the preview or use the arrow keys to place it. My Stuff looks for free space each time. One Undo removes the whole copy.
+- Preview a frame from another open board and choose Bring editable copy. Edit either board independently.
+- In Device handoff, choose Selection. Check the file size and save just the work you reviewed, with its pictures and fonts.
+- The welcome tour counts a line you hold to straighten and keeps its highlight in place when you resize the window.
+- Adding a PDF page no longer has to wait for a quiet moment on the board. Older devices can still use the original importer.
 
 ## 0.1.45
 

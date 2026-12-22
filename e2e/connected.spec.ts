@@ -69,6 +69,46 @@ async function search(p: Page, q: string) {
   await p.locator(".scope input").fill(q);
   await expect(p.locator(".scope-status")).not.toContainText("Checking");
 }
+test("a pin can bring an independent frame, but a changed or closed source cannot be placed", async ({ page: p }) => {
+  await setup(p);
+  await search(p, "Station");
+  await p.locator(".scope-hit").click();
+  await btn(p, "Pin").click();
+  const bring = p.locator(".reference-pin").getByRole("button", { name: "Bring editable copy" });
+  const before = await read(p);
+  const source = () => p.evaluate(() => localStorage.getItem("whitey.board.ref2"));
+  const saved = await source();
+  await bring.click();
+  await expect(p.locator(".section-review")).toContainText("1 hidden item");
+  await btn(p, "Place on board").click();
+  await btn(p, "Place copy").click();
+  const copy = (await read(p)).items;
+  expect(copy).toHaveLength(3);
+  expect(copy[0]).toEqual(before.items[0]);
+  expect(copy[2].text).toContain("Midnight train");
+  expect(copy[2].id).not.toBe("a");
+  expect(copy[2].frameId).toBe(copy[1].id);
+  expect(await source()).toEqual(saved);
+  await p.keyboard.press("Control+z");
+  expect((await read(p)).items).toEqual(before.items);
+  for (const mode of ["edited", "closed"] as const) {
+    await bring.click();
+    await btn(p, "Place on board").click();
+    await expect(btn(p, "Place copy")).toBeEnabled();
+    await p.evaluate(async mode => {
+      const app = (window as any).whitey;
+      if (mode === "closed") await app.closeTab("ref2");
+      else {
+        const key = "whitey.board.ref2";
+        localStorage.setItem(key, localStorage.getItem(key)!.replace("Midnight train", "Revised title"));
+      }
+    }, mode);
+    await btn(p, "Place copy").click();
+    await expect(p.locator(".placement-stage")).toBeHidden();
+    expect((await read(p)).items).toEqual(before.items);
+  }
+});
+
 test("search, pin, clip, undo and privately share a detail", async ({ page: p }) => {
   await setup(p);
   await search(p, "secret");
@@ -167,6 +207,32 @@ test("link to a Spot, restore on restart, return to exact tool and view, handle 
   await btn(p, "Remove link").click();
   expect((await read(p)).items[0].jump).toBeUndefined();
 });
+test("larger phone text keeps the full frame name next to its count", async ({ page: p }) => {
+  await p.setViewportSize({ width: 360, height: 716 });
+  await setup(p, true);
+  // Phone text scaling can make a label wider than its canvas measurement.
+  await p.addStyleTag({ content: ".semantic-titles button { font-size: 16px } .semantic-titles small { font-size: 14px }" });
+  await p.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    const frame = { type: "shape", kind: "rect", x1: 100, x2: 1300, width: 2, color: "#7153be", fill: false };
+    const titles = ["Talk plan", "Telescope view", "Draw the rings"];
+    ed.commit(titles.flatMap((name, i) => {
+      const y = 760 + i * 450;
+      const id = "frame" + i;
+      return [{ ...frame, id, frame: name, y1: y, y2: y + 160 }, { ...ed.items[0], id: "note" + i, y, frameId: id }];
+    }), "Add frames");
+    ed.setView({ x: 0, y: 0, zoom: 0.25 });
+  });
+  const labels = p.locator(".semantic-titles button");
+  await expect(labels).toHaveCount(3);
+  await expect(labels.locator("small:visible")).toHaveCount(3);
+  const clipped = await labels.locator("span").evaluateAll(names => names.filter(el =>
+    el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight + 1 ||
+    el.getBoundingClientRect().height > el.parentElement!.getBoundingClientRect().height
+  ).map(el => el.textContent));
+  expect(clipped).toEqual([]);
+});
+
 test("semantic titles focus without moving artwork and mobile previews fit", async ({ page: p }) => {
   await p.setViewportSize({ width: 320, height: 640 });
   await setup(p, true);
@@ -233,6 +299,28 @@ test("only open tabs, including unsaved changes, are indexed and obsolete result
   await p.keyboard.press("Escape");
   await expect(p.locator("dialog")).not.toBeVisible();
   expect((await read(p)).id).toBe("main");
+});
+
+test("a wrapped desktop toolbar cannot cover a pinned reference at high scaling", async ({ page: p }) => {
+  await setup(p);
+  await search(p, "station");
+  await p.locator(".scope-hit").click();
+  await btn(p, "Pin").click();
+  const pin = p.locator(".reference-pin");
+  for (const [width, height] of [[640, 512], [768, 600], [1280, 800], [1441, 900]]) {
+    await p.setViewportSize({ width, height });
+    await expect.poll(() => p.evaluate(() => {
+      const bar = document.querySelector("#toolbar")!.getBoundingClientRect();
+      const header = document.querySelector(".reference-pin header")!.getBoundingClientRect();
+      return header.top - bar.bottom;
+    })).toBeGreaterThan(0);
+    if (width >= 1280) {
+      expect((await p.locator("#toolbar").boundingBox())!.height).toBeLessThan(70);
+      expect((await p.locator(".palette-switch").boundingBox())!.width).toBeGreaterThanOrEqual(24);
+    }
+    await pin.getByTitle("Collapse reference").click();
+    await pin.getByTitle("Expand reference").click();
+  }
 });
 
 test("a pin is private during presentations and disappears when its tab closes", async ({ page: p }) => {

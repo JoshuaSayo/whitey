@@ -1,4 +1,5 @@
 import { frameMembers } from "../model/board-frames";
+import { omittedClipboardPng } from "../platform/clipboard";
 import { captureInPanel } from "../model/masks";
 import { reconcileMap } from "../model/mindmap";
 import { isHidden } from "../model/types";
@@ -23,6 +24,7 @@ import type { ImageItem, Item, TextItem, Vec } from "../model/types";
 import type { Renderer } from "../render/renderer";
 
 export interface ClipboardHooks {
+  board(): string;
   /** True while typing somewhere, or when a dialog is open: leave the clipboard alone. */
   blocked(): boolean;
   toast(text: string, ms?: number): void;
@@ -103,7 +105,15 @@ export class ClipboardController {
   private onPaste(e: ClipboardEvent): void {
     if (this.ignore(e) || !e.clipboardData || this.editor.readOnly) return;
     e.preventDefault();
-    void this.pasteData(e.clipboardData, null);
+    const png = omittedClipboardPng(e);
+    if (!png) {
+      void this.pasteData(e.clipboardData, null);
+      return;
+    }
+    const board = this.hooks.board();
+    void png.then(file => {
+      if (file) return this.pasteImages([file], null, board);
+    }).catch(err => this.hooks.toast(String(err), 4000));
   }
 
   private onDrop(e: DragEvent): void {
@@ -116,13 +126,14 @@ export class ClipboardController {
 
   /** Let her choose picture files (the Picture tool, or + Add > Picture). They land around `at`, else in the middle of the view. */
   pickPictures(at: Vec | null = null): void {
+    const board = this.hooks.board();
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/png,image/jpeg,image/gif,image/webp,image/bmp";
     input.multiple = true;
     input.onchange = () => {
       const files = [...(input.files ?? [])].filter((f) => f.type.startsWith("image/"));
-      if (files.length) void this.pasteImages(files, at);
+      if (files.length) void this.pasteImages(files, at, board);
     };
     input.click();
   }
@@ -178,14 +189,19 @@ export class ClipboardController {
     this.commitPaste(items, "Paste");
   }
 
-  private async pasteImages(files: File[], at: Vec | null): Promise<void> {
+  private async pasteImages(files: File[], at: Vec | null, board = this.hooks.board()): Promise<void> {
     const ed = this.editor;
+    // The chooser, clipboard and decoder can each outlive a tab switch.
+    const cancelled = () => ed.readOnly || this.hooks.blocked() || this.hooks.board() !== board;
+    const stopped = () => this.hooks.toast("Picture skipped. Return to the board and try again.", 4000);
+    if (cancelled()) return stopped();
     const added: ImageItem[] = [];
     let failed = 0;
     let message = "";
     for (const f of files.slice(0, 20)) {
       try {
         const a = await this.assets.add(f);
+        if (cancelled()) return stopped();
         // Natural on-screen size (a screenshot looks like the screen it came from),
         // but never bigger than most of the window.
         const dpr = window.devicePixelRatio || 1;
@@ -200,6 +216,7 @@ export class ClipboardController {
         const shift = (added.length * STEP_PX) / ed.view.zoom;
         added.push({ id: newId("i"), type: "image", x: c.x - w / 2 + shift, y: c.y - h / 2 + shift, w, h, src: a.name });
       } catch (err) {
+        if (cancelled()) return stopped();
         failed++;
         message = err instanceof AssetError ? err.message : `The picture could not be saved (${String(err)}).`;
         console.error("paste picture failed", err);
@@ -237,7 +254,7 @@ export class ClipboardController {
     if (ed.readOnly || items.length === 0) return;
     const d = pasteOffset(items, ed.items, STEP_PX / ed.view.zoom);
     const placed = translateAll(items, d, d).map(it =>
-      it.type === "image" || it.type === "pose" || it.type === "text" ? captureInPanel(ed.items, it, { x: it.x + it.w/2, y: it.y + it.h/2 }) : it);
+      it.type === "image" || it.type === "pose" || it.type === "text" ? captureInPanel(ed.interactionItems, it, { x: it.x + it.w/2, y: it.y + it.h/2 }) : it);
     if (ed.tool !== "lasso") {
       ed.setTool("lasso");
       this.hooks.onToolChanged();

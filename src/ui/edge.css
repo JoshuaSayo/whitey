@@ -1,7 +1,7 @@
 .edge-notes {
   position: fixed; inset: 0; z-index: 7; pointer-events: none;
   --edge-size: 59px; --edge-gap: 14px; --edge-bottom: 72px;
-  --edge-top: calc(var(--tabs-h) + 74px);
+  --edge-top: calc(var(--top-base) + 74px);
 }
 [data-presenting="true"] .edge-notes, [data-focus="true"] .edge-notes,
 .edge-notes [hidden], .edge-dialog [hidden] { display: none !important }

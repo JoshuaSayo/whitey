@@ -3,6 +3,11 @@ import { parseChangelog } from "./changelog";
 import changelog from "../../CHANGELOG.md?raw";
 
 describe("release notes", () => {
+  it("keeps a Linux preview separate from the stable release", () => {
+    const md = "## 0.2.0\n- Stable\n## 0.2.0-beta.1\n- Preview\n";
+    expect(parseChangelog(md).map(r => r.version)).toEqual(["0.2.0", "0.2.0-beta.1"]);
+  });
+
   it("reads each version's bullets, newest first, and skips the intro", () => {
     const md = "# Changelog\n\nIntro text.\n\n## 0.1.2\n\n- New thing\n- Fixed thing\n  that wraps\n\n## 0.1.1\n\n* Older\n\n## 0.1.0\n\nNo bullets here.\n";
     expect(parseChangelog(md)).toEqual([
@@ -21,6 +26,8 @@ describe("release notes", () => {
     const notes = parseChangelog(changelog);
     expect(notes[0].version).toBe(pkg.version);
     expect(notes[0].items.length).toBeGreaterThan(0);
+    // Previously installed versions display these bullets as plain text.
+    expect(notes[0].items.join("\n")).not.toContain("**");
     expect(notes.length).toBeGreaterThan(10);
   });
 });

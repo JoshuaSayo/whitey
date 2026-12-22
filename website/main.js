@@ -66,40 +66,82 @@ if ("IntersectionObserver" in window) {
 }
 
 if (/Android/i.test(navigator.userAgent)) {
-  for (const group of all(".platforms")) group.prepend(group.lastElementChild);
+  for (const group of all(".platforms")) group.prepend(group.querySelector("#android, :scope > [data-apk]"));
   $(".hero [data-apk]").className = "btn primary";
   $(".hero [data-apk]").dataset.preferred = "true";
   $(".hero [data-exe]").className = "btn outline";
 }
 
-async function updateDownloads() {
-  const repo = "JoshuaSayo/whitey";
+const releases = "https://github.com/JoshuaSayo/whitey/releases";
+const tracker = "https://download-tracker-sooty.vercel.app/dl/whitey";
+const releaseApi = "https://api.github.com/repos/JoshuaSayo/whitey/releases";
+
+if (/Linux (?:x86_64|amd64)/i.test(navigator.userAgent) && !/Android|CrOS/i.test(navigator.userAgent)) {
+  $(".hero [data-exe]").hidden = true;
+  $(".hero [data-exe]").classList.remove("primary");
+  $(".hero [data-linux]").classList.add("primary");
+  $(".hero [data-linux]").dataset.preferred = "true";
+  $(".hero [data-linux]").hidden = false;
+}
+
+// Keep the guide and release links until an exact public file is available.
+function download(release, type, suffix) {
+  const tag = release.tag_name;
+  const name = "Whitey_" + tag.slice(1) + "_" + suffix;
+  const url = releases + "/download/" + tag + "/" + name;
+  const file = release.assets.find(asset => asset?.name === name);
+  if (file?.browser_download_url !== url || !Number.isSafeInteger(file.size) || file.size <= 0 ||
+      !/^sha256:[a-f0-9]{64}$/.test(file.digest)) return false;
+  // The tracker counts the visitor's country, then redirects to this same GitHub file.
+  for (const link of all("[data-" + type + "]")) link.href = tracker + "/" + tag + "/" + name;
+  const meta = $('[data-meta="' + type + '"]');
+  if (meta) meta.textContent = "· " + tag + " · " + Math.max(1, Math.round(file.size / 1e6)) + " MB";
+  const hash = file.digest.slice(7);
+  if (type === "exe") {
+    $("#digest code").textContent = hash;
+    $("#digest a").href = "https://www.virustotal.com/gui/file/" + hash;
+    $("#digest").hidden = false;
+  }
+  if (type === "flatpak") {
+    $("[data-install]").textContent = "flatpak install --user --or-update ./" + name;
+    $("[data-linux-digest]").textContent = hash;
+    $("[data-linux-source]").href = releases + "/tag/" + tag;
+    $("[data-guide]").hidden = true;
+    $("[data-flatpak]").hidden = $("[data-package]").hidden = false;
+  }
+  return true;
+}
+
+$("[data-copy-install]").onclick = async () => {
+  const code = $("[data-install]");
+  const status = $("[data-copy-result]");
   try {
-    const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`);
+    await navigator.clipboard.writeText(code.textContent);
+    status.textContent = "Copied";
+  } catch {
+    window.getSelection()?.selectAllChildren(code);
+    status.textContent = "Use Copy on the selected text.";
+  }
+};
+
+async function updateDownloads() {
+  try {
+    const res = await fetch(releaseApi + "/latest");
     if (!res.ok) return;
     const release = await res.json();
-    const highlight = $("#release-note");
-    if (highlight && release.tag_name === "v" + highlight.dataset.version) highlight.hidden = false;
-    const patterns = { exe: /x64-setup\.exe$/i, apk: /android\.apk$/i, apk32: /android-32bit\.apk$/i };
-    for (const [type, pattern] of Object.entries(patterns)) {
-      const file = release.assets.find((asset) => pattern.test(asset.name));
-      if (!file?.browser_download_url?.startsWith(`https://github.com/${repo}/releases/download/`)) continue;
-      // Download Tracker notes the visitor's country, then redirects to this same GitHub file.
-      const tracked = /^v[\w.+-]+$/.test(release.tag_name) && /^[\w.+-]+$/.test(file.name)
-        ? `https://download-tracker-sooty.vercel.app/dl/whitey/${release.tag_name}/${file.name}`
-        : file.browser_download_url;
-      for (const link of all(`[data-${type}]`)) link.href = tracked;
-      const meta = $(`[data-meta="${type}"]`);
-      if (meta) meta.textContent = `· ${release.tag_name} · ${Math.max(1, Math.round(file.size / 1e6))} MB`;
-      if (type === "exe" && /^sha256:[a-f0-9]{64}$/.test(file.digest)) {
-        const hash = file.digest.slice(7);
-        $("#digest code").textContent = hash;
-        $("#digest a").href = "https://www.virustotal.com/gui/file/" + hash;
-        $("#digest").hidden = false;
-      }
+    const tag = release.tag_name;
+    if (release.draft !== false || release.prerelease !== false ||
+        !/^v\d+\.\d+\.\d+$/.test(tag) || !Array.isArray(release.assets)) return;
+    const windows = download(release, "exe", "x64-setup.exe");
+    const android = download(release, "apk", "android.apk");
+    const older = download(release, "apk32", "android-32bit.apk");
+    const linux = download(release, "flatpak", "x86_64.flatpak");
+    if (windows && android && older && linux) {
+      // Keep the prior summary while the next release is still a draft.
+      for (const note of all("#stable-note, #release-note")) note.hidden = tag !== "v" + note.dataset.version;
     }
   } catch {
-    // Missing release information leaves the latest-release links in place.
+    // The static guide and links still work without release metadata.
   }
 }
 updateDownloads();

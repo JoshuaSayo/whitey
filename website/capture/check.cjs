@@ -3,25 +3,20 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
 const repo = "https://github.com/JoshuaSayo/whitey/releases/";
-const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
+const tracker = "https://download-tracker-sooty.vercel.app/dl/whitey/";
+const mockDownloads = require("./preview.cjs");
 
 (async () => {
   const browser = await chromium.launch({ channel: process.env.PW_CHANNEL });
   const errors = [];
-  async function open(options, mockRelease = false) {
+  async function open(options, tag = "", scenario = "published") {
     const page = await browser.newPage({ reducedMotion: "reduce", ...options });
     page.setDefaultTimeout(6000);
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("response", (r) => {
       if (r.url().startsWith(site) && r.status() >= 400) errors.push(r.url());
     });
-    await page.route(api, (route) => {
-      if (!mockRelease) return route.abort();
-      const assets = ["Whitey_x64-setup.exe", "Whitey-android.apk", "Whitey-android-32bit.apk"].map((name) => ({
-        name, size: 3000000, browser_download_url: repo + "download/v1/" + name, digest: "sha256:" + "a".repeat(64),
-      }));
-      return route.fulfill({ json: { tag_name: "v1", assets } });
-    });
+    await mockDownloads(page, tag, scenario);
     await page.goto(site);
     return page;
   }
@@ -83,6 +78,8 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
         })), "obstructed controls at " + width);
     }
     assert.equal(await locate("#release-note").isVisible(), false, "offline release summary");
+    assert.equal(await locate("[data-flatpak]").isVisible(), false, "no unverified package");
+    assert.equal(await locate("#linux [data-guide]").isVisible(), true);
     console.log("12 viewport widths, download fallback and anchors passed");
     await locate(".sheet").scrollIntoViewIfNeeded();
     const rect = await locate(".sheet").boundingBox();
@@ -146,6 +143,25 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
         }
       }
     }
+    for (const [section, file] of [
+      ["organize", "line-handles.png"],
+      ["organize", "layers-phone.png?v=023"],
+      ["organize", "selection-phone.png?v=021"],
+      ["present", "frame-titles.jpg?v=021"],
+      ["present", "frame-titles-phone.png"],
+      ["present", "frame-contents.png"],
+    ]) {
+      await locate('.categories a[href="#' + section + '"]').click();
+      const link = locate('#' + section + ' a[href="/media/' + file + '"]');
+      assert.equal(await link.evaluate(el => getComputedStyle(el).textDecorationLine), "underline");
+      await link.press("Enter");
+      const image = locate("#preview[open] img");
+      await image.evaluate(img => img.decode());
+      assert.ok((await image.getAttribute("src")).endsWith("/media/" + file));
+      await locate('#preview [aria-label="Close preview"]').click();
+      await page.waitForFunction(() => document.activeElement?.matches('a[aria-haspopup="dialog"]'));
+      assert.ok(await link.evaluate(el => document.activeElement === el));
+    }
     await locate('.categories a[href="#present"]').click();
     await locate('#present [data-watch="point-demo"]').click();
     const demo = locate("#point-demo");
@@ -206,10 +222,96 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
       }
     }
     console.log("All 16 practice guides use the current artwork revision and decode successfully");
-    const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: "Android" }, true);
+    const current = "v" + require("../../package.json").version;
+    const prior = await open({}, "v0.2.2");
+    await prior.locator("#stable-note").waitFor();
+    assert.equal(await prior.locator("#release-note").isVisible(), false);
+    assert.match(await prior.locator("[data-exe]").first().getAttribute("href"), /v0\.2\.2\/.*\.exe$/);
+    assert.match(await prior.locator("[data-flatpak]").getAttribute("href"), /v0\.2\.2\/.*\.flatpak$/);
+    await prior.close();
+
+    for (const scenario of ["draft", "preview", "different", "empty", "missing hash", "foreign", "offline"]) {
+      const waiting = await open({}, current, scenario);
+      await waiting.waitForLoadState("networkidle");
+      assert.equal(await waiting.locator("#release-note").isVisible(), false, scenario);
+      assert.equal(await waiting.locator("[data-flatpak]").isVisible(), false, scenario);
+      assert.equal(await waiting.locator("[data-package]").isVisible(), false, scenario);
+      assert.equal(await waiting.locator("[data-guide]").isVisible(), true, scenario);
+      const windows = await waiting.locator("[data-exe]").first().getAttribute("href");
+      if (["draft", "preview", "foreign", "offline"].includes(scenario)) assert.equal(windows, repo + "latest");
+      else assert.ok(windows.endsWith(".exe"));
+      await waiting.close();
+    }
+    const published = await open({ viewport: { width: 320, height: 720 }, userAgent: "Linux x86_64" }, current);
+    const summary = published.locator("#release-note");
+    await summary.waitFor({ state: "visible" });
+    assert.ok((await summary.textContent()).includes(current));
+    assert.ok(await summary.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    assert.equal(await published.locator("#stable-note").isVisible(), false);
+    assert.ok((await published.locator("#linux h3").innerText()).trim() === "Linux");
+    assert.equal(await published.locator("[data-guide]").isVisible(), false);
+    assert.equal(await published.locator(".hero [data-linux]").isVisible(), true);
+    assert.equal(await published.locator(".hero [data-exe]").isVisible(), false);
+    assert.equal(await published.locator(".hero [data-apk]").isVisible(), false);
+    assert.equal(await published.locator(".hero .actions .primary:visible").count(), 1);
+    const name = "Whitey_" + current.slice(1) + "_x86_64.flatpak";
+    assert.equal(await published.locator("[data-flatpak]").getAttribute("href"), tracker + current + "/" + name);
+    const sample = published.locator('#linux a[href="/media/night-class-linux.png"]');
+    await sample.click();
+    const size = await published.locator("#preview[open] img").evaluate(async img => {
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    });
+    assert.deepEqual(size, [1200, 800]);
+    await published.locator('#preview [aria-label="Close preview"]').click();
+    await published.waitForFunction(() => document.activeElement?.matches('#linux a[aria-haspopup="dialog"]'));
+    await published.locator("#linux summary").click();
+    assert.equal(await published.locator("[data-install]").textContent(), "flatpak install --user --or-update ./" + name);
+    assert.equal(await published.locator("[data-linux-digest]").textContent(), "b".repeat(64));
+    assert.ok(await published.locator("#linux").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    const command = published.locator("[data-install]");
+    await command.evaluate(el => scrollBy({ top: el.getBoundingClientRect().bottom - innerHeight + 24, behavior: "instant" }));
+    await published.waitForFunction(() => {
+      const el = document.querySelector("[data-install]");
+      const box = el.getBoundingClientRect();
+      return document.elementFromPoint(box.right - 12, box.bottom - 18) === el;
+    });
+    await published.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async text => { window.copied = text; } }, configurable: true,
+    }));
+    await published.getByRole("button", { name: "Copy command" }).click();
+    assert.equal(await published.evaluate(() => window.copied), await command.textContent());
+    await published.evaluate(() => { navigator.clipboard.writeText = async () => { throw Error("denied"); }; });
+    await published.locator("[data-copy-install]").click();
+    assert.equal(await published.evaluate(() => getSelection().toString()), await command.textContent());
+    await published.locator("#linux summary").press("Enter");
+    assert.equal(await command.isVisible(), false);
+    // On narrow screens the right end of the download sits under the return ride.
+    // Check the actual hit target without starting either download.
+    await published.evaluate(() => document.fonts.ready.then(() => true));
+    for (const selector of ["#download [data-exe]", "#download [data-apk]", "#download [data-flatpak]"]) {
+      const download = published.locator(selector);
+      await download.evaluate(el => scrollBy({ top: el.getBoundingClientRect().bottom - innerHeight + 24, behavior: "instant" }));
+      await published.waitForFunction(selector => {
+        const el = document.querySelector(selector);
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.right - 14, r.top + r.height / 2));
+      }, selector);
+    }
+    await published.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await published.getByRole("link", { name: "Back to top", exact: true }).waitFor();
+    const destination = summary.locator('a[href^="#"]').first();
+    if (await destination.count()) {
+      const anchor = await destination.getAttribute("href");
+      await destination.click();
+      await published.locator(anchor).waitFor({ state: "visible" });
+    }
+    await published.close();
+
+    const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: "Android" }, "v1.0.0");
     await phone.locator("#digest:not([hidden])").waitFor({ state: "attached" });
     assert.equal(await phone.locator(".hero .primary").getAttribute("href"),
-      "https://download-tracker-sooty.vercel.app/dl/whitey/v1/Whitey-android.apk");
+      tracker + "v1.0.0/Whitey_1.0.0_android.apk");
     assert.match(await phone.locator("[data-apk32]").getAttribute("href"), /32bit\.apk$/);
     assert.equal(await phone.locator("#digest code").textContent(), "a".repeat(64));
     assert.equal(await phone.locator("#release-note").isVisible(), false, "mismatched release summary");
@@ -222,6 +324,8 @@ const api = "https://api.github.com/repos/JoshuaSayo/whitey/releases/latest";
     await phone.locator('[value="add"]').tap();
     await phone.locator(".addition").waitFor();
     const basic = await open({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
+    assert.equal(await basic.locator("[data-guide]").isVisible(), true);
+    assert.equal(await basic.locator("[data-flatpak]").isVisible(), false);
     assert.equal(await basic.locator(".feature:visible").count(), 7);
     assert.equal(await basic.locator("#nav a:visible").count(), 5);
     await basic.setViewportSize({width:320,height:740});

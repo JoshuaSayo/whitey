@@ -1,12 +1,16 @@
-import { frameMembers } from "../model/board-frames";
-import { screenToWorld } from "../editor/camera";
+import { isBoardFrame } from "../model/board-frames";
+import { screenToWorld, visibleWorldRect } from "../editor/camera";
+import { suggestPlacement } from "../model/placement";
+import { planSection } from "../model/section";
+import { reviewSection } from "./section-review";
+import { placeSection } from "./place-section";
 import { referencedAssets } from "../model/assets";
-import { itemsBBox, isPickable } from "../model/geometry";
+import { itemBBox, itemsBBox, isPickable } from "../model/geometry";
 import { lettered, parseScript, styles } from "../model/lettering";
-import { bindPanel, captureInPanel, isPanel, resolvePanels } from "../model/masks";
+import { captureInPanel, isPanel } from "../model/masks";
 import { newId } from "../model/ids";
 import { parseClip, serializeClip, translateAll, withNewIds } from "../model/paste";
-import type { Vec } from "../model/types";
+import { isHidden, type Item, type Vec } from "../model/types";
 import { shelf, type LibraryEntry, type ScriptDraft } from "../platform/comics";
 import { thumbnailDataUrl } from "./preview";
 import type { StudioDeps } from "./export";
@@ -265,13 +269,36 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
           (a.name + " " + a.folder).toLowerCase().includes(query),
       )) {
         const card = document.createElement("article");
-        const put = (at?: Vec) => {
-          const items = parseClip(entry.clip);
-          if (!items || !active(n) || ed.readOnly) return;
-          const p = destination(d, at),
-            b = itemsBBox(items);
+        const put = async (at?: Vec) => {
+          const clip = parseClip(entry.clip);
+          if (!clip?.length || !active(n) || ed.readOnly) return;
+          // Legacy entries can have hidden descendants absent from the thumbnail.
+          const { items, hidden } = planSection(clip, new Set(clip.map(i => i.id)));
+          if (hidden) d.ui.toast(items.length ? "Left hidden items out of this copy." : "This entry has no visible items.");
+          if (!items.length) return;
+          const board = ed.items;
+          const current = () => active(n) && !ed.readOnly && ed.items === board;
+          if (items.length > 1 || isBoardFrame(items[0])) {
+            const [loaded, missing] = await Promise.all([
+              d.assets.preview(referencedAssets(items), current),
+              d.fonts?.missingIn(items),
+            ]);
+            if (!current()) return;
+            if (!loaded || missing?.length) {
+              message.textContent = "Restore missing pictures or fonts before placing this section.";
+              return;
+            }
+            close();
+            placeSection(d.ui, ed, d.renderer, items, { at, label: "Place from My Stuff" });
+            return;
+          }
+          // A single sticker still takes one tap. Honor a deliberate drop or a selected comic panel.
+          const b = itemsBBox(items);
+          const panel = ed.selectedItems().some(i => isPanel(i) || i.panelId);
+          const p = (!at && !panel && suggestPlacement(b, board.filter(i => !isHidden(i)).map(itemBBox),
+            visibleWorldRect(ed.view, ed.viewportW, ed.viewportH))) || destination(d, at);
           const copy = translateAll(withNewIds(items), p.x - (b.minX + b.maxX) / 2, p.y - (b.minY + b.maxY) / 2);
-          const attached = copy.map((i) => (i.panelId || isPanel(i) ? i : captureInPanel(ed.items, i, p)));
+          const attached = copy.map((i) => (i.panelId || isPanel(i) ? i : captureInPanel(ed.interactionItems, i, p)));
           ed.setTool("lasso");
           ed.lassoFilter = "all";
           ed.commit(
@@ -281,7 +308,7 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
           );
           if (!at) ed.revealItems(attached.map((i) => i.id));
         };
-        const add = button(entry.name, () => put(), "Place " + entry.name);
+        const add = button(entry.name, () => void put().catch(fail), "Place " + entry.name);
         add.className = "place-entry";
         if (entry.thumb) {
           const image = document.createElement("img");
@@ -291,7 +318,7 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
           image.src = entry.thumb;
           add.prepend(image);
         }
-        draggable(d, add, (p) => put(p));
+        draggable(d, add, (p) => void put(p).catch(fail));
         const star = button(
           entry.favorite ? "★" : "☆",
           () => {
@@ -335,11 +362,17 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
       if (!stash.childNodes.length)
         stash.textContent = list.length ? "No matching items." : "Select artwork on the board to save it here.";
     }
-    store.onclick = async () => {
+    store.onclick = () => {
       if (!ed.selection.size || saving) return;
-      const ids = frameMembers(ed.items, ed.selection);
-      const original = ed.items.filter((i) => ids.has(i.id));
-      const items = resolvePanels(original.map((i) => (i.panelId && !ids.has(i.panelId) ? bindPanel(i) : i)));
+      reviewSection(d, ed.items, new Set(ed.selection), {
+        title: "Save to My Stuff",
+        confirm: "Save to My Stuff",
+        quick: true,
+        accept: plan => void saveSelection(plan.items),
+      });
+    };
+    async function saveSelection(items: Item[]) {
+      if (saving || !active(n)) return;
       const entry: LibraryEntry = {
         id: newId("asset"),
         name: name.value.trim() || "Artwork " + (list.length + 1),
@@ -350,10 +383,11 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
       saving = true;
       update();
       try {
-        await Promise.all([d.assets.whenLoaded(referencedAssets(items)), d.fonts?.whenReady(items)]);
+        const loaded = await d.assets.preview(referencedAssets(items), () => active(n));
+        const missing = await d.fonts?.missingIn(items);
         if (!active(n)) return;
-        if (referencedAssets(items).some((k) => d.assets.isMissing(k))) {
-          message.textContent = "Restore missing pictures before saving.";
+        if (!loaded || missing?.length) {
+          message.textContent = "Restore missing pictures or fonts before saving.";
           return;
         }
         entry.thumb = thumbnailDataUrl(d.renderer, items, 180, 105, "#fff");
@@ -369,7 +403,7 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
         saving = false;
         update();
       }
-    };
+    }
     favorite.onclick = () => {
       favorite.ariaPressed = String(favorite.ariaPressed !== "true");
       show();

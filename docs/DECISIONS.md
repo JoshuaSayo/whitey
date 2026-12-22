@@ -543,7 +543,110 @@ Keep stars and collections in device settings, keyed by board ID. They follow a 
 
 A handoff uses the existing portable .whitey format. The suggested file name carries the first 12 hex digits of SHA-256 over the UTF-8 file. The code helps spot accidental changes. Anyone can rename a file, so the code does not prove who sent it. Validate attachments before writing and read them back before opening the new tab. Keep the current board and its history intact. Hidden items are excluded by default. Named places travel with the copy, while local tab links, stars and collections stay on the original device. Limit checked copies to 32 MiB including encoded attachments to bound memory on phones. The app has no transfer server or automatic synchronization.
 
-## D78. Website downloads go through Download Tracker (2026-12-21)
+## D79. Reuse a section without coupling boards (2026-12-20)
+
+Review the selected artwork once for Board tools, My Stuff, an open frame reference or a device handoff. Frame membership follows ownership, including locked work and attached ink beyond the border. Only direct, visible frame destinations and loose ink are optional. Resolve every link by ID inside the copy. Preserve external picture credits, drop jumps that have no destination and give each placed or transferred item a fresh ID. Keep the fast clipboard and single-sticker paths. Format 18 is unchanged.
+
+The placement preview is temporary. Recheck a reference before committing the copy in one history step. The user chooses any overlap and the original slides keep their position. A section handoff starts from a clean document, with the reviewed artwork and paper, no saved places, and only referenced attachments. Editable crops still carry their original pictures. Review files protects the separate My Stuff library during both preview and removal.
+
+During PDF import, encode one rendered page at a time in a short-lived local worker when supported. The main window can defer JPEG encoding for several seconds while waiting for idle time. A worker receives the page bitmap only. Stop it on completion or cancellation before moving on. Keep the same quality, pixel budget and offline fallback for WebViews that cannot use the worker.
+
+## D80. Complete a save before leaving the board (2026-12-20)
+
+Manual saving must let someone keep an unsaved tab. Wait for the previous write before detaching the editor and store any pending document with that tab. During a close, stop accepting strokes as soon as the user confirms. If saving or making the requested backup fails, keep the board and restore its previous editing state.
+
+Before an update or a desktop close, commit the active note and check the current board, pending background tabs, the tab list and time-lapse. Hold the update on failure. On desktop, keep the window open by default and explain how to retry or explicitly discard. Android can stop a background process without asking, so also attempt a flush when hidden.
+
+Use a fresh temporary file in the destination directory for each write. Flush the file before replacement. Leave interrupted files alone. A damaged primary is moved aside before recovery, and a partly readable file gets an exact snapshot before the surviving items can be edited. Do not replace the tab list when reading or enumerating local boards fails. This leaves the board format at 18.
+
+Exercise Linux on the same source in a separate desktop test job. Do not offer the Windows update or login controls there. The job has an isolated home, no external network during the trial and a small temporary filesystem to test an actual failed write.
+
+Keep picture insertion on the board where it started. Decoding, the file chooser and clipboard reads can take longer than a tab switch. Cancel if the destination changes before the picture is ready.
+
+WebKitGTK 2.52.6 delivered a trusted paste with no formats, files or items even though the X11 clipboard held a verified PNG. Only for such an empty user paste on Linux, request PNG from GTK in the focused main window. Ignore synthetic events and leave ordinary file, text and Whitey clipboard handling alone. The fallback cannot request other types or a file path.
+
+Restoring replaces the board in one history step. Take the paper, saved places and camera with the drawing in both directions. Load items as a complete document so an outgoing frame cannot claim them. A later edit to the paper or the list of saved places takes priority over the corresponding part of any restore step. Those settings still follow D26 and make no undo steps of their own. No document migration is needed.
+
+## D81. Adapt the tools without moving the whiteboard (2026-12-20)
+
+When a selection changes size on screen, group whole controls by their measured widths. Keep Done outside the scrolling row. Remember the first action on the current page and preserve keyboard focus when the same selection is styled. Recalculate the groups on rotation, even when the selection has not changed.
+
+If the keyboard covers a text box or note, temporarily move the same input into the available space. Keep the caret, the position of the artwork and the camera. Closing the keyboard restores inline editing when the box fits. Committing and undoing still use the original text and note commands.
+
+Use the system font to measure each frame name and count. Keep measurement in the UI and collision checks in the model. Place the label on the top edge of its frame. The measured widths, toolbar height and editing position stay out of the file. Board format 18 is unchanged.
+
+Deliver pending editor changes before starting a save or checking whether a board needs saving. A note commit and a final pan can occur in the same turn as a tab switch. Stop any animated pan at the current view before leaving a board. Keep the existing checks for a failed write and changes made during a write.
+
+## D82. Keep Linux boards private and portable (2026-12-20)
+
+Distribute one x86-64 Flatpak directly. Use the GNOME 51 runtime for GTK and WebKit, and use the desktop's file chooser for each external file. Keep automatic saves and backups in private storage. Preserve the native Documents location for existing unpackaged builds. The board stays at format 18. This avoids a machine-wide install or general access to home folders. A store listing would be a separate decision.
+
+The Linux beta uses its own tag, workflow and website download check. A draft or missing bundle leaves existing Windows and Android links intact. Stable versions alone can create updater metadata. On Linux, show manual update instructions and hide Windows startup and updater commands. Check the same downloadable bundle on several desktops before deciding whether to publish.
+
+## D83. Publish the tested Linux package with the stable app (2026-12-21)
+
+Install the previous public Flatpak by exact filename and SHA-256. Close it with a saved edit, install the candidate and check the private workspace before the new process can write to it. Keep the network disabled during the Ubuntu editing sessions. Installation can contact the runtime repository.
+
+The draft takes the same Flatpak that passed the desktop jobs. Validate its hash again before upload. Serve stable links for each installer only when GitHub confirms the matching file on a public stable release. Keep the guide available without a release lookup. No automatic Linux installer, store submission or board format change.
+
+## D84. Leave the drawing visible on small screens (2026-12-21)
+
+Find measures the bottom of the search bar and any prompt before framing the selected match. A short phone viewport gives the top row to Find until it closes. The optional Android handwriting download still needs a tap.
+
+At low zoom, use the free edge above or below each frame, respecting the toolbar and board switcher. When the full name and count do not fit, wrap the name and keep the count in the accessible label and tooltip. These buttons belong to the editor. Saved boards, exports and the file format stay unchanged.
+
+Use the same marker positions for drawing and opening links. At overview scale, shrink the visible icons while keeping the original touch area. Resolve overlapping targets by distance, then layer order.
+
+Fit the placement preview above controls that already have room for every hint. A fixed line height missed the browser’s minimum font size and wrapped instructions. Stack hidden samples in the same grid cell so the browser measures them at the actual width and font size. Only the current instruction is exposed to assistive technology.
+
+## D85. Measure text for export without editing a board (2026-12-21)
+
+A restored font can wrap onto more lines than the stored box allows. Wait for fonts before sizing the export preview. Extend the output area from the original top edge for plain text and around the centre for lettering. Keep the original rotation pivot, explicit screen bounds and panel masks. Opening a board on a device with different fonts must leave its saved geometry and undo history alone.
+
+## D86. Keep the grab point when resizing (2026-12-21)
+
+Measure movement from the initial press through the release. A quick lift can be ahead of the last move event. Apply that last step to the same resize so Undo still takes one action. Without an intermediate move, ignore a shift smaller than the tap threshold. The selection outline sits six screen pixels beyond the drawing, and a finger can grab the handle off-centre. Neither gap should count as movement. For a side drag on a single sticky note, project that movement onto the note’s own axes. Keep its angle, opposite handle and text size. Multi-item transforms still scale the selection together. Where resize and rotation handles overlap, use the closest one. Leave clearance above and below the selection for the floating toolbar.
+
+## D87. Pick several layers by touch (2026-12-21)
+
+Keep a normal tap as a single selection. **Select multiple** applies the same additive selection rules as a modifier key. Count editable items, including the available members of groups. **Done** leaves the selection on the board. Closing Layers or changing boards ends this mode. A swipe on a row scrolls the list. The grip reorders it. Mouse dragging still works across the row. Below 346 CSS px, keep Fit beside the zoom controls and omit its top duplicate so all of Menu is reachable.
+
+## D88. Resize turned artwork without changing its angle (2026-12-21)
+
+Keep the original angle. A box or oval stretches along its own axes to meet the dragged edge, accounting for the visible outline. A selection that includes turned artwork scales as a unit. Stop at the first member’s size limit so the others stay in proportion. Recheck the opposite grip after text layout. A straight text layer can still rewrap. At low zoom, hide only a frame title that covers a selection grip, and restore it when the grip moves away. All of this uses the existing board format.
+
+## D89. Match the Windows installer’s account scope (2026-12-21)
+
+D17 calls for a per-user startup choice. The plugin’s default could register for all accounts on an elevated launch. Keep its status check and route writes through one desktop command. On Windows, request current-user registration explicitly and check the saved state. Refuse to change a startup target belonging to another install.
+
+The standard uninstaller removes the per-user entry. On a full uninstall the additional hook checks the legacy machine entry against this installation’s executable before removing it. Updates leave both alone. Never request elevation for cleanup. A protected legacy entry can require an administrator.
+
+## D90. Keep frame focus local to the editing session (2026-12-21)
+
+One board can hold several overlapping drafts. Keep the complete immutable scene available for saving, replay and export. While a frame has focus, offer only its editable members as interaction targets. Protect a group, clipping panel, linked endpoint or branch that spans the boundary as a unit. Check identity and relative order of the protected items at the editor write boundary. Newly drawn work belongs to the active frame even across its margin.
+
+Keep the entry camera, tool and history boundary in memory. Done restores the view. Save uses the entry camera, and reopening always shows the full board. The document stays at format 18.
+
+## D91. Review printed and loose work before changing ownership (2026-12-21)
+
+Moving a frame can carry panel and mind map children. A PDF additionally requires explicit page membership and visible artwork in the page bounds. The contents check shares the page planner with PDF export. It previews eligible loose strokes with an optional attachment step. A loose note contributes to a count only. Confirmation applies the selected strokes in one undoable edit after checking the board is still current.
+
+## D92. Move layers by identity (2026-12-21)
+
+The destination is a real layer, even when search hides neighboring rows. Gather the selected items in their existing order and insert them together above or below that layer. Focused moves use only the frame's slots in the full stack. A Drawing row is a convenience for adjacent strokes. Only real groups and clipped panels require their members to stay together.
+
+## D93. Let the replay start while video support is checked (2026-12-21)
+
+The first video capability check took up to six seconds on a cold browser. Play and seek need only the board artwork. Enable them as soon as it is ready and preserve the playback position when the supported formats arrive. Keep export disabled until the device has confirmed the choices for the current layout.
+
+## D94. Give lines two endpoints and make attachment intentional (2026-12-21)
+
+A diagonal line crossing two notes could turn into a horizontal connector. Line, Arrow and straightened pen strokes now keep their coordinates by default. Connector, Make connector and the optional Connect on hold setting express the intent to attach. Use the same screen coordinates for drawing each grip and accepting pointer input. Rotate around the midpoint of the endpoints, even when a label makes the visible bounds asymmetric. Detach frees the ends in place and Undo restores their targets. Existing pins remain intact until edited. This uses format 18 and a local tool preference.
+
+## D95. Handle Android Back while a frame is focused (2026-12-21)
+
+The first signed build closed Layers on Back but could leave the app on a second press. A browser test that called history.back() twice missed this on the Xiaomi. Use the Tauri Android Back listener while a frame has focus. Dismiss one control per press even if the WebView reports that it cannot navigate back. Release the listener on exit, including when registration is still pending. Keep WebView history for browser navigation and as a fallback.
+
+## D96. Website downloads go through Download Tracker (2026-12-21)
 
 The site's download buttons point at `download-tracker-sooty.vercel.app/dl/whitey/<tag>/<file>` once the GitHub release lookup succeeds. Download Tracker (separate private repo) adds 1 to the visitor's country in Redis, skipping bots, and answers 302 to the same `releases/download/<tag>/<file>`. GitHub's own counters keep counting, so totals are unchanged. If the lookup fails the static links still go straight to GitHub, with no country recorded. The in-app updater is untouched.
-

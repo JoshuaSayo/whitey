@@ -83,6 +83,10 @@ jobs:
       - run: npm ci
       # Updater artifacts need the signing key, which only the release workflow has.
       - run: npx tauri build --config src-tauri/tauri.ci.conf.json
+      - name: Test a previous Windows installation with a real board
+        shell: pwsh
+        timeout-minutes: 8
+        run: ./scripts/test-windows-upgrade.ps1 -BundleDirectory src-tauri/target/release/bundle/nsis
       - uses: actions/upload-artifact@v4
         with:
           name: whitey-windows-installer
@@ -112,7 +116,11 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
+      - name: Check the Android release channel
+        id: channel
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Signing key (when the repository secrets are set)
+        if: ${{ !contains(steps.channel.outputs.version, '-') }}
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -125,3 +133,48 @@ jobs:
           name: whitey-android-apk
           path: dist-android/*.apk
           retention-days: 14
+
+  linux-native:
+    name: Linux desktop (offline WebKitGTK)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Desktop and driver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf webkit2gtk-driver xvfb xauth xdotool openbox xclip dbus-x11 \
+            gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm run app:build -- --debug --no-bundle --config src-tauri/tauri.ci.conf.json
+      - name: Start offline, edit, export, run out of space and recover
+        run: |
+          mkdir "$RUNNER_TEMP/linux-results"
+          # Only loopback for WebDriver. The 2 MiB filesystem disappears with
+          # this mount namespace. The app and the suite run as the normal user.
+          sudo unshare --net --mount -- bash -ceu '
+            ip link set lo up
+            mount -t tmpfs -o "size=2m,uid=$2,mode=0700" tmpfs "$3"
+            exec sudo -u "$1" -- dbus-run-session -- xvfb-run -a -s "-screen 0 1440x960x24" \
+              /usr/bin/python3 -u scripts/linux/desktop.py "$3" "$4"
+          ' _ "$(id -un)" "$(id -u)" "$(mktemp -d)" "$RUNNER_TEMP/linux-results"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-desktop-results
+          path: ${{ runner.temp }}/linux-results
+          retention-days: 7

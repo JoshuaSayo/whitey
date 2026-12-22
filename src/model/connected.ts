@@ -153,6 +153,7 @@ export interface Caption {
   top: number;
   width: number;
   count: number;
+  compact: boolean;
 }
 export function frameTitles(items: readonly Item[]) {
   const counts = new Map<string, number>();
@@ -165,22 +166,39 @@ export function frameTitles(items: readonly Item[]) {
   }));
 }
 
-/** Screen-space overlay. Suppress colliding titles, never move the user's objects. */
-export function captions(frames: ReturnType<typeof frameTitles>, view: View, w: number, h: number): Caption[] {
-  if (view.zoom >= 0.58 || w < 100 || h < 80) return [];
+/** Keep the screen-sized buttons outside the artwork, including adjacent rows. */
+export function captions(
+  frames: ReturnType<typeof frameTitles>, view: View, w: number, h: number,
+  measure: (frame: ReturnType<typeof frameTitles>[number]) => number,
+  insets = { left: 8, right: 8, top: 8, bottom: 8 },
+): Caption[] {
+  const available = w - insets.left - insets.right;
+  if (view.zoom >= 0.58 || available < 72 || h < 80) return [];
+  const visible = [];
+  for (const frame of frames) {
+    const { box } = frame;
+    const minX = (box.minX - view.x) * view.zoom, maxX = (box.maxX - view.x) * view.zoom;
+    const minY = (box.minY - view.y) * view.zoom, maxY = (box.maxY - view.y) * view.zoom;
+    if (maxX <= insets.left || minX >= w - insets.right || maxY <= insets.top || minY >= h - insets.bottom) continue;
+    visible.push({ frame, minX, minY, maxX, maxY });
+  }
+
   const out: Caption[] = [];
-  for (const f of frames) {
-    const x = (f.box.minX - view.x) * view.zoom,
-      y = (f.box.minY - view.y) * view.zoom;
-    const right = (f.box.maxX - view.x) * view.zoom,
-      bottom = (f.box.maxY - view.y) * view.zoom;
-    if (right < 0 || x > w || y > h || bottom < 0) continue;
-    const width = Math.min(w - 16, 190, Math.max(104, 62 + f.name.length * 7.5));
-    const left = Math.min(w - width - 8, Math.max(8, (x + right - width) / 2));
-    const top = Math.min(h - 48, Math.max(8, y - 12));
-    if (out.some((o) => Math.abs(o.top - top) < 48 && o.left < left + width + 6 && left < o.left + o.width + 6))
-      continue;
-    out.push({ id: f.id, name: f.name, count: f.count, left, top, width });
+  const height = 40, gap = 6;
+  for (const { frame, minX, maxX, minY, maxY } of visible) {
+    const full = measure(frame);
+    const width = Math.min(available, 320, Math.max(72, maxX - minX), Math.max(104, full));
+    const left = Math.min(w - insets.right - width, Math.max(insets.left, (minX + maxX - width) / 2));
+    // A tight row may have no room above it. Try the lower edge before skipping it.
+    for (const top of [minY - height - gap, maxY + gap]) {
+      if (top < insets.top || top + height > h - insets.bottom) continue;
+      if (out.some(o => Math.abs(o.top - top) < height + gap && o.left < left + width + gap && left < o.left + o.width + gap))
+        break;
+      const label = { minX: left, maxX: left + width, minY: top, maxY: top + height };
+      if (visible.some(box => bboxIntersects(box, label))) continue;
+      out.push({ id: frame.id, name: frame.name, count: frame.count, left, top, width, compact: width < full });
+      break;
+    }
     if (out.length >= 50) break;
   }
   return out;

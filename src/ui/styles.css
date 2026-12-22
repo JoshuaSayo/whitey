@@ -4,20 +4,26 @@
   --surface-2: #f4efe6;
   --line: #e8e0d2;
   --text: #37332e;
-  --muted: #8b8378;
-  --accent: #7466e8;
+  --muted: #686056;
+  --accent: #614ec8;
   --accent-soft: #eeebff;
-  --accent-ring: rgba(116, 102, 232, 0.35);
+  --accent-ring: #6552c8;
   --danger: #c8374d;
   --shadow: 0 8px 28px rgba(72, 52, 28, 0.12), 0 1px 3px rgba(72, 52, 28, 0.08);
   --radius: 16px;
   --btn: 40px;
   /* Height of the board tabs along the top (0 on phones, presenting, or with the tools hidden). */
   --tabs-h: 38px;
+  --top-base: var(--tabs-h);
+  --bottom-extra: 0px;
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   font-size: 14px;
   color: var(--text);
 }
+
+/* The desktop toolbar can wrap after resizing, scaling or changing the tool order. */
+[data-toolbar-pos="top"] { --top-base: calc(var(--tabs-h) + var(--toolbar-extra, 0px)); }
+[data-toolbar-pos="bottom"] { --bottom-extra: var(--toolbar-extra, 0px); }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); }
@@ -129,12 +135,12 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
 
 #palette-compact { display: none; }
 /* The colors, sizes, dashes and opacity fit in the one toolbar row from 1280px (a common laptop); narrower windows get the Colors button. */
-@media (min-width: 1280px) and (max-width: 1440px) and (pointer: fine) {
+@media (min-width: 1280px) and (max-width: 1472px) and (pointer: fine) {
   /* Tighter colors and groups, and Fit stays in the zoom box at the bottom, so everything keeps to one row. */
   #palette-inline .swatch { width: 24px; }
   #palette-inline .width-btn { width: 32px; }
   #toolbar { column-gap: 2px; }
-  #toolbar > .sep { margin-inline: 2px; }
+  #toolbar > .sep { margin-inline: 1px; }
   .btn.tb-fit { display: none; }
 }
 @media (max-width: 1279px), (pointer: coarse) and (max-width: 1600px) {
@@ -151,9 +157,7 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
   #toolbar [data-tb-item="spots"],
   #toolbar [data-tb-item="layers"] { display: none; }
 }
-@media (min-width: 601px) and (max-width: 812px) and (min-height: 501px) {
-  #manual, #layers { top: 124px; } /* the toolbar wraps onto two rows */
-}
+
 
 .pin-btn[aria-pressed="true"] { background: #ffe9ec; box-shadow: inset 0 0 0 1.5px #ec5a6e; }
 .badge-dot::after {
@@ -328,7 +332,7 @@ kbd {
 
 #banner {
   position: fixed;
-  top: calc(70px + var(--tabs-h));
+  top: calc(70px + var(--top-base));
   left: 50%;
   transform: translateX(-50%);
   background: #fff4d6;
@@ -358,6 +362,15 @@ kbd {
   z-index: 4;
 }
 #note-editor::placeholder { color: rgba(58, 52, 46, 0.42); }
+#note-editor[data-lifted] {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border-radius: 12px;
+  overflow: auto;
+}
+#note-editor[data-lifted]::placeholder { color: var(--muted); }
+#app:has(#note-editor[data-lifted]:not([hidden])) :is(.semantic-titles, .reference-pin) { visibility: hidden; }
+#app:has(#note-editor[data-lifted="compact"]:not([hidden])) #statusbar { visibility: hidden; }
 
 /* ---------- tooltip & toast ---------- */
 #tooltip {
@@ -529,7 +542,7 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
 
 #manual {
   position: fixed;
-  top: calc(76px + var(--tabs-h)); /* below the toolbar, so pin/help/menu stay reachable */
+  top: calc(76px + var(--top-base)); /* below the toolbar, so pin/help/menu stay reachable */
   right: 12px;
   bottom: 56px;
   width: min(380px, calc(100vw - 24px));
@@ -612,7 +625,7 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
 /* ---------- layers panel (Canva-style) ---------- */
 #layers {
   position: fixed;
-  top: calc(76px + var(--tabs-h)); /* below the toolbar, like the Help guide */
+  top: calc(76px + var(--top-base)); /* below the toolbar, like the Help guide */
   right: 12px;
   bottom: 56px;
   width: min(320px, calc(100vw - 24px));
@@ -628,6 +641,7 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
 #layers[hidden] { display: none; }
 .layers-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 2px 16px; }
 .layers-head h2 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.layers-multiple { margin-left: auto; margin-right: 4px; font-size: 13px; }
 .layers-tabs { display: flex; gap: 4px; margin: 6px 14px 2px; padding: 3px; background: var(--surface-2); border-radius: 11px; }
 .layers-tab {
   flex: 1;
@@ -642,7 +656,7 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
 }
 .layers-tab[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(72, 52, 28, 0.12); }
 .layers-tab:disabled { opacity: 0.5; cursor: default; }
-.layers-caption { margin: 6px 18px 4px; font-size: 12px; color: var(--muted); }
+.layers-caption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; margin: 6px 18px 4px; font-size: 12px; color: var(--muted); }
 .layers-scroll { flex: 1; overflow: auto; position: relative; padding: 0 8px; }
 .layers-spacer { position: relative; }
 .layers-rows { position: absolute; inset: 0; }
@@ -654,11 +668,11 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
   margin: 2px 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   padding: 0 6px 0 4px;
   border-radius: 12px;
   cursor: pointer;
-  touch-action: none;
+  touch-action: pan-y;
 }
 .layer-row:hover { background: var(--surface-2); }
 .layer-row.selected { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
@@ -686,7 +700,7 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
 .layer-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
 .layer-row.group .layer-name, .layer-row.drawing .layer-name { font-weight: 600; }
 .layer-row.partial { box-shadow: inset 0 0 0 1.5px rgba(116, 102, 232, 0.4); }
-.layer-handle { flex: none; width: 24px; height: 24px; opacity: 0.35; cursor: grab; }
+.layer-handle { display: grid; place-items: center; flex: none; width: 30px; height: 40px; touch-action: none; opacity: 0.55; cursor: grab; }
 .layer-handle svg { width: 20px; height: 20px; }
 .layer-row:hover .layer-handle { opacity: 0.7; }
 #layers.dragging, #layers.dragging .layer-row { cursor: grabbing; }
@@ -719,11 +733,21 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
   border-top: 1px solid var(--line);
 }
 .layers-hint { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
-.layers-count { font-weight: 600; font-size: 13.5px; width: 100%; }
+.layers-count { font-weight: 600; color: var(--accent); }
 .layers-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .layers-actions .btn.labeled { padding: 0 10px 0 7px; gap: 4px; }
 .layers-actions .btn.labeled.danger { color: #c23a50; background: #fde8ec; }
 .layers-actions .btn.labeled.danger:hover { background: #fbd6dd; }
+
+/* Keep two rows within reach on short landscape screens, even with Group and Ungroup. */
+@media (max-height: 460px) {
+  .layers-head { padding-block: 3px 0; }
+  .layers-tabs { margin-block: 1px; }
+  .layers-caption { margin-block: 2px; }
+  .layers-foot { min-height: 48px; padding-block: 4px; }
+  .layers-actions .btn.labeled { padding-inline: 6px; }
+  .layers-actions .btn svg { display: none; }
+}
 
 /* ---------- touch screens (Android phones and tablets) ---------- */
 @media (pointer: coarse) {
@@ -838,7 +862,7 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
 #find-bar {
   position: fixed;
   left: 50%;
-  top: calc(70px + var(--tabs-h));
+  top: calc(70px + var(--top-base));
   transform: translateX(-50%);
   z-index: 28;
   display: flex;
@@ -879,6 +903,7 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
   left: 50%;
   transform: translateX(-50%);
   z-index: 28;
+  width: max-content;
   max-width: min(460px, calc(100vw - 24px));
   background: #34302b;
   color: #fff;
@@ -888,12 +913,13 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
   pointer-events: none;
 }
 .find-hint[hidden] { display: none; }
-.find-hint.has-actions { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.find-hint.has-actions:not([hidden]) { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .find-hint-actions { display: inline-flex; gap: 6px; margin-left: auto; }
 .find-hint-actions:empty { display: none; }
 .find-hint-actions button {
   width: auto;
-  height: 30px;
+  min-height: 36px;
+  white-space: nowrap;
   padding: 0 12px;
   border-radius: 8px;
   color: #fff;
@@ -904,6 +930,14 @@ dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
 }
 .find-hint-actions button:hover { background: rgba(255, 255, 255, 0.24); }
 .find-hint-actions button.primary { background: var(--accent); }
+
+/* When the phone keyboard leaves little room, Find takes the top row. */
+@media (max-width: 600px) and (max-height: 540px), (max-height: 500px) {
+  #app:has(> #find-bar:not([hidden])) .appbar { display: none; }
+}
+@media (max-height: 420px) {
+  #app:has(> #find-bar:not([hidden])) #statusbar { display: none; }
+}
 
 /* The "found it" ring: pops in around the match, pulses twice, then fades. */
 .find-ping { position: fixed; pointer-events: none; }
@@ -1149,6 +1183,10 @@ dialog { overflow-y: auto; }
   .dock .btn { width: 36px; }
   .appbar .btn { width: 37px; }
 }
+@media (max-width: 345px) {
+  /* Fit is already beside the zoom controls. Keep Menu fully on-screen. */
+  #toolbar .appbar .btn.tb-fit { display: none; }
+}
 
 /* Touch tablets: slightly smaller buttons so the toolbar keeps to one row. */
 @media (min-width: 601px) and (max-width: 1100px) and (min-height: 501px) and (pointer: coarse) {
@@ -1372,7 +1410,7 @@ dialog:has(.prefs-dlg) { width: min(820px, calc(100vw - 24px)); height: min(640p
   background: var(--surface); color: var(--accent); font: 700 11px/13px system-ui, sans-serif; text-align: center;
   box-shadow: 0 0 0 1px var(--line);
 }
-.btn.palette-switch { width: 20px; margin-left: -2px; border-radius: 8px; }
+.btn.palette-switch { width: 26px; border-radius: 8px; }
 .btn.dim { opacity: 0.45; }
 .btn.dim[aria-pressed="true"] { background: transparent; box-shadow: none; }
 .btn[data-badge]:not([data-badge=""])::after {
@@ -1536,8 +1574,8 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
 
 /* ---------- her toolbar: bottom, left or right (v0.1.15) ---------- */
 [data-toolbar-pos="bottom"] #toolbar { top: auto; bottom: 12px; }
-[data-toolbar-pos="bottom"] #statusbar { bottom: 74px; }
-[data-toolbar-pos="bottom"] #toast { bottom: 128px; }
+[data-toolbar-pos="bottom"] #statusbar { bottom: calc(74px + var(--bottom-extra)); }
+[data-toolbar-pos="bottom"] #toast { bottom: calc(128px + var(--bottom-extra)); }
 [data-toolbar-pos="bottom"] #manual,
 [data-toolbar-pos="bottom"] #layers { top: calc(12px + var(--tabs-h)); bottom: 120px; }
 [data-toolbar-pos="bottom"] #banner,
@@ -1622,7 +1660,7 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
 #tb-customize {
   position: fixed;
   left: 50%;
-  top: calc(84px + var(--tabs-h));
+  top: calc(84px + var(--top-base));
   transform: translateX(-50%);
   z-index: 32;
   width: min(420px, calc(100vw - 24px));
@@ -1633,7 +1671,7 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
   box-shadow: 0 18px 48px rgba(72, 52, 28, 0.22);
   animation: find-in 0.18s ease-out;
 }
-[data-toolbar-pos="bottom"] #tb-customize { top: auto; bottom: 84px; }
+[data-toolbar-pos="bottom"] #tb-customize { top: auto; bottom: calc(84px + var(--bottom-extra)); }
 [data-toolbar-pos="left"] #tb-customize,
 [data-toolbar-pos="right"] #tb-customize { top: calc(16px + var(--tabs-h)); }
 #tb-customize h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 17px; }
@@ -1722,9 +1760,7 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
     padding: 2px 3px;
     margin-left: 0;
   }
-  #contextbar.as-dock.picture-actions .dock-scroll { justify-content: space-between; }
-  #contextbar.as-dock.picture-actions .sep { display: none; }
-  #contextbar.as-dock.picture-actions .sep + .btn { margin-left: 4px; }
+  #contextbar.as-dock.picture-actions .dock-set .btn { margin-left: 0; }
   #contextbar.as-dock.picture-actions .opacity-btn::after { top: 3px; bottom: auto; right: 3px; }
   #contextbar.as-dock.picture-actions .opacity-btn[data-badge]:not([data-badge=""]) svg { margin-right: 28px; }
 }
@@ -1842,8 +1878,8 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
 .tab-letter { display: none; }
 .tab-x {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   border: none;

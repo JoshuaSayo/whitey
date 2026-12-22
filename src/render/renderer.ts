@@ -18,13 +18,13 @@ import type { AssetStore } from "../editor/assets";
 import type { Editor } from "../editor/editor";
 import { dashPattern, dashRuns } from "../model/dash";
 import { noteColorValue } from "../model/document";
-import { CLASSIC_STACK, fontStack } from "../model/fonts";
+import { CLASSIC_STACK, fontStack, isFontFile } from "../model/fonts";
 import { connectorPath } from "../model/connector-path";
-import { isConnector } from "../model/connectors";
+import { isLine, pinned } from "../model/connectors";
 import { referencedAssets } from "../model/assets";
 import { ViewportIndex } from "../model/viewport";
 import { visibleWorldRect, worldToScreen } from "../editor/camera";
-import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox, linkBadgeCenter, localBox } from "../model/geometry";
+import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox, linkBadgeCenter, localBox, rotatePoint } from "../model/geometry";
 import { CARD_TEXT_H, CARD_W, linkKind, siteName } from "../model/links";
 import type { BBox, BoardLook, ImageItem, Item, LinkItem, NoteItem, PaperColor, Pattern, ShapeItem, StrokeItem, TextItem, Vec, View } from "../model/types";
 
@@ -240,6 +240,8 @@ export class Renderer {
   private raf = 0;
   /** Frame timing for the debug readout (ms of the last main render). */
   lastRenderMs = 0;
+  private textGeometry = new WeakMap<TextItem, TextItem>();
+  private screenScenes = new WeakMap<readonly Item[], readonly Item[]>();
   private measureCtx = document.createElement("canvas").getContext("2d")!;
   /** Device pixels per board unit while drawing an export (null: the screen's zoom × dpr). */
   private exportScale: number | null = null;
@@ -267,6 +269,8 @@ export class Renderer {
   /** A font finished loading (or went missing): lay text out again and redraw. */
   fontsChanged(): void {
     resetTextLayout();
+    this.textGeometry = new WeakMap();
+    this.screenScenes = new WeakMap();
     this.mainDirty = this.overlayDirty = true;
     this.schedule();
   }
@@ -326,11 +330,24 @@ export class Renderer {
 
     this.applyView(ctx, v);
     const visible = inflate(visibleWorldRect(v, w, h), 4 / v.zoom);
-    this.drawBranches(ctx, e.items);
-    let linked = false;
-    const onscreen = this.viewport.visible(e.items, visible);
+    const badges: Vec[] = [];
+    const onscreen = this.viewport.visible(this.screenItems(e.items), visible);
     this.assets.trim(new Set(referencedAssets(onscreen)));
+    // A single paper wash keeps stacked highlighters and opaque pictures
+    // equally quiet. Never alter the export renderer or the saved layer order.
+    const focus = e.focusFrameId;
+    const dim = (it: Item) => focus && it.id !== focus && e.focusProtection?.has(it.id);
+    if (focus) {
+      for (const it of onscreen) if (dim(it)) this.drawItem(ctx, it);
+      ctx.save();
+      ctx.globalAlpha = .79;
+      ctx.fillStyle = paperColor(e.look);
+      ctx.fillRect(visible.minX, visible.minY, visible.maxX - visible.minX, visible.maxY - visible.minY);
+      ctx.restore();
+    }
+    this.drawBranches(ctx, e.interactionItems);
     for (const it of onscreen) {
+      if (focus && dim(it)) continue;
       const fade = e.fade;
       if (fade && fade.id === it.id) {
         const marks = e.items.reduce((n, item) => n + Number(item.type === "stroke" && !fade.initial.has(item.id)), 0);
@@ -339,15 +356,13 @@ export class Renderer {
         this.drawItem(ctx, it);
         ctx.restore();
       } else this.drawItem(ctx, it, it.id === e.editingNoteId);
-      if (it.type !== "stroke" && (it.type === "link" || it.link)) linked = true;
+      const c = linkBadgeCenter(it, LINK_BADGE_INSET / v.zoom);
+      if (c) badges.push(c);
     }
-    // Small "open link" buttons on top of everything, the same size at any zoom.
-    if (linked) {
-      for (const it of onscreen) {
-        const c = linkBadgeCenter(it, LINK_BADGE_INSET / v.zoom);
-        if (c) drawLinkBadge(ctx, c.x, c.y, LINK_BADGE_PX / v.zoom);
-      }
-    }
+    // At overview scale three full-size markers can cover an entire row of
+    // stickies. Scale the icons together while retaining the same touch area.
+    const radius = Math.min(LINK_BADGE_PX, Math.max(5, 80 * v.zoom));
+    for (const c of badges) drawLinkBadge(ctx, c.x, c.y, radius / v.zoom);
   }
 
   /** Grid squares (both directions) or ruled lines (across only), fixed to the board as it moves. */
@@ -597,6 +612,41 @@ export class Renderer {
     const w = Math.max(fontSize, Math.min(maxW, Math.ceil(widest + fontSize * 0.1)));
     const lines = wrapLines(ctx, text, w);
     return { w, h: Math.max(1, lines.length) * fontSize * TEXT_LINE };
+  }
+
+  /** A loaded font can change line breaks without an edit. Keep plain text's
+   * rotated top edge in place. Balloon text grows around its centre. */
+  measuredText(t: TextItem): TextItem {
+    const cached = this.textGeometry.get(t);
+    if (cached) return cached;
+    let result = this.fitText(t);
+    if (result !== t) {
+      const extra = (result.h - t.h) / 2;
+      const shift = t.letter ? { x: 0, y: 0 } : rotatePoint(0, extra, 0, 0, itemRotation(t));
+      result = { ...result, x: t.x + shift.x, y: t.y + shift.y - extra };
+    }
+    this.textGeometry.set(t, result);
+    return result;
+  }
+
+  screenItem(item: Item): Item {
+    return item.type === "text" && isFontFile(item.font) ? this.measuredText(item) : item;
+  }
+
+  /** Picking, culling and handles share a display-only projection. Keep
+   * the original array until an imported font actually changes a box. */
+  screenItems(items: readonly Item[]): readonly Item[] {
+    const cached = this.screenScenes.get(items);
+    if (cached) return cached;
+    let adjusted: Item[] | undefined;
+    for (let i = 0; i < items.length; i++) {
+      const item = this.screenItem(items[i]);
+      if (item === items[i]) continue;
+      adjusted ??= items.slice();
+      adjusted[i] = item;
+    }
+    this.screenScenes.set(items, adjusted ?? items);
+    return adjusted ?? items;
   }
 
   /** The same text layer with its height fitted to its wrapped text (the same object when it already fits). */
@@ -894,10 +944,12 @@ export class Renderer {
     const typing = e.editingNoteId !== null && e.selection.size === 1 && e.selection.has(e.editingNoteId);
     const sb = typing ? null : this.selectionScreenBox();
     const wire = live.shape ?? (sb && e.selection.size === 1 ? e.selectedItems()[0] : undefined);
-    if (isConnector(wire)) {
+    if (isLine(wire) && (!live.shape || wire.connector)) {
+      const { from, to, center, turn } = lineHandles(wire, e.view);
+      if (turn && !live.shape && !e.readOnly) drawRotateHandle(ctx, turn, center);
       const rings = [
-        { at: worldToScreen(e.view, wire.x1, wire.y1), attached: !!wire.connector.from },
-        { at: worldToScreen(e.view, wire.x2, wire.y2), attached: !!wire.connector.to },
+        { at: from, attached: !!wire.connector?.from },
+        { at: to, attached: !!wire.connector?.to },
       ];
       for (const { at, attached } of rings) {
         ctx.beginPath();
@@ -929,7 +981,7 @@ export class Renderer {
         ctx.strokeStyle = ACCENT;
         ctx.stroke();
       }
-      if (!e.readOnly && !e.selectedItems().some(isBoardFrame)) drawRotateHandle(ctx, sb);
+      if (!e.readOnly && !e.selectedItems().some(isBoardFrame)) drawRotateHandle(ctx, rotateHandle(sb), { x: (sb.minX + sb.maxX) / 2, y: sb.maxY });
     }
     if (live.angle) {
       // The angle while turning, in a small pill next to the pointer.
@@ -1008,7 +1060,7 @@ export class Renderer {
   selectionScreenBox(): BBox | null {
     const e = this.editor;
     if (e.selection.size === 0) return null;
-    const b = itemsBBox(e.selectedItems());
+    const b = itemsBBox(e.selectedItems(), it => itemBBox(this.screenItem(it)));
     if (isEmptyBBox(b)) return null;
     const a = worldToScreen(e.view, b.minX, b.minY);
     const c = worldToScreen(e.view, b.maxX, b.maxY);
@@ -1023,11 +1075,20 @@ export function rotateHandle(b: BBox): { x: number; y: number } {
   return { x: (b.minX + b.maxX) / 2, y: b.maxY + 26 };
 }
 
-function drawRotateHandle(ctx: CanvasRenderingContext2D, sb: BBox): void {
-  const h = rotateHandle(sb);
+/** The drawing and the pointer hit test use the same screen-space grips. */
+export function lineHandles(s: ShapeItem, view: View) {
+  const from = worldToScreen(view, s.x1, s.y1);
+  const to = worldToScreen(view, s.x2, s.y2);
+  const center = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+  const angle = Math.atan2(to.y - from.y, to.x - from.x);
+  const turn = pinned(s) ? null : { x: center.x - 36 * Math.sin(angle), y: center.y + 36 * Math.cos(angle) };
+  return { from, to, center, turn };
+}
+
+function drawRotateHandle(ctx: CanvasRenderingContext2D, h: Vec, start: Vec): void {
   ctx.beginPath();
-  ctx.moveTo(h.x, sb.maxY);
-  ctx.lineTo(h.x, h.y - 9);
+  ctx.moveTo(start.x, start.y);
+  ctx.lineTo(h.x, h.y);
   ctx.lineWidth = 1.25;
   ctx.strokeStyle = ACCENT;
   ctx.stroke();

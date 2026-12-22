@@ -191,6 +191,36 @@ test("the first-run tour does not close an import opened during startup", async 
   await add.click();
   await expect.poll(async () => (await items(page)).filter((i: any) => i.frame === "Page 1").length).toBe(1);
 });
+test("PDF import finishes with readable pages even when the main thread's JPEG callback stalls", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const encode = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (done, type, quality) {
+      if (type !== "image/jpeg") encode.call(this, done, type, quality);
+    };
+  });
+  await pick(page, sample(1));
+  const dialog = page.locator(".pdf-import");
+  await dialog.getByText("Add 1 page").click();
+  await expect(dialog).toBeHidden();
+  const result = await page.evaluate(async () => {
+    const app = (window as any).whitey;
+    const { src } = app.editor.items.find((i: any) => i.type === "image");
+    const bytes = await app.platform.readAsset(src);
+    const bitmap = await createImageBitmap(new Blob([bytes]));
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(bitmap, 400, 1800, 1, 1, 0, 0, 1, 1);
+    const red = ctx.getImageData(0, 0, 1, 1).data[0];
+    const size = [bitmap.width, bitmap.height];
+    bitmap.close();
+    return { magic: [...bytes.slice(0, 2)], size, red };
+  });
+  expect(result.magic).toEqual([0xff, 0xd8]);
+  expect(result.size).toEqual([1536, 2304]);
+  expect(Math.abs(result.red - 204)).toBeLessThan(4);
+});
+
 test.describe("PDF on a phone", () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
   test("a short screen can choose and add a page", async ({ page }) => {

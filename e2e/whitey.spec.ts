@@ -28,7 +28,9 @@ async function fresh(page: Page, { tour = false } = {}) {
   await page.addInitScript((tourDone) => {
     if (sessionStorage.getItem("e2e-seeded")) return;
     sessionStorage.setItem("e2e-seeded", "1");
-    if (tourDone) localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
+    // These drags create pen layers. A slow machine can pause between pointer
+    // moves long enough to straighten one. The tour keeps the actual defaults.
+    if (tourDone) localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true, straighten: false }));
   }, !tour);
   await page.goto("/");
   await expect(page.locator(".save-state")).toHaveText(/New board|Saved/);
@@ -381,6 +383,35 @@ test.describe("pictures and text", () => {
       return a.bitmap(src) !== null && !a.isMissing(src);
     }, src);
 
+  test("a slow picture paste cannot land on a different board", async ({ page }) => {
+    await page.evaluate(() => {
+      const w = window as any;
+      const app = w.whitey;
+      const add = app.assets.add.bind(app.assets);
+      app.assets.add = async (file: File) => {
+        const saved = await add(file);
+        await new Promise<void>(resolve => { w.finishPicture = resolve; });
+        return saved;
+      };
+      const paste = app.clipboard.pasteData.bind(app.clipboard);
+      app.clipboard.pasteData = (dt: DataTransfer) => (w.pasting = paste(dt, null));
+    });
+    await pastePicture(page, 120, 60);
+    await page.waitForFunction(() => !!(window as any).finishPicture);
+    await page.evaluate(async () => {
+      const w = window as any;
+      await w.whitey.createBoard("blank");
+      w.finishPicture();
+      await w.pasting;
+      await w.whitey.flushAll();
+    });
+    expect(await page.evaluate(() => (window as any).whitey.tabs.active)).not.toBe("main");
+    expect(await items(page)).toEqual([]);
+    await page.reload();
+    await page.waitForFunction(() => (window as any).whitey?.tabs?.tabs.length === 2);
+    expect(await items(page)).toEqual([]);
+  });
+
   test("a pasted picture becomes a selected layer, survives a reload, and Ctrl+Z removes it", async ({ page }) => {
     await pastePicture(page, 600, 300);
     await expect.poll(async () => (await items(page)).length).toBe(1);
@@ -506,6 +537,58 @@ test.describe("pictures and text", () => {
     it = await items(page);
     expect(it[1].x).toBeCloseTo(t0.x, 5);
     expect(it[0].id).not.toBe(s0.id);
+  });
+
+  test("resize uses the release position even if the last movement was not delivered", async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page);
+    const note = { id: "card", type: "note", x: -120, y: -65, w: 240, h: 130, text: "Draft", color: "#ffe498", fontSize: 18 };
+    const box = await page.evaluate(n => {
+      const { editor, renderer } = (window as any).whitey;
+      editor.commit([n], "Add note");
+      editor.setTool("lasso");
+      editor.select([n.id]);
+      return renderer.selectionScreenBox();
+    }, note);
+    const x = Math.round(box.maxX) + 3, y = Math.round((box.minY + box.maxY) / 2);
+    const send = (type: "mousePressed" | "mouseMoved" | "mouseReleased", dx: number) =>
+      cdp.send("Input.dispatchMouseEvent", { type, x: x + dx, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+
+    for (const last of [114, undefined]) {
+      await send("mousePressed", 0);
+      if (last !== undefined) await send("mouseMoved", last);
+      await send("mouseReleased", 120);
+      const end = await page.evaluate(() => (window as any).whitey.renderer.selectionScreenBox());
+      expect(end.maxX - box.maxX).toBeCloseTo(120, 1);
+      expect(end.minX).toBeCloseTo(box.minX, 1);
+      await page.keyboard.press("Control+z");
+      expect(await items(page)).toEqual([note]);
+    }
+    await send("mousePressed", 0);
+    await send("mouseReleased", 1);
+    expect(await items(page)).toEqual([note]);
+    await page.keyboard.press("Control+z");
+    expect(await items(page)).toEqual([]);
+  });
+
+  test("a sticky note's side follows the grab point without tilting or moving the opposite edge", async ({ page }) => {
+    for (const rot of [0, Math.PI / 4]) {
+      const note = { id: "card", type: "note", x: -120, y: -65, w: 240, h: 130, text: "Draft", color: "#ffe498", fontSize: 18, rot };
+      const box = await page.evaluate(n => {
+        const { editor, renderer } = (window as any).whitey;
+        editor.commit([n], "Add note");
+        editor.setTool("lasso");
+        editor.select([n.id]);
+        return renderer.selectionScreenBox();
+      }, note);
+      const x = Math.round(box.maxX) + 4, y = (box.maxY + box.minY) / 2;
+      await drag(page, [[x, y], [x + 120, y]]);
+      const next = await page.evaluate(() => (window as any).whitey.renderer.selectionScreenBox());
+      expect(next.minX).toBeCloseTo(box.minX, 1);
+      expect(next.maxX - box.maxX).toBeCloseTo(120, 1);
+      expect((await items(page))[0].rot ?? 0).toBeCloseTo(rot);
+      await page.keyboard.press("Control+z");
+      expect(await items(page)).toEqual([note]);
+    }
   });
 
   test("a picture keeps its proportions from a side handle; text gets wider without growing its font", async ({ page }) => {
@@ -861,6 +944,26 @@ test("pin toggle is remembered between sessions", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.dataset.ontop)).toBe("true");
 });
 
+test("a denied startup change leaves the switch in sync and can be retried", async ({ page }) => {
+  await page.evaluate(() => {
+    const platform = (window as any).whitey.platform;
+    const write = platform.setAutostart.bind(platform);
+    platform.setAutostart = async () => {
+      platform.setAutostart = write;
+      throw new Error("Permission denied");
+    };
+  });
+  await page.keyboard.press("Control+,");
+  const startup = page.getByRole("switch", { name: "Open Whitey when Windows starts" });
+  await startup.click();
+  await expect(page.locator(".toast-msg").last()).toContainText("Permission denied");
+  await expect(startup).toHaveAttribute("aria-checked", "false");
+  await expect(startup).toBeEnabled();
+  await startup.click();
+  await expect(startup).toHaveAttribute("aria-checked", "true");
+  expect(await page.evaluate(() => localStorage.getItem("whitey.e2e.autostart"))).toBe("on");
+});
+
 test("Preferences > General > Window: Open when Windows starts and Keep on top", async ({ page }) => {
   const openPrefs = async () => {
     await page.getByRole("button", { name: "Menu" }).click();
@@ -931,6 +1034,13 @@ test("a board from a newer Whitey opens read-only and is never overwritten", asy
 
 test("fit to content frames everything", async ({ page }) => {
   await drag(page, hline(100, 200, 150));
+  await page.evaluate(() => { (window as any).whitey.editor.straighten = true; });
+  await page.mouse.move(800, 620);
+  await page.mouse.down();
+  await page.mouse.move(1040, 620, { steps: 12 });
+  await page.waitForFunction(() => (window as any).whitey.editor.live.shape?.kind === "line");
+  await page.mouse.up();
+  expect(await items(page)).toMatchObject([{ type: "stroke" }, { type: "shape", kind: "line" }]);
   await page.keyboard.press("h");
   await drag(page, [
     [600, 400],
@@ -942,12 +1052,17 @@ test("fit to content frames everything", async ({ page }) => {
   ]);
   await page.keyboard.press("Shift+!");
   const v = await page.evaluate(() => (window as any).whitey.editor.view);
-  const it = (await items(page))[0];
-  const sx = (it.points[0] - v.x) * v.zoom;
-  expect(sx).toBeGreaterThan(0);
-  expect(sx).toBeLessThan(1280);
-  const doc = await savedDoc(page);
-  expect(doc === null || doc.format === "whitey").toBe(true);
+  const [ink, line] = await items(page);
+  const ends = [[line.x1, line.y1], [line.x2, line.y2]];
+  for (let i = 0; i < ink.points.length; i += 3) ends.push([ink.points[i], ink.points[i + 1]]);
+  const { width, height } = page.viewportSize()!;
+  for (const [x, y] of ends) {
+    expect((x - v.x) * v.zoom).toBeGreaterThan(0);
+    expect((x - v.x) * v.zoom).toBeLessThan(width);
+    expect((y - v.y) * v.zoom).toBeGreaterThan(0);
+    expect((y - v.y) * v.zoom).toBeLessThan(height);
+  }
+  await expect.poll(() => savedDoc(page)).toMatchObject({ format: "whitey", items: [{ type: "stroke" }, { kind: "line" }] });
 });
 
 test.describe("first-run tour", () => {
@@ -994,6 +1109,19 @@ test.describe("first-run tour", () => {
     await expect(page.locator(".tour-card")).toBeHidden();
   });
 
+  test("holding the pen to straighten the first line counts as drawing", async ({ page }) => {
+    const card = page.locator(".tour-card");
+    await card.getByRole("button", { name: "Show me around" }).click();
+    await expect(card).toHaveAttribute("data-step", "pen");
+    await page.mouse.move(300, 450);
+    await page.mouse.down();
+    await page.mouse.move(600, 450, { steps: 12 });
+    await page.waitForFunction(() => (window as any).whitey.editor.live.shape?.kind === "line");
+    await page.mouse.up();
+    expect(await items(page)).toMatchObject([{ type: "shape", kind: "line" }]);
+    await expect(card).toHaveAttribute("data-step", "colors");
+  });
+
   test("every step's card fits its buttons and stays clear of the highlight and the toolbar", async ({ page }) => {
     const card = page.locator(".tour-card");
     await expect(card).toBeVisible();
@@ -1008,8 +1136,9 @@ test.describe("first-run tour", () => {
       const step = await card.getAttribute("data-step");
       for (const size of sizes) {
         await page.setViewportSize(size);
-        await page.waitForTimeout(260); // the ring glides to its target in 0.18s
-        const found = await page.evaluate(() => {
+        const found = await page.evaluate(async () => {
+          // Resize should move both pieces together by the next paint, even on a slow display.
+          await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
           const out: string[] = [];
           const c = document.querySelector(".tour-card")!.getBoundingClientRect();
           for (const el of document.querySelectorAll(".tour-card button, .tour-card .tour-dots, .tour-card .tour-task")) {
@@ -1018,8 +1147,10 @@ test.describe("first-run tour", () => {
           }
           const overlaps = (a: DOMRect | { left: number; right: number; top: number; bottom: number }) =>
             a.right > c.left && a.left < c.right && a.bottom > c.top && a.top < c.bottom;
-          const ring = document.querySelector<HTMLElement>(".spotlight")!;
-          if (!ring.hidden) {
+          const ring = document.querySelector<HTMLElement>(".spotlight:not([hidden])");
+          if (ring) {
+            if (ring.getAnimations().some(a => a instanceof CSSTransition && a.playState === "running"))
+              out.push("ring is still sliding after resize");
             const r = ring.getBoundingClientRect();
             // 3px border plus the 12px pulse around the ring box
             if (overlaps({ left: r.left - 15, right: r.right + 15, top: r.top - 15, bottom: r.bottom + 15 })) out.push("card touches the highlight ring");
@@ -1089,7 +1220,10 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(46);
+    await expect(manual.locator(".manual-topic")).toHaveCount(47);
+    await manual.locator(".manual-search").fill("copy section");
+    await expect(manual.locator('[data-topic="sections"]')).toBeVisible();
+    await expect(manual.locator('[data-topic="sections"]')).toContainText("Bring editable copy");
     await manual.locator(".manual-search").fill("PDF pages");
     await expect(manual.locator('[data-topic="pdf-pages"]')).toBeVisible();
     await manual.locator(".manual-search").fill("tidy up");

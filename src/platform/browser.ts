@@ -267,7 +267,7 @@ export class BrowserPlatform implements Platform {
     // UI tests can't enter real full screen; record the request instead.
     document.documentElement.dataset.fullscreen = String(on);
   }
-  onCloseRequested(flush: () => Promise<void>) {
+  onCloseRequested(flush: () => Promise<boolean>) {
     window.addEventListener("pagehide", () => void flush());
   }
   /**
@@ -278,7 +278,7 @@ export class BrowserPlatform implements Platform {
    */
   async checkForUpdate(): Promise<UpdateInfo | null> {
     const bridge = this.mobile ? androidBridge() : null;
-    if (bridge) return checkAndroidUpdate(bridge, APP_VERSION);
+    if (bridge) return checkAndroidUpdate(bridge, localStorage.getItem("whitey.e2e.androidVersion") ?? APP_VERSION);
     const fake = localStorage.getItem(FAKE_UPDATE);
     if (!fake) return null;
     const { version, notes } = JSON.parse(fake);

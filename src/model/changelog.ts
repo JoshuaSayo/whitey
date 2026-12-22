@@ -18,7 +18,7 @@ export function parseChangelog(md: string, limit = Infinity): ReleaseNotes[] {
   let cur: ReleaseNotes | null = null;
   for (const raw of md.split(/\r?\n/)) {
     const line = raw.trimEnd();
-    const head = /^##\s+v?(\d+\.\d+\.\d+)\b/.exec(line);
+    const head = /^##\s+v?(\d+\.\d+\.\d+(?:-[\w.-]+)?)\b/.exec(line);
     if (head) {
       if (cur?.items.length) out.push(cur);
       if (out.length >= limit) return out;

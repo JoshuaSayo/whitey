@@ -95,11 +95,41 @@ it("keeps titles readable and nonoverlapping without changing artwork", () => {
   const frames = frameTitles([f, note, { ...f, id: "copy" }, { ...note, id: "hidden", hidden: true }]);
   expect(frames.find((r) => r.id === f.id)?.count).toBe(1);
   for (const zoom of [1, 0.58, 0.2, 0.05]) {
-    const labels = captions(frames, { zoom, x: 0, y: 0 }, 320, 480);
+    const labels = captions(frames, { zoom, x: 0, y: 0 }, 320, 480, () => 144);
     expect(labels).toHaveLength(zoom >= 0.58 ? 0 : 1);
     for (const l of labels) expect(l.left + l.width).toBeLessThan(320);
   }
-  expect(captions(frames, { zoom: 0.1, x: 9999, y: 9999 }, 320, 480)).toHaveLength(0);
+  expect(captions(frames, { zoom: 0.1, x: 9999, y: 9999 }, 320, 480, () => 144)).toHaveLength(0);
+});
+it("keeps tap targets off both rows of a tightly fitted frame grid", () => {
+  const grid = Array.from({ length: 6 }, (_, i) => {
+    const x = (i % 3) * 1450, y = Math.floor(i / 3) * 957;
+    return { ...f, id: String(i), x1: x, x2: x + 1200, y1: y, y2: y + 694 };
+  });
+  const frames = frameTitles(grid);
+  const view = { zoom: 0.064, x: -750, y: -4750 };
+  const labels = captions(frames, view, 360, 716, () => 142);
+  expect(labels).toHaveLength(6);
+  for (const l of labels) {
+    for (const { box } of frames) {
+      const top = (box.minY - view.y) * view.zoom, bottom = (box.maxY - view.y) * view.zoom;
+      expect(l.top + 40 <= top || l.top >= bottom).toBe(true);
+    }
+    for (const other of labels) {
+      if (other === l || Math.abs(l.top - other.top) >= 40) continue;
+      expect(l.left + l.width <= other.left || other.left + other.width <= l.left).toBe(true);
+    }
+  }
+});
+
+it("lets a title use its frame without squeezing out a close neighbor", () => {
+  const frames = frameTitles([f, { ...f, id: "next", x1: f.x2 + 36, x2: f.x2 + 536 }]);
+  const wide = captions(frames, { zoom: 0.5, x: 0, y: 0 }, 640, 480, () => 225);
+  expect(wide.map(c => c.width)).toEqual([225, 225]);
+  const tight = captions(frames, { zoom: 0.25, x: 0, y: 0 }, 320, 480, () => 225);
+  expect(tight).toHaveLength(2);
+  const [left, right] = tight.sort((a, b) => a.left - b.left);
+  expect(left.left + left.width + 6).toBeLessThanOrEqual(right.left);
 });
 
 it("previews a match up close even when the whole frame stretches far offscreen", () => {

@@ -91,11 +91,11 @@ export type EraserMode = "precise" | "whole";
  * so a note cannot vanish by brushing across it. Hidden and locked layers are left alone.
  * Returns the same array instance when nothing changed.
  */
-export function eraseAt(items: readonly Item[], c: Vec, r: number, mode: EraserMode): readonly Item[] {
+export function eraseAt(items: readonly Item[], c: Vec, r: number, mode: EraserMode, protectedIds?: ReadonlySet<string>): readonly Item[] {
   let changed = false;
   const out: Item[] = [];
   for (const it of items) {
-    if (!isPickable(it) || (it.type === "shape" && it.frame) || isPanel(it) || !withinMask(it, c)) {
+    if (protectedIds?.has(it.id) || !isPickable(it) || (it.type === "shape" && it.frame) || isPanel(it) || !withinMask(it, c)) {
       // Hidden and locked layers are safe from the eraser.
       out.push(it);
     } else if (it.type === "stroke") {
@@ -122,13 +122,13 @@ export function eraseAt(items: readonly Item[], c: Vec, r: number, mode: EraserM
 }
 
 /** Erase along a path from a to b, stepping so fast eraser motion leaves no gaps. */
-export function eraseAlong(items: readonly Item[], a: Vec, b: Vec, r: number, mode: EraserMode): readonly Item[] {
+export function eraseAlong(items: readonly Item[], a: Vec, b: Vec, r: number, mode: EraserMode, protectedIds?: ReadonlySet<string>): readonly Item[] {
   const dist = Math.hypot(b.x - a.x, b.y - a.y);
   const steps = Math.max(1, Math.ceil(dist / (r * 0.5)));
   let cur = items;
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
-    cur = eraseAt(cur, { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, r, mode);
+    cur = eraseAt(cur, { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, r, mode, protectedIds);
   }
   return cur;
 }

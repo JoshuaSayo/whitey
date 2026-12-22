@@ -29,11 +29,32 @@ dialog:has(.diagram-dialog) { width:min(444px,calc(100vw - 24px)); max-height:ca
  .ink-shape .shape-pair { max-width:230px; align-self:center; }
 }
 #contextbar:not(.as-dock) { flex-wrap:wrap; max-width:calc(100vw - 24px); }
-#contextbar.as-dock .dock-page { flex:none; width:32px; min-width:32px; height:42px; padding:0; border-radius:10px; background:var(--surface-2); }
-#contextbar.as-dock .dock-scroll { overscroll-behavior-x:contain; scroll-snap-type:x proximity; }
-#contextbar.as-dock .dock-scroll > .btn { scroll-snap-align:start; }
-@media (max-width:430px) {
- #contextbar.as-dock:not(.picture-actions) { gap:3px; padding-inline:6px; }
- #contextbar.as-dock:not(.picture-actions) .dock-scroll .btn.labeled { flex-direction:column; gap:2px; padding:2px 7px; font-size:12px; min-height:46px; height:auto; }
- #contextbar.as-dock:not(.picture-actions) .btn.dock-done { padding-inline:6px; gap:3px; }
+#contextbar.as-dock .dock-page {
+  flex: none; width: 40px; height: 44px; border-radius: 12px; background: var(--surface-2);
+}
+#contextbar.as-dock .dock-scroll {
+  position: relative; flex: 1 1 0; gap: 0;
+  overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+}
+#contextbar.as-dock .dock-scroll > .dock-set {
+  display: flex; align-items: center; justify-content: space-evenly; gap: 3px;
+  flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always;
+}
+#contextbar.as-dock .dock-set > * { flex: none; }
+#contextbar.as-dock .dock-set .sep { display: none; }
+#contextbar.as-dock .dock-set .btn { min-height: 44px; }
+#contextbar.as-dock .dock-set .btn.labeled + .btn.labeled { margin-left: 0; }
+#contextbar .btn.labeled { color: #514196; }
+#contextbar.as-dock .btn:focus-visible { outline-offset: -2px; }
+@media (max-width: 600px) {
+  #contextbar.as-dock:not(.picture-actions) { gap: 3px; padding-inline: 6px; }
+  #contextbar.as-dock:not(.picture-actions) .btn.labeled {
+    flex-direction: column; justify-content: center; gap: 2px; min-height: 46px; height: auto;
+    min-width: 44px; padding: 2px 4px; font-size: 12px; line-height: 1.15; white-space: nowrap;
+  }
+}
+@media (max-width: 379px) {
+  #contextbar.as-dock.picture-actions .dock-page { width: 32px; }
+  #contextbar.as-dock.picture-actions .dock-scroll > .dock-set { gap: 0; }
+  #contextbar.as-dock.picture-actions .dock-set .btn { min-width: 36px; }
 }

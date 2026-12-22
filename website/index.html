@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Whitey — Free infinite whiteboard for Windows and Android</title>
+    <title>Whitey — Free infinite whiteboard for Windows, Android and Linux</title>
     <meta name="description" content="Sketch flowcharts, organize sticky notes, and turn handwriting into text or mind maps on Whitey’s offline whiteboard. Try the drawing tools, preview templates, and download for free." />
     <meta name="theme-color" content="#fffefa" />
     <script>
@@ -21,28 +21,29 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://whitey-app.vercel.app/" />
     <meta property="og:title" content="Whitey — A little space for big ideas" />
-    <meta property="og:description" content="A free, open-source whiteboard for Windows and Android. Sketch, take notes, and connect ideas offline." />
+    <meta property="og:description" content="A free, open-source whiteboard for Windows, Android and Linux. Sketch, take notes, and connect ideas offline." />
     <meta property="og:image" content="https://whitey-app.vercel.app/img/og.png?v=3be135ab22b4" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href="/fonts/caveat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/styles.css?v=40" />
+    <link rel="stylesheet" href="/styles.css?v=020" />
     <link rel="stylesheet" href="/sketchbook.css" />
     <link rel="stylesheet" href="/journey.css" />
     <link rel="stylesheet" href="/night.css" />
     <link rel="stylesheet" href="/cinema.css" />
     <link rel="stylesheet" href="/practice.css" />
     <script defer src="/practice.js"></script>
-    <link rel="stylesheet" href="/flowchart.css" />
-    <link rel="stylesheet" href="/connected.css?v=40" />
-    <script defer src="/connected.js?v=40"></script>
+    <link rel="stylesheet" href="/flowchart.css?v=020" />
+    <link rel="stylesheet" href="/connected.css?v=46" />
+    <script defer src="/connected.js?v=46"></script>
     <link rel="stylesheet" href="/episode.css" />
+    <link rel="stylesheet" href="/focus.css" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Whitey",
-        "operatingSystem": "Windows 10, Windows 11, Android 7.0 or newer",
+        "operatingSystem": "Windows 10, Windows 11, Android 7.0 or newer, Linux x86-64 with Flatpak",
         "applicationCategory": "ProductivityApplication",
         "description": "Free, open-source offline whiteboard with pressure-sensitive ink, sticky notes, handwriting search, layers, and presentations.",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -50,9 +51,10 @@
         "codeRepository": "https://github.com/JoshuaSayo/whitey"
       }
     </script>
-    <script defer src="/main.js?v=40"></script>
+    <script defer src="/main.js?v=021"></script>
     <script defer src="/playground.js"></script>
-    <script defer src="/journey.js?v=cinema"></script>
+    <script defer src="/journey.js?v=023"></script>
+    <script defer src="/focus.js"></script>
     <script defer src="/cinema.js"></script>
     <script defer src="/flowchart.js"></script>
     <script defer src="/episode.js"></script>
@@ -61,7 +63,20 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <g id="night-telescope">
+        <path d="M63 46 39 81m27-31-2 33m6-35 23 33M41 41l-16 8 3 8 17-8m-23-2 7 15"/>
+        <path fill="#fff9ec" d="m37 35 56-25 11 23-56 25Z"/>
+        <path fill="#a995fb" d="M86 11q9-6 15-6l13 27-15 7ZM40 34l8-4 12 24-9 5Z"/>
+        <path d="m66 28 15-7M26 12q1 9 9 9-9 1-10 10-1-8-9-10 9-2 10-9M112 55v12m-6-6 13-1"/>
+      </g>
+      <g id="night-easel">
+        <path d="M68 6v9M57 63 45 82m35-18 14 17M24 64l91-1"/>
+        <path fill="#fff9ec" d="m30 14 80-2 1 51-83 1Z"/>
+        <path fill="#ffda82" d="M55 38C56 16 88 19 85 39c-2 22-32 18-30-1Z"/>
+        <path d="m37 41 65-5-34 4m50-26 9-7m-6 17 10-1M10 43h10m-5-6v12"/>
+      </g>
       <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+      <symbol id="talk-arrow" viewBox="0 0 42 42"><path d="M15 4Q28 14 20 37"/><path d="m13 28 7 10 10-8"/></symbol>
       <!-- Local origin is the felt tip. Keep the barrel above and to the right of the stroke. -->
       <g id="board-marker" stroke="#2d2741" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.3">
         <path fill="#292638" d="M0 0 2-7 8-2Z"/>
@@ -84,6 +99,7 @@
       <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
       <symbol id="i-github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .8A11.4 11.4 0 0 0 8.4 23c.6.1.8-.25.8-.56v-2.12c-3.18.7-3.85-1.36-3.85-1.36-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.75 1.18 1.75 1.18 1.02 1.75 2.68 1.25 3.34.96a2.44 2.44 0 0 1 .73-1.52c-2.54-.29-5.21-1.27-5.21-5.65 0-1.25.45-2.27 1.18-3.07-.12-.29-.51-1.45.11-3.03 0 0 .97-.31 3.15 1.17a10.92 10.92 0 0 1 5.76 0c2.19-1.48 3.15-1.17 3.15-1.17.62 1.58.23 2.74.12 3.03.73.8 1.17 1.82 1.17 3.07 0 4.39-2.68 5.35-5.23 5.64.41.36.78 1.06.78 2.13v3.11c0 .31.2.66.8.56A11.4 11.4 0 0 0 12 .8Z"/></symbol>
       <symbol id="i-windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 4.8 10.5 3.6v7.8H2zM11.7 3.4 22 2v9.4H11.7zM2 12.6h8.5v7.8L2 19.2zm9.7 0H22V22l-10.3-1.4z"/></symbol>
+      <symbol id="i-linux" viewBox="0 0 28 28"><path d="M5 5Q13 4 23 5C25 5 26 7 25 10L25.5 19Q26 22 22 22.5L5 23Q2 23 2.6 19L3 8C3 6 4 5 5 5ZM8 10L12 14 8 18M15 17.7L20 17"/></symbol>
       <symbol id="i-android" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M.6 18.3C1 12 5.5 8 12 8s11 4 11.4 10.3ZM5.75 14a1.1 1.1 0 1 0 2.2 0 1.1 1.1 0 0 0-2.2 0m10.3 0a1.1 1.1 0 1 0 2.2 0 1.1 1.1 0 0 0-2.2 0"/><path stroke-width="1.35" d="m5 4.5 3 5m11-5-3 5"/></symbol>
       <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
       <symbol id="i-external" viewBox="0 0 24 24"><path d="M5 19 19 5H6m13 0v13"/></symbol>
@@ -472,6 +488,7 @@
           <div class="actions platforms">
             <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-exe><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
             <a class="btn outline" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk><svg class="icon" aria-hidden="true"><use href="#i-android"/></svg>Download for Android</a>
+            <a class="btn" href="#linux" data-linux hidden><svg class="icon" aria-hidden="true"><use href="#i-linux"/></svg>Get Whitey for Linux</a>
             <a class="btn outline try" href="#playground" hidden><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>Try the whiteboard</a>
           </div>
           <div class="promises"><span>Free &amp; open source</span><span>No account</span><span>Works offline</span></div>
@@ -759,7 +776,9 @@
           <label class="demo-picker">Try a demo<select aria-label="Interactive demos"></select></label>
           <div class="experiments" role="group" aria-label="Interactive demos">
             <button aria-pressed="true" aria-controls="flowchart">Flowchart</button>
+            <button aria-pressed="false" aria-controls="frame-focus">Frame Focus</button>
             <button aria-pressed="false" aria-controls="connected">Connected boards</button>
+            <button aria-pressed="false" aria-controls="sections">Reuse a section</button>
             <button aria-pressed="false" aria-controls="demo-connectors">Sticky connectors</button>
             <button aria-pressed="false" aria-controls="demo-references">Pictures &amp; links</button>
             <button aria-pressed="false" aria-controls="demo-zoom">Infinite canvas</button>
@@ -829,7 +848,7 @@
                 <button>Reset</button>
               </div>
               <h3>Move an idea. Keep the connection.</h3>
-              <p id="connector-help"><strong>Sticky connectors.</strong> Drag a note or use the arrow keys to move it. Try a different line shape. In Whitey, press C to connect two items, then add a label or change the arrowheads.</p>
+              <p id="connector-help"><strong>Sticky connectors.</strong> Drag a note or use the arrow keys to move it. Try a different route. In Whitey, press C to connect two items. Choose Detach to move or rotate the line on its own.</p>
             </article>
             <article id="demo-references" aria-label="Pictures & links sample" hidden>
               <div class="frame desk">
@@ -932,6 +951,126 @@
               <output aria-live="polite">Pick a train, pin it and clip the glowing windows.</output>
               <h3>One sketch. Two boards.</h3>
               <p>Try drawing a reflection under the train. Jump to its source and come back to your sketch. Zoom out to see how frame names stay readable. This sample keeps one clipping and clears when you reload.</p>
+            </article>
+            <article id="frame-focus" aria-label="Frame Focus sample" hidden>
+              <div class="frame focus-board">
+                <div class="focus-neighbours" aria-hidden="true">
+                  <div>
+                    <svg viewBox="0 0 140 90">
+                      <use href="#night-telescope"/>
+                    </svg>
+                    Find a view
+                  </div>
+                  <div>
+                    <svg viewBox="0 0 140 90">
+                      <use href="#night-easel"/>
+                    </svg>
+                    Give the talk
+                  </div>
+                  <svg class="focus-cat" viewBox="-7 -5 190 166">
+                    <use href="#whitey-sitting"/>
+                    <use href="#whitey-alert" transform="rotate(8 70 58)"/>
+                    <use href="#whitey-paw" transform="translate(62 134)"/>
+                    <use href="#whitey-paw" transform="translate(99 135) rotate(-5)"/>
+                  </svg>
+                  <svg class="focus-arrows" viewBox="0 0 800 450" preserveAspectRatio="none">
+                    <path d="M92 210q0 70 57 66m-20-16 21 16-19 17M669 134q60-7 61 71m-17-18 18 20 15-22"/>
+                  </svg>
+                </div>
+                <div class="focus-page">
+                  <button type="button" class="focus-title" aria-describedby="focus-help">Draw the rings</button>
+                  <svg class="focus-sky" viewBox="0 0 520 320" role="img" aria-label="Saturn against the stars. Draw on the sky in Frame Focus.">
+                    <defs>
+                      <path id="saturn-globe" d="M171 155C178 62 309 38 342 128c26 73-47 146-121 112-31-13-54-45-50-85Z"/>
+                      <clipPath id="saturn-bands"><use href="#saturn-globe"/></clipPath>
+                      <path id="sky-spark" d="M0-14Q1-1 11 0 1 1 0 15-1 2-11 1-2-1 0-14Z"/>
+                    </defs>
+                    <g stroke="#b6b6fc" stroke-width="3">
+                      <path d="m74 52 27 19 35-29 23 3m236 226 32-32 35 13 22-47" opacity=".64" stroke-dasharray="5 7"/>
+                      <path stroke-width="6" d="M74 52h1m26 19v1m35-30h1m22 3v1M395 271h1m31-32v1m35 13h1m21-47h1"/>
+                      <path d="M31 116h.5m37 155h1m221 11h1m-95-14h1m242-70h1M238 36h1m133 0h1m-48 19h1m58 140h1m65-158h1"/>
+                      <path d="m51 156 5 1m-2-4v7m124-65 8-1m-4-3v8m167 134 9-1m-5-4v9m88-88h7m-4-4v8"/>
+                    </g>
+                    <g stroke="#ffe392" fill="#ffe392">
+                      <use href="#sky-spark" x="409" y="54"/>
+                      <use href="#sky-spark" x="133" y="142"/>
+                      <use href="#sky-spark" transform="translate(164 275) scale(.8)"/>
+                    </g>
+                    <g transform="rotate(-18 260 160)">
+                      <use href="#saturn-globe" fill="#ffd387" stroke="#f6b678" stroke-width="5"/>
+                      <g clip-path="url(#saturn-bands)" stroke="none">
+                        <path d="M193 83q45 27 135 4l32 27q-92 29-192-4Z" fill="#ffb072"/>
+                        <path d="M154 126q102 25 207-2l3 16q-85 27-211 7Z" fill="#ffecb4"/>
+                        <path d="M155 175q121 23 209-6l-7 24q-119 26-209 3Z" fill="#fb9c69"/>
+                        <path d="M162 196q104 39 195 4l-8 5q-98 35-176 3Z" fill="#f18a67"/>
+                        <path d="M161 211q93 47 155 8q41-23 36-76l15 89-80 39-100-12Z" fill="#d77773"/>
+                        <path stroke="#fff2c6" stroke-width="6" d="M194 113q11-15 37-22m8-3 6-1"/>
+                      </g>
+                      <use href="#saturn-globe" stroke="#252342" stroke-width="3"/>
+                    </g>
+                    <g class="focus-ink" stroke="#fff7df" stroke-width="5"></g>
+                  </svg>
+                </div>
+              </div>
+              <div class="demo-actions">
+                <button type="button" class="focus-toggle" data-demo-start>Focus</button>
+                <button type="button" class="focus-rings" disabled>Add rings</button>
+                <button type="button" aria-label="Undo drawing" disabled><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+                <button type="button" aria-label="Redo drawing" disabled><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
+                <output aria-live="polite">Whole board</output>
+              </div>
+              <h3>One frame at a time.</h3>
+              <p id="focus-help">Double-tap <b>Draw the rings</b> or choose <b>Focus</b>. Sketch a ring around Saturn, then choose <b>Done</b> to see the whole board. Your drawing clears when you reload.</p>
+            </article>
+            <article id="sections" aria-label="Reuse a section sample" hidden>
+              <h3>What goes in your talk?</h3>
+              <p id="section-prompt">Copy the Talk plan from <i>Night Class</i>. Pick which linked frames to bring along.</p>
+              <fieldset class="talk-paper" aria-labelledby="section-prompt">
+                <div class="talk-heading hand" aria-hidden="true">
+                  <svg viewBox="-6 -4 150 106"><use href="#whitey-alert"/></svg>
+                  <span>Science club tonight<svg viewBox="0 0 220 14"><path d="M4 10Q77 1 214 4Q169 4 108 10"/></svg></span>
+                </div>
+                <div class="talk-choices">
+                  <label>
+                    <span class="talk-sticky hand" aria-hidden="true">
+                      <svg viewBox="0 0 140 90">
+                        <use href="#night-telescope"/>
+                      </svg>
+                      Find a view
+                    </span>
+                    <svg class="talk-arrow" aria-hidden="true"><use href="#talk-arrow"/></svg>
+                    <span class="talk-link"><input type="checkbox" value="source" data-items="2"/><span>Telescope view<small>+2 items</small></span></span>
+                  </label>
+                  <label>
+                    <span class="talk-sticky hand" aria-hidden="true">
+                      <svg viewBox="0 0 140 90">
+                        <path fill="#ffda82" d="M44 58C25 17 78-6 95 30c17 35-32 60-51 28Z"/>
+                        <path d="M40 40q-31 23-26 30c7 11 119-40 112-53q-2-6-32 4M19 65q46-6 100-45M42 28q18-1 33-13M68 73q17-5 28-15"/>
+                        <path d="M23 11q1 9 8 9-8 1-8 8-1-7-8-8 7 0 8-9m91 43v13m-7-7 14-1"/>
+                      </svg>
+                      Draw the rings
+                    </span>
+                    <svg class="talk-arrow" aria-hidden="true"><use href="#talk-arrow"/></svg>
+                    <span class="talk-link"><input type="checkbox" value="rings" data-items="34"/><span>Draw the rings<small>+34 items</small></span></span>
+                  </label>
+                  <label>
+                    <span class="talk-sticky hand" aria-hidden="true">
+                      <svg viewBox="0 0 140 90">
+                        <use href="#night-easel"/>
+                      </svg>
+                      Give the talk
+                    </span>
+                    <svg class="talk-arrow" aria-hidden="true"><use href="#talk-arrow"/></svg>
+                    <span class="talk-link"><input type="checkbox" value="angle" data-items="26"/><span>Look side-on<small>+26 items</small></span></span>
+                  </label>
+                </div>
+              </fieldset>
+              <div class="talk-save">
+                <output aria-live="polite"></output>
+                <button type="button" class="btn small primary"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download .whitey</button>
+              </div>
+              <p role="alert" hidden>Couldn’t load Night Class. Check your connection and try the download again.</p>
+              <p>Edit all three notes in Whitey. Each note keeps its link only if you include its frame.</p>
             </article>
             <article id="demo-zoom" aria-label="Infinite canvas sample" hidden>
               <div class="frame zoom"></div>
@@ -1160,7 +1299,7 @@
             <h3>A pen that follows your hand.</h3>
             <p><b>QuickMenu.</b> Right-click or tap with three fingers for eight shortcuts. Tap Whitey’s paw to swap tools for colors.</p>
             <p><b>Pen feel.</b> Try your pressure, set up your pen buttons and hover to preview the tip. Smooth wobbles with Steady lines and save three favorite pens.</p>
-            <p><b>Shape recognition.</b> Hold a rough stroke to straighten it into a line, arrow, box, ellipse, or triangle. Change the dashes, opacity, and color.</p>
+            <p><b>Shape recognition.</b> Hold a rough stroke to straighten it into a line, arrow, box, ellipse, or triangle. Select a line to drag either end or rotate it, even over a picture.</p>
             <p><b>Pen gestures.</b> Circle Whitey’s face to move the sketch. Scratch across the stray lines to erase them. Tap to confirm or keep drawing. Turn gestures on in Pen and buttons.</p>
             <p><b>Eraser.</b> Cut a small gap or erase a whole stroke. Undo brings it back.</p>
           </div>
@@ -1199,9 +1338,9 @@
             <p><b>PDF pages.</b> Put two pages of a field guide side by side. Circle the sun, highlight the train windows and save the night scene first. Your marks stay editable on the board. <a href="/media/fuji-study.pdf" download="Whitey-Fuji-study.pdf">Download the two-page study (PDF)</a></p>
             <p><b>Big boards.</b> Pan across a wall of sketches and reference photos. Whitey draws what’s in view and uses smaller previews while you work.</p>
             <p><b>Edge stickers.</b> Drag a note or picture to either side of the board. Tap the sticker to peek, tick a task or keep a reference in sight as you draw and zoom. Pick Return to go back to its original spot.</p>
-            <p><b>Notes &amp; text.</b> Open Board tools → Note &amp; sticker to add a picture, choose the paper and pick a sticker. For text boxes, use one of five fonts or add your own.</p>
+            <p><b>Notes &amp; text.</b> Open Board tools → Note &amp; sticker to add a picture, choose the paper and pick a sticker. For text boxes, use one of five fonts or add your own. On a phone, the words stay above the keyboard as you type.</p>
             <p><b>Ideas to sticky notes.</b> Paste a list or select handwriting. Review the lines, then make separate notes or one checklist.</p>
-            <p><b>Pictures.</b> Paste a screenshot, drop in a file or use the Picture tool. Resize, rotate or lock it in place.</p>
+            <p><b>Pictures.</b> Paste a screenshot, drop in a file or use the Picture tool. Resize, rotate or lock it in place. If you switch boards while a picture loads, Whitey cancels the paste.</p>
             <div class="upcoming">
               <p><b>Flip &amp; trace.</b> Flip a picture, drawing, shape or group sideways or upside down. Fade a picture with See-through and trace over it.</p>
               <p><b>Link cards.</b> Paste a YouTube, Pinterest, Spotify or AO3 link, or use <b>+ Add → Link</b>. Press Ctrl+K to attach a link to a note, picture, text box or shape.</p>
@@ -1237,7 +1376,8 @@
             <h3>From a sketch to a plan.</h3>
             <p><b>Turn into shape.</b> Select one ink outline. Preview a box, ellipse, triangle or diamond and keep the writing inside. Double-tap a shape to edit its label.</p>
             <p><b>Insert step.</b> Pick an arrow attached at both ends. Add a box or sticky in the middle and preview Make Room if the gap is tight. Undo restores the whole connection.</p>
-            <p><b>Board frames.</b> Name a section and move its contents together. Link a note to a frame or saved Spot on the same board. Back returns you to your previous view.</p>
+            <p><b>Board frames.</b> Name a section and move its contents together. Link a note to a frame or a saved Spot. Back takes you to your previous view.</p>
+            <p><b>Frame Focus.</b> Double-tap a frame title. Draw, erase or rearrange the pieces inside while the rest of the board stays put. Tap Done to return to your previous view. <a href="#frame-focus" class="rail-jump" hidden>Try it with Saturn</a></p>
             <p><b>Checklists.</b> Turn lines on a sticky into bullets or checkboxes. In Find, choose Unchecked to see what’s left by frame and tick the original line.</p>
             <a class="flow-jump" href="#flowchart" hidden>Try the flowchart <span aria-hidden="true">↗</span></a>
           </div>
@@ -1259,14 +1399,16 @@
             <h3>Keep every piece in reach.</h3>
             <p><b>Make it text.</b> Circle handwriting, check the words and turn them into editable text or mind map branches. Keep the ink too if you like.</p>
             <p><b>Mind maps.</b> Grow a sticky note into a story tree. Paste an outline, fold a branch to focus, then copy the map back to a Markdown list.</p>
-            <p><b>Sticky connectors.</b> Drag between ideas. End an arrow in empty space to continue with a new sticky or text box. The lines follow when you move.</p>
-            <p><b>Selection & layers.</b> Lasso just the handwriting over a picture, or pick only pictures, text and notes, or shapes and connectors. Group, align, lock or reorder layers.</p>
+            <p><b>Sticky connectors.</b> Choose Connector to link ideas that move together. End a connector in empty space to add a sticky or text box. Line and Arrow stay where you draw them. <a href="/media/line-handles.png" data-title="Drag either endpoint or use the round arrow to rotate the line">See the line handles</a>.</p>
+            <p><b>Select similar.</b> Pick one yellow sticky note to find others of the same type and color in your view or focused frame. Lasso just the ink on a picture.</p>
+            <p><b>Layers.</b> Search by name or filter by frame, type or lock. Move a single stroke or choose <b>Select multiple</b> to move several layers together. See <a href="/media/layers-phone.png?v=023" data-title="Two notes selected in the Talk plan frame">Layers</a> and the <a href="/media/selection-phone.png?v=021" data-title="Selected ink on a phone">selection tools</a> on a phone.</p>
             <p><b>Tidy Up.</b> Preview rows, columns or a grid. For a smaller change, drag one item until the guides show equal gaps. Make Room opens a strip of space without cutting a stroke.</p>
             <p><b>Organize boards.</b> Star a favorite and group drafts in a collection. Backlinks show which ideas point here, grouped by frame or saved Spot.</p>
-            <p><b>Tabs & history.</b> Keep up to 30 boards open with separate undo histories. Reopen closed tabs for 30 days or pick from eight recent file previews.</p>
-            <p><b>Connected boards.</b> In Find, choose Open boards to search your tabs, including unchecked tasks and handwriting Whitey has already read. Preview a result, pin a frame or a saved Spot beside your drawing, then clip just the detail you want to trace. <a href="#connected" class="rail-jump" hidden>Try connected boards</a></p>
+            <p><b>Tabs &amp; history.</b> Keep up to 30 boards open, each with its own Undo. With a tab focused, use the arrow keys to switch boards and F2 to rename one. Reopen closed tabs for 30 days or choose from eight recent files.</p>
+            <p><b>Board tools → Copy section.</b> See what belongs to a frame, including ink beyond its edges. Choose loose strokes and linked frames, then move the outline to preview the fit. For a section you use often, choose <b>My Stuff → Save selection</b>. <a href="#sections" class="rail-jump" hidden>Try the talk plan</a></p>
+            <p><b>Connected boards.</b> Use Find → Open boards to search tabs, unchecked tasks and recognized handwriting. Pin a frame or Spot to trace a detail. For a frame you want to change, use <b>Peek &amp; pin → Bring editable copy</b>. The original stays as it was. <a href="#connected" class="rail-jump" hidden>Try connected boards</a></p>
             <p><b>Link and return.</b> Link a note, shape, picture or text to a place in another tab. Back restores your view and drawing tool. Links between tabs stay on your device. A clipping travels with the board as its own picture.</p>
-            <p><b>Find handwriting.</b> Search typed notes and text with Ctrl+F. With recognition enabled, Find also reads handwriting on your device. Results depend on your language and penmanship.</p>
+            <p><b>Find handwriting.</b> Press Ctrl+F or tap the magnifier to find typed words. On supported Windows and Android devices, turn on handwriting recognition to search your pen strokes too.</p>
           </div>
           <div class="reel">
             <div class="screen">
@@ -1300,11 +1442,12 @@
         <article id="present" class="feature">
           <div>
             <h3>Show how the story took shape.</h3>
-            <p><b>Semantic Zoom.</b> Zoom out and frame names stay readable. Tap one to focus, then use Back to return. <b>Mini-map.</b> Find a board frame or saved Spot. Reorder frames for a presentation without changing the layers, then present or export one section at a time.</p>
+            <p><b>Semantic Zoom.</b> Zoom out to see frame names. When space is tight, the names wrap and the item counts tuck away. Tap a name to zoom in, then use Back to return. See Night Class <a href="/media/frame-titles.jpg?v=021" data-title="Six frames on the Night Class board">on desktop</a> or <a href="/media/frame-titles-phone.png" data-title="All six frames on a phone">on a phone</a>.</p>
+            <p><b>Mini-map.</b> Find a frame or saved Spot. Reorder frames for a presentation without changing the layers, then present or export one section at a time.</p>
             <p><b>Time-lapse.</b> Tap Record, then draw. Tap Whitey’s camera to replay your work and save a GIF or video. <a href="/media/replay-4k.mp4" download="Whitey-Fuji-4K.mp4">Download the 4K Fuji sketch</a> (15 seconds, 5.2 MB).</p>
             <p><b>Present mode.</b> Order your Spots like slides. Press F5 on Windows to hide the tools and glide between views with the arrow keys.</p>
             <p><b>Point things out.</b> Guide the eye with a laser or spotlight. Underline a word with ink that fades in two seconds and leaves the board untouched. <a href="/media/point.mp4" data-watch="point-demo">Watch the 10-second demo</a></p>
-            <p><b>Export.</b> Save the board, selection, or visible area as PNG, JPG, SVG, or PDF. With <b>Frames to PDF</b>, choose frames and set a page order just for that file.</p>
+            <p><b>Export.</b> Save the board, selection, or visible area as PNG, JPG, SVG, or PDF. Use <a href="/media/frame-contents.png" data-title="Two loose lines around Saturn and a star at the PDF page edge">Check frame contents</a> to compare what moves with a frame and what fits on the PDF page. Attach loose marks you want to keep. In <b>Frames to PDF</b>, choose the page order.</p>
           </div>
           <div class="reel">
             <div class="screen">
@@ -1364,11 +1507,11 @@
         <article id="save" class="feature">
           <div>
             <h3>Pick up where you left off.</h3>
-            <p><b>Device handoff.</b> Sketch on your phone and keep drawing on Windows. Save the board, move the file by USB or a file app, then compare the code on both screens. Whitey checks the pictures and custom fonts before opening a separate tab.</p>
+            <p><b>Device handoff.</b> Keep drawing on another device. Take the whole board or choose <b>Selection</b> for just the section you reviewed. Move the file by USB or a file app and compare the codes. Whitey checks pictures and fonts before opening a separate copy.</p>
             <p><b>Share as image.</b> Preview a selection on paper or a transparent background. Copy a PNG on Windows or choose an app on Android. You can also save the PNG.</p>
             <p><b>Storage.</b> Check how much space unused pictures and fonts take up. Review them in Preferences → Saving before removing anything.</p>
-            <p><b>Local autosave.</b> Work offline without an account. Choose when Whitey saves and how often it makes a backup.</p>
-            <p><b>Backup previews.</b> Keep up to 60 snapshots per board. Preview a backup and compare it with your board. If the last save is damaged, Whitey looks for an intact copy, even in older backups.</p>
+            <p><b>Local autosave.</b> Switch boards mid-sentence and come back to your last words. Choose how often to save and back up your work. If a save fails when you close the Windows app, keep your boards open, free up space and try again.</p>
+            <p><b>Backup previews.</b> Compare up to 60 snapshots. Whitey saves a copy before restoring. Tap Undo to bring back your drawing, paper, saved places and zoom together.</p>
             <p><b>Portable copies.</b> Leave hidden items and tucked references out of a shared .whitey file. If pictures or fonts are missing, Whitey warns you before you save.</p>
           </div>
           <div class="reel">
@@ -1527,7 +1670,8 @@
       <section class="section shell" id="download" tabindex="-1">
         <h2>Get Whitey<span>.</span></h2>
         <p class="intro">Free under the MIT license. No sign-up, ads, or subscription.</p>
-          <p id="release-note" data-version="0.1.45" hidden><b>New in v0.1.45</b> Move an editable board between devices and compare file codes before you open it. <a href="#save">See Device handoff</a></p>
+          <p id="stable-note" data-version="0.2.2" hidden><b>New in v0.2.2</b> In Layers, choose Select multiple and tap each row you want. Menu now fits on small phones. Resize a tilted shape or group without changing its angle. Windows updates keep your startup choice, and uninstall removes Whitey’s startup entry for your account. <a href="#organize">See how to organize a board</a></p>
+          <p id="release-note" data-version="0.2.3" hidden><b>New in v0.2.3</b> Focus on one frame, select matching notes and move layers together. Check what prints on a PDF page. Drag either end of a line or rotate it. Android Back closes Layers before leaving the frame. <a href="#frame-focus" hidden>Try Frame Focus</a></p>
         <div class="downloads platforms">
           <article>
             <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows</h3>
@@ -1547,6 +1691,30 @@
             <details><summary>Installing the APK and older phones</summary>
               <p>Whitey is distributed on GitHub. Open the downloaded APK on your Android device and follow the system installer. For older ARM devices, use the <a href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk32>32-bit APK</a>.</p>
               <a href="/media/phone.jpg" data-title="Whitey on Android">See Whitey on a phone <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+            </details>
+          </article>
+          <article id="linux" tabindex="-1">
+            <div>
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-linux"/></svg> Linux</h3>
+              <p>Sketch Saturn’s rings from two angles. Zoom out to see the whole lesson. <a href="/media/night-class-linux.png" data-title="Night Class in Whitey on Linux">See Night Class on Linux</a></p>
+            </div>
+            <div>
+              <a class="btn primary" data-guide href="https://github.com/JoshuaSayo/whitey/blob/main/docs/LINUX.md">Linux setup guide</a>
+              <a class="btn primary" data-flatpak hidden><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download Flatpak</a>
+              <small>x86-64 <span data-meta="flatpak"></span></small>
+            </div>
+            <details>
+              <summary>Install, update and keep a copy</summary>
+              <p>Set up <a href="https://flatpak.org/setup/" target="_blank" rel="noopener">Flatpak and Flathub</a> on your desktop. Whitey comes directly from <a data-linux-source href="https://github.com/JoshuaSayo/whitey/releases" rel="noopener" target="_blank">GitHub</a>. Stay online for installation and updates. The first install may also download the GNOME runtime.</p>
+              <div data-package hidden>
+                <p>Check that the SHA-256 of your download matches this one.</p>
+                <code data-linux-digest></code>
+                <p>Close Whitey. Open a terminal in the download folder and run this command. To keep your boards, update from the same Linux account.</p>
+                <code data-install></code>
+                <button type="button" data-copy-install>Copy command</button>
+                <span role="status" data-copy-result></span>
+              </div>
+              <p>Open Whitey from your applications menu and draw offline. Use <b>Boards &amp; backups → Save a copy</b> to keep a file outside the app. You can label handwriting by typing. Automatic recognition is unavailable on Linux.</p>
             </details>
           </article>
         </div>
@@ -1569,28 +1737,28 @@
             <p>Your boards work offline. You’ll need a connection for downloads, update checks, and optional handwriting language files. Whitey asks before installing updates. The release notes and searchable Help guide are available inside the app.</p>
           </details>
           <details><summary>Where do my boards live?</summary>
-            <p>On Windows, look in <code>Documents\Whitey</code>. On Android, boards live in the app’s storage. Save a copy outside the app before uninstalling. To move a board, choose <b>Boards &amp; backups → Device handoff</b>. Transfer the <code>.whitey</code> file yourself, then choose <b>To here</b> on your other device. Each copy saves separately. For files over 32 MB, use <b>Save a copy as…</b> and <b>Open a board file…</b>.</p>
+            <p>On Windows, look in <code>Documents\Whitey</code>. Android and Linux keep boards in private app storage. Save a copy outside the app before uninstalling. In <b>Boards &amp; backups → Device handoff</b>, choose a whole board or a selection up to 32 MB. Move the <code>.whitey</code> file yourself, then choose <b>To here</b> on your other device. Each copy saves separately. For larger boards, use <b>Save a copy as…</b> and <b>Open a board file…</b>.</p>
           </details>
           <details><summary>Can I use my drawing tablet?</summary>
-            <p>Whitey uses Windows Ink for pressure input. Check that Windows Ink is enabled in your tablet driver. A mouse draws at a consistent width. Android supports touch and styluses such as the S Pen.</p>
+            <p>Whitey uses Windows Ink for pressure input. Check that Windows Ink is enabled in your tablet driver. A mouse draws at a consistent width. Android supports touch and styluses such as the S Pen. On Linux, pen pressure and buttons depend on your tablet and driver.</p>
           </details>
           <details><summary>Can I undo a crop after saving?</summary>
-            <p>Yes. Select the picture, choose Crop and press Restore original. An editable board keeps the original pictures. To share just the visible art, use a PNG export. My Stuff and unplaced script lines stay on your device. Whitey 0.1.33 keeps the same board format as 0.1.32. Use either version or newer on your other devices.</p>
+            <p>Yes. Select the picture, choose Crop and press Restore original. An editable copy keeps the original picture, even when you hand off just a section. To share only the visible art, export a PNG.</p>
           </details>
           <details><summary>How do I record my drawing?</summary>
-            <p>Open Menu &gt; Comics &amp; replay &gt; Time-lapse and choose Record. Tap Whitey’s camera to pause. Export the whole process or choose 15, 30 or 60 seconds. GIF works offline. Choose 720p, 1080p, 1440p or 4K for MP4 or WebM on compatible devices. Currently hidden layers stay out of the clip. Review it before sharing, since it can show earlier edits.</p>
+            <p>Open Menu &gt; Comics &amp; replay &gt; Time-lapse and choose Record. Tap Whitey’s camera to pause. You can watch the replay while Whitey checks which video formats your device supports. Export the whole process or choose 15, 30 or 60 seconds. GIF works offline. Choose 720p, 1080p, 1440p or 4K for MP4 or WebM on compatible devices. Currently hidden layers stay out of the clip. Review it before sharing, since it can show earlier edits.</p>
           </details>
           <details><summary>Can I turn handwriting into a mind map?</summary>
-            <p>Yes. Lasso the pen strokes and choose Make it text, then Mind map. Check the words on each line. Start a new map with the first line as its title or add every line beneath an existing topic. Leave a line empty to keep its ink.</p>
+            <p>Yes. Lasso the pen strokes and choose Make it text, then Mind map. Check the words on each line. On Linux, type the words yourself. Start a new map with the first line as its title or add every line beneath an existing topic. Leave a line empty to keep its ink.</p>
           </details>
           <details><summary>How do I search handwriting?</summary>
-            <p>Open Find and enter a word. Windows uses its installed handwriting recognizer. On Android, download the English or Filipino model when prompted. Try the beginning of a word if a full match doesn’t show up.</p>
+            <p>Open Find and enter a word. Windows uses its installed handwriting recognizer. On Android, download the English or Filipino model when prompted. On Linux, search the labels you typed for your pen marks. Try the beginning of a word if a full match doesn’t show up.</p>
           </details>
           <details id="coming-from"><summary>Can I bring work over from Canva or another app?</summary>
             <p>Export your design as a PNG or JPG, then drop it onto the board. You can also paste text or screenshots. A pasted picture is one layer. Original source layers stay in the other app.</p>
           </details>
           <details><summary>Can I use Whitey in a browser or on a Mac?</summary>
-            <p>The full app runs on Windows and Android. The <a href="#playground">web demo</a> offers a few drawing tools on a sample board. It doesn’t save your edits or open your files. There’s no macOS, Linux, iPhone, or iPad release yet.</p>
+            <p>Whitey runs on Windows, Android and <a href="#linux">x86-64 Linux</a>. The <a href="#playground">web demo</a> offers a few drawing tools on a sample board. It doesn’t save your edits or open your files. There’s no macOS, iPhone, or iPad release yet.</p>
           </details>
         </div>
       </section>

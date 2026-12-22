@@ -166,6 +166,71 @@ test.describe("find in handwriting", () => {
     await expect(bar.locator(".find-count")).toHaveText("1 of 1", { timeout: 8000 });
   });
 
+  test("closing Find or switching to unchecked lines dismisses the Android handwriting offer", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 716 });
+    await open(page, { mobile: true, items: HANDWRITTEN, ink: { texts: WORDS, download: true } });
+    const bar = page.locator("#find-bar");
+    const hint = page.locator(".find-hint");
+    await page.locator(".find-btn").click();
+    await bar.locator("input").fill("Hana");
+    await expect(hint.getByText("Not now")).toBeVisible();
+    await bar.getByRole("button", { name: "Close find" }).click();
+    await expect(hint).toBeHidden();
+    await page.locator(".find-btn").click();
+    await expect(hint.getByText("Not now")).toBeVisible();
+    const tasks = bar.getByRole("button", { name: "Unchecked", exact: true });
+    await tasks.click();
+    await expect(hint).toBeHidden();
+    await tasks.click();
+    await expect(hint).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(hint).toBeHidden();
+  });
+
+  test("a phone keyboard leaves the typed match and handwriting actions usable", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 716 });
+    await open(page, { mobile: true, items: HANDWRITTEN, ink: { texts: WORDS, download: true } });
+    await page.locator(".find-btn").click();
+    await page.setViewportSize({ width: 360, height: 461 });
+    const bar = page.locator("#find-bar");
+    const hint = page.locator(".find-hint");
+    await bar.locator("input").fill("Hana");
+    await expect(bar.locator(".find-count")).toHaveText("1 of 1");
+    await expect(page.locator(".find-ping")).toBeVisible();
+    const box = (await hint.boundingBox())!;
+    const match = await onScreen(page, "n1");
+    expect(match.y).toBeGreaterThanOrEqual(box.y + box.height);
+    expect(match.y + match.h).toBeLessThanOrEqual((await page.locator(".save-state").boundingBox())!.y);
+    const later = hint.getByRole("button", { name: "Not now" });
+    await expect(later).toBeInViewport({ ratio: 1 });
+    expect(await later.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true);
+    await later.click();
+    await expect(hint).toBeHidden();
+    await expect(bar.locator(".find-count")).toHaveText("1 of 1");
+  });
+
+  test("Find keeps a note readable above a short keyboard and beside the landscape pen rail", async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 320 });
+    await open(page, { mobile: true, items: HANDWRITTEN, ink: { texts: WORDS, download: true } });
+    await page.locator(".find-btn").click();
+    const bar = page.locator("#find-bar");
+    await bar.locator("input").fill("Hana");
+    await expect(page.locator(".find-ping")).toBeVisible();
+    const dock = (await page.locator(".dock").boundingBox())!;
+    expect((await bar.boundingBox())!.x).toBeGreaterThanOrEqual(dock.x + dock.width);
+    expect((await view(page)).zoom * 18).toBeGreaterThanOrEqual(12);
+    await page.setViewportSize({ width: 320, height: 400 });
+    await expect.poll(async () => {
+      const note = await onScreen(page, "n1");
+      const prompt = (await page.locator(".find-hint").boundingBox())!;
+      const dock = (await page.locator(".dock").boundingBox())!;
+      return note.y >= prompt.y + prompt.height && note.y + note.h < dock.y && note.h >= 140 * (12 / 18);
+    }).toBe(true);
+    await bar.getByRole("button", { name: "Close find" }).click();
+    await expect(page.locator(".find-btn")).toBeVisible();
+    await expect(page.locator(".save-state")).toBeVisible();
+  });
+
   test("on Android it offers the one-time download first, and 'Not now' hides the offer", async ({ page }) => {
     await open(page, { mobile: true, items: HANDWRITTEN, ink: { texts: WORDS, download: true } });
     await page.locator(".find-btn").click();

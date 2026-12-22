@@ -194,6 +194,7 @@ h3 { font-size: clamp(26px,2.4vw,35px) }
 .feature:not([hidden]) ~ .feature:not([hidden]) { border-top: 1px solid var(--line); margin-top: 48px }
 .feature p, .template p, .downloads p, .questions p { margin-top: 17px; color: var(--gray); letter-spacing: -.014em }
 .feature b, .intro b { color: var(--text); font-weight: 640 }
+.feature p a[data-title], #linux p a[data-title] { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: .16em }
 .reel { min-width: 0 }
 .screen video, .screen img, .template img { border: 1px solid #dedde2; border-radius: 16px; width: 100%; background: #faf8ef; object-fit: contain; aspect-ratio: 1.6 }
 .still { display: block; position: relative }
@@ -255,7 +256,22 @@ details a { color: #5633bf; text-decoration: underline; text-underline-offset: .
 details .icon { display: inline; width: 16px; height: 16px; vertical-align: middle }
 .downloads details { font-size: 14px }
 .downloads summary { padding-bottom: 0 }
-#digest code { display: block; overflow-wrap: anywhere; margin-block: 6px }
+#digest code, #linux code { display: block; overflow-wrap: anywhere; margin-block: 6px }
+#linux { grid-column: 1 / -1; min-width: 0; scroll-margin-top: 92px }
+#linux h3 span { color: var(--plum); font: 600 22px "Caveat", cursive; transform: rotate(-5deg) }
+#linux code { padding: 12px 15px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); user-select: all }
+#linux [data-install] { hyphens: none; text-wrap: balance }
+@media (max-width: 360px) {
+  #linux code { font-size: 12px; padding-inline: 8px }
+}
+[data-copy-install] { min-height: 44px; color: var(--plum); font-weight: 650; text-underline-offset: .18em; text-decoration: underline }
+[data-copy-result] { margin-left: .6em; color: var(--gray) }
+@media (min-width: 851px) {
+  #linux { grid-row: auto; grid-template: auto auto / minmax(0, 1fr) minmax(280px, 38%); gap: 22px 36px }
+  #linux .btn { margin-top: 4px; width: 100% }
+  #linux small { margin: 14px 0 0 }
+  #linux details { grid-column: 1 / -1 }
+}
 .releases { justify-content: center; gap: 6px; font-weight: 560; margin: 28px auto 0; width: fit-content }
 .questions { display: grid; grid-template-columns: 37% 1fr; text-align: left; padding-top: 20px }
 .questions details:last-child { border-bottom: 1px solid var(--line) }

@@ -1,10 +1,9 @@
 name: Release
 
-# Push a tag like v0.2.0 (matching package.json) to build a signed Windows
-# installer and publish it with latest.json for the in-app updater.
+# Only stable tags can create a Windows updater, Android and Linux draft.
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "!v*-*"]
   workflow_dispatch:
 
 permissions:
@@ -16,10 +15,19 @@ permissions:
   artifact-metadata: write
 
 jobs:
+  linux:
+    uses: ./.github/workflows/linux.yml
+    permissions:
+      contents: read
+
   release:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Only stable versions go to the Windows and Android update channels
+        shell: bash
+        run: node -e "if (!/^\d+\.\d+\.\d+$/.test(require('./package.json').version)) process.exit(1)"
 
       - name: Check the signing key is configured
         shell: bash
@@ -68,6 +76,30 @@ jobs:
         continue-on-error: true
         with:
           subject-path: src-tauri/target/release/bundle/nsis/*-setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-upgrade-test
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  windows-upgrade:
+    name: Verify the signed Windows upgrade
+    needs: release
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-upgrade-test
+          path: download
+      - shell: pwsh
+        run: ./scripts/test-windows-upgrade.ps1 -BundleDirectory download
 
   android:
     name: Signed Android APKs
@@ -115,10 +147,39 @@ jobs:
           version=$(node -p "require('./package.json').version")
           gh release upload "v${version}" dist-android/*.apk --clobber --repo "$GITHUB_REPOSITORY"
 
+  attach-linux:
+    name: Attach the tested Flatpak
+    needs: [linux, release]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: whitey-linux
+          path: download
+      - name: Match the tested file to the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA256: ${{ needs.linux.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          test "$(gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          printf '%s  %s\n' "$SHA256" "download/Whitey_${version}_x86_64.flatpak" | sha256sum -c -
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/attest@v4
+        with:
+          subject-path: download/Whitey_*_x86_64.flatpak
+      - name: Upload the attested bundle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "v$VERSION" "download/Whitey_${VERSION}_x86_64.flatpak" --clobber --repo "$GITHUB_REPOSITORY"
+
   checksums:
     name: Checksums on the release page
-    # Runs last, when the installer and both APKs are on the draft.
-    needs: android
+    needs: [android, attach-linux, windows-upgrade]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -129,7 +190,10 @@ jobs:
           set -euo pipefail
           tag="v$(node -p "require('./package.json').version")"
           mkdir dl && cd dl
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.exe' --pattern '*.apk'
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.exe' --pattern '*.apk' --pattern '*.flatpak'
+          for suffix in x64-setup.exe android.apk android-32bit.apk x86_64.flatpak; do
+            test -s "Whitey_${tag#v}_$suffix"
+          done
           sha256sum -- * | sort -k2 > SHA256SUMS.txt
           cat SHA256SUMS.txt
           gh release upload "$tag" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"

@@ -44,9 +44,10 @@ export function viewForMatch(b: BBox, fontSize: number, view: View, w: number, h
   const inView = a.x >= 16 && a.y >= insets.top + 8 && c.x <= w - 16 && c.y <= h - insets.bottom - 8;
   const readable = fontSize * view.zoom >= READABLE_PX;
   if (inView && readable) return null;
-  const usableH = Math.max(120, h - insets.top - insets.bottom);
-  // Fit the item with room around it, at a zoom where its text is readable but not huge.
-  const fit = fitView(inflate(b, 24), w, usableH, 40, MAX_FIND_ZOOM);
+  const usableH = Math.max(1, h - insets.top - insets.bottom);
+  // On a phone the keyboard can leave less space than the usual margins.
+  const padding = usableH / 16;
+  const fit = fitView(inflate(b, Math.min(24, padding)), w, usableH, Math.min(40, padding), MAX_FIND_ZOOM);
   const zoom = Math.min(fit.zoom, Math.max(view.zoom, READABLE_PX / fontSize, 0.6));
   const cx = (b.minX + b.maxX) / 2;
   const cy = (b.minY + b.maxY) / 2;
@@ -196,11 +197,16 @@ export class FindBar {
       // Android resizes the board after the tapped result blurs its keyboard.
       // Re-aim only while visiting a line. A later pan or Back wins.
       const id = this.current;
-      if (!id || !this.tasks || (!this.editor.gliding && !this.ping)) return;
+      if (!id || (!this.editor.gliding && !this.ping)) return;
       requestAnimationFrame(() => {
-        if (id !== this.current || !this.open || this.editor.tool !== "hand") return;
-        const task = this.tasks?.find(t => t.id === id);
-        if (task && (this.editor.gliding || this.ping)) this.aimAtTask(task, 120);
+        if (id !== this.current || !this.open || (!this.editor.gliding && !this.ping)) return;
+        if (!this.tasks) {
+          const match = this.matches.find(m => m.id === id);
+          if (match) this.aimAtMatch(match, 120);
+          return;
+        }
+        const task = this.tasks.find(t => t.id === id);
+        if (task && this.editor.tool === "hand") this.aimAtTask(task, 120);
       });
     });
     document.getElementById("stage")!.addEventListener("pointerdown", () => {
@@ -422,7 +428,7 @@ export class FindBar {
           if (searching && !this.offerHidden) {
             text = ink.error
               ? "The handwriting download didn't finish. Check the internet and try again."
-              : `Find can read handwriting too. It needs a one-time ${(ink.status?.downloadSize ?? "20 MB").replace(" ", "\u00a0")} download from Google, then works offline.`;
+              : `Search handwriting offline with a one-time ${(ink.status?.downloadSize ?? "20 MB").replace(" ", "\u00a0")} download from Google.`;
             actions.push(["Download", () => void this.download(), "primary"], ["Not now", () => this.hideOffer()]);
           } else if (none) text = "No notes or text boxes have these words.";
           break;
@@ -505,10 +511,17 @@ export class FindBar {
     this.updateCount();
     this.markMatches();
     this.removePing();
-    const ed = this.editor;
     if (task) return this.visitTask(task);
-    const target = viewForMatch(m.bbox, matchLetterSize(m, ed.items), ed.view, ed.viewportW, ed.viewportH, this.hooks.insets());
-    if (target) ed.glideTo(target, 560, () => this.startPing());
+    this.aimAtMatch(m, 560);
+  }
+
+  private aimAtMatch(m: FindMatch, duration: number): void {
+    const ed = this.editor;
+    const last = this.hint.hidden ? this.bar : this.hint;
+    const top = last.offsetTop + last.offsetHeight;
+    const { bottom } = this.hooks.insets();
+    const target = viewForMatch(m.bbox, matchLetterSize(m, ed.items), ed.view, ed.viewportW, ed.viewportH, { top, bottom });
+    if (target) ed.glideTo(target, duration, () => this.startPing());
     else this.startPing();
   }
 

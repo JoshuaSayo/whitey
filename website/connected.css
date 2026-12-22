@@ -1,5 +1,10 @@
-#connected {
+#connected, #sections {
   scroll-margin-top: 80px;
+}
+.rail-jump {
+  color: var(--plum);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 #connected :is(button, input) {
   font:
@@ -232,5 +237,190 @@
   .rail-links {
     bottom: 2%;
     left: 2%;
+  }
+}
+
+/* Night Class. A sticky and its destination form one generous tap target. */
+#sections {
+  container-type: inline-size;
+}
+#sections p {
+  text-wrap: pretty;
+}
+.talk-paper {
+  margin: 22px 4px 24px 0;
+  padding: 3% 4% 4%;
+  min-width: 0;
+  border: 2px solid var(--edge);
+  border-radius: 22px 17px 20px 16px;
+  background: var(--dots), var(--panel, #fffaf0);
+  box-shadow: 3px 5px var(--edge);
+}
+.talk-heading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.3em;
+  margin-bottom: 4%;
+  font-size: clamp(23px, 6cqi, 48px);
+  line-height: 1;
+}
+.talk-heading > svg {
+  color: var(--outline);
+  width: 1.75em;
+  rotate: -9deg;
+}
+.talk-heading span {
+  position: relative;
+}
+.talk-heading span svg {
+  position: absolute;
+  inset: 94% 0 auto;
+  margin: auto;
+  width: 88%;
+  color: var(--accent);
+  stroke-width: 4;
+}
+.talk-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4%;
+}
+.talk-choices label {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  justify-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.talk-sticky {
+  display: grid;
+  justify-items: center;
+  width: 90%;
+  padding: 6% 2%;
+  color: #292443;
+  font-size: clamp(19px, 3.7cqi, 31px);
+  line-height: 1.1;
+  text-align: center;
+  background: #ffdf76;
+  box-shadow: 0 5px 9px #20113c29;
+  rotate: -3deg;
+}
+.talk-sticky svg {
+  width: 72%;
+}
+.talk-choices label:nth-child(2) .talk-sticky {
+  background: #e1ccff;
+  rotate: 2deg;
+}
+.talk-choices label:nth-child(3) .talk-sticky {
+  background: #9ee9d9;
+  rotate: -2deg;
+}
+.talk-arrow {
+  width: clamp(30px, 6cqi, 44px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-block: 6px;
+  color: var(--edge);
+  stroke-dasharray: 4 6;
+}
+.talk-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px dashed var(--edge);
+  border-radius: 11px 9px 10px 7px;
+  background: var(--page);
+  font-size: clamp(14px, 2cqi, 17px);
+  font-weight: 620;
+  line-height: 1.3;
+}
+.talk-link input {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  cursor: pointer;
+  flex: none;
+  accent-color: var(--plum);
+}
+.talk-link small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pencil);
+}
+.talk-choices label:has(:checked) .talk-arrow {
+  stroke-dasharray: none;
+  color: var(--plum);
+}
+.talk-choices label:has(:checked) .talk-link {
+  border: 1px solid var(--plum);
+  color: var(--plum);
+  background: var(--wash);
+}
+.talk-choices label:hover .talk-link {
+  border-color: var(--plum);
+}
+.talk-save {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.talk-save output {
+  color: var(--plum);
+  font-size: 16px;
+  font-weight: 650;
+}
+.talk-save button[aria-disabled] {
+  cursor: progress;
+  opacity: 0.65;
+}
+#sections [role="alert"] {
+  color: var(--text);
+  background: var(--wash);
+  padding: 12px;
+  margin-bottom: 14px;
+}
+@container (width < 575px) {
+  .talk-paper {
+    padding: 14px 3% 18px;
+  }
+  .talk-heading {
+    font-size: clamp(23px, 8cqi, 34px);
+  }
+  .talk-choices {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .talk-choices label {
+    align-items: center;
+    grid-template: auto / 38% 11% 51%;
+  }
+  .talk-sticky {
+    font-size: clamp(16px, 5cqi, 21px);
+    width: 100%;
+  }
+  .talk-sticky svg {
+    width: 60%;
+  }
+  .talk-arrow {
+    width: 91%;
+    rotate: -90deg;
+  }
+  .talk-link {
+    padding: 8px 6px;
+    gap: 6px;
+  }
+  .talk-save {
+    justify-content: center;
+  }
+  #sections p:last-child {
+    padding-right: 52px;
   }
 }

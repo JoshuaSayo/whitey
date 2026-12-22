@@ -1,3 +1,16 @@
+import { invoke } from "@tauri-apps/api/core";
+
+/** Some WebKitGTK versions omit the PNG from the paste event. Leave any
+ * populated event to the normal handler, including copied Whitey items. */
+export function omittedClipboardPng(event: ClipboardEvent): Promise<File | null> | undefined {
+  if (import.meta.env.TAURI_ENV_PLATFORM !== "linux" || event.type !== "paste" || !event.isTrusted) return;
+  const data = event.clipboardData;
+  if (!data || data.types.length || data.items.length || data.files.length) return;
+  return invoke<ArrayBuffer>("read_pasted_png").then(bytes =>
+    bytes.byteLength ? new File([bytes], "clipboard.png", { type: "image/png" }) : null,
+  );
+}
+
 /** Clipboard access can be unavailable in a mobile webview. The caller
  * keeps the outline selected for a manual Copy in that case. */
 export async function copyText(text: string): Promise<boolean> {

@@ -71,6 +71,8 @@ export interface PrefsHooks {
   setFingerDraws(on: boolean): void;
   alignmentGuides(): boolean;
   setAlignmentGuides(on: boolean): void;
+  connectOnHold(): boolean;
+  setConnectOnHold(on: boolean): void;
   straighten(): boolean;
   setStraighten(on: boolean): void;
   /** Steady lines (0 to 10) for the pen and the highlighter. */
@@ -151,7 +153,10 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text?
   return e;
 }
 
-function switchRow(label: string, hint: string, on: boolean, change: (on: boolean) => void | Promise<void>, id: string): HTMLElement {
+function switchRow(
+  label: string, hint: string, on: boolean, change: (on: boolean) => void | Promise<void>, id: string,
+  readBack?: () => boolean,
+): HTMLElement {
   const row = el("div", "pref-row");
   const words = el("div", "pref-words");
   words.append(el("div", "pref-label", label));
@@ -164,9 +169,20 @@ function switchRow(label: string, hint: string, on: boolean, change: (on: boolea
   sw.dataset.pref = id;
   sw.innerHTML = "<span></span>";
   sw.addEventListener("click", async () => {
+    if (sw.ariaBusy === "true") return;
     const next = sw.getAttribute("aria-checked") !== "true";
-    sw.setAttribute("aria-checked", String(next));
-    await change(next);
+    if (!readBack) {
+      sw.setAttribute("aria-checked", String(next));
+      return change(next);
+    }
+    // Keep focus while Windows confirms the change. It can refuse a write.
+    sw.ariaBusy = "true";
+    try {
+      await change(next);
+    } finally {
+      sw.setAttribute("aria-checked", String(readBack()));
+      sw.ariaBusy = "false";
+    }
   });
   row.append(words, sw);
   return row;
@@ -263,6 +279,13 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
       "straighten",
     ),
     switchRow(
+      "Connect on hold",
+      "When you hold to straighten a pen line or arrow between two items, attach its ends to them.",
+      hooks.connectOnHold(),
+      (on) => hooks.setConnectOnHold(on),
+      "connect-on-hold",
+    ),
+    switchRow(
       "Alignment guides",
       "Snap items to nearby edges, centers and equal gaps as you move them.",
       hooks.alignmentGuides(),
@@ -326,6 +349,7 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
           hooks.autostartOn(),
           (on) => hooks.setAutostart(on),
           "autostart",
+          hooks.autostartOn,
         ),
       );
     }

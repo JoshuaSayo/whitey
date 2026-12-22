@@ -16,22 +16,49 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 0 10px;
   pointer-events: auto;
   box-shadow: 0 3px 8px #31235f1c;
   color: #473791;
   background: #fbfaff;
   font: inherit;
+  font-size: 14px;
   font-weight: 600;
+  line-height: 1.125;
   cursor: pointer;
 }
+.semantic-titles button.compact {
+  justify-content: center;
+  padding: 2px 4px;
+  font-size: 12px;
+  line-height: 1.25;
+  border-radius: 10px;
+}
+.semantic-titles .compact small { display: none; }
+/* Android can enlarge text beyond the measured width, even beside a count. */
+.semantic-titles span {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.semantic-titles button:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
 .semantic-titles small {
+  flex: none;
+  font-size: 12px;
+  line-height: normal;
   margin-left: auto;
   background: #ebe5ff;
   padding: 3px 6px;
   border-radius: 9px;
 }
-.semantic-titles span,
 .reference-pin strong,
 .scope-hit span,
 .scope-hit small,
@@ -196,7 +223,7 @@ dialog:has(.connected) {
 .reference-pin {
   position: fixed;
   z-index: 9;
-  top: calc(var(--tabs-h) + 80px);
+  top: calc(var(--top-base) + 80px);
   right: 16px;
   width: min(270px, calc(100vw - 24px));
   border-radius: 18px;
@@ -204,7 +231,7 @@ dialog:has(.connected) {
   box-shadow: var(--shadow);
   border: 1px solid var(--line);
   padding: 7px;
-  max-height: calc(100dvh - var(--tabs-h) - 100px);
+  max-height: calc(100dvh - var(--top-base) - 100px);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -243,9 +270,18 @@ dialog:has(.connected) {
 .reference-pin.folded {
   width: min(170px, 50vw);
 }
-.reference-pin.folded :is(footer, .pin-image) {
+.reference-pin .pin-bring {
+  flex: none;
+  background: var(--accent-soft);
+}
+.reference-pin.folded :is(footer, .pin-image, .pin-bring) {
   display: none;
 }
+.connected.reference footer:has(button:nth-child(4)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.connected.reference footer button { min-height: 44px; }
 @media (max-width: 600px), (max-height: 480px) {
   .reference-pin {
     width: min(219px, calc(100vw - 20px));

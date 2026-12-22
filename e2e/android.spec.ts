@@ -178,6 +178,32 @@ for (const [name, size] of Object.entries(SIZES)) {
 test.describe("touch input", () => {
   test.use({ viewport: SIZES["phone portrait"], hasTouch: true, isMobile: true });
 
+  test("tablet fingers can grab both sides of a tilted note without hitting the toolbar or turn handle", async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 800 });
+    await open(page);
+    const cdp = await page.context().newCDPSession(page);
+    const box = () => page.evaluate(() => (window as any).whitey.renderer.selectionScreenBox());
+    await page.evaluate(() => {
+      const e = (window as any).whitey.editor;
+      e.commit([{ id: "n", type: "note", x: -120, y: -65, w: 240, h: 130, rot: Math.PI / 4,
+        color: "#fbeb85", text: "Draft", fontSize: 18 }], "Add note");
+      e.setTool("lasso");
+      e.select(["n"]);
+    });
+    await expect(page.locator("#contextbar")).toBeVisible();
+    for (const side of ["minY", "maxY"]) {
+      const before = await box();
+      const x = Math.round((before.minX + before.maxX) / 2);
+      const y = Math.round(before[side]) + (side === "minY" ? -8 : 8);
+      const opposite = side === "minY" ? "maxY" : "minY";
+      await fingerDrag(cdp, { x, y }, { x, y: y + 40 });
+      const after = await box();
+      expect(after[side] - before[side]).toBeCloseTo(40, 1);
+      expect(after[opposite]).toBeCloseTo(before[opposite], 1);
+      expect((await items(page))[0].rot).toBeCloseTo(Math.PI / 4);
+    }
+  });
+
   test("one finger draws; two fingers pinch to zoom without leaving a mark", async ({ page }) => {
     await open(page);
     const cdp = await page.context().newCDPSession(page);
@@ -205,6 +231,48 @@ test.describe("touch input", () => {
     it = await items(page);
     expect(it).toHaveLength(1);
     await expect(page.locator(".zoom-label")).not.toHaveText("100%");
+  });
+
+  test("swipe whole tool pages both ways without moving the board or editing ink", async ({ page }) => {
+    await open(page);
+    const cdp = await page.context().newCDPSession(page);
+    await fingerDrag(cdp, { x: 80, y: 300 }, { x: 300, y: 340 });
+    const before = await items(page);
+    const camera = await view(page);
+    await page.evaluate(() => {
+      const ed = (window as any).whitey.editor;
+      ed.setTool("lasso");
+      ed.selectAll();
+    });
+    const row = page.locator(".dock-scroll");
+    const rect = (await row.boundingBox())!;
+    const left = { x: rect.x + 16, y: rect.y + rect.height / 2 };
+    const right = { x: rect.x + rect.width - 16, y: left.y };
+    // Chromium can coast past a tool group before snapping. Read the final
+    // page once per gesture, even if it already crossed half a page on lift.
+    async function swipe(from: Pt, to: Pt) {
+      const motion = await row.evaluateHandle(el => ({
+        end: new Promise<number>(resolve => el.addEventListener("scrollend",
+          () => resolve(el.scrollLeft / el.clientWidth), { once: true })),
+      }));
+      await fingerDrag(cdp, from, to);
+      const offset = await motion.evaluate(m => m.end);
+      await motion.dispose();
+      expect(Math.abs(offset - Math.round(offset))).toBeLessThan(0.01);
+      return Math.round(offset);
+    }
+    let at = await swipe(right, left);
+    expect(at).toBeGreaterThan(0);
+    await expect(page.locator(".dock-done")).toBeInViewport({ ratio: 1 });
+    while (at > 0) {
+      const previous = at;
+      at = await swipe(left, right);
+      expect(at).toBeLessThan(previous);
+    }
+    expect(at).toBe(0);
+    expect(await row.evaluate(el => el.scrollLeft)).toBeLessThan(1);
+    expect(await view(page)).toEqual(camera);
+    expect(await items(page)).toEqual(before);
   });
 
   test("two fingers moving together pan the board", async ({ page }) => {
@@ -271,6 +339,11 @@ test.describe("touch input", () => {
 
 test.describe("updates inside the app", () => {
   test.use({ viewport: SIZES["phone portrait"], hasTouch: true, isMobile: true });
+
+  // The installed phone stays on the stable channel during Linux-only previews.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("whitey.e2e.androidVersion", "0.1.48"));
+  });
 
   const calls = (page: Page) => page.evaluate(() => (window as any).e2eAndroidCalls as unknown[][]);
   const newVersion = (page: Page) =>
@@ -360,6 +433,17 @@ test.describe("updates inside the app", () => {
     await expect(dlg.locator(".update-status")).toContainText("isn't on the releases page yet");
     await expect(dlg.locator(".update-status")).toContainText("your board is safe");
     expect((await calls(page)).some((c) => c[0] === "install")).toBe(false);
+  });
+
+  test("a Linux prerelease is never offered to a stable Android installation", async ({ page }) => {
+    await open(page);
+    await page.evaluate(async () => {
+      (window as any).e2eFeed = { version: "0.2.0-beta.1", notes: "Linux preview" };
+      await (window as any).whitey.checkForUpdates(true);
+    });
+    await expect(page.locator("#toast")).toContainText("Whitey is up to date");
+    await expect(page.locator(".update-pill")).toBeHidden();
+    expect((await calls(page)).map(c => c[0])).toEqual(["fetch"]);
   });
 
   test("Help explains updating on Android", async ({ page }) => {

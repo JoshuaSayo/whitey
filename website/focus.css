@@ -1,0 +1,70 @@
+/* A small Night Class whiteboard. Zoom the selected sheet, never its ink coordinates. */
+#frame-focus { scroll-margin-top: 84px; container-type: inline-size }
+.focus-board { display: grid; place-items: center; user-select: none }
+.focus-page {
+  width: 59%;
+  z-index: 1;
+  background: #f5efff;
+  border: 2px solid #9678e2;
+  padding: 0 1.1% 1.1%;
+  border-radius: 14px 11px 17px 13px;
+  box-shadow: 1px 4px #9277d648;
+}
+.focus-title {
+  display: block; width: 100%; min-height: 44px; padding-inline: 5px;
+  font: 650 clamp(14px, 2.4cqw, 20px)/1.25 Inter, sans-serif;
+  text-align: left; color: #5537a6; border-radius: 9px;
+}
+.focus-title:focus-visible { outline-offset: -2px }
+.focus-title:enabled:hover { text-decoration: underline; text-underline-offset: 3px }
+.focus-sky {
+  width: 100%;
+  background: radial-gradient(ellipse at 60% 40%, #51498b, #272550 70%, #202143);
+  border-radius: 7px 6px 10px 8px;
+  overflow: hidden;
+}
+.focus-neighbours { position: absolute; inset: 0; color: #312b41; pointer-events: none }
+.focus-neighbours > div {
+  position: absolute; padding: 2% 0; width: 17.5%;
+  background: #ffe39e; rotate: -5deg; left: 2%; top: 11%;
+  box-shadow: 0 4px 9px #38264d26;
+  font-size: 3.1cqw;
+}
+.focus-neighbours > div::before {
+  content: ""; position: absolute; top: -6%; left: 27%; width: 45%; height: 14%;
+  background: #beaeeeaf; rotate: 2deg;
+}
+.focus-neighbours > div + div { left: auto; right: 2%; top: 53%; background: #b4ebd9; rotate: 4deg }
+.focus-neighbours div svg { width: 88%; margin: 0 auto 5%; stroke-width: 3.5 }
+.focus-cat { position: absolute; width: 17%; left: 1.5%; bottom: 3%; stroke-width: 3.3 }
+.focus-arrows { position: absolute; inset: 0; width: 100%; height: 100%; stroke: var(--pencil); stroke-width: 4 }
+.focus-board.is-focused .focus-page { scale: 1.23; box-shadow: 0 0 0 3px #d3bcff }
+.focus-board.is-focused .focus-sky { cursor: crosshair; touch-action: none }
+.focus-board.is-focused .focus-neighbours { opacity: .23 }
+.focus-board .focus-title:disabled { opacity: 1 }
+#frame-focus .demo-actions { display: flex; align-items: center }
+#frame-focus .demo-actions button { min-width: 44px }
+#frame-focus .demo-actions button:has(svg) { padding: 8px }
+#frame-focus .focus-toggle { min-width: 76px }
+[data-motion=on] .focus-neighbours { transition: opacity .28s }
+[data-motion=on] .focus-page { transition: scale .3s, translate .3s, box-shadow .3s }
+[data-motion=on] .focus-ink .orbit { stroke-dasharray: 1; animation: add-orbit .75s ease-out }
+@keyframes add-orbit { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+@container (max-width: 590px) {
+  .focus-board { aspect-ratio: 1.05 }
+  .focus-page { width: 78%; padding: 0 2% 2%; translate: 0 20% }
+  .focus-board.is-focused .focus-page { scale: 1.18; translate: 0 6% }
+  .focus-neighbours > div { top: 4.5%; left: 9%; width: 23%; font-size: 4cqw }
+  .focus-neighbours > div + div { left: auto; top: 5%; right: 9% }
+  .focus-cat { bottom: auto; top: 12%; left: 37%; width: 26% }
+  .focus-arrows { display: none }
+  #frame-focus .demo-actions { gap: 8px; margin-top: 18px }
+  #frame-focus .demo-actions button { min-height: 44px }
+  #frame-focus .demo-actions output { width: 100%; text-align: left; margin: 4px 0 0 }
+}
+@container (max-width: 320px) {
+  .focus-board { aspect-ratio: 1 }
+  .focus-page { translate: 0 21% }
+  .focus-neighbours > div { width: 25%; font-size: 4.2cqw }
+  #frame-focus .demo-actions { gap: 6px }
+}

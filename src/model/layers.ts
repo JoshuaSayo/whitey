@@ -2,7 +2,8 @@ import {poseName} from "./pose";
 import { isPanel } from "./masks";
 import { styles } from "./lettering";
 import { bboxIntersects, itemBBox, itemsBBox } from "./geometry";
-import type { BBox, Item } from "./types";
+import { isHidden, type BBox, type Item } from "./types";
+import { normalizeForFind } from "./find";
 
 /**
  * One row of the Layers panel. A group is one row (with its members inside it),
@@ -109,6 +110,7 @@ const SHAPE_NAMES = { diamond: "Diamond", triangle:"Triangle", rect: "Rectangle"
 export function layerLabel(entry: LayerEntry, byId: ReadonlyMap<string, Item>): string {
   if (entry.panelId) {
     const p=byId.get(entry.panelId);
+    if (p && isHidden(p)) return "Hidden panel";
     return (isPanel(p)&&p.panel.name||"Panel")+" · "+Math.max(0,entry.ids.length-1)+(entry.ids.length===2?" item":" items");
   }
   if (entry.kind === "group") return `Group · ${entry.ids.length} items`;
@@ -117,6 +119,7 @@ export function layerLabel(entry: LayerEntry, byId: ReadonlyMap<string, Item>): 
 }
 
 export function itemLabel(it: Item): string {
+  if (isHidden(it)) return `Hidden ${layerType(it)}`;
   switch (it.type) {
     case "stroke":
       return it.highlight ? "Highlight" : "Drawing";
@@ -149,4 +152,106 @@ export function itemLabel(it: Item): string {
 /** Bounding box of a layer, for highlighting and thumbnails. */
 export function entryBBox(entry: LayerEntry, byId: ReadonlyMap<string, Item>): BBox {
   return itemsBBox(entry.ids.map((id) => byId.get(id)!));
+}
+
+export const layerTypes = {
+  note: "Notes", text: "Text", stroke: "Pen", highlight: "Highlights", image: "Pictures",
+  shape: "Shapes", connector: "Connectors", link: "Links", frame: "Frames", panel: "Panels", pose: "Poses",
+};
+
+function layerType(it: Item): keyof typeof layerTypes {
+  if (it.type === "shape") return it.frame ? "frame" : it.panel ? "panel" : it.connector ? "connector" : "shape";
+  return it.type === "stroke" && it.highlight ? "highlight" : it.type;
+}
+
+export interface LayerFilter {
+  query?: string;
+  type?: string;
+  frame?: string;
+  state?: string;
+}
+
+export interface LayerRow {
+  entry: LayerEntry;
+  childId?: string;
+}
+
+/** All filters must match the same item. A match inside a folder reveals just that child. */
+export function layerRows(
+  entries: readonly LayerEntry[], byId: ReadonlyMap<string, Item>, expanded: ReadonlySet<string>, filter: LayerFilter,
+): LayerRow[] {
+  const query = normalizeForFind(filter.query ?? "").trim();
+  const rows: LayerRow[] = [];
+  const active = query || filter.type || filter.frame || filter.state;
+  for (const entry of entries) {
+    if (active) {
+      const parentHit = !query || normalizeForFind(layerLabel(entry, byId)).includes(query);
+      const matches = entry.ids.filter(id => {
+        const it = byId.get(id)!;
+        if (filter.type && layerType(it) !== filter.type) return false;
+        if (filter.frame && it.frameId !== filter.frame) return false;
+        if (filter.state === "locked" && !it.locked) return false;
+        if (filter.state === "unlocked" && it.locked) return false;
+        if (filter.state === "hidden" && !isHidden(it)) return false;
+        if (filter.state === "visible" && isHidden(it)) return false;
+        if (parentHit || normalizeForFind(itemLabel(it)).includes(query)) return true;
+        if (isHidden(it)) return false;
+        const full = it.type === "note" || it.type === "text" ? it.text : it.type === "link" ? it.title : "";
+        return normalizeForFind(full).includes(query);
+      });
+      if (!matches.length) continue;
+      if (matches.length !== entry.ids.length || (!parentHit && isFolder(entry))) {
+        for (const childId of matches) rows.push({ entry, childId });
+        continue;
+      }
+    }
+    rows.push({ entry });
+    if (isFolder(entry) && expanded.has(entry.key)) for (const childId of entry.ids) rows.push({ entry, childId });
+  }
+  return rows;
+}
+
+/** Drawing rows are only a convenience. Real groups and clipped panels move as units. */
+export function movableLayers(items: readonly Item[], picked: ReadonlySet<string>): Set<string> | null {
+  const ids = new Set(picked);
+  const groups = new Set<string>();
+  let found = 0;
+  for (const it of items) {
+    if (it.panelId && picked.has(it.panelId)) ids.add(it.id);
+    if (!ids.has(it.id)) continue;
+    if (it.locked || isHidden(it) || (it.panelId && !picked.has(it.panelId))) return null;
+    if (it.groupId) groups.add(it.groupId);
+    found++;
+  }
+  if (!found || found !== ids.size) return null;
+  if (groups.size && items.some(it => it.groupId && groups.has(it.groupId) && !ids.has(it.id))) return null;
+  return ids;
+}
+
+/** Move to an explicit reference, independent of search results or collapsed rows.
+ * Focused moves reuse the frame's original slots so outside artwork stays put. */
+export function placeLayers(
+  items: readonly Item[], picked: ReadonlySet<string>, target: readonly string[], side: "above" | "below",
+  scope: readonly Item[] = items,
+): readonly Item[] {
+  const moving = movableLayers(items, picked);
+  if (!moving) return items;
+  const anchor = new Set(target.filter(id => !moving.has(id)));
+  if (!anchor.size) return items;
+  const block: Item[] = [], remaining: Item[] = [];
+  let at = -1;
+  for (const it of scope) {
+    if (moving.has(it.id)) block.push(it);
+    else {
+      if (anchor.delete(it.id) && (at < 0 || side === "above")) at = remaining.length + (side === "above" ? 1 : 0);
+      remaining.push(it);
+    }
+  }
+  if (anchor.size || at < 0 || block.length !== moving.size) return items;
+  const next = [...remaining.slice(0, at), ...block, ...remaining.slice(at)];
+  if (next.every((it, i) => it === scope[i])) return items;
+  if (scope === items) return next;
+  const members = new Set(scope.map(it => it.id));
+  let i = 0;
+  return items.map(it => members.has(it.id) ? next[i++] : it);
 }

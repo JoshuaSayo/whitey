@@ -21,8 +21,11 @@ export interface AddedAsset {
 
 export class AssetError extends Error {}
 
-type Ready = { state: "ready"; bitmap: ImageBitmap; full: boolean; touched: number };
-type Pending = { state: "loading"; done: Promise<void>; original: boolean; preview?: Ready };
+// A zoom can retain its previous preview. Null means this WebView could not resize it.
+type Ready = { state: "ready"; bitmap: ImageBitmap; full: boolean; touched: number; smaller?: ImageBitmap | null };
+type Pending = { state: "loading"; done: Promise<void>; original: boolean; preview?: Ready; zoom: boolean };
+const SETTLE_MS = 1500;
+const byteSize = (bitmap: ImageBitmap) => bitmap.width * bitmap.height * 4;
 type Entry = Pending | Ready | { state: "missing" };
 
 export class AssetStore {
@@ -33,6 +36,12 @@ export class AssetStore {
   private readonly previewSide: number;
   private readonly budget: number;
   private preparing = 0;
+  // A crop editor holds its bitmap between pointer events. Exports can also
+  // need full pixels after whenLoaded resolves, while waiting for fonts.
+  originalsInUse = () => false;
+  private detail = new Set<string>();
+  private reducing = false;
+  private reduceAfter = new Map<string, number>();
 
   constructor(private readonly platform: Platform) {
     this.previewSide = platform.mobile ? 1024 : 1536;
@@ -45,46 +54,111 @@ export class AssetStore {
 
   retain(names: readonly string[]) {
     const keep = new Set(names);
-    for (const [name, entry] of this.entries) if (!keep.has(name)) {
-      if (entry.state === "ready") entry.bitmap.close();
-      if (entry.state === "loading") entry.preview?.bitmap.close();
-      this.entries.delete(name);
+    for (const [name, entry] of this.entries) if (!keep.has(name)) this.release(name, entry);
+  }
+
+  private release(name: string, entry: Entry) {
+    this.reduceAfter.delete(name);
+    this.detail.delete(name);
+    if (entry.state === "ready") {
+      entry.bitmap.close();
+      entry.smaller?.close();
     }
+    if (entry.state === "loading") entry.preview?.bitmap.close();
+    this.entries.delete(name);
   }
 
   // Evict cold, off-screen pixels only. Keep current references and allow
   // exports and the crop editor to finish using their source images.
   trim(visible: ReadonlySet<string>) {
-    if (this.preparing || !this.entries.size) return;
+    // Called before each paint. The largest use of a photo wins, even if
+    // another copy is drawn as a thumbnail afterwards.
+    this.detail.clear();
+    if (this.preparing || !this.entries.size || this.originalsInUse()) return;
     const cold: [string, Ready][] = [];
     let bytes = 0;
-    const cutoff = Date.now() - 1500;
+    const cutoff = Date.now() - SETTLE_MS;
     for (const [name, entry] of this.entries) {
       if (entry.state !== "ready") continue;
-      bytes += entry.bitmap.width * entry.bitmap.height * 4;
+      bytes += byteSize(entry.bitmap) + (entry.smaller ? byteSize(entry.smaller) : 0);
       if (!visible.has(name) && entry.touched < cutoff) cold.push([name, entry]);
     }
     if (bytes <= this.budget) return;
     for (const [name, entry] of cold.sort((a,b) => a[1].touched - b[1].touched)) {
-      bytes -= entry.bitmap.width * entry.bitmap.height * 4;
-      entry.bitmap.close();
-      this.entries.delete(name);
-      if (bytes <= this.budget) break;
+      bytes -= byteSize(entry.bitmap) + (entry.smaller ? byteSize(entry.smaller) : 0);
+      this.release(name, entry);
+      if (bytes <= this.budget) return;
+    }
+    // A backup preview is optional when visible originals already fill the budget.
+    for (const entry of this.entries.values()) {
+      if (entry.state !== "ready" || !entry.smaller) continue;
+      bytes -= byteSize(entry.smaller);
+      entry.smaller.close();
+      entry.smaller = undefined;
+      if (bytes <= this.budget) return;
     }
   }
 
   bitmap(name: string, pixels = 0): ImageBitmap | null {
     const original = pixels > this.previewSide;
+    if (original) {
+      this.detail.add(name);
+      this.reduceAfter.delete(name);
+    }
     const e = this.entries.get(name);
     if (!e) { void this.load(name, original); return null; }
     if (e.state === "missing") return null;
     if (e.state === "loading") {
-      if (original) e.original = true;
+      if (original) e.original = e.zoom = true;
       return e.preview?.bitmap ?? null;
     }
     e.touched = Date.now();
     if (original && !e.full) void this.load(name, true, e);
+    // Only the on-board renderer supplies a positive display size. A thumbnail
+    // or export reading bitmap(name) must not change the requested resolution.
+    if (pixels > 0 && e.full && !this.detail.has(name) && !this.reduceAfter.has(name) &&
+        e.smaller !== null && Math.max(e.bitmap.width, e.bitmap.height) > this.previewSide) {
+      this.reduceAfter.set(name, e.touched + SETTLE_MS);
+      this.scheduleReduction();
+    }
     return e.bitmap;
+  }
+
+  private scheduleReduction() {
+    if (this.reducing || !this.reduceAfter.size) return;
+    this.reducing = true;
+    setTimeout(() => void this.reduceOriginals(), SETTLE_MS);
+  }
+
+  // One timer for all visible photos. A rapid zoom reversal cancels the
+  // pending reduction, and resizes without a cached preview run one at a time.
+  private async reduceOriginals() {
+    try {
+      for (const [name, due] of this.reduceAfter) {
+        if (this.preparing || this.originalsInUse()) break;
+        if (due > Date.now()) continue;
+        const e = this.entries.get(name);
+        if (e?.state !== "ready" || !e.full) {
+          this.reduceAfter.delete(name);
+          continue;
+        }
+        const small = e.smaller ?? await this.resize(e.bitmap);
+        if (this.entries.get(name) !== e || this.reduceAfter.get(name) !== due || this.preparing || this.originalsInUse()) {
+          if (small !== e.smaller) small?.close();
+          continue;
+        }
+        this.reduceAfter.delete(name);
+        if (!small) {
+          e.smaller = null;
+          continue;
+        }
+        e.bitmap.close();
+        this.entries.set(name, {state: "ready", bitmap: small, full: false, touched: e.touched});
+      }
+    } finally {
+      this.reducing = false;
+      this.scheduleReduction();
+    }
   }
 
   isMissing(name: string): boolean {
@@ -114,34 +188,42 @@ export class AssetStore {
           await e.done;
         } else if (!e?.full) await this.load(name, true, e);
         const ready = this.entries.get(name);
-        if (ready?.state === "ready") ready.touched = Date.now();
+        if (ready?.state === "ready") {
+          ready.touched = Date.now();
+          if (this.reduceAfter.has(name)) this.reduceAfter.set(name, ready.touched + SETTLE_MS);
+        }
       }));
     } finally { this.preparing--; }
   }
 
   private load(name: string, original: boolean, preview?: Ready): Promise<void> {
-    const entry: Pending = { state: "loading", done: Promise.resolve(), original, preview };
+    const entry: Pending = { state: "loading", done: Promise.resolve(), original, preview, zoom: this.detail.has(name) };
     this.entries.set(name, entry);
     entry.done = this.decode(name, entry);
     return entry.done;
   }
 
-  private async prepare(bitmap: ImageBitmap, entry?: Pending): Promise<Ready> {
+  private async resize(bitmap: ImageBitmap): Promise<ImageBitmap | null> {
     const k = this.previewSide / Math.max(bitmap.width, bitmap.height);
-    if (k < 1 && !entry?.original) {
-      try {
-        const small = await createImageBitmap(bitmap, {
-          resizeWidth: Math.max(1, Math.round(bitmap.width * k)),
-          resizeHeight: Math.max(1, Math.round(bitmap.height * k)),
-          resizeQuality: "high",
-        });
-        // A zoom or export request may arrive while resizing.
-        if (!entry?.original) {
-          bitmap.close();
-          return { state: "ready", bitmap: small, full: false, touched: Date.now() };
-        }
-        small.close();
-      } catch { /* older WebViews can render the original */ }
+    try {
+      const small = await createImageBitmap(bitmap, {
+        resizeWidth: Math.max(1, Math.round(bitmap.width * k)),
+        resizeHeight: Math.max(1, Math.round(bitmap.height * k)),
+        resizeQuality: "high",
+      });
+      if (Math.max(small.width, small.height) <= this.previewSide) return small;
+      small.close();
+    } catch { /* Older WebViews can render the original. */ }
+    return null;
+  }
+
+  private async prepare(bitmap: ImageBitmap, entry?: Pending): Promise<Ready> {
+    if (Math.max(bitmap.width, bitmap.height) > this.previewSide && !entry?.original) {
+      const small = await this.resize(bitmap);
+      // A zoom or export request may arrive while resizing.
+      if (!small || entry?.original) return { state: "ready", bitmap, full: true, touched: Date.now(), smaller: small };
+      bitmap.close();
+      return { state: "ready", bitmap: small, full: false, touched: Date.now() };
     }
     return { state: "ready", bitmap, full: true, touched: Date.now() };
   }
@@ -155,13 +237,14 @@ export class AssetStore {
       if (this.entries.get(name) !== entry) return;
       const bitmap = await createImageBitmap(new Blob([bytes as BlobPart], { type: assetMime(name) }));
       let ready = await this.prepare(bitmap, entry);
-      if (this.entries.get(name) !== entry) { ready.bitmap.close(); return; }
+      if (this.entries.get(name) !== entry) { ready.bitmap.close(); ready.smaller?.close(); return; }
       if (entry.original && !ready.full) {
         ready.bitmap.close();
         ready = { state: "ready", bitmap: await createImageBitmap(new Blob([bytes as BlobPart])), full: true, touched: Date.now() };
         if (this.entries.get(name) !== entry) { ready.bitmap.close(); return; }
       }
-      entry.preview?.bitmap.close();
+      if (entry.preview && entry.zoom) ready.smaller = entry.preview.bitmap;
+      else entry.preview?.bitmap.close();
       this.entries.set(name, ready);
     } catch (err) {
       if (this.entries.get(name) !== entry) return;

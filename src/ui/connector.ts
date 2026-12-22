@@ -1,4 +1,4 @@
-import { cleanConnector, connectShape, LABEL_LIMIT } from "../model/connectors";
+import { cleanConnector, connectShape, detachLine, LABEL_LIMIT } from "../model/connectors";
 import type { Connector, ShapeItem } from "../model/types";
 import type { Editor } from "../editor/editor";
 
@@ -15,14 +15,15 @@ const heads = [
 /** Options are staged until Apply, so editing style and label makes one undo step. */
 export function connectorMenu(p: HTMLElement, ed: Editor, item: ShapeItem, close: () => void): void {
   p.classList.add("connector-menu");
-  const wire = item.connector ? item : connectShape(item, ed.items, 14 / ed.view.zoom, true);
+  const wire = item.connector ? item : connectShape(item, ed.interactionItems, 14 / ed.view.zoom, true);
   const initial = wire.connector!;
   let route = initial.route, ends = initial.heads;
   const title = document.createElement("strong");
   const count = Number(!!initial.from) + Number(!!initial.to);
-  title.textContent = ["Free ends", "One end attached", "Both ends attached"][count];
+  title.textContent = item.connector ? ["Free ends", "One end attached", "Both ends attached"][count]
+    : ["Make a connector", "Attach one end", "Attach both ends"][count];
   const hint = document.createElement("span");
-  hint.textContent = "Drag either end onto an item to attach it.";
+  hint.textContent = item.connector ? "Drag either end onto an item to attach it." : "Choose Make connector to let the ends snap to items.";
   const input = document.createElement("input");
   input.type = "text";
   input.value = initial.label ?? "";
@@ -59,9 +60,13 @@ export function connectorMenu(p: HTMLElement, ed: Editor, item: ShapeItem, close
       ...(detach ? {} : initial), route, heads: ends, label: input.value,
     });
     close();
-    ed.patchItem(item.id, it => it.type === "shape" ? { ...it, connector } : it, "Edit connector");
+    ed.patchItem(item.id, it => {
+      if (it.type !== "shape") return it;
+      const changed = { ...it, connector };
+      return detach ? detachLine(changed) : changed;
+    }, detach ? "Detach" : "Edit connector");
   };
-  if (count) {
+  if (item.connector && count) {
     const detach = document.createElement("button");
     detach.textContent = "Detach";
     detach.onclick = () => save(true);

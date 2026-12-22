@@ -61,10 +61,10 @@ function makeLetter(d: StudioDeps, kind: LetterKind, at: Vec, body: string, acto
     : effect
       ? { font: "caveat" }
       : d.fonts?.newTextFont();
-  const inPanel = d.editor.items.some((i) => isPanel(i) && insidePanel(i, at));
+  const inPanel = d.editor.interactionItems.some((i) => isPanel(i) && insidePanel(i, at));
   const size = (effect ? 60 : 24) / (inPanel ? 1 : d.editor.view.zoom);
   return captureInPanel(
-    d.editor.items,
+    d.editor.interactionItems,
     {
       type: "text",
       id: newId("t"),

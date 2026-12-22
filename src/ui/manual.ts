@@ -62,7 +62,7 @@ const shape = (k: ShapeKind | "connector"): TopicAction["run"] => (e) => {
   e.emit("tool");
 };
 
-export const TOPICS: Topic[] = [
+const desktopTopics = (linux: boolean): Topic[] => [
   {
     id: "draw",
     icon: "pen",
@@ -134,7 +134,7 @@ export const TOPICS: Topic[] = [
     steps: [
       "Draw a line, box, circle, triangle or arrow with the pen, and at the end keep the pen still for a moment (without lifting it).",
       "Your rough drawing turns into a clean one in the same color. A straight line keeps following the pen until you lift it, so you can aim it.",
-      "Boxes, circles, lines and arrows become shapes you can resize like the shape tools' ones. Undo (Ctrl+Z) takes it back.",
+      "Select a line or arrow and drag either end. Undo (Ctrl+Z) restores the last change.",
       "Don't want it? Tap the pen again (My pens) and switch “Hold to straighten” off.",
     ],
     showMe: '[data-tour="pen"]',
@@ -196,8 +196,9 @@ export const TOPICS: Topic[] = [
       "Rather drag a box? Click the lasso again and pick Rectangle (S), then drag a box around things. The lasso button shows which one you're using.",
       "Tap the lasso again to choose what it picks up. Handwriting ignores pictures and highlighter. Choose Everything to select whole groups again.",
       "Drag inside the dashed box to move the selection.",
-      "Pull a round corner handle to resize. Corners keep the proportions.",
-      "While you drag, pink guide lines show when edges or middles line up with things nearby, and it snaps into line, like in Canva. Hold Alt to move freely.",
+      "Drag a side to stretch a box or oval without turning it. A group with tilted artwork scales together so its angles stay the same.",
+      "Use a corner to keep the proportions. For a single sticky note, hold Shift as you drag the corner.",
+      "While you drag, pink guide lines show when edges or middles line up with things nearby. Hold Alt to move freely.",
       "Hold Shift while tapping or looping to add more to the selection.",
       "Press Delete to remove the selection, or Esc to let go of it.",
     ],
@@ -214,7 +215,7 @@ export const TOPICS: Topic[] = [
       "Tap the purple Group button in the little bar above them (Ctrl+G). Now they move and resize as one.",
       "Tapping any part of a group selects the whole group. Tap Ungroup to split it again (Ctrl+Shift+G).",
       "Duplicate (Ctrl+D) makes a copy next to the original.",
-      "You can also group from the Layers panel: Ctrl + tap a few layers, then tap Group at the bottom.",
+      "In Layers, tap Select multiple, pick the layers you want, then tap Group at the bottom.",
     ],
     showMe: '[data-tour="lasso"]',
     actions: [{ label: "Try the lasso", run: tool("lasso"), close: true }],
@@ -223,13 +224,16 @@ export const TOPICS: Topic[] = [
     id: "layers",
     icon: "layers",
     title: "Layers",
-    keywords: "layers list stack order front back top behind above below arrange reorder canva overlapping find select hidden drawing strokes duplicate delete",
+    keywords: "layers list stack order front back top behind above below arrange reorder canva overlapping move multiple filter locked visibility search find select hidden drawing strokes duplicate delete",
     steps: [
       "Tap the Layers button or choose Menu > View & layers > View layers for a list of everything on your board. The top of the list is on top of the board.",
-      "Tap a layer to select it. Whitey slides the board over if it's out of sight. Ctrl + tap picks more than one.",
-      "Drag a layer up or down to put it in front of or behind other things.",
+      "Tap a layer to select it. Whitey brings it into view if it’s off the screen.",
+      "Tap Find layers to search a name or filter by frame, type and visibility or lock state. Reset clears the filters. Hidden layers keep their text and pictures private.",
+      "Tap Select multiple, then tap a row to add it or remove it. Done keeps your selection. With a keyboard, Ctrl + click also works.",
+      "Swipe the list to scroll. Drag the grip on the right of a row to move that layer up or down.",
       "A group is one layer. Tap its little arrow to see what's inside, then tap one item to pick just that one. Ungroup on that item takes it out of the group.",
-      "Strokes you draw one after another share one “Drawing” row, so handwriting doesn't fill the list. Tap its little arrow to see each stroke.",
+      "Open the arrow next to Drawing to see individual strokes. Drag the grip beside one stroke to move just that mark.",
+      "To move several layers together, select them, tap Move, choose Above or Below, then tap the destination layer. Undo restores their previous order.",
       "With something selected, the bottom of the panel has Duplicate and Delete (and Group or Ungroup when they fit).",
       "The eye on a row hides that layer from the board (and from exports); tap it again to show it.",
       "The lock keeps a layer from being picked, moved or erased, so you can trace over a reference picture. Tap it again to unlock.",
@@ -255,17 +259,33 @@ export const TOPICS: Topic[] = [
     id: "board-tools",
     icon: "boardFrame",
     title: "Organize your board",
-    keywords: "tidy up ideas sticky notes list grid row column align spacing practice frame link back chapters make room list style checklist bullets copy share image overview",
+    keywords: "tidy up ideas sticky notes list grid row column align spacing practice frame link back chapters make room list style checklist bullets copy share image overview focus frame contents select similar matching same color loose ink",
     steps: [
       "Select notes, pictures or drawings with the lasso and open Board tools. Tidy Up previews a layout before moving anything. Undo brings the whole selection back.",
       "Choose Make Room. Drag the divider and adjust the gap to preview what will move down or right. Apply once, or cancel to leave the board alone.",
       "Select one sticky note and choose List style. Highlight lines or style the whole note. Choose Checklist, Bullets or Plain and save. Tap a box with Select or Hand to tick it off.",
-      "To send a selection or frame as a PNG, choose Copy as image on Windows or Share as image on Android. Check the preview first. Save PNG also works offline.",
+      "To send a selection or frame as a PNG, choose Copy as image on desktop or Share as image on Android. Check the preview first. Save PNG also works offline.",
       "Use Frame selection to name an area, or draw a Board frame from Shapes or Add. Drag its title to move the work together. Drag a corner to change the border. Remove frame only keeps the artwork.",
       "Select a frame and open Board tools to rename, export or present it. Use Move to frame or Leave frame on the items inside.",
+      "Double-tap a frame title or choose Board tools > Focus frame. Other work dims so you can draw, select and erase in this frame. New marks belong to it, even in the margin. Done, Escape or Android Back returns to your previous view and tool.",
+      "Select one item and choose Board tools > Select similar. Check the count, choose the view or the frame and turn off Same color to include other colors. Locked items, hidden items and partial groups stay out.",
+      "Select a frame and choose Board tools > Check frame contents. Compare With frame and PDF page. Amber dashes mark loose ink. Tap the marks you want, then Attach ink. Undo detaches them together.",
       "Select a note and tap Add a link > Link on this board. Pick a frame or a saved Spot. Go to place takes you there. Back returns to your previous view and zoom.",
       "Choose Ideas to sticky notes from Shapes or Add to paste a list. For handwriting, select the ink and open Board tools. Review the lines and make separate notes or one checklist.",
       "Select a picture or sketch and choose Board tools > Practice from this. Trace the faded copy, then hide it and try again. Add just your drawing to the board.",
+    ],
+  },
+  {
+    id: "sections",
+    icon: "duplicate",
+    title: "Reuse part of a board",
+    keywords: "copy section frame linked notes handoff selection loose ink editable my stuff placement bring reference peek pin",
+    steps: [
+      "Select a frame or a few items and choose Board tools > Copy section. The preview includes attached drawings even beyond the frame border. Tap a dashed amber stroke to bring it along, or choose Include loose ink.",
+      "Tick a linked frame to keep its links working in the copy. Leave it behind and the notes still come with you. Hidden layers, folded branches and links to other tabs stay on the original board.",
+      "Choose Place on board. Tap a spot, drag the preview or use the arrow keys, then choose Place copy. One Undo removes the entire copy.",
+      "To reuse the same section later, choose My Stuff > Save selection. To borrow from another open board, find its frame in Open boards and choose Bring editable copy.",
+      "Choose Hand off to save the reviewed section as an editable .whitey file. You can also choose Selection in Device handoff. Editable crops and panels can include artwork beyond their borders. Use a PNG to share only what you see.",
     ],
   },
   {
@@ -339,7 +359,7 @@ export const TOPICS: Topic[] = [
       "Pick Text (T) in the toolbar, then tap where you want to type. Tap outside the text (or press Esc) when you're done.",
       "Select text to see its bar, like in Canva: the font name picks its font, − and + make it smaller or bigger (tap the number for a list of sizes), B makes it bold, I slanted, the lines button lines it up left, in the middle or right, and A changes its color.",
       "Double-tap text (or tap Edit text) to change the words. Ctrl + B and Ctrl + I work while you type, too.",
-      "Drag a corner to make text bigger. The side handles make the box wider or narrower, so the words wrap.",
+      "Drag a corner to change the text size. Drag a side of an upright text box to wrap the words. Tilted text scales as one piece.",
       "Delete all the words and the text box goes away.",
     ],
     showMe: '[data-tour="text"]',
@@ -367,11 +387,11 @@ export const TOPICS: Topic[] = [
     title: "Add pages from a PDF",
     keywords: "import pdf document scan file reference pages grid",
     steps: [
-      "Choose Menu > Boards & backups > Add PDF pages. On a phone, tap + Add > PDF pages. On Windows, you can drop a PDF onto the board.",
+      "Choose Menu > Boards & backups > Add PDF pages. On a phone, tap + Add > PDF pages. On desktop, you can drop a PDF onto the board.",
       "Choose an unlocked PDF up to 40 MB. Tap page previews or type numbers like 1, 3–5. Pick up to 12 pages at a time.",
       "Choose a row, column or grid and tap Add. Each selected page becomes a picture in a frame. The original file stays separate.",
       "Drag a frame title to move its page. Zoom out to see the other pages. Undo removes the batch in one step.",
-      "Choose Menu > Export > Frames to PDF. Mark up opens the highlighter on an unlocked frame. Write with your pen, erase ink or undo a mark. Use the arrows for another page. Tap its name to fit it, or Done to leave.",
+      "Choose Menu > Export > Frames to PDF. Contents shows which marks will print and which get clipped at the page edge. Mark up opens the highlighter on an unlocked frame. Write with your pen, erase ink or undo a mark. Use the arrows for another page. Tap its name to fit it, or Done to leave.",
       "Tap the PDF button and check up to 24 pages. Use the arrows beside the previews to change the order just for this file. Save PDF makes one picture per page on white paper.",
     ],
   },
@@ -383,7 +403,7 @@ export const TOPICS: Topic[] = [
       "picture tool image photo upload file add insert paste copy cut ctrl+v ctrl+c ctrl+x picture image photo screenshot snip text type words layer drag drop file insert add canva font bigger",
     steps: [
       "Pick the Picture tool (U) on the toolbar, click where the picture should go, and choose a file. Pick a few at once and they land in a little stack, each one its own layer.",
-      "Copy a picture or a screenshot anywhere (for example with Windows + Shift + S), click on Whitey and press Ctrl + V. It lands in the middle of your view as its own layer.",
+      "Copy a picture or a screenshot anywhere, click on Whitey and press Ctrl + V. It lands in the middle of your view as its own layer.",
       "You can also drag picture files onto the board.",
       "Copied text becomes a text box. You can change its words, size, bold and color like any text box (see Text boxes).",
       "Drag a corner to make a picture bigger or smaller. It keeps its shape.",
@@ -445,7 +465,8 @@ export const TOPICS: Topic[] = [
       "Filled dots follow the items when you move them. Drag a dot to a different item or into empty space to free that end.",
       "Select a connector attached at both ends. Choose Insert step, name the shape or sticky and check the preview. If space is tight, try Make Room. Undo restores the arrow and spacing together.",
       "Tap Connector on the selection bar. Choose Straight, Curved or Elbow, pick the arrowheads, type a label and tap Apply. The label appears in Layers and Find.",
-      "You can also draw a line or arrow between two items with the pen and hold still to straighten it. Use the color and dash controls to change the line.",
+      "To move or rotate an attached line on its own, select it and choose Detach. Undo restores the connection.",
+      "For automatic pen connections, open Preferences > General and turn on Connect on hold. Draw between two items and hold still to straighten the line.",
     ],
     actions: [{ label: "Draw a connector", run: shape("connector"), close: true }],
   },
@@ -453,13 +474,14 @@ export const TOPICS: Topic[] = [
     id: "shapes",
     icon: "rect",
     title: "Shapes and arrows",
-    keywords: "shape rectangle box square ellipse circle line arrow fill organize straight diamond triangle edit label ink outline alignment guides equal spacing gaps",
+    keywords: "shape rectangle box square ellipse circle line arrow endpoints vector detach rotate fill organize straight diamond triangle edit label ink outline alignment guides equal spacing gaps",
     steps: [
-      "Pick the shape button and drag on the board to draw it.",
+      "Pick a shape and drag on the board. Line and Arrow keep their ends where you draw them, even over other items.",
+      "Select the line. Drag a ring to move that end, drag the middle to move both, or drag the round arrow to rotate. For ends that follow other items, choose Connector.",
       "Choose a box, ellipse, diamond or triangle in Shapes or Add. Double-tap it with Select or use Edit label. Shift+Enter starts a new line.",
       "For pen marks, select one outline and choose Turn into shape. Choose a preview and tap Apply. Undo restores the original ink.",
       "Drag items to match gaps, centers or edges. Hold Alt to move freely or turn off Alignment guides in Preferences.",
-      "Hold Shift while dragging for a perfect square or circle, or a straight line.",
+      "Hold Shift to draw a square or circle, or to aim a line in 45° steps.",
       "Shapes take the current ink color. Send a box to the back to frame notes.",
       "Or draw a rough shape with the pen and hold still at the end: it turns neat (see Neat shapes).",
     ],
@@ -493,7 +515,8 @@ export const TOPICS: Topic[] = [
       "Click the pin (Ctrl+T) to keep Whitey above your other windows.",
       "Make the window smaller and put it at the side of the screen as a notepad.",
       "Click the pin again to make it a normal window.",
-      "Whitey remembers the pin, its size and its place on the screen for next time.",
+      linux ? "On Wayland, use your desktop’s window menu if pinning or restoring a position is unavailable."
+        : "Whitey remembers the pin, its size and its place on the screen for next time.",
       "The same switch is in Menu > Workspace > Preferences > General, under Window.",
     ],
     showMe: ".pin-btn",
@@ -526,7 +549,8 @@ export const TOPICS: Topic[] = [
       "Visible items only leaves hidden layers, folded branches and tucked references out of a shared copy. The original keeps everything.",
       "Preferences > Saving > Review files checks for unused pictures and fonts. Removing them is permanent.",
       "Menu > Boards & backups > Recent boards shows the last 8 board files you opened or saved, with a little picture of each.",
-      "Your board lives in Documents > Whitey.",
+      linux ? "The Linux Flatpak keeps boards and backups in its private app folder. Save a copy outside Whitey before removing app data."
+        : "Your board lives in Documents > Whitey.",
     ],
     actions: [
       { label: "See backups", run: (_e, h) => h.showBackups(), close: true },
@@ -546,7 +570,7 @@ export const TOPICS: Topic[] = [
       "Side buttons on your mouse (back and forward) can be shortcuts too: click a key cap or the +, then press the side button. Hold Ctrl, Alt or Shift with it for more. A mouse with even more buttons needs its own app to make those buttons press keys, and then you set those keys here.",
       "Mouse wheel (at the top of Keyboard shortcuts): make the wheel scroll the board up and down, or zoom in and out. Ctrl+wheel does the other one.",
       "The round arrow puts one shortcut back, and Reset all shortcuts puts them all back. Tooltips, menus and this guide show your keys.",
-      "Colors has your palettes and the start colors for notes and the highlighter. Fonts has your fonts and the one new text starts in. Toolbar moves and hides buttons. Saving picks how often your board is saved and backed up. General has Hold to straighten, Steady lines, Keep Whitey on top and Open Whitey when Windows starts.",
+      "Colors has your palettes and the start colors for notes and the highlighter. Fonts has your fonts and the one new text starts in. Toolbar moves and hides buttons. Saving picks how often your board is saved and backed up. General has Hold to straighten, Steady lines, Keep Whitey on top." + (linux ? "" : " You can also open Whitey when Windows starts."),
     ],
     actions: [
       { label: "Change shortcuts", run: (_e, h) => h.openPreferences("keys"), close: true },
@@ -603,7 +627,8 @@ export const TOPICS: Topic[] = [
       "Text box keeps your line breaks. Mind map turns the first filled line into a main topic and the rest into branches.",
       "Choose an existing topic to add every filled line under it. Select a topic along with the ink to choose it automatically.",
       "Tick Keep original ink to keep both versions. Otherwise Undo brings the pen marks back in one step.",
-      "Reading uses the same on-device reader as Find. If it’s unavailable, you can still type in each line.",
+      linux ? "On Linux, type the words for each line yourself. Automatic handwriting recognition is unavailable."
+        : "Reading uses the same on-device reader as Find. If it’s unavailable, you can still type in each line.",
     ],
     actions: [{ label: "Select", run: tool("lasso"), close: true }],
   },
@@ -622,8 +647,10 @@ export const TOPICS: Topic[] = [
       "Matches have a yellow mark. Whitey glides to the first one.",
       "Press Enter for the next one and Shift+Enter for the one before (or the arrow buttons). The bar shows “2 of 5”.",
       "Capitals and accents don't matter: “cafe” finds “Café”.",
-      "Handwriting is read by Windows' own handwriting reader, on this PC with no internet. Neat print reads best; joined-up or messy writing and Tagalog words can be read wrong, so if a word isn't found, try just the start of it.",
-      "If Find says handwriting can't be read, add Handwriting for English in Windows Settings > Time & language > Language & region (Language options).",
+      ...(linux ? ["Find searches typed words on Linux. Use Make it text to type a label for pen marks."] : [
+        "Handwriting is read by Windows' own handwriting reader, on this PC with no internet. Neat print reads best; joined-up or messy writing and Tagalog words can be read wrong, so if a word isn't found, try just the start of it.",
+        "If Find says handwriting can't be read, add Handwriting for English in Windows Settings > Time & language > Language & region (Language options).",
+      ]),
       "Press Esc or × to close it.",
     ],
     showMe: ".find-btn",
@@ -649,14 +676,22 @@ export const TOPICS: Topic[] = [
     icon: "update",
     title: "Updates",
     keywords: "update new version install upgrade notification later changelog what's new release notes",
-    steps: [
-      "When a new version is ready, Whitey shows you what's new in a little window (and a Windows notification if Whitey is in the background).",
-      "Choose “Update now” (your board is saved first and Whitey reopens by itself) or “Update later”.",
-      "Later? The green “Update ready” label at the bottom stays until you update, and Whitey asks again next time it starts.",
-      "Nothing is installed unless you say so. Whitey works fine offline.",
-      "Choose Menu > Help & updates > Check for updates to check now. Release notes lists the changes, newest first.",
-    ],
-    actions: [{ label: "Check for updates", run: (_e, h) => h.checkForUpdates(), close: true }],
+    ...(linux ? {
+      steps: [
+        "Get the new Linux Flatpak from the Whitey website. Close Whitey first.",
+        "Open a terminal in the download folder and run flatpak install --user --or-update ./FILE.flatpak with the downloaded filename.",
+        "Open Whitey again. Your boards and backups stay in the app folder.",
+      ],
+    } : {
+      steps: [
+        "When a new version is ready, Whitey shows you what's new in a little window (and a Windows notification if Whitey is in the background).",
+        "Choose “Update now” (your board is saved first and Whitey reopens by itself) or “Update later”.",
+        "Later? The green “Update ready” label at the bottom stays until you update, and Whitey asks again next time it starts.",
+        "Nothing is installed unless you say so. Whitey works fine offline.",
+        "Choose Menu > Help & updates > Check for updates to check now. Release notes lists the changes, newest first.",
+      ],
+      actions: [{ label: "Check for updates", run: (_e, h) => h.checkForUpdates(), close: true }],
+    }),
   },
   {
     id: "explore",
@@ -782,14 +817,17 @@ export const TOPICS: Topic[] = [
     id: "tablet",
     icon: "info",
     title: "Using the drawing tablet",
-    keywords: "tablet xp-pen xppen stylus pen pressure button barrel windows ink driver",
+    keywords: "tablet xp-pen xppen stylus pen pressure button barrel driver",
     steps: [
       "Hovering the pen over the tablet doesn't draw; touch to draw.",
-      "If lines don't get thicker with pressure, open the XP-Pen driver settings and turn on “Windows Ink”.",
+      linux ? "Open Preferences > Pen and buttons and test pressure. Support depends on the tablet and desktop."
+        : "If lines don't get thicker with pressure, open the XP-Pen driver settings and turn on “Windows Ink”.",
       "Tap the side button for QuickMenu or drag to pan. Change this in Preferences > Pen and buttons.",
     ],
   },
 ];
+
+export const TOPICS = desktopTopics(false);
 
 /** Android wording: touch gestures, app storage, updates through Android's installer, and no pin. */
 const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
@@ -928,7 +966,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
     steps: [
       "Draw a line, box, circle, triangle or arrow, and at the end keep your finger or pen still for a moment (without lifting it).",
       "Your rough drawing turns into a clean one in the same color. A straight line keeps following you until you lift, so you can aim it.",
-      "Boxes, circles, lines and arrows become shapes you can resize like the shape tools' ones. Undo takes it back.",
+      "Select a line or arrow and drag either end. Undo restores the last change.",
       "Don't want it? Tap the pen again (My pens) and switch “Hold to straighten” off.",
     ],
   },
@@ -938,8 +976,9 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "Rather drag a box? Tap the lasso again and pick Rectangle, then drag a box around things.",
       "Tap the lasso again to choose what it picks up. Handwriting ignores pictures and highlighter. Choose Everything to select whole groups again.",
       "Drag inside the dashed box to move the selection.",
-      "Pull a round corner handle to resize. Corners keep the proportions.",
-      "While you drag, pink guide lines show when edges or middles line up with things nearby, and it snaps into line, like in Canva.",
+      "Drag a side to stretch a box or oval without turning it. A group with tilted artwork scales together so its angles stay the same.",
+      "Drag a corner to scale a drawing. On a sticky note, a corner changes the space for writing.",
+      "Pink guide lines appear when edges or centres line up with nearby items.",
       "Tap Delete in the little bar to remove the selection, or tap an empty spot to let go of it.",
     ],
   },
@@ -969,7 +1008,8 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   },
 };
 
-export function topicsFor(mobile: boolean): Topic[] {
+export function topicsFor(mobile: boolean, linux = false): Topic[] {
+  if (linux) return desktopTopics(true).filter(t => t.id !== "startup");
   if (!mobile) return TOPICS;
   return TOPICS.filter((t) => t.id !== "pin" && t.id !== "startup").map((t) => (TOUCH_TOPICS[t.id] ? { ...t, ...TOUCH_TOPICS[t.id] } : t));
 }

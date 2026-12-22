@@ -41,6 +41,7 @@ export interface Settings {
   favorites?: unknown;
   /** Hold the pen still at the end of a stroke to make a clean shape (on unless she turned it off). */
   straighten?: boolean;
+  connectOnHold?: boolean;
   alignmentGuides?: boolean;
   /** Steady lines for the pen and the highlighter (0 to 10, left out at 0). */
   steady?: { pen?: number; highlighter?: number };
@@ -153,6 +154,7 @@ export interface Platform {
    * closing; new versions come as an APK that Android's installer applies.
    */
   readonly mobile: boolean;
+  readonly linux?: boolean;
   appVersion(): Promise<string>;
   /** Human-readable folder where boards and backups live. */
   dataLocation(): Promise<string>;
@@ -203,8 +205,10 @@ export interface Platform {
   setAlwaysOnTop(on: boolean): Promise<void>;
   /** Fill the whole screen (presenting) or go back to a normal window. */
   setFullscreen(on: boolean): Promise<void>;
-  /** Run `flush` before the window closes. */
-  onCloseRequested(flush: () => Promise<void>): void;
+  /** Temporarily consume Android Back. The returned function restores normal navigation. */
+  onHardwareBack?(handle: () => void): () => void;
+  /** A desktop window can close only when the last save or an explicit discard succeeds. */
+  onCloseRequested(flush: () => Promise<boolean>): void;
 
   checkForUpdate(): Promise<UpdateInfo | null>;
   /** Whether update checks work here (the installed app on Windows or Android, or a test stand-in). */

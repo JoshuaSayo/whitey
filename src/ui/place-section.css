@@ -1,0 +1,84 @@
+#dialog:has(.place-section) {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: hidden;
+}
+#dialog:has(.place-section)::backdrop { background: transparent; }
+#app:has(> #dialog[open] > .place-section) > :not(#stage, #dialog),
+#app:has(> #dialog[open] > .place-section) #overlay { visibility: hidden; }
+.dlg.place-section {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+.placement-stage {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  overflow: hidden;
+}
+.placement-stage:active { cursor: grabbing; }
+.placement-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.placement-stage canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: .84;
+  pointer-events: none;
+  background: #8874ff16;
+  outline: 2px dashed #6450dc;
+  box-shadow: 0 0 0 3px #fffefaeb;
+  border-radius: 6px;
+}
+.placement-stage canvas.overlaps { outline-color: #bf530c; background: #ffae331f; }
+.placement-controls {
+  position: absolute;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  width: min(550px, calc(100% - 20px));
+  padding: 10px 12px;
+  color: #37332e;
+  background: #fffdf9;
+  border: 1px solid #d6cdbc;
+  border-radius: 16px;
+  box-shadow: 0 4px 22px #19122730;
+}
+.placement-controls strong { font-size: 15px; }
+#placement-hint { display: grid; color: #61594f; font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+#placement-hint > span { grid-area: 1 / 1; }
+#placement-hint [data-sample]::before { content: attr(data-sample); visibility: hidden; }
+.dlg .placement-controls button { min-height: 44px; padding: 0 14px; white-space: nowrap; }
+.dlg .placement-controls .primary { color: white; background: #604bc6; }
+.dlg .placement-controls .primary:disabled { opacity: .55; cursor: default; }
+.placement-controls button:focus-visible { outline: 2px solid #735aec; outline-offset: 2px; }
+@media (max-width: 480px) {
+  .placement-controls { grid-template-columns: 1fr 1.3fr; text-align: center; }
+  .placement-controls > div { grid-column: 1 / -1; }
+  .dlg .placement-controls button { padding: 0 6px; }
+}
+@media (max-height: 440px) {
+  .placement-controls { bottom: max(5px, env(safe-area-inset-bottom)); padding: 6px 8px; }
+  .placement-controls strong { display: none; }
+}
+@media (prefers-color-scheme: dark) {
+  .placement-controls { color: #fffdf9; background: #2f2a38; border-color: #706779; }
+  #placement-hint { color: #eee8f3; }
+  .dlg .placement-controls .secondary { color: #fffdf9; background: #433d4e; border-color: #746c80; }
+  .dlg .placement-controls .primary { color: #1b123a; background: #bdadff; }
+}

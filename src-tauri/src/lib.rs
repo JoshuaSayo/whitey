@@ -3,12 +3,48 @@
 
 mod board_files;
 mod ink;
+#[cfg(windows)]
+mod startup;
 mod storage;
 mod web;
 
 use std::path::PathBuf;
 use storage::{atomic_write, BackupInfo, BoardFileInfo, Storage, WorkspaceFiles, MAIN_BOARD};
 use tauri::{Manager, State};
+
+/// WebKitGTK can deliver a trusted paste with no DataTransfer items for an
+/// in-memory PNG. Ask GTK only for that type, never file paths or text.
+#[cfg(target_os = "linux")]
+#[tauri::command]
+async fn read_pasted_png(window: tauri::WebviewWindow) -> Result<tauri::ipc::Response, String> {
+    use gtk::gdk;
+    if window.label() != "main" || !window.is_focused().unwrap_or(false) {
+        return Err("Select the board before pasting.".into());
+    }
+    let (send, mut receive) = tauri::async_runtime::channel(1);
+    window
+        .run_on_main_thread(move || {
+            let clipboard = gtk::Clipboard::get(&gdk::SELECTION_CLIPBOARD);
+            clipboard.request_contents(&gdk::Atom::intern("image/png"), move |_, data| {
+                let result = if data.length() <= 0 {
+                    Ok(Vec::new())
+                } else if data.length() as usize > storage::MAX_ASSET_BYTES {
+                    Err("That clipboard image is over 40 MB. Try a smaller picture.".to_owned())
+                } else {
+                    let bytes = data.data();
+                    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+                        Ok(bytes)
+                    } else {
+                        Err("The clipboard did not contain a readable PNG.".to_owned())
+                    }
+                };
+                let _ = send.try_send(result);
+            });
+        })
+        .map_err(|e| e.to_string())?;
+    let bytes = receive.recv().await.ok_or("Clipboard unavailable.")??;
+    Ok(tauri::ipc::Response::new(bytes))
+}
 
 struct Config {
     settings_path: PathBuf,
@@ -236,26 +272,45 @@ fn save_settings(cfg: State<Config>, json: String) -> Result<(), String> {
     atomic_write(&cfg.settings_path, json.as_bytes())
 }
 
-/// Boards live in Documents\Whitey so they are easy to find and back up, and are
-/// never inside the install folder. WHITEY_DATA_DIR overrides this for testing.
-/// On Android, apps cannot write to shared Documents without broad storage
-/// permissions, so boards live in the app's private data folder; "Save a copy as…"
-/// exports a board anywhere through the system file picker.
+/// Keep native Documents boards where they are. Android and the Linux Flatpak
+/// use private data and expose copies through the system file picker.
 fn data_dir(app: &tauri::App) -> PathBuf {
     if let Ok(dir) = std::env::var("WHITEY_DATA_DIR") {
         if !dir.is_empty() {
             return PathBuf::from(dir);
         }
     }
-    #[cfg(mobile)]
-    if let Ok(dir) = app.path().app_data_dir() {
-        return dir.join("boards");
+    #[cfg(any(mobile, target_os = "linux"))]
+    if cfg!(mobile) || std::path::Path::new("/.flatpak-info").exists() {
+        if let Ok(dir) = app.path().app_data_dir() {
+            return dir.join("boards");
+        }
     }
     app.path()
         .document_dir()
         .map(|d| d.join("Whitey"))
         .or_else(|_| app.path().app_data_dir().map(|d| d.join("boards")))
         .unwrap_or_else(|_| PathBuf::from("Whitey"))
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+fn set_autostart(app: tauri::AppHandle, on: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        startup::set(&app.package_info().name, on)
+    }
+    #[cfg(not(windows))]
+    {
+        use tauri_plugin_autostart::ManagerExt;
+        let launch = app.autolaunch();
+        let result = if on {
+            launch.enable()
+        } else {
+            launch.disable()
+        };
+        result.map_err(|e| e.to_string())
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -279,8 +334,7 @@ pub fn run() {
             .plugin(tauri_plugin_window_state::Builder::default().build())
             // Windows notification when an update is found while Whitey is in the background.
             .plugin(tauri_plugin_notification::init())
-            // "Open Whitey when Windows starts" (off unless she turns it on): a per-user
-            // Run entry in the registry, added and removed from the menu.
+            // Query the OS through the plugin. Only the desktop command may change startup.
             .plugin(tauri_plugin_autostart::init(
                 tauri_plugin_autostart::MacosLauncher::LaunchAgent,
                 None,
@@ -319,6 +373,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             board_files::board_files,
+            #[cfg(desktop)]
+            set_autostart,
+            #[cfg(target_os = "linux")]
+            read_pasted_png,
             data_location,
             review_files,
             load_workspace,

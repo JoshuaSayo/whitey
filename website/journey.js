@@ -33,40 +33,25 @@
     button.onclick = () => showDemo(i);
   });
   picker.onchange = () => showDemo(picker.selectedIndex);
-  function openConnected() {
-    const demo = $("#connected");
-    showDemo(demos.indexOf(demo));
-    demo.scrollIntoView({block:"start"});
-    demo.querySelector("input").focus({preventScroll:true});
-  }
-  for (const link of all('a[href="#connected"]')) {
-    link.hidden = false;
-    link.onclick = event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      if (location.hash !== "#connected") history.pushState(null, "", "#connected");
-      openConnected();
-    };
-  }
-  window.addEventListener("hashchange", () => { if (location.hash === "#connected") openConnected(); });
-  if (location.hash === "#connected") requestAnimationFrame(openConnected);
-  function openFlow() {
-    showDemo(0);
-    const target = demos[0];
+  function openDemo() {
+    const i = demos.findIndex(demo => "#" + demo.id === location.hash);
+    if (i < 0) return;
+    showDemo(i);
+    const target = demos[i];
     target.scrollIntoView({ block: "start" });
-    target.querySelector("button").focus({ preventScroll: true });
+    (target.querySelector("[data-demo-start]") || target.querySelector("input, button"))?.focus({ preventScroll: true });
   }
-  for (const link of all(".flow-jump")) {
+  for (const link of all('a[href="#flowchart"], a[href="#connected"], a[href="#sections"], a[href="#frame-focus"]')) {
     link.hidden = false;
     link.onclick = event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      if (location.hash !== "#flowchart") history.pushState(null, "", "#flowchart");
-      openFlow();
+      if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+      openDemo();
     };
   }
-  window.addEventListener("hashchange", () => { if (location.hash === "#flowchart") openFlow(); });
-  if (location.hash === "#flowchart") requestAnimationFrame(openFlow);
+  window.addEventListener("hashchange", openDemo);
+  if (location.hash) requestAnimationFrame(openDemo);
   // Work in the SVG's coordinate system so dragging stays accurate at any zoom.
   const story = $("#demo-connectors");
   const paper = $(".story-notes", story);
@@ -346,7 +331,7 @@
     const base = innerHeight - parseFloat(getComputedStyle(backTop).bottom);
     const limit = Math.min(190,innerHeight*.27);
     const occupied = [];
-    for (const el of all("main :is(h2,h3,p,button,a,summary,video,input), footer a")) {
+    for (const el of all("main :is(h2,h3,p,button,a,summary,video,input,small,code), footer a")) {
       const box = el.getBoundingClientRect();
       if (box.right < left-5 || box.top > base || box.bottom < base-height-limit) continue;
       if (el.matches("p,h2,h3")) {
@@ -359,10 +344,9 @@
     for (const box of occupied.sort((a,b)=>b.bottom-a.bottom)) {
       if (box.bottom > bottom-height-4 && box.top < bottom+4) bottom = box.top-6;
     }
-    const frame = $('#flowchart').getBoundingClientRect();
-  const constrained = frame.top < base && frame.bottom > base-height && bottom < base-limit && occupied.some(box => box.bottom > base-height && box.top < base);
-  backTop.style.visibility = constrained ? "hidden" : "";
-  backTop.style.setProperty("--dock",bottom >= base-limit ? (bottom-base)+"px" : "0px");
+    // If no gap fits, let the visitor reach the text or control under Whitey.
+    backTop.style.visibility = bottom < base-limit ? "hidden" : "";
+    backTop.style.setProperty("--dock",bottom >= base-limit ? (bottom-base)+"px" : "0px");
   }
   // Only the link artwork has a clock. Keep native #top scrolling, focus and
   // cancellation, even on a short trip where the page arrives before Whitey.
@@ -535,6 +519,7 @@
     else dockTimer = setTimeout(dock,125);
   }
   $("#flowchart").addEventListener("boardlayout", () => { if (!flight) land(); });
+  $("#download").addEventListener("toggle", queueScenery, true);
   backTop.addEventListener("click",event=>{
     if (flight || !active() || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     fly();

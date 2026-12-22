@@ -23,7 +23,7 @@ export function offerInkGesture(ui: WhiteyUI, ed: Editor, id: string) {
     ui.dialog.open
   )
     return;
-  const intent = inkIntent(mark, snapshot, view.zoom);
+  const intent = inkIntent(mark, ed.interactionItems, view.zoom);
   if (!intent) return;
   const erase = intent.kind === "erase",
     ids = new Set(intent.ids);

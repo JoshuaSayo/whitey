@@ -1,5 +1,5 @@
 import { pickedName } from "./picked-name";
-import { getVersion } from "@tauri-apps/api/app";
+import { getVersion, onBackButtonPress } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open, save } from "@tauri-apps/plugin-dialog";
@@ -7,7 +7,7 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { check } from "@tauri-apps/plugin-updater";
 import { readTextFile, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
-import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
+import { isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
 import { fileInfo, type FileFormat } from "../model/export";
 import { androidBridge, checkAndroidUpdate } from "./android-update";
 import { defaultSettings, type FetchedPage, type InkGroup, type InkStatus, type BackupInfo, type BoardFileInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
@@ -16,6 +16,10 @@ const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
 
 /** The name to show for a picked file: the last part of a path or of a content:// URI. */
 function displayName(path: string): string {
+  // Only Android document URIs use percent escapes. On Linux even a backslash
+  // or colon can be part of the visible name returned by the document portal.
+  if (path.startsWith("/")) return path.slice(path.lastIndexOf("/") + 1);
+  if (!path.startsWith("content://")) return path.split(/[\\/]/).pop() || path;
   let last = path.split(/[\\/]/).pop() ?? path;
   try {
     last = decodeURIComponent(last);
@@ -36,6 +40,7 @@ function displayName(path: string): string {
 export class TauriPlatform implements Platform {
   readonly kind = "tauri" as const;
   readonly mobile = /Android/i.test(navigator.userAgent);
+  readonly linux = import.meta.env.TAURI_ENV_PLATFORM === "linux";
 
   appVersion() {
     return getVersion();
@@ -160,19 +165,43 @@ export class TauriPlatform implements Platform {
     if (this.mobile) return;
     return getCurrentWindow().setFullscreen(on);
   }
-  onCloseRequested(flush: () => Promise<void>) {
+  onHardwareBack(handle: () => void): () => void {
+    if (!this.mobile) return () => {};
+    // The frame can close before the native registration finishes.
+    let active = true;
+    const listener = onBackButtonPress(() => {
+      if (active) handle();
+    }).catch(error => {
+      console.warn("Android Back unavailable, using WebView history", error);
+      return null;
+    });
+    return () => {
+      if (!active) return;
+      active = false;
+      void listener.then(token => token?.unregister()).catch(error => {
+        console.warn("Could not release Android Back listener", error);
+      });
+    };
+  }
+  onCloseRequested(flush: () => Promise<boolean>) {
     // Android apps are never "closed" like a window; the app saves when it goes to the background.
     if (this.mobile) return;
-    void getCurrentWindow().onCloseRequested(async () => {
-      // The window closes after this handler resolves (we never call preventDefault).
+    let closing = false;
+    void getCurrentWindow().onCloseRequested(async (event) => {
+      if (closing) return event.preventDefault();
+      closing = true;
       try {
-        await flush();
+        if (!(await flush())) event.preventDefault();
       } catch (e) {
+        event.preventDefault();
         console.error("final save failed", e);
+      } finally {
+        closing = false;
       }
     });
   }
   async checkForUpdate(): Promise<UpdateInfo | null> {
+    if (this.linux) return null;
     if (this.mobile) {
       const bridge = androidBridge();
       return bridge ? checkAndroidUpdate(bridge, await getVersion()) : null;
@@ -204,7 +233,7 @@ export class TauriPlatform implements Platform {
     return relaunch();
   }
   canAutoUpdate() {
-    return !this.mobile || androidBridge() !== null;
+    return !this.linux && (!this.mobile || androidBridge() !== null);
   }
   async inkStatus(): Promise<InkStatus> {
     try {
@@ -232,14 +261,13 @@ export class TauriPlatform implements Platform {
     return invoke<void>("open_url", { url });
   }
   canAutostart() {
-    return !this.mobile;
+    return !this.mobile && !this.linux;
   }
   isAutostartEnabled() {
     return autostartEnabled();
   }
   setAutostart(on: boolean) {
-    // A per-user Run entry in the Windows registry (tauri-plugin-autostart); no admin needed.
-    return on ? enableAutostart() : disableAutostart();
+    return invoke<void>("set_autostart", { on });
   }
   async notify(title: string, body: string) {
     if (this.mobile) return;

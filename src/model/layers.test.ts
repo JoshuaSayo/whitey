@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isFolder, itemLabel, layerEntries, layerLabel, moveLayer, overlappingEntries } from "./layers";
+import { isFolder, itemLabel, layerEntries, layerLabel, layerRows, moveLayer, overlappingEntries, placeLayers, type LayerFilter } from "./layers";
 import type { Item, NoteItem, ShapeItem, StrokeItem } from "./types";
 
 const line = (id: string, x = 0, y = 0, extra: Partial<StrokeItem> = {}): StrokeItem => ({
@@ -119,5 +119,77 @@ describe("layers", () => {
     expect(itemLabel(box("r", 0, 0, { kind: "arrow" }))).toBe("Arrow");
     expect(itemLabel(note("n", "   "))).toBe("Empty note");
     expect(itemLabel(note("n", "a very long note that keeps going and going"))).toMatch(/…$/);
+  });
+});
+
+describe("finding layers", () => {
+  const items: Item[] = [
+    box("page", 0, 0, { frame: "Chapter" }),
+    { ...note("first", "Notes from the long weekend at Café  Rose"), frameId: "page", groupId: "g" },
+    { ...note("second", "Café noir"), locked: true, groupId: "g" },
+    { ...note("secret", "Birthday surprise"), hidden: true },
+    line("writing"), line("yellow", 0, 0, { frameId: "page", highlight: true }),
+  ];
+  const byId = new Map(items.map(i => [i.id, i]));
+  const find = (filter: Partial<LayerFilter>) =>
+    layerRows(layerEntries(items), byId, new Set(), filter).map(row => row.childId ?? row.entry.key);
+
+  it("matches full visible names inside folders, ignoring accents and spacing", () => {
+    expect(find({ query: "  CAFE rose " })).toEqual(["first"]);
+    expect(find({ query: "noir" })).toEqual(["second"]);
+    expect(find({ query: "group" })).toEqual(["group:g"]);
+    expect(find({ query: "chapter" })).toEqual(["page"]);
+  });
+
+  it("applies all filters to the same child without picking unrelated group members", () => {
+    expect(find({ frame: "page", type: "note" })).toEqual(["first"]);
+    expect(find({ query: "café", state: "locked", frame: "page" })).toEqual([]);
+    expect(find({ query: "cafe", state: "locked" })).toEqual(["second"]);
+    expect(find({ type: "highlight" })).toEqual(["yellow"]);
+    expect(find({ type: "stroke" })).toEqual(["writing"]);
+  });
+
+  it("locates hidden rows without searching or displaying their text", () => {
+    expect(find({ state: "hidden" })).toEqual(["secret"]);
+    expect(find({ query: "surprise" })).toEqual([]);
+    expect(itemLabel(byId.get("secret")!)).toBe("Hidden note");
+  });
+});
+
+describe("placing layers", () => {
+  const board: Item[] = [box("bottom"), line("s1"), line("s2"), box("middle"), box("top")];
+
+  it("keeps nonadjacent picks in paint order and supports either side of a row", () => {
+    const picked = new Set(["top", "bottom"]);
+    const result = placeLayers(board, picked, ["middle"], "above");
+    expect(ids(result)).toEqual(["s1", "s2", "middle", "bottom", "top"]);
+    expect(ids(placeLayers(board, picked, ["middle"], "below"))).toEqual(["s1", "s2", "bottom", "top", "middle"]);
+    expect(result.at(-1)).toBe(board.at(-1));
+    expect(ids(board)).toEqual(["bottom", "s1", "s2", "middle", "top"]);
+  });
+
+  it("places a loose stroke without dragging the rest of the Drawing", () => {
+    expect(ids(placeLayers(board, new Set(["s1"]), ["top"], "above"))).toEqual(["bottom", "s2", "middle", "top", "s1"]);
+    expect(ids(placeLayers(board, new Set(["s2"]), ["s1"], "below"))).toEqual(["bottom", "s2", "s1", "middle", "top"]);
+  });
+
+  it("keeps off-frame slots untouched and rejects stale, blocked or unchanged moves", () => {
+    const scope = [board[0], board[3], board[4]];
+    expect(ids(placeLayers(board, new Set(["bottom"]), ["top"], "above", scope))).toEqual(["middle", "s1", "s2", "top", "bottom"]);
+    expect(placeLayers(board, new Set(["s1"]), ["top"], "above", scope)).toBe(board);
+    expect(placeLayers(board, new Set(["middle"]), ["s1"], "below", scope)).toBe(board);
+    expect(placeLayers(board, new Set(["unknown", "bottom"]), ["top"], "above")).toBe(board);
+    expect(placeLayers(board, new Set(["top"]), ["middle"], "above")).toBe(board);
+    const protectedBoard = [box("a", 0, 0, { locked: true }), box("b"), box("c", 0, 0, { hidden: true })];
+    expect(placeLayers(protectedBoard, new Set(["a"]), ["b"], "above")).toBe(protectedBoard);
+    expect(placeLayers(protectedBoard, new Set(["c"]), ["b"], "below")).toBe(protectedBoard);
+  });
+
+  it("moves clipped content with its panel and never breaks apart a real group or panel", () => {
+    const layers = [box("panel", 0, 0, { panel: { radius: 0 } }), line("ink", 0, 0, { panelId: "panel" }),
+      box("g1", 0, 0, { groupId: "g" }), line("g2", 0, 0, { groupId: "g" }), box("target")];
+    for (const id of ["ink", "g1"]) expect(placeLayers(layers, new Set([id]), ["target"], "above")).toBe(layers);
+    expect(ids(placeLayers(layers, new Set(["panel"]), ["target"], "above"))).toEqual(["g1", "g2", "target", "panel", "ink"]);
+    expect(ids(placeLayers(layers, new Set(["g1", "g2"]), ["panel", "ink"], "below"))).toEqual(["g1", "g2", "panel", "ink", "target"]);
   });
 });
