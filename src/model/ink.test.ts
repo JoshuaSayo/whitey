@@ -36,6 +36,39 @@ describe("grouping handwriting into lines", () => {
     expect(lines[1].ids).toEqual(["b0", "b1", "b2"]);
   });
 
+  /** A plain pen line through the given points. */
+  const pen = (id: string, ...points: number[]): StrokeItem => ({
+    ...letter(id, 0, 0),
+    points: points.flatMap((v, i) => (i % 2 ? [v, 0.5] : [v])),
+  });
+  /** A comic panel with a head and shading in it, its right edge at x = 0. */
+  const panel = [
+    pen("p-top", -200, -20, 0, -24), pen("p-left", -200, -20, -198, 180), pen("p-right", -2, -24, 0, 180), pen("p-bottom", -198, 180, 0, 178),
+    pen("p-head", -180, 50, -130, -10, -80, 50, -130, 110, -180, 50), pen("p-face", -130, -10, -125, 110), pen("p-arm", -90, 110, -40, 140, -30, 175),
+    ...Array.from({ length: 12 }, (_, i) => pen(`p-shade${i}`, -90 + i * 3, 60 + i * 2, -75 + i * 3, 30 + i * 2)),
+  ];
+  const sloped = (s: StrokeItem[], rise: number) => s.map((k) => ({ ...k, points: k.points.map((v, i) => (i % 3 === 1 ? v + rise * k.points[i - 1] : v)) }));
+
+  it("takes notes written close beside a drawing apart from it, sloping rows included", () => {
+    const rows = ["a", "b", "c"].map((id, i) => sloped(word(id, 9, 14, i * 44), -0.2));
+    const written = rows.map((r) => r.map((s) => s.id));
+    const lines = inkLines([...panel, ...rows.flat()]);
+    expect(lines.filter((l) => !l.drawing && l.ids.some((id) => !id.startsWith("p-"))).map((l) => l.ids)).toEqual(written);
+    // Nothing is lost: the rest of the sketch is there too, marked as a drawing.
+    expect(lines.flatMap((l) => l.ids).sort()).toEqual([...panel, ...rows.flat()].map((s) => s.id).sort());
+    expect(lines.filter((l) => l.drawing)).toHaveLength(1);
+    // The rows are the same wherever the board is and whatever the zoom was.
+    const small = [...panel, ...rows.flat()].map((s) => ({ ...s, width: 0.7, points: s.points.map((v, i) => (i % 3 === 2 ? v : v / 3 + 5000)) }));
+    expect(inkLines(small).filter((l) => l.ids[0].startsWith("a")).map((l) => l.ids)).toEqual([written[0]]);
+  });
+
+  it("does not take a written line apart for a tall question mark or a steep slope", () => {
+    const line = [...word("q", 14, 0, 0), pen("mark", 316, -60, 345, -50, 330, 20), pen("dot", 332, 44, 333, 44)];
+    expect(inkLines(line).map((l) => l.ids)).toEqual([line.map((s) => s.id)]);
+    const steep = sloped(word("s", 10, 0, 0), -0.5);
+    expect(inkLines(steep).map((l) => l.ids)).toEqual([steep.map((s) => s.id)]);
+  });
+
   it("keeps a line's key when it moves, so it isn't read again", () => {
     const a = word("w", 3, 0, 0);
     const moved = a.map((s) => ({ ...s, points: s.points.map((v, i) => (i % 3 === 0 ? v + 500 : v)) }));

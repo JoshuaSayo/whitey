@@ -22,6 +22,15 @@
 - A native Windows build with its own data folder showed the board name in the title after opening a second board. It also undid a removed Spot, saved, and kept the ink, Spot and background after a restart. The restart exposed a plain title with two boards open, now fixed and covered by the title test.
 - Not checked: a physical pen.
 
+
+
+## Handwriting beside drawings · 2026-12-22
+
+- A second person's real board, comic panels with sloping notes beside them, 91 words in mostly separate letters: with the Linux reader, Find located 14 words in v0.2.4, 15 with the tall-line fix, and 87 with the new grouping. The board is private, so it is not in the repository.
+- Three earlier real boards and 440 traced font lines, level and turned 6°, 12° and 20°: every line is grouped exactly as before.
+- Reading that board took about 4 seconds on a 4-core container (2.5 before, when most of it was skipped). Grouping seven copies of it, 5,474 strokes, took about 0.2 seconds (0.1 before), and 6,000 random overlapping strokes about 1 second (0.4 before).
+- Not checked: Windows Ink and ML Kit on such a board. They receive the same groups, but their readings were not measured.
+
 ## Linux handwriting, tall and sloping lines · 2026-12-22
 
 - Three boards of one person's real handwriting, English and Tagalog, mostly separate letters: Find located 32 of 39 words with the v0.2.4 reader and 37 with this change. The biggest gain was a five-word line ending in a tall question mark, from none to four. Still missed: a "Hi" that looks like "#", and one "ang" read as "ary". The boards hold personal names, so they are not in the repository.

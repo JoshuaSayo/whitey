@@ -149,7 +149,7 @@ export class InkIndex {
 
   private async readOnce(): Promise<void> {
     const items = this.editor.items;
-    this.lines = inkLines(items);
+    this.lines = inkLines(items).filter((l) => !l.drawing);
     const keep = new Set(this.lines.map((l) => l.key));
     for (const k of this.entries.keys()) if (!keep.has(k)) this.entries.delete(k);
     const pending = this.lines.filter((l) => !this.entries.has(l.key));

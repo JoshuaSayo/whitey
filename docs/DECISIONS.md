@@ -682,3 +682,16 @@ Every panning frame rewrote the zoom, save status and frame title text, even whe
 ## D101. Read an unsure or tall line more than once on Linux (2026-12-22)
 
 In a real sample, v0.2.4 gave no words at all for a five-word line ending in a big question mark. The whole line, tall mark included, was shrunk to 48 px, so the letters became too small to read. Now a line is leveled first. A line more than about two letters tall is also read with the tall parts cut off, and an unsure line is read again with its letters pushed closer together. The guesses take turns in the list, most certain reading first. The full-height reading stays, because cutting a tall capital J loses names. A line costs up to three readings, so the average time on the font lines went from about 18 ms to 45 ms.
+
+## D101. Read an unsure or tall line more than once on Linux (2026-12-22)
+
+In a real sample, v0.2.4 gave no words at all for a five-word line ending in a big question mark. The whole line, tall mark included, was shrunk to 48 px, so the letters became too small to read. Now a line is leveled first. A line more than about two letters tall is also read with the tall parts cut off, and an unsure line is read again with its letters pushed closer together. The guesses take turns in the list, most certain reading first. The full-height reading stays, because cutting a tall capital J loses names. A line costs up to three readings, so the average time on the font lines went from about 18 ms to 45 ms.
+
+## D103. Take notes beside a drawing apart from it (2026-12-22)
+
+A real board of comic panels with dialogue beside them had 91 words, and Find located 15. The words were readable. `inkLines` had linked most of them to the panels, and to each other through the panels, into groups of more than 300 strokes, which are skipped as scribbles. Windows, Android and Linux share that step.
+
+- **When:** only a group that can't be one written line is taken apart: more than 300 strokes, a stroke over six letters tall, or strokes too far above and below a sloping line through the group. Ordinary lines keep their old grouping.
+- **How:** drawing-sized strokes are set aside, then the letters are linked again, with a smaller gap and along the usual slope of the letters there. This repeats up to five times, a little stricter each time.
+- **What is left** stays together as one group marked `drawing`. Find doesn't read it. Make it text still lists it to keep or label, unless it has more than 300 strokes, as before.
+- **Rejected:** a stricter link rule for every stroke, which would also change lines that already read well.
