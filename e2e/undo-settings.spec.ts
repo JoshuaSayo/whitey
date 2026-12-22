@@ -31,4 +31,8 @@ test("the native window title follows the board on screen", async ({ page }) => 
   await page.locator(".tab-new").click();
   await page.locator("dialog .template-card").first().click();
   await expect.poll(() => page.evaluate(() => (window as any).titles.at(-1) ?? "")).toMatch(/ · Whitey$/);
+  // Restarting with several boards open names the one on screen too.
+  await expect(page.locator(".save-state")).toHaveText("Saved");
+  await page.reload();
+  await expect(page).toHaveTitle(/ · Whitey$/);
 });
