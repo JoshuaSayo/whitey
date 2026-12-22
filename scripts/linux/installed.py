@@ -11,7 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 
-from desktop import APP_ID, Desktop, driver_ready, get, media_and_ink, seed, started, wait, xdo
+from desktop import APP_ID, Desktop, driver_ready, get, handwriting, media_and_ink, seed, started, wait, xdo
 
 PRIVATE = Path.home() / ".var/app" / APP_ID
 DATA = PRIVATE / "data" / APP_ID / "boards"
@@ -193,6 +193,7 @@ def acceptance(out, version):
     private.mkdir()
     try:
         with session(private) as app:
+            handwriting(app)
             media_and_ink(app, DATA)
     finally:
         for file in private.iterdir():

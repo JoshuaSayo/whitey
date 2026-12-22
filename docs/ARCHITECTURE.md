@@ -103,6 +103,7 @@ src-tauri/                desktop shell (Rust)
   src/lib.rs              commands, plugins (single-instance, window-state, dialog, process, opener, updater, autostart; fs on Android)
   src/web.rs              link cards: fetch a page's head and its preview picture (http/https only, size and time limits), open links in the browser
   src/ink.rs, src/ink/win.rs  handwriting recognition for Find and Make it text via Windows Ink recognizer; on Android the Kotlin InkPlugin (ML Kit)
+  src/ink/linux.rs, models/  the bundled Linux reader: draws a line of strokes, runs handwriting.onnx (rten), decodes the guesses
   gen/android/app/src/main/java/io/github/joshuasayo/whitey/InkPlugin.kt  ML Kit Digital Ink (English + Filipino), downloaded on request
   tauri.conf.json         window, bundle (NSIS, per-user), updater endpoint + public key
   capabilities/           default (all), desktop (pin, updater, window state, notification), mobile (fs)

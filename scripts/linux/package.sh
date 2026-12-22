@@ -23,6 +23,8 @@ install -Dm644 "packaging/linux/$id.desktop" "$files/share/applications/$id.desk
 install -Dm644 "packaging/linux/$id.metainfo.xml" "$files/share/metainfo/$id.metainfo.xml"
 install -Dm644 src-tauri/icons/128x128@2x.png "$files/share/icons/hicolor/256x256/apps/$id.png"
 install -Dm644 LICENSE "$files/share/licenses/$id/LICENSE"
+install -Dm644 src-tauri/models/README.md "$files/share/licenses/$id/handwriting-reader.md"
+install -Dm644 src-tauri/models/LICENSE "$files/share/licenses/$id/handwriting-reader-LICENSE"
 
 # Picture and link previews use HTTPS. Documents go through the file chooser.
 flatpak build-finish --command=whitey --socket=wayland --socket=fallback-x11 \
