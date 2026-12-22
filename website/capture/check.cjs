@@ -3,6 +3,7 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
 const repo = "https://github.com/JoshuaSayo/whitey/releases/";
+const tracker = "https://download-tracker-sooty.vercel.app/dl/whitey/";
 const mockDownloads = require("./preview.cjs");
 
 (async () => {
@@ -254,7 +255,7 @@ const mockDownloads = require("./preview.cjs");
     assert.equal(await published.locator(".hero [data-apk]").isVisible(), false);
     assert.equal(await published.locator(".hero .actions .primary:visible").count(), 1);
     const name = "Whitey_" + current.slice(1) + "_x86_64.flatpak";
-    assert.equal(await published.locator("[data-flatpak]").getAttribute("href"), repo + "download/" + current + "/" + name);
+    assert.equal(await published.locator("[data-flatpak]").getAttribute("href"), tracker + current + "/" + name);
     const sample = published.locator('#linux a[href="/media/night-class-linux.png"]');
     await sample.click();
     const size = await published.locator("#preview[open] img").evaluate(async img => {
@@ -309,7 +310,8 @@ const mockDownloads = require("./preview.cjs");
 
     const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: "Android" }, "v1.0.0");
     await phone.locator("#digest:not([hidden])").waitFor({ state: "attached" });
-    assert.match(await phone.locator(".hero .primary").getAttribute("href"), /android\.apk$/);
+    assert.equal(await phone.locator(".hero .primary").getAttribute("href"),
+      tracker + "v1.0.0/Whitey_1.0.0_android.apk");
     assert.match(await phone.locator("[data-apk32]").getAttribute("href"), /32bit\.apk$/);
     assert.equal(await phone.locator("#digest code").textContent(), "a".repeat(64));
     assert.equal(await phone.locator("#release-note").isVisible(), false, "mismatched release summary");

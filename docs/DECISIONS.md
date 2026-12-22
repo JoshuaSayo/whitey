@@ -646,3 +646,7 @@ A diagonal line crossing two notes could turn into a horizontal connector. Line,
 ## D95. Handle Android Back while a frame is focused (2026-12-21)
 
 The first signed build closed Layers on Back but could leave the app on a second press. A browser test that called history.back() twice missed this on the Xiaomi. Use the Tauri Android Back listener while a frame has focus. Dismiss one control per press even if the WebView reports that it cannot navigate back. Release the listener on exit, including when registration is still pending. Keep WebView history for browser navigation and as a fallback.
+
+## D96. Website downloads go through Download Tracker (2026-12-21)
+
+The site's download buttons point at `download-tracker-sooty.vercel.app/dl/whitey/<tag>/<file>` once the GitHub release lookup succeeds. Download Tracker (separate private repo) adds 1 to the visitor's country in Redis, skipping bots, and answers 302 to the same `releases/download/<tag>/<file>`. GitHub's own counters keep counting, so totals are unchanged. If the lookup fails the static links still go straight to GitHub, with no country recorded. The in-app updater is untouched.
