@@ -8,7 +8,8 @@
 - `e2e/undo-settings.spec.ts` covers undoing a removed Spot in the open list and the title sent to the desktop window.
 - 656 unit tests and 26 Rust tests passed, along with typecheck, rustfmt and clippy. In the full browser run (Chrome, 2 workers), 437 of 439 tests passed. One failure was a wrong shortcut in the new title test, which passed after a correction. The other, "instant tool changes update the arrow before the next frame", is unreliable. It failed once in 15 runs on the unchanged code and passed 15 of 15 with these changes.
 - The signed CI build of the pull request updated 0.2.3 in place on the same Xiaomi, with every board kept. Back closed Help, the menu, Layers, Export and Preferences. In Find and the note editor it hid the keyboard first, then closed them. It then cleared the selection and went to the launcher. The app stayed in memory, reopened in 0.2 seconds and kept Undo. Undoing a background, the message on an empty board and a wide export preview also worked.
-- Not checked: the title in a real Windows window, and a physical pen.
+- A native Windows build with its own data folder showed the board name in the title after opening a second board. It also undid a removed Spot, saved, and kept the ink, Spot and background after a restart. The restart exposed a plain title with two boards open, now fixed and covered by the title test.
+- Not checked: a physical pen.
 
 ## Handwriting on Linux · 2026-12-22
 

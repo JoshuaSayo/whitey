@@ -440,7 +440,7 @@ export class WhiteyApp implements AppActions {
 
     await this.loadTabList();
     await this.loadBoard(this.tabs.active);
-    this.tabStrip.render();
+    this.afterTabsChanged();
 
     this.editor.onChange((kinds) => {
       // A board coming on screen (start, another tab) is not a change she made.
