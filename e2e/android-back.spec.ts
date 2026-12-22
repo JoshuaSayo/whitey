@@ -84,3 +84,12 @@ test("a wide export preview fits inside its frame on a phone", async ({ page }) 
   expect(pic.x).toBeGreaterThanOrEqual(frame.x);
   expect(pic.x + pic.width).toBeLessThanOrEqual(frame.x + frame.width);
 });
+
+test("closing a board on a phone points to the menu, not a keyboard shortcut", async ({ page }) => {
+  await open(page, [note]);
+  await call(page, "newBlankBoard()");
+  await expect(page.locator("[aria-label*='(2 open)']")).toBeVisible();
+  await call(page, "closeTab()");
+  await expect(page.locator(".toast-msg").last()).toContainText("Recently closed tabs opens it again");
+  await expect(page.locator(".toast-msg").last()).not.toContainText("Ctrl");
+});

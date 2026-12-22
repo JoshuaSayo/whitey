@@ -792,7 +792,7 @@ export class WhiteyApp implements AppActions {
         await this.loadBoard(next, s);
       }
       void this.saveTabList();
-      const key = keymap.label("reopenTab");
+      const key = this.isMobile() ? "" : keymap.label("reopenTab");
       this.ui.toast(`Closed “${tab.name}”. ${key ? `${key} opens it again` : "Menu > Boards & backups > Recently closed tabs opens it again"}.`, 3500);
     } catch (err) {
       if (active && this.tabs.active === id) this.editor.readOnly = wasReadOnly;
