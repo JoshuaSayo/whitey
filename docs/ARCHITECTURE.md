@@ -37,7 +37,8 @@ src/                      web layer (runs in WebView2)
     recent.ts             Recent boards list (newest first, last 8), settings cleanup
     summary.ts            what a board/backup holds, in words; backup reasons
     export.ts             export options, regions (board/selection/screen), pixel limits, file names
-    pdf.ts                one-page PDF around a JPEG (hand-written, no library)
+    pdf.ts                PDF with a JPEG per page (hand-written, no library)
+    pdf-text.ts           invisible text over those pictures: fonts, letter codes and placement
     straighten.ts         hold to straighten: a rough stroke recognized as a line, arrow, box, ellipse or triangle
     steady.ts             Steady lines: smooths a stroke while it is drawn (pulled string + easing, ends at the lift point)
     snap.ts               Edge, center and equal-gap guides for one drag
@@ -59,6 +60,7 @@ src/                      web layer (runs in WebView2)
     palettes.ts           color palettes (1-8 colors), color math for the wheel and whole-palette shifts, note tints, color names, the eyedropper's pick
     dash.ts               dashed lines: dash/gap lengths, cutting a freehand stroke into dashes that keep their pressure
     toolbar.ts            her toolbar: button order, hidden buttons, side, phone dock and fade; dividers between kinds of buttons
+    archive.ts            back up all boards: the list inside the file, the plan for restoring beside existing boards, links to new ids
     tabs.ts               boards in tabs: the tab list (tabs.json), board ids, add/close/reopen/rename/move, rebuilding a lost list
     templates.ts          New board templates (story planner, webtoon episode, character sheet, mood board, timeline, fic planner in archive style)
     changelog.ts          Menu > Release notes: reads the CHANGELOG.md bundled with the app into versions and bullets
@@ -75,6 +77,7 @@ src/                      web layer (runs in WebView2)
   assets/fonts/           Lora, Inter, JetBrains Mono, Caveat (variable WOFF2, Latin + Latin Extended) and OFL.txt, their license
     ink-index.ts          InkIndex queues background Find and explicit selection reads on the same device reader
   render/renderer.ts      two canvases: board (items) and overlay (live ink, lasso, selection, find marks)
+  render/text-layer.ts    which typed words show in a PDF page, and where (text-probe.ts catches them as they are drawn)
   render/export.ts        PNG/JPG/PDF via an offscreen canvas with the same drawing code; SVG writer
   ui/                     toolbar (desktop bar on any side, phone dock, + Add / More sheets, Customize toolbar), context bar, dialogs, icons, shortcuts,
                           ink-text.ts (review handwriting, alternatives and map destination),
@@ -100,6 +103,7 @@ src/                      web layer (runs in WebView2)
   app.ts                  wires everything; tabs (switching, new board, closing), load/recovery per board, pin, updates
 src-tauri/                desktop shell (Rust)
   src/storage.rs          atomic saves per board, previous copy, backups per board, quarantine, tab list, picture and font files: unit-tested
+  src/archive.rs          back up all boards: packs, checks and unpacks the `.whiteybackup` ZIP one file at a time (D102)
   src/lib.rs              commands, plugins (single-instance, window-state, dialog, process, opener, updater, autostart; fs on Android)
   src/web.rs              link cards: fetch a page's head and its preview picture (http/https only, size and time limits), open links in the browser
   src/ink.rs, src/ink/win.rs  handwriting recognition for Find and Make it text via Windows Ink recognizer; on Android the Kotlin InkPlugin (ML Kit)
@@ -138,6 +142,7 @@ Drawing, document state, persistence, OS integration and updating are separate m
 - `fonts\<sha256>.<ttf|otf|woff|woff2>` (v0.1.18, D33): font files she added, named and kept like pictures (`FONT_FILE_RE` / `valid_font_name`). A text item stores `font` (a built-in id or this name) and, for her fonts, `fontName`. Her font list and the font new text starts in are in `settings.json` (`fonts`, `textFont`). Whitey's own four fonts ship inside the app.
 - **Recent boards** (last 8 files opened or saved, with a tiny JPEG preview) and the last export choices live in `settings.json`, not in the board.
 - "Save a copy as…" embeds the board's pictures as base64 in an `assets` map, and her fonts the text uses in a `fonts` map, so the copy opens complete on another computer; "Open a board file…" stores each embedded picture or font only if its bytes match its hash name, and adds the fonts to her list.
+- `.whiteybackup` (D102): a ZIP with `whitey-backup.json` (version 1: board ids, names, thumbnails, stars, collections, which were closed), `boards/<id>.whitey`, `assets/` and `fonts/`. `src/editor/archive.ts` picks the best saved copy of each board and stores the chosen ones under free ids. The tab list is written last.
 - Saves are atomic (unique file beside the destination, flush, rename). `workspace.previous.whitey` keeps a recent good copy (refreshed at most once a minute). `backups\` keeps the newest 60 timestamped snapshots per board (other boards' backups end in `~<id>.whitey`): at every start, every 10 minutes of editing, on Ctrl+S, before restoring a backup, upgrading the format or installing an update, and before editing a partly readable board.
 - **Recovery (D80).** Keep a partially readable board read-only until its original bytes have been backed up. Move unreadable files to separate `*.corrupt-*.whitey` paths before recovery. Try the previous save and then the newest intact backup for that board. A newer board format stays read-only. If the tab list or the required folder scan fails, leave the stored list alone.
 - Migrations: `MIGRATIONS[n]` upgrades version n to n+1; they run in sequence on load, and the original is backed up first. "Save a copy as…" and "Open a board file…" use the same `.whitey` format.

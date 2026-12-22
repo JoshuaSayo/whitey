@@ -6,7 +6,7 @@ Whitey runs on Android phones and tablets (Android 7.0 / API 24 and newer) as th
 
 | | Windows | Android |
 |---|---|---|
-| Board, backups, pictures | `Documents\Whitey` | The app's private data folder (`/data/data/io.github.joshuasayo.whitey/…/boards`). Installing a new APK keeps it; **uninstalling deletes it**. Menu > Save a copy as… exports a `.whitey` file anywhere through Android's file picker. |
+| Board, backups, pictures | `Documents\Whitey` | The app's private data folder (`/data/data/io.github.joshuasayo.whitey/…/boards`). Installing a new APK keeps it; **uninstalling deletes it**. Menu > Boards & backups > Back up all boards saves every board in one file through Android's file picker, and Restore all boards brings them back (D102). Save a copy exports one `.whitey` file. |
 | Open / Save a copy | Windows file dialogs | Android's file picker (content:// URIs, read and written through `tauri-plugin-fs`). It shows all files because Android has no type for `.whitey`. |
 | Pin on top, window size | Yes | No (one full-screen app). The pin button, Ctrl+T and the "Keeping Whitey on top" help topic are hidden. |
 | Updates | In-app updater, signed `latest.json` | Same pop-up from the same `latest.json`; "Update now" downloads the release's APK and opens Android's installer, which updates the app in place (since 0.1.9, see below). |

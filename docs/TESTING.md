@@ -1,6 +1,6 @@
 # Testing
 
-## Next version · Panning and memory · 2026-12-22
+## Whitey 0.2.5 · Panning and memory · 2026-12-22
 
 - Panning was measured in the installed app on the Xiaomi (Android 16, 720 × 1600, Mali-G52) with real 0.9-second swipes on a 151-item board at 31%. Published 0.2.4 drew 35 to 44 frames per swipe and finished each about 85 ms after it was due. The fixed build drew 53 to 55 frames (60 per second) and took about 13 ms. Both were signed builds installed over each other, and every board was kept.
 - The cause was the blurred shadows under notes, cards and link buttons. Turning only those off fixed it. Text, pen strokes, clipping and pictures made no difference.
@@ -10,6 +10,24 @@
 - 657 unit tests and all 441 browser tests passed (Chrome, 2 workers). `e2e/panning.spec.ts` fails on the old code.
 - `scripts/memory-check.mjs` passed against v0.2.4 here and in CI, and failed for v0.2.2, which uses about 60 MB more after zooming out in desktop Chrome.
 - Not checked: other phones, and a physical pen.
+
+## Searchable text in PDFs · 2026-12-22
+
+- `e2e/pdf-text.spec.ts` exports boards and reads the files back with PDF.js. It covers notes, text boxes, turned and right-aligned text, shape labels, frame names, link cards, curved lettering, accents, Cyrillic, Japanese and emoji, plus positions on the page. It also covers Frames to PDF on desktop and phone layouts.
+- Text under a note, painted over with a pen, cropped by a panel, hidden or past the page edge stayed out. Highlighted, struck-through and see-through covered text stayed in.
+- PDFium (Chrome's PDF engine), Poppler and pypdf read the same words from those files. PDFium's letter boxes, drawn over the page picture, lined up with every kind of text.
+- All words were found on boards of 138, 400 and 2,000 notes, the 400 spread over 40,000 units. Of 300 notes stacked almost on top of each other, only the top one gave text.
+- 660 unit tests and typecheck passed. In the full browser run 444 of 445 passed. The other, "use Move to place two layers below a filtered target", is outside this change and passed 8 of 8 repeat runs.
+- Not checked: Adobe Acrobat, Microsoft Edge, phone PDF readers, or the time an export takes on a phone.
+
+## Back up and restore all boards · 2026-12-22
+
+- `e2e/archive.spec.ts` backs up three boards and restores them in an empty browser profile. Tabs, the closed board, links both ways, a picture, a font, stars and an edit made just before the backup all came back, and the tabs were still there after a restart. It also covers restoring on the same device, a damaged board, a board from a newer Whitey, wrong files, storage running out partway, and a 320 px phone with 14 boards.
+- Five Rust tests cover the real file: writing without seeking, reading from a pipe, a cut-off file, a picture that doesn't match its name, and the previous save standing in for a damaged board.
+- The debug app on Linux (WebKitGTK) packed a 136-item board with five pictures, read the file back and restored a copy. Only the file choosers were replaced. This check now runs in CI's Linux job.
+- 667 unit tests, 34 Rust tests and all 446 browser tests passed, along with typecheck, rustfmt and clippy.
+- Tried a CI build on a Xiaomi with Android 16, installed over 0.2.4. It backed up 22 boards and 12 pictures (8.6 MB) to Downloads and checked the file in about 3.4 seconds. Restoring one board added a copy with its picture, and Back closed the list. Long descriptions overlapped in the restore list there, and two empty boards already on the phone were ticked. Both are fixed, have a browser test and passed a recheck on the same phone.
+- Not checked: Google Drive and other cloud folders, restoring after a fresh Android install, Windows, or a backup of hundreds of megabytes.
 
 ## Whitey 0.2.4 · Android Back, phone layout and Undo · 2026-12-22
 
@@ -21,6 +39,19 @@
 - The signed CI build of the pull request updated 0.2.3 in place on the same Xiaomi, with every board kept. Back closed Help, the menu, Layers, Export and Preferences. In Find and the note editor it hid the keyboard first, then closed them. It then cleared the selection and went to the launcher. The app stayed in memory, reopened in 0.2 seconds and kept Undo. Undoing a background, the message on an empty board and a wide export preview also worked.
 - A native Windows build with its own data folder showed the board name in the title after opening a second board. It also undid a removed Spot, saved, and kept the ink, Spot and background after a restart. The restart exposed a plain title with two boards open, now fixed and covered by the title test.
 - Not checked: a physical pen.
+
+## Handwriting beside drawings · 2026-12-22
+
+- A second person's real board, comic panels with sloping notes beside them, 91 words in mostly separate letters: with the Linux reader, Find located 14 words in v0.2.4, 15 with the tall-line fix, and 87 with the new grouping. The board is private, so it is not in the repository.
+- Three earlier real boards and 440 traced font lines, level and turned 6°, 12° and 20°: every line is grouped exactly as before.
+- Reading that board took about 4 seconds on a 4-core container (2.5 before, when most of it was skipped). Grouping seven copies of it, 5,474 strokes, took about 0.2 seconds (0.1 before), and 6,000 random overlapping strokes about 1 second (0.4 before).
+- Not checked: Windows Ink and ML Kit on such a board. They receive the same groups, but their readings were not measured.
+
+## Linux handwriting, tall and sloping lines · 2026-12-22
+
+- Three boards of one person's real handwriting, English and Tagalog, mostly separate letters: Find located 32 of 39 words with the v0.2.4 reader and 37 with this change. The biggest gain was a five-word line ending in a tall question mark, from none to four. Still missed: a "Hi" that looks like "#", and one "ang" read as "ary". The boards hold personal names, so they are not in the repository.
+- The 440 traced font lines: 1,196 of 1,199 words (1,190 before), and 1,194 when turned 12° (1,093 before). Wrong matches went from 66 to 83 of 38,555. Of 275 groups of drawing marks, 84 gave text (64 before), still mostly O, 0 and rows of w.
+- About 45 ms a line on a 4-core container, 300 ms at most.
 
 ## Handwriting on Linux · 2026-12-22
 

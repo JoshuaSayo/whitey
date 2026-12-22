@@ -1,4 +1,5 @@
 import { measuredLabel } from "./shape-label";
+import { visibleText } from "./text-layer";
 import {forOutput} from "../model/types";
 import { checkedSurface } from "./capacity";
 import { branchInk, mapLinks } from "../model/mindmap";
@@ -146,7 +147,8 @@ export async function exportBytes(job: ExportJob): Promise<Uint8Array> {
     case "pdf": {
       const jpeg = await canvasBytes(rasterize(job.renderer, job.items, job.bbox, job.w, job.h, bg), "image/jpeg", 0.92);
       const page = pdfPageSize(job.bbox.maxX - job.bbox.minX, job.bbox.maxY - job.bbox.minY);
-      return buildPdf({ jpeg, width: job.w, height: job.h }, page);
+      const runs = await visibleText(job.renderer, job.items, job.bbox, job.w / Math.max(1, job.bbox.maxX - job.bbox.minX));
+      return buildPdf({ jpeg, width: job.w, height: job.h }, page, undefined, { runs, bbox: job.bbox });
     }
     case "svg": {
       const baked = await bakeMasks(job);

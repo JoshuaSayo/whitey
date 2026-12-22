@@ -2,6 +2,15 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.5
+
+- Back up all boards saves every board in one file, with its pictures and fonts. Find it in Menu > Boards & backups. On Android, do this before uninstalling Whitey, because uninstalling deletes your boards.
+- Restore all boards shows what's in a backup and adds the boards you choose. The boards you already have stay as they are.
+- Moving around a board on Android is smoother, especially with many notes.
+- Search, select and copy typed text in the PDFs you export, including Frames to PDF. Handwriting stays part of the picture.
+- Find now reads notes you write beside a drawing, such as dialogue next to a comic panel.
+- On Linux, Find reads handwriting better when a line slopes or has a big question mark, long tails or wide letters.
+
 ## 0.2.4
 
 - On Android, Back now closes what is open first: Preferences, Export, Help, Layers, Find or the note you are typing in. From the board, Back leaves Whitey running, so Undo is still there when you return.

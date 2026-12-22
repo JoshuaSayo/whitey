@@ -146,6 +146,25 @@ export interface FileCandidate {
   modified: number;
 }
 
+/** A finished backup of all boards. */
+export interface SavedArchive {
+  name: string;
+  pictures: number;
+  fonts: number;
+  /** Pictures and fonts the boards use that were already gone from this device. */
+  missing: number;
+  /** The file was read back and is complete. False where the place she chose can't show it again. */
+  checked: boolean;
+}
+
+export interface PickedArchive {
+  name: string;
+  /** The list of boards (see src/model/archive.ts). */
+  manifest: string;
+  /** Pictures and fonts inside. */
+  files: string[];
+}
+
 export interface Platform {
   reviewFiles(protectedNames: string[], reviewed?: FileCandidate[]): Promise<FileCandidate[]>;
   readonly kind: "tauri" | "browser";
@@ -198,6 +217,18 @@ export interface Platform {
   readBoardFile(path: string): Promise<string>;
   /** Ask where to save an exported picture or PDF and write it there. Returns the file name, or null. */
   saveExportFile(defaultName: string, bytes: Uint8Array, format: FileFormat): Promise<string | null>;
+
+  /**
+   * Ask where to put one file with all these boards, their pictures and their fonts, and
+   * write it. `previous` packs a board's previous save. Null when cancelled.
+   */
+  saveArchive(defaultName: string, manifest: string, boards: { id: string; previous: boolean }[]): Promise<SavedArchive | null>;
+  /** Ask for a backup file and keep it open for the calls below. Restores nothing by itself. */
+  openArchive(): Promise<PickedArchive | null>;
+  readArchiveBoard(id: string): Promise<string>;
+  /** Store pictures and fonts from the open backup. Returns the damaged ones; rejects when they can't be stored. */
+  unpackArchiveFiles(names: string[]): Promise<string[]>;
+  closeArchive(): Promise<void>;
 
   loadSettings(): Promise<Settings>;
   saveSettings(s: Settings): Promise<void>;

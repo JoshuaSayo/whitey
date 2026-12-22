@@ -1,3 +1,4 @@
+import { isTextProbe } from "./text-probe";
 import { hasTail, insideWidth, type Balloon } from "../model/lettering";
 
 /** The same outline and text run are used for the canvas, thumbnails, exported files and replay. */
@@ -115,7 +116,9 @@ function accents(c: CanvasRenderingContext2D, t: Balloon) {
 export function paintLetter(c: CanvasRenderingContext2D, t: Balloon, lines: string[], lineHeight: number) {
   const { w, h, letter: l, fontSize: s } = t,
     effect = l.kind === "effect",
-    offset = (s * l.offset) / 100;
+    // A PDF's hidden text needs each line once and whole, not its shadow or curved letters.
+    flat = isTextProbe(c),
+    offset = flat && l.kind === "effect" ? 0 : (s * l.offset) / 100;
   c.save();
   if (effect) c.globalAlpha *= l.opacity / 100;
   c.translate(t.x + w / 2, t.y + h / 2);
@@ -153,7 +156,7 @@ export function paintLetter(c: CanvasRenderingContext2D, t: Balloon, lines: stri
   const room = insideWidth(t),
     stretch = effect ? l.stretch / 100 : 1;
   c.scale(stretch, 1);
-  const arc = effect ? (l.curve * s) / 100 : 0;
+  const arc = effect && !flat ? (l.curve * s) / 100 : 0;
   lines.forEach((line, row) => {
     const y = (row - (lines.length - 1) / 2) * lineHeight;
     const total = c.measureText(line).width;
@@ -172,7 +175,7 @@ export function paintLetter(c: CanvasRenderingContext2D, t: Balloon, lines: stri
     c.save();
     c.translate(x, y);
     if (effect && l.rays === "slash") c.transform(1, 0, -0.22, 1, 0, 0);
-    if ((arc || (effect && l.rays === "wind")) && line.length > 1 && total > 0) {
+    if ((arc || (effect && !flat && l.rays === "wind")) && line.length > 1 && total > 0) {
       const letters = graphemes ? Array.from(graphemes.segment(line), (s) => s.segment) : Array.from(line),
         widths = letters.map((ch) => c.measureText(ch).width),
         run = widths.reduce((a, b) => a + b, 0) || 1;

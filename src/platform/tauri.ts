@@ -8,11 +8,14 @@ import { isPermissionGranted, requestPermission, sendNotification } from "@tauri
 import { check } from "@tauri-apps/plugin-updater";
 import { readTextFile, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
+import { ARCHIVE_EXT, isArchiveName } from "../model/archive";
 import { fileInfo, type FileFormat } from "../model/export";
 import { androidBridge, checkAndroidUpdate } from "./android-update";
-import { defaultSettings, type FetchedPage, type InkGroup, type InkStatus, type BackupInfo, type BoardFileInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
+import { defaultSettings, type FetchedPage, type InkGroup, type InkStatus, type PickedArchive, type SavedArchive, type BackupInfo, type BoardFileInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
 const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
+
+const ARCHIVE_FILTERS = [{ name: "Whitey backup", extensions: [ARCHIVE_EXT] }];
 
 /** The name to show for a picked file: the last part of a path or of a content:// URI. */
 function displayName(path: string): string {
@@ -100,12 +103,16 @@ export class TauriPlatform implements Platform {
     if (!this.mobile || !path.startsWith("content://")) return fallback;
     return pickedName(invoke<{name?: string}>("board_files", {display:path}), fallback);
   }
-  async openBoardFile() {
+  private async pickFile(filters: typeof FILTERS): Promise<string | null> {
     // Android's picker filters by file type, and it has none for ".whitey": show all files.
     const path = this.mobile
       ? (await invoke<{path?: string}>("board_files", {paths:null, picked:null})).path
-      : await open({ multiple: false, directory: false, filters: FILTERS });
-    if (typeof path !== "string") return null;
+      : await open({ multiple: false, directory: false, filters });
+    return typeof path === "string" ? path : null;
+  }
+  async openBoardFile() {
+    const path = await this.pickFile(FILTERS);
+    if (!path) return null;
     const json = await this.readBoardFile(path);
     return { path, name: await this.boardName(path, displayName(path)), json };
   }
@@ -142,6 +149,28 @@ export class TauriPlatform implements Platform {
     }
     await invoke<void>("write_board_file", { path, json });
     return { path, name: displayName(path) };
+  }
+  async saveArchive(defaultName: string, manifest: string, boards: { id: string; previous: boolean }[]) {
+    const path = await save({ defaultPath: defaultName, filters: this.mobile ? undefined : ARCHIVE_FILTERS });
+    if (!path) return null;
+    const done = await invoke<Omit<SavedArchive, "name">>("write_archive", { path, manifest, boards });
+    const shown = displayName(path);
+    return { ...done, name: await this.boardName(path, isArchiveName(shown) ? shown : defaultName) };
+  }
+  async openArchive() {
+    const path = await this.pickFile(ARCHIVE_FILTERS);
+    if (!path) return null;
+    const info = await invoke<Omit<PickedArchive, "name">>("open_archive", { path });
+    return { ...info, name: await this.boardName(path, displayName(path)) };
+  }
+  readArchiveBoard(id: string) {
+    return invoke<string>("read_archive_board", { id });
+  }
+  unpackArchiveFiles(names: string[]) {
+    return invoke<string[]>("unpack_archive_files", { names });
+  }
+  closeArchive() {
+    return invoke<void>("close_archive");
   }
   async loadSettings(): Promise<Settings> {
     const raw = await invoke<string | null>("load_settings");
