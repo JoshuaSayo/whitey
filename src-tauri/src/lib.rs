@@ -293,8 +293,8 @@ async fn write_archive(
             // Some places accept a new file but can't show it again. A readable copy
             // that turns out wrong is an error.
             let checked = match open_document(&app, &path, false) {
-                Ok(mut f) if f.seek(std::io::SeekFrom::End(0)).is_ok() => {
-                    f.rewind().map_err(|e| e.to_string())?;
+                Ok(f) if (&f).seek(std::io::SeekFrom::End(0)).is_ok() => {
+                    (&f).rewind().map_err(|e| e.to_string())?;
                     archive::verify(f, entries)?;
                     true
                 }
