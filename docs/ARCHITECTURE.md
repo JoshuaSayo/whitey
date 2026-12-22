@@ -37,7 +37,8 @@ src/                      web layer (runs in WebView2)
     recent.ts             Recent boards list (newest first, last 8), settings cleanup
     summary.ts            what a board/backup holds, in words; backup reasons
     export.ts             export options, regions (board/selection/screen), pixel limits, file names
-    pdf.ts                one-page PDF around a JPEG (hand-written, no library)
+    pdf.ts                PDF with a JPEG per page (hand-written, no library)
+    pdf-text.ts           invisible text over those pictures: fonts, letter codes and placement
     straighten.ts         hold to straighten: a rough stroke recognized as a line, arrow, box, ellipse or triangle
     steady.ts             Steady lines: smooths a stroke while it is drawn (pulled string + easing, ends at the lift point)
     snap.ts               Edge, center and equal-gap guides for one drag
@@ -75,6 +76,7 @@ src/                      web layer (runs in WebView2)
   assets/fonts/           Lora, Inter, JetBrains Mono, Caveat (variable WOFF2, Latin + Latin Extended) and OFL.txt, their license
     ink-index.ts          InkIndex queues background Find and explicit selection reads on the same device reader
   render/renderer.ts      two canvases: board (items) and overlay (live ink, lasso, selection, find marks)
+  render/text-layer.ts    which typed words show in a PDF page, and where (text-probe.ts catches them as they are drawn)
   render/export.ts        PNG/JPG/PDF via an offscreen canvas with the same drawing code; SVG writer
   ui/                     toolbar (desktop bar on any side, phone dock, + Add / More sheets, Customize toolbar), context bar, dialogs, icons, shortcuts,
                           ink-text.ts (review handwriting, alternatives and map destination),

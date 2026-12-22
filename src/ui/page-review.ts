@@ -5,6 +5,7 @@ import { exportFileName, exportPixelSize } from "../model/export";
 import { framePages, type FramePage } from "../model/frame-pages";
 import { buildPagePdf, pdfPageSize, type PdfPage } from "../model/pdf";
 import { canvasBytes, outputBounds, rasterize } from "../render/export";
+import { visibleText } from "../render/text-layer";
 import type { StudioDeps } from "./export";
 import { openFrameContents } from "./frame-contents";
 import { ICONS } from "./icons";
@@ -360,7 +361,9 @@ export class PageReview {
             if (bytes > (platform.mobile ? 24 : 64) * 1024 * 1024)
               throw Error("This PDF is large. Choose fewer pages or Smaller quality.");
             const page = pdfPageSize(p.box.maxX - p.box.minX, p.box.maxY - p.box.minY);
-            output.push({ img: { width: size.w, height: size.h, jpeg }, page });
+            const runs = await visibleText(renderer, p.items, p.box, size.scale);
+            check();
+            output.push({ img: { width: size.w, height: size.h, jpeg }, page, text: { runs, bbox: p.box } });
           }
           check();
           cancel.disabled = true;

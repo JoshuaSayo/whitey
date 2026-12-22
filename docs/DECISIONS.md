@@ -695,3 +695,12 @@ A real board of comic panels with dialogue beside them had 91 words, and Find lo
 - **How:** drawing-sized strokes are set aside, then the letters are linked again, with a smaller gap and along the usual slope of the letters there. This repeats up to five times, a little stricter each time.
 - **What is left** stays together as one group marked `drawing`. Find doesn't read it. Make it text still lists it to keep or label, unless it has more than 300 strokes, as before.
 - **Rejected:** a stricter link rule for every stroke, which would also change lines that already read well.
+
+## D101. Typed text in PDFs can be searched (2026-12-22)
+
+A PDF page stays one picture, so it looks the same in every reader. Typed text now lies over it in PDF's invisible text mode, for search, selection and copying. Drawing real text instead would need the fonts embedded, and Classic and the sticky note font belong to the system.
+
+- **Words come from the drawing code.** `textProbe` catches each `fillText` call, so notes, text boxes, balloons, labels, link cards and frame names land where the picture has them. New kinds of text are included without more work.
+- **Only words that show are included.** A note under a picture, a word painted over or art cropped by a panel must not be copyable (see also the SVG masks). Each word is painted as a block in two opposite colors with everything above it drawn as usual. Where the two pictures differ, the word shows. This handles highlighter, see-through shapes, crops and page edges without a separate rule for each. A word is kept when at least half of it shows.
+- **No font file.** The text uses Helvetica, which readers supply, with widths measured on the board and a map from codes to Unicode. Each font holds about 250 letters, so other scripts and emoji start another one.
+- **Cost:** the check runs at 100% or less in 1024 px tiles, only where there are words. On a 4-core container, export went from 0.5 to 0.8 s for 138 notes and from 0.9 to 3.5 s for 2,000 (compared with JPG).
