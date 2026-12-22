@@ -2,6 +2,11 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.6
+
+- On Android, Back up all boards and Save a copy can save to Google Drive and other places, not only Downloads.
+- Files you save or export to Google Drive on Android are no longer empty. If you exported pictures, PDFs or videos straight to Drive with an earlier version, check them and export again if they are 0 bytes.
+
 ## 0.2.5
 
 - Back up all boards saves every board in one file, with its pictures and fonts. Find it in Menu > Boards & backups. On Android, do this before uninstalling Whitey, because uninstalling deletes your boards.
