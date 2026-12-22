@@ -2,11 +2,14 @@
 
 ## Next version · Panning and memory · 2026-12-22
 
-- On the 138-item QA board, Chrome at a sixth of this PC's speed drew each panning frame in 9 ms instead of 26 to 32 ms. The median time between frames fell from 33 to 17 ms.
-- On the Xiaomi's browser (720 × 1600, Android 16) the same board drew in about 3 ms per frame instead of 8 ms. Both versions held 60 frames per second there.
-- The v0.2.3 retest recorded about 230 to 250 ms per frame in the installed app. That figure is Android's time from a scheduled frame to its completion. Panning inside the installed app has not been remeasured yet.
-- 657 unit tests and all 440 browser tests passed (Chrome, 2 workers).
-- `scripts/memory-check.mjs` passed for this build against v0.2.4 and failed for v0.2.2, which uses about 60 MB more after zooming out.
+- Panning was measured in the installed app on the Xiaomi (Android 16, 720 × 1600, Mali-G52) with real 0.9-second swipes on a 151-item board at 31%. Published 0.2.4 drew 35 to 44 frames per swipe and finished each about 85 ms after it was due. The fixed build drew 53 to 55 frames (60 per second) and took about 13 ms. Both were signed builds installed over each other, and every board was kept.
+- The cause was the blurred shadows under notes, cards and link buttons. Turning only those off fixed it. Text, pen strokes, clipping and pictures made no difference.
+- A repeated one-dot pattern for the background looked cheaper but took 50 ms a frame in Android's WebView, so the dots stay one path. The desktop browser showed no such problem. Measure drawing changes in the installed app.
+- Chrome-based browsers on the same phone held 60 frames per second with either version, so they can't stand in for the app here.
+- Memory on the Xiaomi with a 1,005-item board in Brave (two runs, page process, open / zoomed out / Layers): 0.2.2 163 to 182 / 167 to 182 / 168 to 182 MB, 0.2.3 176 to 183 / 150 to 156 / 151 to 157 MB, 0.2.4 179 to 180 / 153 to 154 / 154 to 155 MB. Since 0.2.3, about 26 MB is given back after zooming out. The graphics process was about the same in all three.
+- 657 unit tests and all 441 browser tests passed (Chrome, 2 workers). `e2e/panning.spec.ts` fails on the old code.
+- `scripts/memory-check.mjs` passed against v0.2.4 here and in CI, and failed for v0.2.2, which uses about 60 MB more after zooming out in desktop Chrome.
+- Not checked: other phones, and a physical pen.
 
 ## Whitey 0.2.4 · Android Back, phone layout and Undo · 2026-12-22
 

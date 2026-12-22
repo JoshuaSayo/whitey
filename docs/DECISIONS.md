@@ -673,7 +673,7 @@ Josh asked for Find in handwriting on Linux. No Linux desktop offers a recognize
 - **`rten` instead of ONNX Runtime.** It is pure Rust, so the Flatpak needs no extra shared library. It uses two threads, to leave the rest of the processor for drawing. It needs Rust 1.94 or newer to build on Linux.
 - **Drawings:** when the reader is less than 60% sure on average, the marks give no words.
 
-## D101. Moving around reuses shadows, and does not rewrite the page or save mid-pan (2026-12-22)
+## D105. Moving around reuses shadows, and does not rewrite the page or save mid-pan (2026-12-22)
 
 On a phone, blurring the soft shadow of every note, link card and link button again in each frame kept the graphics chip about 80 ms behind the finger. On screen, Whitey now draws each shadow once per size and reuses the picture. Exported pictures keep the real shadow.
 
