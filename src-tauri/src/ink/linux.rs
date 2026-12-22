@@ -23,6 +23,13 @@ const MAX_WIDTH: usize = 1600;
 /// Lines arrive with letters about 60 high (see inkStrokesForRecognizer). Flatter
 /// marks, like a dash, keep their size instead of being blown up to fill the picture.
 const MIN_LINE_HEIGHT: f32 = 60.0;
+/// Fitting in a big question mark or a long tail on a g shrinks the other letters until
+/// they can't be read. A taller line is also read with those parts cut off here.
+const MAX_LINE_HEIGHT: f32 = 130.0;
+/// Less sure than this, a line is also read with its letters pushed closer together,
+/// which helps with wide writing.
+const SURE: f32 = 0.9;
+const SQUEEZE: f32 = 0.75;
 /// Below this average certainty the marks are most likely a drawing.
 const MIN_CONFIDENCE: f32 = 0.6;
 /// Partial readings kept while decoding.
@@ -74,8 +81,42 @@ pub fn recognize(groups: &[Vec<Vec<f32>>]) -> Result<Vec<Vec<String>>, String> {
 }
 
 fn read_line(reader: &Reader, strokes: &[Vec<f32>]) -> Result<Vec<String>, String> {
-    let Some((width, pixels)) = draw_line(strokes) else {
-        return Ok(Vec::new());
+    let strokes = level(strokes);
+    let mut readings = vec![read_picture(reader, &strokes, f32::MAX, 1.0)?];
+    let (_, (top, bottom)) = bounds(&strokes);
+    if bottom - top > MAX_LINE_HEIGHT {
+        readings.push(read_picture(reader, &strokes, MAX_LINE_HEIGHT, 1.0)?);
+    }
+    if readings.iter().all(|r| r.0 < SURE) {
+        readings.push(read_picture(reader, &strokes, MAX_LINE_HEIGHT, SQUEEZE)?);
+    }
+    readings.retain(|r| r.0 >= MIN_CONFIDENCE);
+    readings.sort_by(|a, b| b.0.total_cmp(&a.0));
+    Ok(take_turns(readings.into_iter().map(|r| r.1).collect()))
+}
+
+/// Mix lists of guesses: every list's best guess, then every second guess, and so on.
+fn take_turns(lists: Vec<Vec<String>>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for rank in 0..MAX_LINE_CANDIDATES {
+        for guess in lists.iter().filter_map(|l| l.get(rank)) {
+            if out.len() < MAX_LINE_CANDIDATES && !out.contains(guess) {
+                out.push(guess.clone());
+            }
+        }
+    }
+    out
+}
+
+/// Draw the line and read it: how sure the reader is, and its guesses.
+fn read_picture(
+    reader: &Reader,
+    strokes: &[Vec<f32>],
+    max_height: f32,
+    stretch: f32,
+) -> Result<(f32, Vec<String>), String> {
+    let Some((width, pixels)) = draw_line(strokes, max_height, stretch) else {
+        return Ok((0.0, Vec::new()));
     };
     // Three identical color channels, white paper as 1 and ink as -1.
     let input = NdTensor::from_fn([1, 3, HEIGHT, width], |[_, _, y, x]| {
@@ -96,27 +137,78 @@ fn read_line(reader: &Reader, strokes: &[Vec<f32>]) -> Result<Vec<String>, Strin
     let odds: Vec<Vec<f32>> = (0..steps)
         .map(|t| (0..classes).map(|c| output[[0, t, c]]).collect())
         .collect();
-    if confidence(&odds) < MIN_CONFIDENCE {
-        return Ok(Vec::new());
-    }
-    Ok(decode(&odds, &reader.letters, MAX_LINE_CANDIDATES))
+    Ok((
+        confidence(&odds),
+        decode(&odds, &reader.letters, MAX_LINE_CANDIDATES),
+    ))
 }
 
-/// Draw the strokes as a line of dark ink, `HEIGHT` pixels tall. Returns the width and
-/// how much ink covers each pixel (0 to 1), or None when there is nothing to draw.
-fn draw_line(strokes: &[Vec<f32>]) -> Option<(usize, Vec<f32>)> {
-    let points = || strokes.iter().flat_map(|s| s.chunks_exact(2));
-    points().next()?;
-    let (mut min_x, mut min_y, mut max_x, mut max_y) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
-    for p in points() {
-        min_x = min_x.min(p[0]);
-        max_x = max_x.max(p[0]);
-        min_y = min_y.min(p[1]);
-        max_y = max_y.max(p[1]);
+/// Left, right and top, bottom of the strokes.
+fn bounds(strokes: &[Vec<f32>]) -> ((f32, f32), (f32, f32)) {
+    let mut x = (f32::MAX, f32::MIN);
+    let mut y = (f32::MAX, f32::MIN);
+    for p in strokes.iter().flat_map(|s| s.chunks_exact(2)) {
+        x = (x.0.min(p[0]), x.1.max(p[0]));
+        y = (y.0.min(p[1]), y.1.max(p[1]));
+    }
+    (x, y)
+}
+
+/// The middle of a stroke's box.
+fn middle(stroke: &Vec<f32>) -> Option<(f32, f32)> {
+    let (x, y) = bounds(std::slice::from_ref(stroke));
+    (stroke.len() >= 2).then_some(((x.0 + x.1) / 2.0, (y.0 + y.1) / 2.0))
+}
+
+fn median(values: impl IntoIterator<Item = f32>) -> f32 {
+    let mut values: Vec<f32> = values.into_iter().collect();
+    values.sort_by(f32::total_cmp);
+    values.get(values.len() / 2).copied().unwrap_or(0.0)
+}
+
+/// Straighten a line written uphill or downhill. The slope is the middle one of those
+/// between strokes that are far apart, so tails and dots hardly change it.
+fn level(strokes: &[Vec<f32>]) -> Vec<Vec<f32>> {
+    let middles: Vec<(f32, f32)> = strokes.iter().filter_map(middle).collect();
+    let mut slopes = Vec::new();
+    for (i, a) in middles.iter().enumerate() {
+        for b in &middles[i + 1..] {
+            if (b.0 - a.0).abs() > 3.0 * MIN_LINE_HEIGHT {
+                slopes.push((b.1 - a.1) / (b.0 - a.0));
+            }
+        }
+    }
+    let slope = if slopes.len() < 3 {
+        0.0
+    } else {
+        median(slopes).clamp(-0.5, 0.5)
+    };
+    strokes
+        .iter()
+        .map(|s| {
+            s.chunks_exact(2)
+                .flat_map(|p| [p[0], p[1] - slope * p[0]])
+                .collect()
+        })
+        .collect()
+}
+
+/// Draw the strokes as a line of dark ink, `HEIGHT` pixels tall, with its width
+/// multiplied by `stretch` and anything past `max_height` cut off. Returns the width and how much ink covers each pixel
+/// (0 to 1), or None when there is nothing to draw.
+fn draw_line(strokes: &[Vec<f32>], max_height: f32, stretch: f32) -> Option<(usize, Vec<f32>)> {
+    if strokes.iter().all(|s| s.len() < 2) {
+        return None;
+    }
+    let ((min_x, max_x), (mut min_y, mut max_y)) = bounds(strokes);
+    if max_y - min_y > max_height {
+        let middle = median(strokes.iter().filter_map(middle).map(|m| m.1));
+        min_y = min_y.max(middle - max_height / 2.0);
+        max_y = max_y.min(middle + max_height / 2.0);
     }
     let room = HEIGHT as f32 - 2.0 * MARGIN;
     let ky = room / (max_y - min_y).max(MIN_LINE_HEIGHT);
-    let kx = ky.min((MAX_WIDTH as f32 - 2.0 * MARGIN) / (max_x - min_x).max(1.0));
+    let kx = (ky * stretch).min((MAX_WIDTH as f32 - 2.0 * MARGIN) / (max_x - min_x).max(1.0));
     let width = (((max_x - min_x) * kx + 2.0 * MARGIN).ceil() as usize).clamp(HEIGHT, MAX_WIDTH);
     let top = (HEIGHT as f32 - (max_y - min_y) * ky) / 2.0;
     let place = |p: &[f32]| ((p[0] - min_x) * kx + MARGIN, (p[1] - min_y) * ky + top);
@@ -248,11 +340,71 @@ mod tests {
         strokes: Vec<Vec<f32>>,
     }
 
+    fn samples() -> Vec<Sample> {
+        serde_json::from_str(include_str!("../../models/sample.json")).unwrap()
+    }
+
+    #[test]
+    fn a_big_question_mark_does_not_hide_the_words() {
+        for sample in samples() {
+            let mut line = sample.strokes;
+            let ((_, right), (top, _)) = bounds(&line);
+            let x = right + 40.0;
+            // A tall hook with a dot, about four letters high.
+            line.push(vec![
+                x,
+                top - 90.0,
+                x + 45.0,
+                top - 130.0,
+                x + 80.0,
+                top - 80.0,
+                x + 25.0,
+                top + 40.0,
+            ]);
+            line.push(vec![x + 25.0, top + 90.0, x + 26.0, top + 91.0]);
+            let guesses = recognize(&[line]).unwrap().remove(0);
+            assert!(
+                guesses.iter().any(|g| g.starts_with(&sample.text)),
+                "{}: {guesses:?}",
+                sample.text
+            );
+        }
+    }
+
+    #[test]
+    fn reads_lines_written_uphill() {
+        for sample in samples() {
+            let line = sample
+                .strokes
+                .iter()
+                .map(|s| {
+                    s.chunks(2)
+                        .flat_map(|p| [p[0], p[1] - 0.2 * p[0]])
+                        .collect()
+                })
+                .collect();
+            let guesses = recognize(&[line]).unwrap().remove(0);
+            assert!(
+                guesses.contains(&sample.text),
+                "{}: {guesses:?}",
+                sample.text
+            );
+        }
+    }
+
+    #[test]
+    fn guesses_from_several_readings_take_turns() {
+        let list = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let mixed = take_turns(vec![list(&["a", "b", "c"]), list(&["b", "d"]), vec![]]);
+        assert_eq!(mixed, ["a", "b", "d", "c"]);
+        let many: Vec<String> = (0..20).map(|i| i.to_string()).collect();
+        assert_eq!(take_turns(vec![many]).len(), MAX_LINE_CANDIDATES);
+    }
+
     #[test]
     fn reads_english_and_filipino_lines() {
         assert_eq!(status().languages, ["English", "Filipino"]);
-        let samples: Vec<Sample> =
-            serde_json::from_str(include_str!("../../models/sample.json")).unwrap();
+        let samples = samples();
         let lines: Vec<_> = samples.iter().map(|s| s.strokes.clone()).collect();
         let guesses = recognize(&lines).unwrap();
         for (sample, guesses) in samples.iter().zip(guesses) {
@@ -277,7 +429,7 @@ mod tests {
 
     #[test]
     fn huge_lines_stay_within_the_size_limit() {
-        let (width, pixels) = draw_line(&[vec![0.0, 0.0, 1e9, 40.0]]).unwrap();
+        let (width, pixels) = draw_line(&[vec![0.0, 0.0, 1e9, 40.0]], f32::MAX, 1.0).unwrap();
         assert_eq!((width, pixels.len()), (MAX_WIDTH, MAX_WIDTH * HEIGHT));
         assert!(pixels.iter().any(|&p| p > 0.9));
     }

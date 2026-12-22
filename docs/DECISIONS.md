@@ -672,3 +672,7 @@ Josh asked for Find in handwriting on Linux. No Linux desktop offers a recognize
 - **Included, with no download prompt.** Keeping only Latin letters and storing 8-bit weights cut the model from 21 MB to 3.2 MB with the same test results. It is compiled into the Linux app only. Windows and Android builds don't contain it.
 - **`rten` instead of ONNX Runtime.** It is pure Rust, so the Flatpak needs no extra shared library. It uses two threads, to leave the rest of the processor for drawing. It needs Rust 1.94 or newer to build on Linux.
 - **Drawings:** when the reader is less than 60% sure on average, the marks give no words.
+
+## D101. Read an unsure or tall line more than once on Linux (2026-12-22)
+
+In a real sample, v0.2.4 gave no words at all for a five-word line ending in a big question mark. The whole line, tall mark included, was shrunk to 48 px, so the letters became too small to read. Now a line is leveled first. A line more than about two letters tall is also read with the tall parts cut off, and an unsure line is read again with its letters pushed closer together. The guesses take turns in the list, most certain reading first. The full-height reading stays, because cutting a tall capital J loses names. A line costs up to three readings, so the average time on the font lines went from about 18 ms to 45 ms.
