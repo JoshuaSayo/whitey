@@ -69,12 +69,17 @@ export async function inspectArchive(platform: Platform, picked: PickedArchive, 
   const local = [...tabs.tabs, ...tabs.closed];
   const total = local.length + manifest.boards.length;
   const known = new Map<string, string>();
+  // All empty boards look the same, so an empty one only matches itself.
+  const empty = new Set<string>();
   let done = 0;
   for (const { id } of local) {
     step(++done, total);
     try {
       const { main } = await platform.loadWorkspace(id);
-      if (main) known.set(await fingerprint(parseDocument(main).doc), id);
+      if (!main) continue;
+      const { doc } = parseDocument(main);
+      if (doc.items.length) known.set(await fingerprint(doc), id);
+      else empty.add(id);
     } catch {
       /* an unreadable board here matches nothing */
     }
@@ -86,7 +91,7 @@ export async function inspectArchive(platform: Platform, picked: PickedArchive, 
       const { doc, droppedItems } = parseDocument(await platform.readArchiveBoard(board.id));
       if (droppedItems && !doc.items.length) throw Error("No readable items");
       const about = describeSummary(summarizeItems(doc.items)) + (droppedItems ? `. ${droppedItems} damaged item(s) will be left out` : "");
-      const here = doc.items.length ? known.get(await fingerprint(doc)) : undefined;
+      const here = doc.items.length ? known.get(await fingerprint(doc)) : empty.has(board.id) ? board.id : undefined;
       rows.push({ board, about, ...(here ? { here } : {}) });
     } catch (err) {
       const newer = err instanceof DocumentError && err.code === "too-new";

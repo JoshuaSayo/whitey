@@ -1,5 +1,7 @@
 .archive-list {
   display: grid;
+  /* Rows keep their full height when text wraps. Otherwise the max-height squeezes them. */
+  grid-auto-rows: max-content;
   gap: 2px;
   max-height: min(46dvh, 380px);
   overflow: auto;

@@ -233,3 +233,31 @@ test("fits a small phone, keeps long lists scrolling and Back closes it", async 
   await p.evaluate(() => (window as any).whiteyBack());
   await expect(sheet(p)).toBeHidden();
 });
+
+test("long descriptions wrap without running into the next board, and empty boards here start unticked", async ({ browser }) => {
+  const p = await (await browser.newContext({ viewport: { width: 360, height: 716 }, hasTouch: true })).newPage();
+  const ids = Array.from({ length: 8 }, (_, i) => "b10" + i);
+  const items = [
+    note("n", "Hi"), { ...note("t", "Words"), type: "text" },
+    { id: "s", type: "shape", kind: "rect", x: 0, y: 0, w: 50, h: 50, color: "#333333", width: 2 },
+    { id: "p", type: "stroke", points: [0, 0, 0.5, 50, 50, 0.5], color: "#333333", width: 3 },
+    { id: "i", type: "image", x: 0, y: 0, w: 50, h: 50, src: pic },
+  ];
+  await start(p, {
+    "whitey.e2e.mobile": 1,
+    "whitey.tabs": { version: 1, active: ids[0], tabs: ids.slice(0, 2).map((id) => ({ id, name: "Board " + id })), closed: ids.slice(2).map((id) => ({ id, name: "Board " + id, closedAt: Date.now() })) },
+    ...Object.fromEntries(ids.map((id, i) => ["whitey.board." + id, doc(i === 7 ? [] : items)])),
+  });
+  const file = await backUp(p);
+  await button(p, "Done").click();
+  await open(p, "Restore all boards");
+  await pick(p, file);
+  await expect(sheet(p).locator("label")).toHaveCount(8);
+  await expect(sheet(p).locator("input:checked")).toHaveCount(0);
+  const gaps = await sheet(p).locator("label").evaluateAll((rows) => rows.map((row) => {
+    const r = row.getBoundingClientRect(), t = row.querySelector(".archive-text")!.getBoundingClientRect();
+    return { height: r.height, inside: t.top >= r.top && t.bottom <= r.bottom, next: (row.nextElementSibling?.getBoundingClientRect().top ?? Infinity) >= t.bottom };
+  }));
+  expect(gaps.slice(2, 7).every((g) => g.height > 60)).toBe(true);
+  expect(gaps.filter((g) => !g.inside || !g.next)).toEqual([]);
+});
