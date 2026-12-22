@@ -17,6 +17,13 @@ const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
 
 const ARCHIVE_FILTERS = [{ name: "Whitey backup", extensions: [ARCHIVE_EXT] }];
 
+/**
+ * Android has no file type for Whitey's own extensions. Without one, its save screen gets an
+ * empty list of types and hides every place but Downloads. This plain type offers them all,
+ * including Google Drive, and leaves the file name alone.
+ */
+const ANDROID_SAVE_FILTERS = [{ name: "File", extensions: ["application/octet-stream"] }];
+
 /** The name to show for a picked file: the last part of a path or of a content:// URI. */
 function displayName(path: string): string {
   // Only Android document URIs use percent escapes. On Linux even a backslash
@@ -140,7 +147,7 @@ export class TauriPlatform implements Platform {
   async saveBoardFileAs(json: string, suggestedName?: string) {
     const stamp = new Date().toISOString().slice(0, 10);
     const defaultPath = suggestedName ?? `Whiteboard ${stamp}.whitey`;
-    const path = await save({ defaultPath, filters: this.mobile ? undefined : FILTERS });
+    const path = await save({ defaultPath, filters: this.mobile ? ANDROID_SAVE_FILTERS : FILTERS });
     if (!path) return null;
     if (this.mobile) {
       await writeTextFile(path, json);
@@ -151,7 +158,7 @@ export class TauriPlatform implements Platform {
     return { path, name: displayName(path) };
   }
   async saveArchive(defaultName: string, manifest: string, boards: { id: string; previous: boolean }[]) {
-    const path = await save({ defaultPath: defaultName, filters: this.mobile ? undefined : ARCHIVE_FILTERS });
+    const path = await save({ defaultPath: defaultName, filters: this.mobile ? ANDROID_SAVE_FILTERS : ARCHIVE_FILTERS });
     if (!path) return null;
     const done = await invoke<Omit<SavedArchive, "name">>("write_archive", { path, manifest, boards });
     const shown = displayName(path);
