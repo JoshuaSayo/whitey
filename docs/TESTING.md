@@ -1,5 +1,13 @@
 # Testing
 
+## Next version · Panning and memory · 2026-12-22
+
+- On the 138-item QA board, Chrome at a sixth of this PC's speed drew each panning frame in 9 ms instead of 26 to 32 ms. The median time between frames fell from 33 to 17 ms.
+- On the Xiaomi's browser (720 × 1600, Android 16) the same board drew in about 3 ms per frame instead of 8 ms. Both versions held 60 frames per second there.
+- The v0.2.3 retest recorded about 230 to 250 ms per frame in the installed app. That figure is Android's time from a scheduled frame to its completion. Panning inside the installed app has not been remeasured yet.
+- 657 unit tests and all 440 browser tests passed (Chrome, 2 workers).
+- `scripts/memory-check.mjs` passed for this build against v0.2.4 and failed for v0.2.2, which uses about 60 MB more after zooming out.
+
 ## Whitey 0.2.4 · Android Back, phone layout and Undo · 2026-12-22
 
 - On a Xiaomi running Android 16 with the published 0.2.3, drawing with a finger and simulated stylus, typing, dragging, scrolling the Export dialog and restarting all worked. Back left the app from Preferences, Help, Layers, Export, Find and note editing. A message sat behind the Draw with Whitey shortcut, and a wide picture ran past the Export preview.

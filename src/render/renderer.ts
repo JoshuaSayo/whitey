@@ -234,6 +234,7 @@ export class Renderer {
   private overlayCtx: CanvasRenderingContext2D;
   private dpr = 1;
   private readonly viewport = new ViewportIndex();
+  private dots?: { key: string; path: Path2D };
   private branches?: { scene: readonly Item[]; lines: ReturnType<typeof mapLinks> };
   private mainDirty = true;
   private overlayDirty = true;
@@ -399,15 +400,23 @@ export class Renderer {
     const offX = -((v.x * v.zoom) % step);
     const offY = -((v.y * v.zoom) % step);
     const r = Math.min(1.4, Math.max(0.8, step / 28));
-    ctx.fillStyle = GRID_DOT;
-    ctx.beginPath();
-    for (let x = offX; x < w + step; x += step) {
-      for (let y = offY; y < h + step; y += step) {
-        ctx.moveTo(x + r, y);
-        ctx.arc(x, y, r, 0, Math.PI * 2);
+    // A pan only slides the dots: build them once per zoom and window size.
+    const key = `${step} ${r} ${w} ${h}`;
+    if (this.dots?.key !== key) {
+      const path = new Path2D();
+      for (let x = -step; x < w + step; x += step) {
+        for (let y = -step; y < h + step; y += step) {
+          path.moveTo(x + r, y);
+          path.arc(x, y, r, 0, Math.PI * 2);
+        }
       }
+      this.dots = { key, path };
     }
-    ctx.fill();
+    ctx.save();
+    ctx.fillStyle = GRID_DOT;
+    ctx.translate(offX, offY);
+    ctx.fill(this.dots.path);
+    ctx.restore();
   }
 
   drawItem(ctx: CanvasRenderingContext2D, it: Item, hideText = false): void {
