@@ -1,3 +1,4 @@
+import { digestHex, fromBase64, toBase64 } from "../editor/assets";
 import { isAssetName } from "../model/assets";
 import { isFontFile } from "../model/fonts";
 import { APP_VERSION } from "../model/document";
@@ -248,6 +249,70 @@ export class BrowserPlatform implements Platform {
     const head = Array.from(bytes.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
     localStorage.setItem(LAST_EXPORT, JSON.stringify({ name: defaultName, format, size: bytes.length, head }));
     return defaultName;
+  }
+  // The stand-in's backup is JSON instead of a ZIP. The app's own packing is tested in Rust.
+  private archive: { manifest: string; boards: Record<string, string>; files: Record<string, string> } | null = null;
+  async saveArchive(name: string, manifest: string, boards: { id: string; previous: boolean }[]) {
+    const out = { manifest, boards: {} as Record<string, string>, files: {} as Record<string, string> };
+    const names = new Set<string>();
+    for (const { id, previous } of boards) {
+      const saved = await this.loadWorkspace(id);
+      const json = previous ? saved.previous : saved.main;
+      if (json === null) throw new Error("board not found");
+      out.boards[id] = json;
+      for (const token of json.split('"')) if (isAssetName(token) || isFontFile(token)) names.add(token);
+    }
+    let missing = 0;
+    for (const file of names) {
+      try {
+        out.files[file] = toBase64(await (isFontFile(file) ? this.readFont(file) : this.readAsset(file)));
+      } catch {
+        missing++;
+      }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out)]));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const fonts = Object.keys(out.files).filter(isFontFile).length;
+    return { name, fonts, pictures: Object.keys(out.files).length - fonts, missing, checked: false };
+  }
+  async openArchive() {
+    const file = await new Promise<File | null>((resolve) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.oncancel = () => resolve(null);
+      input.onchange = () => resolve(input.files?.[0] ?? null);
+      input.click();
+    });
+    if (!file) return null;
+    let read: BrowserPlatform["archive"] = null;
+    try {
+      read = JSON.parse(await file.text());
+    } catch {
+      /* handled below */
+    }
+    if (!read?.manifest) throw new Error("This is not a Whitey backup, or the file is damaged.");
+    this.archive = read;
+    return { name: file.name, manifest: read.manifest, files: Object.keys(read.files) };
+  }
+  async readArchiveBoard(id: string) {
+    const json = this.archive?.boards[id];
+    if (json === undefined) throw new Error("Choose the backup file again.");
+    return json;
+  }
+  async unpackArchiveFiles(names: string[]) {
+    const damaged: string[] = [];
+    for (const name of names) {
+      const bytes = fromBase64(this.archive?.files[name] ?? "");
+      if (!(await digestHex(bytes)).startsWith(name.split(".")[0])) damaged.push(name);
+      else await (isFontFile(name) ? this.saveFont(name, bytes) : this.saveAsset(name, bytes));
+    }
+    return damaged;
+  }
+  async closeArchive() {
+    this.archive = null;
   }
   async loadSettings(): Promise<Settings> {
     try {

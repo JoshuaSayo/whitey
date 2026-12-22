@@ -8,6 +8,7 @@ import { shortcutRows } from "./shortcuts-list";
 export interface ManualHooks {
   replayTour(): void;
   showBackups(): void;
+  backupAll(): void;
   checkForUpdates(): void;
   togglePin(): void;
   openLayers(): void;
@@ -538,22 +539,24 @@ const desktopTopics = (linux: boolean): Topic[] => [
     id: "saving",
     icon: "save",
     title: "Saving and backups",
-    keywords: "save saved autosave backup restore lost file open copy folder documents storage cleanup unused hidden",
+    keywords: "save saved autosave backup restore lost file open copy folder documents storage cleanup unused hidden all boards everything uninstall reinstall new computer phone",
     steps: [
       "Everything is saved by itself as you work. The bottom-left corner shows “Saved”.",
       "In Menu > Workspace > Preferences > Saving you can choose to save right away (the default), every 30 seconds, every minute, every 5 minutes or only when you press Save. Whitey always saves when it closes.",
       "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw (Preferences > Saving can make that 5 or 30).",
       "Open Menu > Boards & backups > Restore a backup to see them. Tap one to see a picture of it, what's in it and how it compares with your board now, before you restore it (and you can undo that).",
+      "Choose Menu > Boards & backups > Back up all boards to save every board in one file, with its pictures and fonts. Keep that file somewhere else, such as another drive or an online folder. Restore all boards shows what's in the file and adds the boards you choose. It never replaces a board that's already here.",
       "To switch devices, choose Menu > Boards & backups > Device handoff. Save a handoff, move the .whitey file yourself, then choose To here on the other device. Compare the codes and open a new tab. The copies save independently.",
       "Choose Menu > Boards & backups > Save a copy to keep a separate file. To load the file, choose Menu > Open.",
       "Visible items only leaves hidden layers, folded branches and tucked references out of a shared copy. The original keeps everything.",
       "Preferences > Saving > Review files checks for unused pictures and fonts. Removing them is permanent.",
       "Menu > Boards & backups > Recent boards shows the last 8 board files you opened or saved, with a little picture of each.",
-      linux ? "The Linux Flatpak keeps boards and backups in its private app folder. Save a copy outside Whitey before removing app data."
+      linux ? "The Linux Flatpak keeps boards and backups in its private app folder. Use Back up all boards before removing app data."
         : "Your board lives in Documents > Whitey.",
     ],
     actions: [
       { label: "See backups", run: (_e, h) => h.showBackups(), close: true },
+      { label: "Back up all boards", run: (_e, h) => h.backupAll(), close: true },
       { label: "Recent boards", run: (_e, h) => h.showRecent(), close: true },
       { label: "Saving choices", run: (_e, h) => h.openPreferences("saving"), close: true },
     ],
@@ -900,11 +903,12 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "In Menu > Workspace > Preferences > Saving you can choose to save right away (the default), every 30 seconds, every minute, every 5 minutes or only when you tap Menu > Save.",
       "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw (Preferences > Saving can make that 5 or 30).",
       "Open Menu > Boards & backups > Restore a backup to see them. Tap one to see what's in it before you restore it (and you can undo that).",
+      "Choose Menu > Boards & backups > Back up all boards to save every board in one file, with its pictures and fonts. Keep that file somewhere else, such as Google Drive or your computer. Restore all boards shows what's in the file and adds the boards you choose. It never replaces a board that's already here.",
       "Choose Menu > Boards & backups > Save a copy to save a file on your phone or tablet. Use Menu > Open to read it.",
       "Visible items only leaves hidden layers, folded branches and tucked references out of a shared copy. The original keeps everything.",
       "Preferences > Saving > Review files checks for unused pictures and fonts. Removing them is permanent.",
       "Menu > Boards & backups > Recent boards shows the last 8 board files you opened or saved. If Android loses access, tap Choose file again to find the file.",
-      "Your board lives inside the Whitey app. Installing a new version keeps it, but uninstalling Whitey deletes it, so save a copy first.",
+      "Your board lives inside the Whitey app. Installing a new version keeps it, but uninstalling Whitey deletes it. Use Back up all boards first, and Restore all boards after you install Whitey again.",
     ],
   },
   find: {

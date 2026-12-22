@@ -13,6 +13,8 @@
 //!                              cleanup tool checks saved work and session references first.
 //!   fonts\<hash>.<ext>         font files she added (v0.1.18), named and kept the same way
 
+#[path = "archive.rs"]
+pub mod archive;
 #[path = "cleanup.rs"]
 mod cleanup;
 pub use cleanup::Candidate;
@@ -99,6 +101,17 @@ pub fn percent_decode(s: &str) -> Option<String> {
 /// Write `data` to `path` atomically: write a temp file in the same folder,
 /// flush it to disk, then rename it over the destination.
 pub fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
+    atomic_write_with(path, |tmp| {
+        tmp.write_all(data).map_err(err("write temp file"))
+    })
+}
+
+/// The same for data too big to hold in memory: `fill` writes the temp file. If it
+/// fails, the destination keeps what it had.
+pub fn atomic_write_with<T>(
+    path: &Path,
+    fill: impl FnOnce(&mut fs::File) -> Result<T>,
+) -> Result<T> {
     let dir = path.parent().ok_or("path has no parent folder")?;
     fs::create_dir_all(dir).map_err(err("create folder"))?;
     // A failed write drops only its own file. Concurrent exports and remnants
@@ -108,10 +121,10 @@ pub fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
         .suffix(".tmp")
         .tempfile_in(dir)
         .map_err(err("create temp file"))?;
-    tmp.write_all(data).map_err(err("write temp file"))?;
+    let result = fill(tmp.as_file_mut())?;
     tmp.as_file().sync_all().map_err(err("flush temp file"))?;
     tmp.persist(path).map_err(err("replace file"))?;
-    Ok(())
+    Ok(result)
 }
 
 fn read_opt(path: &Path) -> Result<Option<String>> {

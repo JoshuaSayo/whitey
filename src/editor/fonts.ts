@@ -267,6 +267,42 @@ export class FontStore {
     return { fonts, missing };
   }
 
+  /** Put a stored font file in her list, under its own name. True when the list changed. */
+  private keep(file: string, bytes: Uint8Array, remembered?: string): boolean {
+    if (this.states.get(file) === "missing") {
+      this.states.delete(file);
+      this.pending.delete(file);
+    }
+    let added = false;
+    if (!this.lib.some((f) => f.file === file)) {
+      const own = readFontNames(bytes);
+      const name = own ? fontDisplayName(own, file) : cleanFontName(remembered) || fontDisplayName(null, file);
+      this.lib = [...this.lib, { file, name: uniqueFontName(name, this.lib) }];
+      added = true;
+    }
+    void this.load(file);
+    return added;
+  }
+
+  /** Add fonts that storage just unpacked from a backup of all boards. Returns how many are not usable fonts. */
+  async restored(files: readonly string[], items: readonly Item[]): Promise<number> {
+    const remembered = fontFilesIn(items);
+    let failed = 0;
+    let changed = false;
+    for (const file of files) {
+      try {
+        const bytes = await this.platform.readFont(file);
+        if (sniffFont(bytes) !== fontExtOf(file)) throw new Error("not that kind of font");
+        changed = this.keep(file, bytes, remembered.get(file)) || changed;
+      } catch (err) {
+        console.warn("restored font skipped", file, err);
+        failed++;
+      }
+    }
+    if (changed) this.persist();
+    return failed;
+  }
+
   /**
    * Keep the fonts inside an opened board copy and add them to her list (named by
    * the font itself, or by the name its text boxes remember). Each file must match
@@ -284,17 +320,7 @@ export class FontStore {
         if (canHash() && (await digestHex(bytes)).slice(0, expected.length) !== expected) throw new Error("content does not match");
         if (sniffFont(bytes) !== fontExtOf(file)) throw new Error("not that kind of font");
         await this.platform.saveFont(file, bytes);
-        if (this.states.get(file) === "missing") {
-          this.states.delete(file);
-          this.pending.delete(file);
-        }
-        if (!this.lib.some((f) => f.file === file)) {
-          const own = readFontNames(bytes);
-          const name = own ? fontDisplayName(own, file) : cleanFontName(remembered.get(file)) || fontDisplayName(null, file);
-          this.lib = [...this.lib, { file, name: uniqueFontName(name, this.lib) }];
-          changed = true;
-        }
-        void this.load(file);
+        changed = this.keep(file, bytes, remembered.get(file)) || changed;
       } catch (err) {
         console.warn("embedded font skipped", file, err);
         failed++;

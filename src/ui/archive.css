@@ -1,0 +1,37 @@
+.archive-list {
+  display: grid;
+  /* Rows keep their full height when text wraps. Otherwise the max-height squeezes them. */
+  grid-auto-rows: max-content;
+  gap: 2px;
+  max-height: min(46dvh, 380px);
+  overflow: auto;
+}
+.handoff .archive-list label {
+  min-height: 56px;
+  padding: 4px;
+  border-radius: 10px;
+}
+.archive-list label:hover {
+  background: var(--surface-2);
+}
+.archive-list label:has(:disabled) {
+  opacity: 0.7;
+}
+.archive-thumb {
+  width: 60px;
+  height: 40px;
+  flex: none;
+  object-fit: cover;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.archive-text {
+  display: grid;
+  min-width: 0;
+}
+.archive-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

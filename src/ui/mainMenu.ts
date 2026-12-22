@@ -65,6 +65,8 @@ export function buildMainMenu(menu: HTMLElement, a: AppActions, options: MenuOpt
     { icon: "duplicate", label: "Save a copy", key: "saveCopy", terms: "save as", run: () => a.saveCopy() },
     { icon: "boards", label: "Device handoff", terms: "move transfer receive computer android phone copy check", run: () => a.deviceHandoff() },
     { icon: "backup", label: "Restore a backup", terms: "restore from a backup", run: () => a.showBackups() },
+    { icon: "save", label: "Back up all boards", terms: "backup everything export one file uninstall new phone", run: () => a.backupAll() },
+    { icon: "open", label: "Restore all boards", terms: "import backup everything from a file reinstall new phone", run: () => a.restoreAll() },
   );
   if (!options.readOnly) boards.commands.push({
     icon: "pdf", label: "Add PDF pages", terms: "import document scan reference", run: () => a.insertPdf(),

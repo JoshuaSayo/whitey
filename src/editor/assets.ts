@@ -301,6 +301,11 @@ export class AssetStore {
     return result;
   }
 
+  /** These pictures were just stored from a backup: look for them again if they were missing. */
+  restored(names: readonly string[]): void {
+    for (const name of names) if (this.entries.get(name)?.state === "missing") this.entries.delete(name);
+  }
+
   /** Base64 copies of the given pictures, for a board file that carries its pictures. */
   async exportAssets(names: readonly string[]): Promise<{ assets: Record<string, string>; missing: number }> {
     const assets: Record<string, string> = {};

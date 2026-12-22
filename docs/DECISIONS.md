@@ -704,3 +704,13 @@ A PDF page stays one picture, so it looks the same in every reader. Typed text n
 - **Only words that show are included.** A note under a picture, a word painted over or art cropped by a panel must not be copyable (see also the SVG masks). Each word is painted as a block in two opposite colors with everything above it drawn as usual. Where the two pictures differ, the word shows. This handles highlighter, see-through shapes, crops and page edges without a separate rule for each. A word is kept when at least half of it shows.
 - **No font file.** The text uses Helvetica, which readers supply, with widths measured on the board and a map from codes to Unicode. Each font holds about 250 letters, so other scripts and emoji start another one.
 - **Cost:** the check runs at 100% or less in 1024 px tiles, only where there are words. On a 4-core container, export went from 0.5 to 0.8 s for 138 notes and from 0.9 to 3.5 s for 2,000 (compared with JPG).
+
+## D102. All boards in one backup file (2026-12-22)
+
+Uninstalling the Android app deletes every board, and Save a copy handles one board at a time. **Back up all boards** writes one `.whiteybackup` file and **Restore all boards** reads it. Josh approved this for v0.2.5.
+
+- **A ZIP packed by the storage layer.** Each board stays a normal `.whitey` file beside `assets/`, `fonts/` and a list, `whitey-backup.json`. Files are copied one at a time, so the web layer never holds every picture as text. Android can hand over a pipe to a cloud drive, so the ZIP is written in order without seeking. A backup that can only be streamed is copied to a temporary file before reading.
+- **Checked after writing.** Whitey reads the file from start to end. On a computer this happens before it replaces an older backup. If a place on Android can't show the file again, Whitey says so.
+- **Restoring only adds.** A board whose id is in use gets a new one, and links between boards follow. Boards that are already here with the same contents start unticked. The tab list changes last, so a full disk leaves the boards here as they were. The single empty board of a fresh install makes way.
+- **Included:** open tabs, Recently closed, names, thumbnails, stars, collections, pictures and added fonts. **Not included:** My Stuff, scripts, time-lapse recordings, preferences, and the automatic backups. Recordings can hold erased work and already stay out of copies. Boards closed so long ago that they left Recently closed are not included either.
+- The board format stays at 18. The backup list has its own version, 1.
