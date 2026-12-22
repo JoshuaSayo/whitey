@@ -22,6 +22,12 @@
 - A native Windows build with its own data folder showed the board name in the title after opening a second board. It also undid a removed Spot, saved, and kept the ink, Spot and background after a restart. The restart exposed a plain title with two boards open, now fixed and covered by the title test.
 - Not checked: a physical pen.
 
+## Linux handwriting, tall and sloping lines · 2026-12-22
+
+- Three boards of one person's real handwriting, English and Tagalog, mostly separate letters: Find located 32 of 39 words with the v0.2.4 reader and 37 with this change. The biggest gain was a five-word line ending in a tall question mark, from none to four. Still missed: a "Hi" that looks like "#", and one "ang" read as "ary". The boards hold personal names, so they are not in the repository.
+- The 440 traced font lines: 1,196 of 1,199 words (1,190 before), and 1,194 when turned 12° (1,093 before). Wrong matches went from 66 to 83 of 38,555. Of 275 groups of drawing marks, 84 gave text (64 before), still mostly O, 0 and rows of w.
+- About 45 ms a line on a 4-core container, 300 ms at most.
+
 ## Handwriting on Linux · 2026-12-22
 
 - Traced 40 English and Filipino lines through 11 open handwriting fonts into pen strokes, with uneven size, tilt and baseline, at four zoom levels. Through the same grouping, scaling and matching the app uses, Find located 1,190 of 1,199 words (99%). It wrongly matched 66 of 38,555 other line and word pairs (0.2%). Turning every line 6° gave 1,195 of 1,199. At 12° it fell to 1,093 (91%). These are fonts, so expect lower numbers on real writing.

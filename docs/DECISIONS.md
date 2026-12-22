@@ -678,3 +678,7 @@ Josh asked for Find in handwriting on Linux. No Linux desktop offers a recognize
 On a phone, blurring the soft shadow of every note, link card and link button again in each frame kept the graphics chip about 80 ms behind the finger. On screen, Whitey now draws each shadow once per size and reuses the picture. Exported pictures keep the real shadow.
 
 Every panning frame rewrote the zoom, save status and frame title text, even when unchanged, so the browser recalculated styles before the first text on the board. These now change only when their text does. The dots are built once per zoom. A pan or zoom on its own is saved once the board is still, instead of at least every 5 seconds, because each save writes the whole board. Edits keep the 5-second limit, also when made just before or during a pan.
+
+## D101. Read an unsure or tall line more than once on Linux (2026-12-22)
+
+In a real sample, v0.2.4 gave no words at all for a five-word line ending in a big question mark. The whole line, tall mark included, was shrunk to 48 px, so the letters became too small to read. Now a line is leveled first. A line more than about two letters tall is also read with the tall parts cut off, and an unsure line is read again with its letters pushed closer together. The guesses take turns in the list, most certain reading first. The full-height reading stays, because cutting a tall capital J loses names. A line costs up to three readings, so the average time on the font lines went from about 18 ms to 45 ms.
