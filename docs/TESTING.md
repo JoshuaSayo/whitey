@@ -1,6 +1,6 @@
 # Testing
 
-## Unreleased · Android Back, phone layout and Undo · 2026-12-22
+## Whitey 0.2.4 · Android Back, phone layout and Undo · 2026-12-22
 
 - On a Xiaomi running Android 16 with the published 0.2.3, drawing with a finger and simulated stylus, typing, dragging, scrolling the Export dialog and restarting all worked. Back left the app from Preferences, Help, Layers, Export, Find and note editing. A message sat behind the Draw with Whitey shortcut, and a wide picture ran past the Export preview.
 - About 6,000 random edit sequences found no crash, lost item or duplicate id. They did find Undo steps that changed nothing.
