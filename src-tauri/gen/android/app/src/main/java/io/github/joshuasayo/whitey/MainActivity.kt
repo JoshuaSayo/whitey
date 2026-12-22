@@ -50,7 +50,6 @@ class MainActivity : TauriActivity() {
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
-    WebView.setWebContentsDebuggingEnabled(true) // TEMPORARY: measuring panning, reverted before merge
     // window.WhiteyAndroid: checks for a new version, downloads it and opens
     // Android's installer (UpdateBridge.kt, used by src/platform/android-update.ts).
     webView.addJavascriptInterface(UpdateBridge(this), "WhiteyAndroid")

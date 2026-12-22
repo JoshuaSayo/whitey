@@ -42,6 +42,9 @@ export function paperColor(look: BoardLook): string {
   return PAPERS.find((p) => p.id === look.paper)?.value ?? PAPER;
 }
 const GRID_DOT = "rgba(120, 104, 84, 0.22)";
+const PAPER_SHADOW = "rgba(70, 50, 20, 0.16)";
+/** How far a note's shadow reaches past the note, in board units. */
+const SHADOW_PAD = 16;
 const GRID_LINE = "rgba(120, 104, 84, 0.13)";
 const RULED_LINE = "rgba(80, 120, 180, 0.2)";
 /** Highlighter ink: see-through, and multiplied so dark ink under it stays dark. */
@@ -234,7 +237,9 @@ export class Renderer {
   private overlayCtx: CanvasRenderingContext2D;
   private dpr = 1;
   private readonly viewport = new ViewportIndex();
-  private dots?: { key: string; path: Path2D };
+  private dots?: { key: string; fill: CanvasPattern };
+  private shadows = new Map<string, HTMLCanvasElement>();
+  private badge?: { key: number; image: HTMLCanvasElement };
   private branches?: { scene: readonly Item[]; lines: ReturnType<typeof mapLinks> };
   private mainDirty = true;
   private overlayDirty = true;
@@ -363,7 +368,19 @@ export class Renderer {
     // At overview scale three full-size markers can cover an entire row of
     // stickies. Scale the icons together while retaining the same touch area.
     const radius = Math.min(LINK_BADGE_PX, Math.max(5, 80 * v.zoom));
-    for (const c of badges) drawLinkBadge(ctx, c.x, c.y, radius / v.zoom);
+    if (badges.length) {
+      // One picture for all of them: its shadow is slow to blur again for each frame.
+      const key = radius * this.dpr;
+      const half = Math.ceil(key * 1.6);
+      if (this.badge?.key !== key) {
+        const image = document.createElement("canvas");
+        image.width = image.height = 2 * half;
+        drawLinkBadge(image.getContext("2d")!, half, half, key);
+        this.badge = { key, image };
+      }
+      const reach = half / (this.dpr * v.zoom);
+      for (const c of badges) ctx.drawImage(this.badge.image, c.x - reach, c.y - reach, 2 * reach, 2 * reach);
+    }
   }
 
   /** Grid squares (both directions) or ruled lines (across only), fixed to the board as it moves. */
@@ -400,23 +417,23 @@ export class Renderer {
     const offX = -((v.x * v.zoom) % step);
     const offY = -((v.y * v.zoom) % step);
     const r = Math.min(1.4, Math.max(0.8, step / 28));
-    // A pan only slides the dots: build them once per zoom and window size.
-    const key = `${step} ${r} ${w} ${h}`;
+    // Hundreds of circles in every frame are slow on a phone's graphics chip. Draw one
+    // dot per zoom and repeat it across the screen.
+    const size = Math.ceil(step * this.dpr);
+    const key = `${step} ${size}`;
     if (this.dots?.key !== key) {
-      const path = new Path2D();
-      for (let x = -step; x < w + step; x += step) {
-        for (let y = -step; y < h + step; y += step) {
-          path.moveTo(x + r, y);
-          path.arc(x, y, r, 0, Math.PI * 2);
-        }
-      }
-      this.dots = { key, path };
+      const tile = document.createElement("canvas");
+      tile.width = tile.height = size;
+      const t = tile.getContext("2d")!;
+      t.scale(size / step, size / step);
+      t.fillStyle = GRID_DOT;
+      t.arc(step / 2, step / 2, r, 0, Math.PI * 2);
+      t.fill();
+      this.dots = { key, fill: ctx.createPattern(tile, "repeat")! };
     }
-    ctx.save();
-    ctx.fillStyle = GRID_DOT;
-    ctx.translate(offX, offY);
-    ctx.fill(this.dots.path);
-    ctx.restore();
+    this.dots.fill.setTransform(new DOMMatrix([step / size, 0, 0, step / size, offX - step / 2, offY - step / 2]));
+    ctx.fillStyle = this.dots.fill;
+    ctx.fillRect(0, 0, w, h);
   }
 
   drawItem(ctx: CanvasRenderingContext2D, it: Item, hideText = false): void {
@@ -520,14 +537,7 @@ export class Renderer {
     const k = this.pixelScale();
     const s = c.w / CARD_W;
     const r = Math.min(12 * s, c.w / 4, c.h / 4);
-    ctx.save();
-    ctx.shadowColor = "rgba(70, 50, 20, 0.16)";
-    ctx.shadowBlur = 10 * k * s;
-    ctx.shadowOffsetY = 3 * k * s;
-    ctx.fillStyle = "#ffffff";
-    roundRect(ctx, c.x, c.y, c.w, c.h, r);
-    ctx.fill();
-    ctx.restore();
+    this.fillPaper(ctx, c, r, s, "#ffffff");
     ctx.save();
     roundRect(ctx, c.x, c.y, c.w, c.h, r);
     ctx.clip();
@@ -720,16 +730,60 @@ export class Renderer {
     ctx.restore();
   }
 
-  private drawNote(ctx: CanvasRenderingContext2D, n: NoteItem, hideText: boolean): void {
-    const k = this.pixelScale();
+  /** A note or link card's paper with its soft shadow, `s` times the size of a note's. */
+  private fillPaper(ctx: CanvasRenderingContext2D, box: Pick<NoteItem, "x" | "y" | "w" | "h">, r: number, s: number, fill: string): void {
+    const { x, y, w, h } = box;
     ctx.save();
-    ctx.shadowColor = "rgba(70, 50, 20, 0.16)";
-    ctx.shadowBlur = 10 * k;
-    ctx.shadowOffsetY = 3 * k;
-    ctx.fillStyle = noteFill(n);
-    roundRect(ctx, n.x, n.y, n.w, n.h, 6);
+    if (this.exportScale === null) {
+      // Blurring each shadow again in every frame made panning stutter on phones, so
+      // the screen reuses a small picture of it. Saved pictures keep the real shadow.
+      const image = this.paperShadow(w / s, h / s, r / s);
+      const pad = SHADOW_PAD * s;
+      // Straight down on the screen, also under a rotated item.
+      const m = ctx.getTransform();
+      const down = (3 * s * this.pixelScale()) / (m.a * m.a + m.b * m.b);
+      ctx.drawImage(image, x - pad + m.b * down, y - pad + m.a * down, w + 2 * pad, h + 2 * pad);
+    } else {
+      const k = this.pixelScale();
+      ctx.shadowColor = PAPER_SHADOW;
+      ctx.shadowBlur = 10 * k * s;
+      ctx.shadowOffsetY = 3 * k * s;
+    }
+    ctx.fillStyle = fill;
+    roundRect(ctx, x, y, w, h, r);
     ctx.fill();
     ctx.restore();
+  }
+
+  /** Only the shadow of a rounded rectangle. It is soft, so half size is enough. */
+  private paperShadow(w: number, h: number, r: number): HTMLCanvasElement {
+    const q = Math.min(0.5, 1024 / Math.max(w, h));
+    const key = `${Math.round(w * q)} ${Math.round(h * q)} ${Math.round(r)}`;
+    let image = this.shadows.get(key);
+    if (image) this.shadows.delete(key); // Added again below, so the oldest is first.
+    else {
+      image = document.createElement("canvas");
+      image.width = Math.ceil((w + 2 * SHADOW_PAD) * q);
+      image.height = Math.ceil((h + 2 * SHADOW_PAD) * q);
+      const c = image.getContext("2d")!;
+      const kx = image.width / (w + 2 * SHADOW_PAD);
+      const ky = image.height / (h + 2 * SHADOW_PAD);
+      // The shape itself stays outside the picture; only its shadow lands inside.
+      const away = image.width * 2;
+      c.shadowColor = PAPER_SHADOW;
+      c.shadowBlur = 10 * q;
+      c.shadowOffsetX = away;
+      c.setTransform(kx, 0, 0, ky, -away, 0);
+      roundRect(c, SHADOW_PAD, SHADOW_PAD, w, h, r);
+      c.fill();
+      if (this.shadows.size >= 60) this.shadows.delete(this.shadows.keys().next().value!);
+    }
+    this.shadows.set(key, image);
+    return image;
+  }
+
+  private drawNote(ctx: CanvasRenderingContext2D, n: NoteItem, hideText: boolean): void {
+    this.fillPaper(ctx, n, 6, 1, noteFill(n));
     // a slightly darker strip, like the glued edge of a paper note
     ctx.save();
     roundRect(ctx, n.x, n.y, n.w, n.h, 6);
