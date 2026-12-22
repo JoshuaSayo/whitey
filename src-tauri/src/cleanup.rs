@@ -44,6 +44,41 @@ fn linked(meta: &fs::Metadata) -> bool {
     meta.is_symlink()
 }
 
+/// Every picture and font name a saved file mentions.
+pub(super) fn scan_names(json: &str, mut found: impl FnMut(&str)) {
+    // Whitey writes ASCII asset keys and values literally. Decode escaped strings
+    // too for portable files written by other JSON encoders.
+    fn visit(v: &serde_json::Value, found: &mut dyn FnMut(&str)) {
+        match v {
+            serde_json::Value::String(s) if valid_asset_name(s) || valid_font_name(s) => found(s),
+            serde_json::Value::Array(items) => {
+                for i in items {
+                    visit(i, found)
+                }
+            }
+            serde_json::Value::Object(items) => {
+                for (k, i) in items {
+                    if valid_asset_name(k) || valid_font_name(k) {
+                        found(k);
+                    }
+                    visit(i, found);
+                }
+            }
+            _ => {}
+        }
+    }
+    if json.contains("\\u") {
+        if let Ok(doc) = serde_json::from_str(json) {
+            return visit(&doc, &mut found);
+        }
+    }
+    for token in json.split('"') {
+        if valid_asset_name(token) || valid_font_name(token) {
+            found(token);
+        }
+    }
+}
+
 fn protect(file: &Path, keep: &mut HashSet<String>) -> Result<()> {
     let meta = fs::symlink_metadata(file).map_err(err("inspect saved work"))?;
     if !meta.is_file() || linked(&meta) || meta.len() > 64 * 1024 * 1024 {
@@ -54,39 +89,11 @@ fn protect(file: &Path, keep: &mut HashSet<String>) -> Result<()> {
     serde_json::from_str::<serde::de::IgnoredAny>(&json).map_err(|_| {
         "A saved file is damaged. Cleanup is paused to protect its pictures and fonts.".to_string()
     })?;
-    // Whitey writes ASCII asset keys and values literally. Decode escaped strings
-    // too for portable files written by other JSON encoders.
-    if json.contains("\\u") {
-        fn visit(v: &serde_json::Value, names: &mut HashSet<String>) {
-            match v {
-                serde_json::Value::String(s) if valid_asset_name(s) || valid_font_name(s) => {
-                    names.insert(s.clone());
-                }
-                serde_json::Value::Array(items) => {
-                    for i in items {
-                        visit(i, names)
-                    }
-                }
-                serde_json::Value::Object(items) => {
-                    for (k, i) in items {
-                        if valid_asset_name(k) || valid_font_name(k) {
-                            names.insert(k.clone());
-                        }
-                        visit(i, names);
-                    }
-                }
-                _ => {}
-            }
+    scan_names(&json, |name| {
+        if !keep.contains(name) {
+            keep.insert(name.to_owned());
         }
-        let doc = serde_json::from_str(&json).map_err(err("check saved work"))?;
-        visit(&doc, keep);
-    } else {
-        for token in json.split('"') {
-            if (valid_asset_name(token) || valid_font_name(token)) && !keep.contains(token) {
-                keep.insert(token.to_owned());
-            }
-        }
-    }
+    });
     Ok(())
 }
 

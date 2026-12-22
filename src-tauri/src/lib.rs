@@ -9,7 +9,9 @@ mod storage;
 mod web;
 
 use std::path::PathBuf;
-use storage::{atomic_write, BackupInfo, BoardFileInfo, Storage, WorkspaceFiles, MAIN_BOARD};
+use storage::{
+    archive, atomic_write, BackupInfo, BoardFileInfo, Storage, WorkspaceFiles, MAIN_BOARD,
+};
 use tauri::{Manager, State};
 
 /// WebKitGTK can deliver a trusted paste with no DataTransfer items for an
@@ -241,6 +243,143 @@ async fn write_export_file(request: tauri::ipc::Request<'_>) -> Result<(), Strin
     }
 }
 
+/// The backup picked for restoring, kept open while she chooses boards from it.
+#[derive(Default)]
+struct PickedArchive(std::sync::Mutex<Option<archive::OpenArchive>>);
+
+#[derive(serde::Serialize)]
+struct ArchiveWritten {
+    #[serde(flatten)]
+    packed: archive::Packed,
+    /// Read back from start to end. False where the destination only allows writing.
+    checked: bool,
+}
+
+/// Android documents are content:// addresses, which only the fs plugin can open.
+#[cfg(target_os = "android")]
+fn open_document(app: &tauri::AppHandle, path: &str, write: bool) -> Result<std::fs::File, String> {
+    use tauri_plugin_fs::{FilePath, FsExt, OpenOptions};
+    let mut options = OpenOptions::new();
+    if write {
+        options.write(true).truncate(true);
+    } else {
+        options.read(true);
+    }
+    let path: FilePath = path.parse().map_err(|_| "unreadable file address")?;
+    app.fs().open(path, options).map_err(|e| e.to_string())
+}
+
+/// Pack every listed board with its pictures and fonts into one file.
+#[tauri::command]
+async fn write_archive(
+    app: tauri::AppHandle,
+    path: String,
+    manifest: String,
+    boards: Vec<archive::ArchiveBoard>,
+) -> Result<ArchiveWritten, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let store = app.state::<Storage>();
+        #[cfg(target_os = "android")]
+        {
+            use std::io::Seek;
+            let file = open_document(&app, &path, true)?;
+            let out = zip::ZipWriter::new_stream(std::io::BufWriter::new(
+                file.try_clone().map_err(|e| e.to_string())?,
+            ));
+            let (packed, entries) = store.pack(out, &manifest, &boards)?;
+            // A pipe has nothing to sync.
+            let _ = file.sync_all();
+            drop(file);
+            // Some places accept a new file but can't show it again. A readable copy
+            // that turns out wrong is an error.
+            let checked = match open_document(&app, &path, false) {
+                Ok(mut f) if f.seek(std::io::SeekFrom::End(0)).is_ok() => {
+                    f.rewind().map_err(|e| e.to_string())?;
+                    archive::verify(f, entries)?;
+                    true
+                }
+                _ => false,
+            };
+            Ok(ArchiveWritten { packed, checked })
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            // Checked before it takes the place of an older backup with the same name.
+            let packed = storage::atomic_write_with(&PathBuf::from(path), |tmp| {
+                use std::io::Seek;
+                let copy = tmp.try_clone().map_err(|e| e.to_string())?;
+                let out = zip::ZipWriter::new(std::io::BufWriter::new(copy));
+                let (packed, entries) = store.pack(out, &manifest, &boards)?;
+                tmp.rewind().map_err(|e| e.to_string())?;
+                archive::verify(tmp.try_clone().map_err(|e| e.to_string())?, entries)?;
+                Ok(packed)
+            })?;
+            Ok(ArchiveWritten {
+                packed,
+                checked: true,
+            })
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Open a backup she picked and list what is in it. Nothing is restored yet.
+#[tauri::command]
+async fn open_archive(app: tauri::AppHandle, path: String) -> Result<archive::ArchiveInfo, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(target_os = "android")]
+        let file = open_document(&app, &path, false)?;
+        #[cfg(not(target_os = "android"))]
+        let file = std::fs::File::open(&path).map_err(|e| e.to_string())?;
+        let mut opened = app.state::<Storage>().open_archive(file)?;
+        let info = archive::list(&mut opened)?;
+        *app.state::<PickedArchive>()
+            .0
+            .lock()
+            .map_err(|e| e.to_string())? = Some(opened);
+        Ok(info)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Run `job` on the open backup, away from the window's thread.
+async fn with_archive<T: Send + 'static>(
+    app: tauri::AppHandle,
+    job: impl FnOnce(&Storage, &mut archive::OpenArchive) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let picked = app.state::<PickedArchive>();
+        let mut open = picked.0.lock().map_err(|e| e.to_string())?;
+        let open = open.as_mut().ok_or("Choose the backup file again.")?;
+        job(&app.state::<Storage>(), open)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn read_archive_board(app: tauri::AppHandle, id: String) -> Result<String, String> {
+    with_archive(app, move |_, open| archive::read_board(open, &id)).await
+}
+
+/// Store pictures and fonts from the open backup. Returns the names of damaged ones.
+#[tauri::command]
+async fn unpack_archive_files(
+    app: tauri::AppHandle,
+    names: Vec<String>,
+) -> Result<Vec<String>, String> {
+    with_archive(app, move |store, open| store.unpack_files(open, &names)).await
+}
+
+#[tauri::command]
+fn close_archive(picked: State<PickedArchive>) {
+    if let Ok(mut open) = picked.0.lock() {
+        *open = None;
+    }
+}
+
 #[tauri::command]
 async fn review_files(
     app: tauri::AppHandle,
@@ -369,6 +508,7 @@ pub fn run() {
                 .map(|d| d.join("settings.json"))
                 .unwrap_or_else(|_| PathBuf::from("settings.json"));
             app.manage(Config { settings_path });
+            app.manage(PickedArchive::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -397,6 +537,11 @@ pub fn run() {
             read_board_file,
             write_board_file,
             write_export_file,
+            write_archive,
+            open_archive,
+            read_archive_board,
+            unpack_archive_files,
+            close_archive,
             load_settings,
             save_settings,
             ink::ink_status,

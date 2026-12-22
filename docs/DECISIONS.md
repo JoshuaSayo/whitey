@@ -672,3 +672,13 @@ Josh asked for Find in handwriting on Linux. No Linux desktop offers a recognize
 - **Included, with no download prompt.** Keeping only Latin letters and storing 8-bit weights cut the model from 21 MB to 3.2 MB with the same test results. It is compiled into the Linux app only. Windows and Android builds don't contain it.
 - **`rten` instead of ONNX Runtime.** It is pure Rust, so the Flatpak needs no extra shared library. It uses two threads, to leave the rest of the processor for drawing. It needs Rust 1.94 or newer to build on Linux.
 - **Drawings:** when the reader is less than 60% sure on average, the marks give no words.
+
+## D102. All boards in one backup file (2026-12-22)
+
+Uninstalling the Android app deletes every board, and Save a copy handles one board at a time. **Back up all boards** writes one `.whiteybackup` file and **Restore all boards** reads it. Josh approved this for v0.2.5.
+
+- **A ZIP packed by the storage layer.** Each board stays a normal `.whitey` file beside `assets/`, `fonts/` and a list, `whitey-backup.json`. Files are copied one at a time, so the web layer never holds every picture as text. Android can hand over a pipe to a cloud drive, so the ZIP is written in order without seeking. A backup that can only be streamed is copied to a temporary file before reading.
+- **Checked after writing.** Whitey reads the file from start to end. On a computer this happens before it replaces an older backup. If a place on Android can't show the file again, Whitey says so.
+- **Restoring only adds.** A board whose id is in use gets a new one, and links between boards follow. Boards that are already here with the same contents start unticked. The tab list changes last, so a full disk leaves the boards here as they were. The single empty board of a fresh install makes way.
+- **Included:** open tabs, Recently closed, names, thumbnails, stars, collections, pictures and added fonts. **Not included:** My Stuff, scripts, time-lapse recordings, preferences, and the automatic backups. Recordings can hold erased work and already stay out of copies. Boards closed so long ago that they left Recently closed are not included either.
+- The board format stays at 18. The backup list has its own version, 1.

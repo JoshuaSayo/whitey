@@ -6,6 +6,10 @@ import { sectionDocument, type SectionPlan } from "./model/section";
 import { itemsBBox } from "./model/geometry";
 import { reviewSection } from "./ui/section-review";
 import { placeSection } from "./ui/place-section";
+import { archiveName, planRestore } from "./model/archive";
+import { gatherArchive, inspectArchive, storeArchive, wrongDoor } from "./editor/archive";
+import { openBackupAll, openRestoreAll } from "./ui/archive";
+import { boardLabels } from "./model/library";
 import { portableItem } from "./model/portable";
 import { openIdeas } from "./ui/ideas";
 import { openPracticeCopy } from "./ui/practice-copy";
@@ -295,6 +299,7 @@ export class WhiteyApp implements AppActions {
       {
       replayTour: () => this.startTour(),
       showBackups: () => void this.showBackups(),
+      backupAll: () => this.backupAll(),
       checkForUpdates: () => void this.checkForUpdates(true),
       togglePin: () => this.togglePin(),
       openLayers: () => {
@@ -1103,6 +1108,11 @@ export class WhiteyApp implements AppActions {
       this.deviceHandoff({ ...file, json });
       return false; // The incoming copy still needs confirmation.
     }
+    const elsewhere = wrongDoor(file.name);
+    if (elsewhere) {
+      this.ui.toast(elsewhere, 6000);
+      return false;
+    }
     try {
       const res = parseDocument(json);
       if (this.tabsFull()) return false;
@@ -1477,6 +1487,97 @@ export class WhiteyApp implements AppActions {
     }
   }
 
+  // ------------------------------------------------- all boards in one file
+
+  /** Every board must be on disk first: the backup is packed from the saved files. */
+  private async settleBoards(say: (text: string) => void): Promise<void> {
+    say("Saving your boards…");
+    if (this.tabsUnavailable) throw Error("Whitey could not read your board list. Check storage access and restart Whitey.");
+    if (!await this.flushAll()) throw Error(this.saveProblem() + " Check free space and try again.");
+  }
+
+  /** Menu > Boards & backups > Back up all boards. */
+  backupAll(): void {
+    if (this.switching || this.presenter.active) return;
+    this.input.cancel();
+    this.ui.closePopover();
+    this.finishEditing();
+    openBackupAll(this.ui, {
+      open: this.tabs.tabs.length,
+      closed: this.tabs.closed.length,
+      mobile: this.isMobile(),
+      gather: async (say) => {
+        await this.settleBoards(say);
+        return gatherArchive(this.platform, this.tabs, this.settings.boardLabels, (n, of) => say(`Checking board ${n} of ${of}…`));
+      },
+      save: ({ manifest, boards }) => this.platform.saveArchive(archiveName(), JSON.stringify(manifest), boards),
+    });
+  }
+
+  /** Menu > Boards & backups > Restore all boards: they are added beside the boards here. */
+  restoreAll(): void {
+    if (this.switching || this.presenter.active) return;
+    this.input.cancel();
+    this.ui.closePopover();
+    this.finishEditing();
+    openRestoreAll(this.ui, {
+      pick: async (say) => {
+        await this.settleBoards(say);
+        say("Choose your backup file.");
+        const picked = await this.platform.openArchive();
+        if (!picked) return null;
+        const found = await inspectArchive(this.platform, picked, this.tabs, () => say("Looking inside the backup…"));
+        return { picked, ...found };
+      },
+      restore: async ({ picked, manifest, rows }, chosen, say) => {
+        await this.settleBoards(say);
+        if (this.switching) throw Error("Another board is opening. Try again.");
+        this.switching = true;
+        try {
+          const ed = this.editor;
+          // A fresh install starts with one empty board. It makes room for hers.
+          const blank = this.tabs.tabs.length === 1 && !ed.items.length && !ed.spots.length && !ed.readOnly;
+          const here = new Set((await this.platform.listBoards()).map((b) => b.id));
+          const plan = planRestore(this.tabs, this.settings.boardLabels, manifest, chosen, here, blank);
+          const links = new Map([...rows.filter((r) => r.here).map((r) => [r.board.id, r.here!] as const), ...plan.ids]);
+          const listed = new Set([...this.tabs.tabs, ...this.tabs.closed].map((t) => t.id));
+          const lost = await storeArchive({ platform: this.platform, assets: this.assets, fonts: this.fonts }, picked, plan.ids, links, listed,
+            (n, of) => say(`Restoring board ${n} of ${of}…`));
+          await this.showRestored(plan.tabs);
+          this.settings.boardLabels = boardLabels(this.tabs, plan.labels);
+          this.scheduleSettingsSave();
+          const n = plan.ids.size;
+          return [
+            `Restored ${n} board${n === 1 ? "" : "s"}.`,
+            plan.closed ? `${plan.closed === n ? (n === 1 ? "It is" : "They are") : `${plan.closed} of them ${plan.closed === 1 ? "is" : "are"}`} in Menu > Boards & backups > Recently closed tabs.` : "",
+            lost ? `${lost} picture or font file${lost === 1 ? "" : "s"} could not be brought back.` : "",
+          ].filter(Boolean).join(" ");
+        } finally {
+          this.switching = false;
+          this.afterTabsChanged();
+        }
+      },
+      done: () => void this.platform.closeArchive().catch(() => {}),
+    });
+  }
+
+  /** Put the restored boards in the tab list, or leave everything as it was if the list can't be saved. */
+  private async showRestored(next: TabList): Promise<void> {
+    const before = this.tabs;
+    const old = before.active;
+    const moving = next.active !== old;
+    if (moving) await this.leaveBoard();
+    this.tabs = next;
+    const saved = await this.saveTabList();
+    if (!saved) this.tabs = before;
+    if (moving) {
+      const session = this.sessions.get(old);
+      this.sessions.delete(old);
+      await this.loadBoard(this.tabs.active, saved ? undefined : session);
+    }
+    if (!saved) throw Error("The list of boards could not be saved. Check free space and try again. Your boards are unchanged.");
+  }
+
   private async reviewFiles(reviewed?: import("./platform/platform").FileCandidate[]) {
     // My Stuff lives in IndexedDB, outside the native workspace and backup scan.
     // Check it afresh both before previewing and before removing anything.
@@ -1558,7 +1659,11 @@ export class WhiteyApp implements AppActions {
         c.className = "secondary";
         c.textContent = "Close";
         c.onclick = close;
-        actions.append(c);
+        const all = document.createElement("button");
+        all.className = "secondary";
+        all.textContent = "Restore all boards from a file";
+        all.onclick = () => this.restoreAll();
+        actions.append(all, c);
         root.append(box, foot, actions);
       };
 
@@ -2329,7 +2434,7 @@ export class WhiteyApp implements AppActions {
       const p = document.createElement("p");
       p.style.fontSize = "13px";
       p.textContent = this.platform.mobile
-        ? "Your boards and their backups are stored inside the Whitey app. Installing a new version keeps them. Before uninstalling Whitey, choose Menu > Boards & backups > Save a copy to avoid losing your work."
+        ? "Your boards and their backups are stored inside the Whitey app. Installing a new version keeps them. Before uninstalling Whitey, choose Menu > Boards & backups > Back up all boards and keep the file somewhere else."
         : where
           ? `Your boards and their backups are stored in ${where}. Updating or reinstalling Whitey never touches this folder.`
           : "";

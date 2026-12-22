@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 BOARDS = ROOT / "website/boards"
@@ -258,6 +259,12 @@ def run(home, small, out):
                     assert any(p.read_bytes() == b"interrupted" for p in data.glob("workspace.corrupt-*.whitey"))
                     app.step("handoff")
                     app.screenshot("handoff")
+                    assert app.step("archive") == 137
+                    with ZipFile(out / "all.whiteybackup") as backup:
+                        assert backup.testzip() is None
+                        packed = set(backup.namelist())
+                    assert {"whitey-backup.json", "boards/main.whitey"} <= packed
+                    assert any(name.startswith("assets/") for name in packed)
                 app.stop()
             except Exception:
                 app.diagnostics()

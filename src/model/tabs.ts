@@ -61,7 +61,7 @@ function cleanThumb(t: unknown): string | undefined {
   return typeof t === "string" && t.startsWith("data:image/") && t.length < 40_000 ? t : undefined;
 }
 
-function tabOf(raw: unknown): TabInfo | null {
+export function tabOf(raw: unknown): TabInfo | null {
   if (!raw || typeof raw !== "object") return null;
   const { id, name, thumb } = raw as Record<string, unknown>;
   if (!isBoardId(id)) return null;

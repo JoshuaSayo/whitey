@@ -350,4 +350,27 @@ window.trial = {
     await tick();
     return code;
   },
+  async archive() {
+    // Substitute the choosers only. The app packs, checks and unpacks the real file.
+    const native = window.__TAURI_INTERNALS__.invoke;
+    const path = out + "/all.whiteybackup";
+    platform.saveArchive = async (name, manifest, boards) => ({ ...await native("write_archive", { path, manifest, boards }), name });
+    platform.openArchive = async () => ({ ...await native("open_archive", { path }), name: "all.whiteybackup" });
+    const before = app.tabs.tabs.length;
+    app.backupAll();
+    button("Save backup").click();
+    await wait(() => q(".archive h3"), "pack every board");
+    check(q(".archive h3").innerText === "Saved and checked", "backup readback not confirmed");
+    button("Done").click();
+    await tick();
+    app.restoreAll();
+    button("Choose a file").click();
+    await wait(() => q(".archive-list input"), "look inside the backup");
+    check(!q(".archive-list input:checked"), "boards that are here must not be ticked");
+    q(".archive-list input").click();
+    button("Restore 1 board").click();
+    await wait(() => app.tabs.tabs.length === before + 1 && !app.switching, "restore a copy");
+    const copy = JSON.parse((await platform.loadWorkspace(app.tabs.tabs.at(-1).id)).main);
+    return copy.items.length;
+  },
 };

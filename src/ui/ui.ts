@@ -104,6 +104,9 @@ export interface AppActions {
   showRecent(): void;
   /** PNG, JPG, SVG or PDF of the board or the selection. */
   deviceHandoff(): void;
+  /** One file with every board, and putting such a file back. */
+  backupAll(): void;
+  restoreAll(): void;
   copySection(): void;
   organizeBoards(): void;
   reviewPages(): void;
