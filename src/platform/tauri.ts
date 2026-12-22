@@ -6,7 +6,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { check } from "@tauri-apps/plugin-updater";
-import { readTextFile, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { readTextFile } from "@tauri-apps/plugin-fs";
 import { isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
 import { ARCHIVE_EXT, isArchiveName } from "../model/archive";
 import { fileInfo, type FileFormat } from "../model/export";
@@ -136,25 +136,20 @@ export class TauriPlatform implements Platform {
     const info = fileInfo(format);
     const path = await save({ defaultPath: defaultName, filters: [{ name: `${info.label} file`, extensions: [info.ext] }] });
     if (!path) return null;
-    if (this.mobile) {
-      await writeFile(path, bytes);
-      return displayName(path).includes(".") ? displayName(path) : defaultName;
-    }
     // Raw body (no JSON or base64); the path goes in a header, percent-encoded so any name is safe.
     await invoke<void>("write_export_file", bytes, { headers: { "x-path": encodeURIComponent(path) } });
-    return displayName(path);
+    return this.mobile && !displayName(path).includes(".") ? defaultName : displayName(path);
   }
   async saveBoardFileAs(json: string, suggestedName?: string) {
     const stamp = new Date().toISOString().slice(0, 10);
     const defaultPath = suggestedName ?? `Whiteboard ${stamp}.whitey`;
     const path = await save({ defaultPath, filters: this.mobile ? ANDROID_SAVE_FILTERS : FILTERS });
     if (!path) return null;
+    await invoke<void>("write_board_file", { path, json });
     if (this.mobile) {
-      await writeTextFile(path, json);
       const fallback = /\.whitey$/i.test(displayName(path)) ? displayName(path) : defaultPath;
       return { path, name: await this.boardName(path, fallback) };
     }
-    await invoke<void>("write_board_file", { path, json });
     return { path, name: displayName(path) };
   }
   async saveArchive(defaultName: string, manifest: string, boards: { id: string; previous: boolean }[]) {

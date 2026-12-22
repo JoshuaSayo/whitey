@@ -714,3 +714,7 @@ Every panning frame rewrote the zoom, save status and frame title text, even whe
 ## D106. Android saves name a plain file type (2026-12-22)
 
 Android knows no file type for `.whitey` and `.whiteybackup`. Without a type, the dialog plugin sends an empty list of allowed types, and Android's save screen then hides every place except Downloads. Google Drive could not be chosen on a Xiaomi with Android 16. **Save a copy** and **Back up all boards** now ask for `application/octet-stream`, which offers every place and keeps the file name.
+
+## D107. Whitey closes the files it saves on Android (2026-12-22)
+
+Google Drive stores a new file when the descriptor it handed out is closed. The Tauri file plugin detaches that descriptor to pass it to Rust, which Drive treats as a failure, so every save there left a file of 0 bytes. Backups reported it because they read the file back. **Save a copy** and exports went through the same plugin with no such check. All three now write through a duplicate, and Whitey's own plugin closes the original. The backup check waits up to five seconds for a cloud folder to finish.
