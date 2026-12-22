@@ -2,6 +2,16 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## Unreleased
+
+- **Android Back closes what is open.** Preferences, Export, Help, Layers, Find, sheets, note editing and selections close first. On a bare board, Whitey goes to the background and keeps Undo.
+- On a phone, messages use the full width and stay clear of the Draw with Whitey shortcut on an empty board.
+- A wide picture no longer runs past the edge of the Export preview.
+- **Undo covers the board background and Spots.** A removed Spot comes back with its name and place in the list.
+- With more than one board open, the window title and taskbar show the current board's name on desktop.
+- Duplicate, Bring to front and Send to back no longer add an empty Undo step or clear Redo when there is nothing to change.
+- Something pasted or added while an item is being dragged stays on the board, with its own Undo step.
+
 ## 0.2.3
 
 - Double-tap a frame title to dim the rest of the board. Draw, erase or rearrange that frame, then tap Done to return to your previous view. On Android, Back closes Layers first and returns to the board on the next press.

@@ -165,6 +165,13 @@ export class TauriPlatform implements Platform {
     if (this.mobile) return;
     return getCurrentWindow().setFullscreen(on);
   }
+  async setTitle(title: string) {
+    if (this.mobile) return;
+    return getCurrentWindow().setTitle(title);
+  }
+  leaveApp(): void {
+    (window as Window & { WhiteyBack?: { leave(): void } }).WhiteyBack?.leave();
+  }
   onHardwareBack(handle: () => void): () => void {
     if (!this.mobile) return () => {};
     // The frame can close before the native registration finishes.

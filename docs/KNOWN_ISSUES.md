@@ -1,6 +1,6 @@
 # Known issues and limitations
 
-- **Frame focus on Android** uses Back to close the frontmost panel before leaving the frame. If the on-screen keyboard is open, Android may hide it first. Tap **Done** beside the frame name to return to the previous view.
+- **Android Back** closes the frontmost panel, then frame focus, then a selection. On a bare board it sends Whitey to the background. If the on-screen keyboard is open, Android may hide it first. Tap **Done** beside the frame name to return to the previous view.
 
 - At low zoom, frame names have room for up to two lines, including when an item count is visible. Very long names or enlarged text can still exceed two lines. If the space above and below is occupied, Whitey skips the label to keep nearby frames clear. Open **Mini-map → Frame overview** to find any frame by name.
 
@@ -69,7 +69,6 @@
 - **Android: copy and paste of pictures from other apps is untested**; the Picture tool and "+ Add > Picture" use Android's picker.
 - **Hold to straighten guesses.** It turns a stroke into a clean shape only when the drawing is close to a line, box, circle, triangle or arrow; other shapes (stars, hearts, wobbly loops) stay as drawn. A triangle stays ink with straight sides (Whitey has no triangle shape to resize). Holding still mid-word can straighten a letter stroke; Undo puts it back, and My pens can switch it off.
 - **Guides only while moving.** Things snap into line when they are dragged, not when they are resized or turned, and loose pen strokes are never snapped to (so handwriting doesn't pull things around).
-- **Background and spots aren't undo steps.** Changing the board background or adding, renaming or removing a spot is saved right away, but Undo doesn't take it back (change it again instead).
 - **The board pattern isn't exported.** Exports with the Paper background use the paper color, without dots, grid or lines.
 - **Present: full screen not yet tried on Windows.** Presenting asks the window to go full screen (Tauri `setFullscreen`); it is tested in the browser build only. If Windows keeps the taskbar visible or the window doesn't come back to its old size, Esc still ends presenting.
 - **Older Whitey versions open a 0.1.14 board read-only** (format 5; 0.1.12 and 0.1.13 boards were format 4). They say it was saved by a newer Whitey and never overwrite it; update first.
@@ -92,7 +91,6 @@
 - **Tab names, order and pictures stay on one device,** like the boards themselves. Board files copied to another computer open as new tabs with Open a board file….
 - **Template text sizes are fixed** (the same on every screen); the board zooms to fit them when it opens.
 - **The Fic planner doesn't count words.** Its word counts and the word count bar are filled in by hand; Whitey can't read a fic from an archive (there is no public API) or count words written elsewhere.
-- **The window title doesn't show the board's name** on Windows (the tab strip does).
 - **Narrow windows hide two buttons.** Between 601 and 900 px wide (a narrow window, a small tablet or a foldable), Spots and Layers are only in the Menu (View spots, View layers), so the toolbar keeps to one row. Below about 810 px a desktop window's toolbar still takes two rows.
 - **The Picture tool can't be cancelled by Esc while the file picker is open** (the picker is Windows' or Android's own). Closing the picker adds nothing.
 - **Steady lines are tuned without her pen or mouse.** The levels were set from test lines in the browser; how they feel with the XP-Pen and her mouse, and the delay on her PC, are unknown until she tries them. At high levels a fast corner is rounded by up to about 12 px.

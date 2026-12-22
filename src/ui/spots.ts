@@ -35,8 +35,11 @@ function iconButton(icon: keyof typeof ICONS, label: string, run: () => void): H
 export function buildSpotsMenu(p: HTMLElement, ed: Editor, hooks: SpotsMenuHooks, close: () => void): void {
   p.classList.add("spots-menu");
   let renaming: string | null = null;
+  let added: string | null = null;
+  let shown = ed.spots;
 
   const render = () => {
+    shown = ed.spots;
     p.replaceChildren();
     const head = document.createElement("div");
     head.className = "menu-title";
@@ -51,7 +54,7 @@ export function buildSpotsMenu(p: HTMLElement, ed: Editor, hooks: SpotsMenuHooks
     add.addEventListener("click", () => {
       const spot = spotFromView(ed.view, ed.viewportW, ed.viewportH, nextSpotName(ed.spots), newId("p"));
       ed.setSpots([...ed.spots, spot]);
-      renaming = spot.id;
+      renaming = added = spot.id;
       render();
     });
     p.append(add);
@@ -92,7 +95,8 @@ export function buildSpotsMenu(p: HTMLElement, ed: Editor, hooks: SpotsMenuHooks
           if (done) return;
           done = true;
           renaming = null;
-          if (keep) ed.setSpots(renameSpot(ed.spots, spot.id, input.value));
+          if (keep) ed.setSpots(renameSpot(ed.spots, spot.id, input.value), added === spot.id);
+          added = null;
           render();
         };
         input.addEventListener("keydown", (e) => {
@@ -158,5 +162,10 @@ export function buildSpotsMenu(p: HTMLElement, ed: Editor, hooks: SpotsMenuHooks
   };
 
   render();
+  // Undo can bring a spot back while the list is open.
+  const stop = ed.onChange(() => {
+    if (!p.isConnected) stop();
+    else if (ed.spots !== shown && !renaming) render();
+  });
   p.style.width = "min(380px, calc(100vw - 16px))";
 }

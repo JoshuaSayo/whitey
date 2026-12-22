@@ -267,6 +267,16 @@ export class BrowserPlatform implements Platform {
     // UI tests can't enter real full screen; record the request instead.
     document.documentElement.dataset.fullscreen = String(on);
   }
+  /** UI tests press Android Back with window.whiteyBack(); leaving is only recorded. */
+  onHardwareBack(handle: () => void): () => void {
+    const w = window as unknown as { whiteyBack?: () => void };
+    if (this.mobile) w.whiteyBack = handle;
+    return () => { delete w.whiteyBack; };
+  }
+  leaveApp(): void {
+    const w = window as unknown as { whiteyLeft?: number };
+    w.whiteyLeft = (w.whiteyLeft ?? 0) + 1;
+  }
   onCloseRequested(flush: () => Promise<boolean>) {
     window.addEventListener("pagehide", () => void flush());
   }

@@ -13,9 +13,9 @@ export interface HistoryEntry {
   after: readonly Item[];
   selectionBefore: readonly string[];
   selectionAfter: readonly string[];
-  /** Only restoring a backup replaces the board around the items. */
+  /** The board around the items: its paper and Spots, and the view when a backup is restored. */
   restore?: {
-    view: Change<View>;
+    view?: Change<View>;
     look?: Change<BoardLook>;
     spots?: Change<readonly Spot[]>;
   };
@@ -49,18 +49,6 @@ export class History {
     const e = this.redoStack.pop();
     if (e) this.undoStack.push(e);
     return e;
-  }
-
-  /** Explicit board settings survive Undo, including across earlier restores. */
-  keepSetting(key: "look" | "spots"): void {
-    for (const stack of [this.undoStack, this.redoStack]) {
-      stack.forEach((entry, i) => {
-        if (!entry.restore?.[key]) return;
-        const restore = { ...entry.restore };
-        delete restore[key];
-        stack[i] = { ...entry, restore };
-      });
-    }
   }
 
   /** The step Undo would take back next. */

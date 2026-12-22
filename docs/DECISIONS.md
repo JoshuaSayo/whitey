@@ -118,7 +118,7 @@ D25 needed new fields, so `DOC_VERSION` is 4 (`src/model/document.ts`, migration
 - Items: `hidden`, `locked` (any item), `highlight` (strokes), `rot` (radians around the center; rect and ellipse shapes, notes, pictures, text; dropped when it is 0).
 - Board: `look` `{ pattern: "dots" | "grid" | "lines" | "plain", paper: "cream" | "white" | "blush" | "mint" | "sky" }`, left out when it is the default (dots on cream), and `spots` `[{ id, name, x, y, zoom }]`, left out when empty.
 - Older Whitey versions open a version 4 board read-only and never overwrite it (as with every bump), instead of silently dropping the new fields. Boards upgraded on open get the usual "before upgrade" backup.
-- Background and spots are board settings, not undo steps: changing them is saved right away, but Undo doesn't take it back.
+- Background and spots are board settings, not undo steps: changing them is saved right away, but Undo doesn't take it back. (Changed by D99.)
 
 ## D24. One Android APK per phone CPU type (2026-12-06)
 Handwriting search (D23) brought Google ML Kit's native reader into the APK once for each of four CPU types, so v0.1.10's universal APK grew from 21.7 MB to 52 MB. Inside it: arm64 12.1 MB (reader 6.9 + Whitey 5.2), armv7 8.0 MB, x86 14.8 MB, x86_64 14.4 MB of native code, stored uncompressed, plus about 2.7 MB of everything else. Josh agreed (2026-12-06) to split it.
@@ -650,3 +650,15 @@ The first signed build closed Layers on Back but could leave the app on a second
 ## D96. Website downloads go through Download Tracker (2026-12-21)
 
 The site's download buttons point at `download-tracker-sooty.vercel.app/dl/whitey/<tag>/<file>` once the GitHub release lookup succeeds. Download Tracker (separate private repo) adds 1 to the visitor's country in Redis, skipping bots, and answers 302 to the same `releases/download/<tag>/<file>`. GitHub's own counters keep counting, so totals are unchanged. If the lookup fails the static links still go straight to GitHub, with no country recorded. The in-app updater is untouched.
+
+## D97. Android Back works everywhere (2026-12-22)
+
+Whitey listened for Android Back only while a frame was focused (D95). Anywhere else, Back closed the app, even with Preferences or a note open, and the next launch had no Undo history. The app now listens from startup. `UI.back()` closes one thing at a time: dialog, popover, note editor, presentation, eyedropper, toolbar editing, pen suggestion, shelf or panel, frame focus, hidden toolbar, then selection. With nothing left to close, `MainActivity` moves the task to the background, so the board and Undo stay in memory. Android can still end a background app when it needs memory. Browser tests press Back through `window.whiteyBack()`.
+
+## D98. An edit that changes nothing is not an Undo step (2026-12-22)
+
+`Editor.commit()` skips a new array that holds the same items in the same order. Commands such as Bring to front can build one without changing the board, which used to clear Redo. A commit that arrives during a drag first ends the drag as its own step. Otherwise the next pointer move replaced the board with the dragged copy and dropped the new item.
+
+## D99. Background and Spots are undo steps (2026-12-22)
+
+This replaces that part of D26 and the rule that later paper or Spot edits survive undoing a restore. A removed Spot could not be recovered. Each change now records the old and new setting in the same history entry that Restore a backup uses, so Undo goes back through everything in order. Naming a Spot right after saving it belongs to the same step. The view stays where it is. The saved format is unchanged.

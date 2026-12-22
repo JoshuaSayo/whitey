@@ -420,6 +420,9 @@ export class WhiteyApp implements AppActions {
     const resize = () => this.renderer.resize(window.innerWidth, window.innerHeight);
     window.addEventListener("resize", resize);
     resize();
+    this.platform.onHardwareBack?.(() => {
+      if (!this.ui.back()) this.platform.leaveApp?.();
+    });
 
     this.settings = await this.platform.loadSettings();
     this.settings.recent = sanitizeRecent(this.settings.recent);
@@ -550,7 +553,10 @@ export class WhiteyApp implements AppActions {
     this.tabStrip.render();
     this.lastUnsaved = this.isUnsaved(this.tabs.active);
     const name = tabById(this.tabs, this.tabs.active)?.name;
-    document.title = name && this.tabs.tabs.length > 1 ? `${name} · Whitey` : "Whitey";
+    const title = name && this.tabs.tabs.length > 1 ? `${name} · Whitey` : "Whitey";
+    if (title === document.title) return;
+    document.title = title;
+    void this.platform.setTitle?.(title).catch(() => {});
   }
 
   /** A final keystroke or pan may still be waiting for its change notification. */
@@ -1764,6 +1770,19 @@ export class WhiteyApp implements AppActions {
     this.ui.closePopover();
     this.input.cancel();
     return this.editor.leaveFrameFocus();
+  }
+
+  /** Android Back also closes Layers, which stays open for Escape on a desktop. */
+  closeLayers(): boolean {
+    if (!this.layers.open) return false;
+    this.layers.close();
+    return true;
+  }
+
+  stopPresenting(): boolean {
+    if (!this.presenter.active) return false;
+    this.presenter.stop();
+    return true;
   }
 
   // ----------------------------------------------------------------- touch

@@ -205,8 +205,12 @@ export interface Platform {
   setAlwaysOnTop(on: boolean): Promise<void>;
   /** Fill the whole screen (presenting) or go back to a normal window. */
   setFullscreen(on: boolean): Promise<void>;
-  /** Temporarily consume Android Back. The returned function restores normal navigation. */
+  /** Desktop: the name in the window's title bar and the taskbar. */
+  setTitle?(title: string): Promise<void>;
+  /** Receive every Android Back press. The returned function restores normal navigation. */
   onHardwareBack?(handle: () => void): () => void;
+  /** Android: put Whitey behind the other apps, still running, as Home does. */
+  leaveApp?(): void;
   /** A desktop window can close only when the last save or an explicit discard succeeds. */
   onCloseRequested(flush: () => Promise<boolean>): void;
 
