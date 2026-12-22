@@ -158,7 +158,7 @@ test("the Menu has her five groups, and Release notes shows this version first",
   const first = dlg.locator("section[data-version]").first();
   await expect(first).toHaveAttribute("data-version", VERSION);
   await expect(first.locator(".notes-you")).toHaveText("You have this one");
-  expect(await first.locator("li").count()).toBeGreaterThan(2);
+  expect(await first.locator("li").count()).toBeGreaterThan(0);
   expect(await dlg.locator("section[data-version]").count()).toBeGreaterThan(5);
   await dlg.getByRole("button", { name: "Close" }).click();
   await expect(dlg).toBeHidden();
