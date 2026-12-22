@@ -212,35 +212,55 @@ fn read_board_file(path: String) -> Result<String, String> {
     std::fs::read_to_string(&path).map_err(|e| format!("{e}"))
 }
 
+/// Write a finished file to the location the user picked in the Save dialog.
+async fn write_picked(app: tauri::AppHandle, path: String, bytes: Vec<u8>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(target_os = "android")]
+        {
+            board_files::android::write(&app, &path, |mut file| {
+                std::io::Write::write_all(&mut file, &bytes).map_err(|e| e.to_string())
+            })
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = app;
+            atomic_write(&PathBuf::from(path), &bytes)
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Write a board file to the location the user picked in the Save dialog.
 #[tauri::command]
-fn write_board_file(path: String, json: String) -> Result<(), String> {
-    atomic_write(&PathBuf::from(path), json.as_bytes())
+async fn write_board_file(app: tauri::AppHandle, path: String, json: String) -> Result<(), String> {
+    write_picked(app, path, json.into_bytes()).await
 }
 
 /// Write an exported picture, video or PDF where the user picked in the Save dialog. The
 /// body is the raw file bytes; the `x-path` header carries the path, percent-encoded
 /// so any file name (spaces, accents, emoji) survives the trip.
 #[tauri::command]
-async fn write_export_file(request: tauri::ipc::Request<'_>) -> Result<(), String> {
+async fn write_export_file(
+    app: tauri::AppHandle,
+    request: tauri::ipc::Request<'_>,
+) -> Result<(), String> {
     let path = request
         .headers()
         .get("x-path")
         .and_then(|v| v.to_str().ok())
         .and_then(storage::percent_decode)
         .ok_or("missing file path")?;
-    match request.body() {
-        tauri::ipc::InvokeBody::Raw(bytes) => atomic_write(&PathBuf::from(path), bytes),
-        tauri::ipc::InvokeBody::Json(serde_json::Value::Array(values)) => {
-            let bytes = values
-                .iter()
-                .map(|v| v.as_u64().and_then(|n| u8::try_from(n).ok()))
-                .collect::<Option<Vec<u8>>>()
-                .ok_or("expected file bytes")?;
-            atomic_write(&PathBuf::from(path), &bytes)
-        }
-        _ => Err("expected file bytes".into()),
-    }
+    let bytes = match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => bytes.clone(),
+        tauri::ipc::InvokeBody::Json(serde_json::Value::Array(values)) => values
+            .iter()
+            .map(|v| v.as_u64().and_then(|n| u8::try_from(n).ok()))
+            .collect::<Option<Vec<u8>>>()
+            .ok_or("expected file bytes")?,
+        _ => return Err("expected file bytes".into()),
+    };
+    write_picked(app, path, bytes).await
 }
 
 /// The backup picked for restoring, kept open while she chooses boards from it.
@@ -257,14 +277,10 @@ struct ArchiveWritten {
 
 /// Android documents are content:// addresses, which only the fs plugin can open.
 #[cfg(target_os = "android")]
-fn open_document(app: &tauri::AppHandle, path: &str, write: bool) -> Result<std::fs::File, String> {
+fn open_document(app: &tauri::AppHandle, path: &str) -> Result<std::fs::File, String> {
     use tauri_plugin_fs::{FilePath, FsExt, OpenOptions};
     let mut options = OpenOptions::new();
-    if write {
-        options.write(true).truncate(true);
-    } else {
-        options.read(true);
-    }
+    options.read(true);
     let path: FilePath = path.parse().map_err(|_| "unreadable file address")?;
     app.fs().open(path, options).map_err(|e| e.to_string())
 }
@@ -282,23 +298,29 @@ async fn write_archive(
         #[cfg(target_os = "android")]
         {
             use std::io::Seek;
-            let file = open_document(&app, &path, true)?;
-            let out = zip::ZipWriter::new_stream(std::io::BufWriter::new(
-                file.try_clone().map_err(|e| e.to_string())?,
-            ));
-            let (packed, entries) = store.pack(out, &manifest, &boards)?;
-            // A pipe has nothing to sync.
-            let _ = file.sync_all();
-            drop(file);
+            let (packed, entries) = board_files::android::write(&app, &path, |file| {
+                let copy = file.try_clone().map_err(|e| e.to_string())?;
+                let out = zip::ZipWriter::new_stream(std::io::BufWriter::new(copy));
+                let written = store.pack(out, &manifest, &boards)?;
+                // A pipe has nothing to sync.
+                let _ = file.sync_all();
+                Ok(written)
+            })?;
             // Some places accept a new file but can't show it again. A readable copy
-            // that turns out wrong is an error.
-            let checked = match open_document(&app, &path, false) {
-                Ok(f) if (&f).seek(std::io::SeekFrom::End(0)).is_ok() => {
-                    (&f).rewind().map_err(|e| e.to_string())?;
-                    archive::verify(f, entries)?;
-                    true
+            // that turns out wrong is an error, once a cloud folder has had time to store it.
+            let mut tries = 0;
+            let checked = loop {
+                let file = match open_document(&app, &path) {
+                    Ok(f) if (&f).seek(std::io::SeekFrom::End(0)).is_ok() => f,
+                    _ => break false,
+                };
+                (&file).rewind().map_err(|e| e.to_string())?;
+                match archive::verify(file, entries) {
+                    Ok(()) => break true,
+                    Err(e) if tries == 10 => return Err(e),
+                    Err(_) => tries += 1,
                 }
-                _ => false,
+                std::thread::sleep(std::time::Duration::from_millis(500));
             };
             Ok(ArchiveWritten { packed, checked })
         }
@@ -329,7 +351,7 @@ async fn write_archive(
 async fn open_archive(app: tauri::AppHandle, path: String) -> Result<archive::ArchiveInfo, String> {
     tauri::async_runtime::spawn_blocking(move || {
         #[cfg(target_os = "android")]
-        let file = open_document(&app, &path, false)?;
+        let file = open_document(&app, &path)?;
         #[cfg(not(target_os = "android"))]
         let file = std::fs::File::open(&path).map_err(|e| e.to_string())?;
         let mut opened = app.state::<Storage>().open_archive(file)?;

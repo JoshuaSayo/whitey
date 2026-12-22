@@ -16,6 +16,37 @@ pub mod android {
             })
             .build()
     }
+
+    #[derive(serde::Deserialize)]
+    struct Opened {
+        id: i32,
+        fd: i32,
+    }
+
+    /// Write to the place picked in Android's save screen. The provider learns that the
+    /// file is complete, or that it failed, only when `closeWrite` closes its descriptor.
+    pub fn write<T>(
+        app: &tauri::AppHandle,
+        path: &str,
+        job: impl FnOnce(std::fs::File) -> Result<T, String>,
+    ) -> Result<T, String> {
+        use std::os::fd::FromRawFd;
+        let files = app.state::<Files<tauri::Wry>>();
+        let opened: Opened = files
+            .0
+            .run_mobile_plugin("openWrite", serde_json::json!({ "path": path }))
+            .map_err(|e| e.to_string())?;
+        // SAFETY: openWrite detached this duplicate for us, and nothing else holds it.
+        let file = unsafe { std::fs::File::from_raw_fd(opened.fd) };
+        let done = job(file);
+        let closed = files.0.run_mobile_plugin::<serde_json::Value>(
+            "closeWrite",
+            serde_json::json!({ "id": opened.id, "ok": done.is_ok() }),
+        );
+        let value = done?;
+        closed.map_err(|e| e.to_string())?;
+        Ok(value)
+    }
 }
 
 #[tauri::command]
