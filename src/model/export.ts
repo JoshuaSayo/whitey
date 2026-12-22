@@ -36,7 +36,7 @@ export const FORMAT_INFO: Record<ExportFormat, { label: string; ext: string; mim
   png: { label: "PNG", ext: "png", mime: "image/png", hint: "Best for sharing and posting. Sharp lines, can be see-through." },
   jpg: { label: "JPG", ext: "jpg", mime: "image/jpeg", hint: "Smaller file, good for photos. No see-through background." },
   svg: { label: "SVG", ext: "svg", mime: "image/svg+xml", hint: "Stays sharp at any size. Opens in Canva, Figma and browsers." },
-  pdf: { label: "PDF", ext: "pdf", mime: "application/pdf", hint: "For printing or sending as a document." },
+  pdf: { label: "PDF", ext: "pdf", mime: "application/pdf", hint: "For printing or sending as a document. Typed text can be searched and copied." },
 };
 
 /** Transparent backgrounds only exist in PNG and SVG; others fall back to white. */

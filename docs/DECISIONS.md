@@ -672,3 +672,12 @@ Josh asked for Find in handwriting on Linux. No Linux desktop offers a recognize
 - **Included, with no download prompt.** Keeping only Latin letters and storing 8-bit weights cut the model from 21 MB to 3.2 MB with the same test results. It is compiled into the Linux app only. Windows and Android builds don't contain it.
 - **`rten` instead of ONNX Runtime.** It is pure Rust, so the Flatpak needs no extra shared library. It uses two threads, to leave the rest of the processor for drawing. It needs Rust 1.94 or newer to build on Linux.
 - **Drawings:** when the reader is less than 60% sure on average, the marks give no words.
+
+## D101. Typed text in PDFs can be searched (2026-12-22)
+
+A PDF page stays one picture, so it looks the same in every reader. Typed text now lies over it in PDF's invisible text mode, for search, selection and copying. Drawing real text instead would need the fonts embedded, and Classic and the sticky note font belong to the system.
+
+- **Words come from the drawing code.** `textProbe` catches each `fillText` call, so notes, text boxes, balloons, labels, link cards and frame names land where the picture has them. New kinds of text are included without more work.
+- **Only words that show are included.** A note under a picture, a word painted over or art cropped by a panel must not be copyable (see also the SVG masks). Each word is painted as a block in two opposite colors with everything above it drawn as usual. Where the two pictures differ, the word shows. This handles highlighter, see-through shapes, crops and page edges without a separate rule for each. A word is kept when at least half of it shows.
+- **No font file.** The text uses Helvetica, which readers supply, with widths measured on the board and a map from codes to Unicode. Each font holds about 250 letters, so other scripts and emoji start another one.
+- **Cost:** the check runs at 100% or less in 1024 px tiles, only where there are words. On a 4-core container, export went from 0.5 to 0.8 s for 138 notes and from 0.9 to 3.5 s for 2,000 (compared with JPG).

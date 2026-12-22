@@ -1,5 +1,14 @@
 # Testing
 
+## Searchable text in PDFs · 2026-12-22
+
+- `e2e/pdf-text.spec.ts` exports boards and reads the files back with PDF.js. It covers notes, text boxes, turned and right-aligned text, shape labels, frame names, link cards, curved lettering, accents, Cyrillic, Japanese and emoji, plus positions on the page. It also covers Frames to PDF on desktop and phone layouts.
+- Text under a note, painted over with a pen, cropped by a panel, hidden or past the page edge stayed out. Highlighted, struck-through and see-through covered text stayed in.
+- PDFium (Chrome's PDF engine), Poppler and pypdf read the same words from those files. PDFium's letter boxes, drawn over the page picture, lined up with every kind of text.
+- All words were found on boards of 138, 400 and 2,000 notes, the 400 spread over 40,000 units. Of 300 notes stacked almost on top of each other, only the top one gave text.
+- 660 unit tests and typecheck passed. In the full browser run 444 of 445 passed. The other, "use Move to place two layers below a filtered target", is outside this change and passed 8 of 8 repeat runs.
+- Not checked: Adobe Acrobat, Microsoft Edge, phone PDF readers, or the time an export takes on a phone.
+
 ## Whitey 0.2.4 · Android Back, phone layout and Undo · 2026-12-22
 
 - On a Xiaomi running Android 16 with the published 0.2.3, drawing with a finger and simulated stylus, typing, dragging, scrolling the Export dialog and restarting all worked. Back left the app from Preferences, Help, Layers, Export, Find and note editing. A message sat behind the Draw with Whitey shortcut, and a wide picture ran past the Export preview.
