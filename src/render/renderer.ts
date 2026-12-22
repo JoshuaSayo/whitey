@@ -237,7 +237,7 @@ export class Renderer {
   private overlayCtx: CanvasRenderingContext2D;
   private dpr = 1;
   private readonly viewport = new ViewportIndex();
-  private dots?: { key: string; fill: CanvasPattern };
+  private dots?: { key: string; path: Path2D };
   private shadows = new Map<string, HTMLCanvasElement>();
   private badge?: { key: number; image: HTMLCanvasElement };
   private branches?: { scene: readonly Item[]; lines: ReturnType<typeof mapLinks> };
@@ -417,23 +417,24 @@ export class Renderer {
     const offX = -((v.x * v.zoom) % step);
     const offY = -((v.y * v.zoom) % step);
     const r = Math.min(1.4, Math.max(0.8, step / 28));
-    // Hundreds of circles in every frame are slow on a phone's graphics chip. Draw one
-    // dot per zoom and repeat it across the screen.
-    const size = Math.ceil(step * this.dpr);
-    const key = `${step} ${size}`;
+    // A pan only slides the dots: build them once per zoom and window size.
+    // (Filling with a repeated picture of one dot took 50 ms a frame in Android's WebView.)
+    const key = `${step} ${r} ${w} ${h}`;
     if (this.dots?.key !== key) {
-      const tile = document.createElement("canvas");
-      tile.width = tile.height = size;
-      const t = tile.getContext("2d")!;
-      t.scale(size / step, size / step);
-      t.fillStyle = GRID_DOT;
-      t.arc(step / 2, step / 2, r, 0, Math.PI * 2);
-      t.fill();
-      this.dots = { key, fill: ctx.createPattern(tile, "repeat")! };
+      const path = new Path2D();
+      for (let x = -step; x < w + step; x += step) {
+        for (let y = -step; y < h + step; y += step) {
+          path.moveTo(x + r, y);
+          path.arc(x, y, r, 0, Math.PI * 2);
+        }
+      }
+      this.dots = { key, path };
     }
-    this.dots.fill.setTransform(new DOMMatrix([step / size, 0, 0, step / size, offX - step / 2, offY - step / 2]));
-    ctx.fillStyle = this.dots.fill;
-    ctx.fillRect(0, 0, w, h);
+    ctx.save();
+    ctx.fillStyle = GRID_DOT;
+    ctx.translate(offX, offY);
+    ctx.fill(this.dots.path);
+    ctx.restore();
   }
 
   drawItem(ctx: CanvasRenderingContext2D, it: Item, hideText = false): void {
