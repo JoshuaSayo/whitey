@@ -402,6 +402,9 @@ kbd {
   align-items: center;
   z-index: 35;
   pointer-events: none;
+  /* Centered with left: 50%, it would otherwise wrap at half the screen. */
+  width: max-content;
+  max-width: calc(100vw - 24px);
 }
 .toast-msg {
   background: #34302b;

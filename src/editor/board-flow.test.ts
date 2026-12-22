@@ -121,19 +121,26 @@ describe("Restore from a backup", () => {
     expect(ed.spots).toEqual([]);
   });
 
-  it("keeps later paper and saved-place edits without turning them into undo steps", () => {
+  it("undoes later paper and saved-place edits one by one before the restore", () => {
     const ed = new Editor();
     ed.load([note], view, start, [place]);
     ed.restoreBackup(archive);
     ed.setLook({ paper: "mint" });
     const newer = { ...place, id: "new", name: "New" };
     ed.setSpots([newer]);
+    ed.setView({ x: 5, y: 5, zoom: 1 });
+    ed.undo();
+    expect(ed.spots).toEqual([]);
+    expect(ed.look.paper).toBe("mint");
+    expect(ed.view).toEqual({ x: 5, y: 5, zoom: 1 });
+    ed.undo();
+    expect(ed.look.paper).toBe("cream");
+    expect(ed.items).toEqual(archive.items);
     ed.undo();
     expect(ed.items).toEqual([note]);
-    expect(ed.look.paper).toBe("mint");
-    expect(ed.spots).toEqual([newer]);
-    ed.redo();
-    expect(ed.items).toEqual(archive.items);
+    expect(ed.look).toEqual(start);
+    expect(ed.spots).toEqual([place]);
+    ed.redo(); ed.redo(); ed.redo();
     expect(ed.look.paper).toBe("mint");
     expect(ed.spots).toEqual([newer]);
   });

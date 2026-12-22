@@ -87,6 +87,8 @@ export interface AppActions {
   startTour(): void;
   /** Close the tour or the help guide if one is open. Returns true if it did. */
   dismissOverlays(): boolean;
+  closeLayers(): boolean;
+  stopPresenting(): boolean;
   /** The Android app: no pin, no keyboard shortcuts list; updates go through Android's installer. */
   isMobile(): boolean;
   /** Whether "Check for updates" works here (always offered on the desktop, where it explains itself). */
@@ -1387,10 +1389,7 @@ export class WhiteyUI {
         b.dataset.pattern = pat;
         b.setAttribute("aria-pressed", String(ed.look.pattern === pat));
         b.innerHTML = `<span class="bg-sample"></span><span>${PATTERN_NAMES[pat]}</span>`;
-        b.addEventListener("click", () => {
-          ed.setLook({ pattern: pat });
-          for (const t of patterns.children) t.setAttribute("aria-pressed", String((t as HTMLElement).dataset.pattern === pat));
-        });
+        b.addEventListener("click", () => ed.setLook({ pattern: pat }));
         patterns.append(b);
       }
       const papers = document.createElement("div");
@@ -1403,16 +1402,20 @@ export class WhiteyUI {
         b.dataset.paper = id;
         b.setAttribute("aria-pressed", String(ed.look.paper === id));
         b.innerHTML = `<span class="bg-sample" style="background:${paper.value}"></span><span>${paper.name}</span>`;
-        b.addEventListener("click", () => {
-          ed.setLook({ paper: id });
-          for (const t of papers.children) t.setAttribute("aria-pressed", String((t as HTMLElement).dataset.paper === id));
-        });
+        b.addEventListener("click", () => ed.setLook({ paper: id }));
         papers.append(b);
       }
       const hint = document.createElement("p");
       hint.className = "menu-hint";
       hint.textContent = "Saved with this board. Exports use the paper color when you pick the Paper background.";
       p.append(title("Pattern"), patterns, title("Paper"), papers, hint);
+      // Undo can change the background while this is open.
+      const stop = ed.onChange((kinds) => {
+        if (!p.isConnected) return stop();
+        if (!kinds.has("board")) return;
+        for (const t of p.querySelectorAll<HTMLElement>(".bg-tile"))
+          t.setAttribute("aria-pressed", String(t.dataset.pattern === ed.look.pattern || t.dataset.paper === ed.look.paper));
+      });
       p.style.width = "336px";
     });
     // From the Menu (at the right end of a top toolbar), the panel lines up with the Menu button's right edge.
@@ -2436,14 +2439,44 @@ export class WhiteyUI {
     this.zoomLabel.textContent = `${Math.round(this.editor.view.zoom * 100)}%`;
   }
 
-  /** A hardware Back first dismisses the control in front of the focused frame. */
-  backInFrame(): void {
+  /** Android Back: close whatever is on top. False when only the board is left. */
+  back(): boolean {
     if (this.dialog.open) {
       if (this.dialog.requestClose) this.dialog.requestClose();
       else this.dialog.close();
-    } else if (this.openPopover) this.closePopover();
-    else if (this.isEditingNote) this.commitNoteEdit();
-    else this.actions.dismissOverlays();
+      return true;
+    }
+    if (this.openPopover) {
+      this.closePopover();
+      return true;
+    }
+    if (this.isEditingNote) {
+      this.commitNoteEdit();
+      return true;
+    }
+    if (this.actions.stopPresenting() || this.cancelEyedropper()) return true;
+    if (this.isCustomizing) {
+      this.endCustomize();
+      return true;
+    }
+    // These small offers next to new ink listen for Escape themselves.
+    if (document.querySelector(".ink-suggestion, .continue-end")) {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      return true;
+    }
+    const panel = document.querySelector<HTMLButtonElement>(".comic-shelf .close-shelf, .aid-panel [aria-label='Close drawing aids']");
+    if (panel) {
+      panel.click();
+      return true;
+    }
+    if (this.actions.dismissOverlays() || this.actions.closeLayers()) return true;
+    if (this.focusMode) {
+      this.setFocusMode(false);
+      return true;
+    }
+    if (!this.editor.selection.size) return false;
+    this.editor.clearSelection();
+    return true;
   }
 
   setLayersOpen(open: boolean): void {

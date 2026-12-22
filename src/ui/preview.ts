@@ -38,7 +38,8 @@ export function previewCanvas(
   }
   canvas.className = "board-preview";
   canvas.style.aspectRatio = `${canvas.width} / ${canvas.height}`;
-  canvas.style.maxWidth = `${cssW}px`;
+  // A phone dialog can be narrower than the size asked for.
+  canvas.style.maxWidth = `min(${cssW}px, 100%)`;
   canvas.style.maxHeight = `${cssH}px`;
   return canvas;
 }

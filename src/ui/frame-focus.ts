@@ -56,13 +56,11 @@ export function startFrameFocus(ui: WhiteyUI, ed: Editor, id: string, platform: 
   window.addEventListener("resize", resize);
   // A sheet sits above this session in Android's back stack. Back from
   // that sheet should return to the frame, then a second Back leaves it.
-  // WebView can skip a history entry created by a popstate handler. Keep
-  // Android Back with the frame until all panels and the frame are closed.
-  const releaseBack = platform.mobile ? platform.onHardwareBack?.(() => ui.backInFrame()) : undefined;
+  // The Android app sends Back straight to ui.back(). This covers a phone browser.
   const useBack = platform.mobile || ui.isPhone();
   const back = () => {
     if (history.state?.whiteyFrame || ed.focusFrameId !== id) return;
-    ui.backInFrame();
+    ui.back();
     // Layers and dialogs have no separate WebView entry. Keep the frame's
     // Back step while it is still active underneath the dismissed control.
     if (ed.focusFrameId === id) history.pushState({ whiteyFrame: true }, "");
@@ -74,7 +72,6 @@ export function startFrameFocus(ui: WhiteyUI, ed: Editor, id: string, platform: 
   const stop = ed.onChange(() => {
     if (ed.focusFrameId === id) return;
     stop();
-    releaseBack?.();
     observer.disconnect();
     window.removeEventListener("resize", resize);
     window.removeEventListener("popstate", back);

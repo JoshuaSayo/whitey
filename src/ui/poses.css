@@ -486,6 +486,10 @@ body:has(dialog[open], .tour-card:not([hidden])) .start-sketch {
     bottom: calc(116px + env(safe-area-inset-bottom));
     white-space: nowrap;
   }
+  /* Messages sit above the shortcut, not under it. */
+  body:has(.start-sketch:not([hidden])) #toast {
+    bottom: calc(174px + env(safe-area-inset-bottom));
+  }
   .sketch-guide {
     padding: 5px 11px;
   }

@@ -311,25 +311,42 @@ export class Editor {
     if (this.readOnly) return;
     const next = { ...this.look, ...patch };
     if (next.pattern === this.look.pattern && next.paper === this.look.paper) return;
-    this.history.keepSetting("look");
+    this.recordSettings("Board background", { look: { before: this.look, after: next } });
     this.look = next;
-    this.emit("board");
+    this.emit("board", "history");
   }
 
-  /** Replace the list of Spots (saved with the board). */
-  setSpots(spots: readonly Spot[]): void {
+  /** Replace the list of Spots (saved with the board). `naming` a Spot just added is part of adding it. */
+  setSpots(spots: readonly Spot[], naming = false): void {
     if (this.readOnly) return;
-    this.history.keepSetting("spots");
+    if (spots.length === this.spots.length && spots.every((s, i) => s === this.spots[i])) return;
+    let before = this.spots;
+    const last = this.history.peek()?.restore?.spots;
+    if (naming && this.canUndo && last?.after === before) {
+      before = last.before;
+      this.history.dropLast();
+    }
+    this.recordSettings("Spots", { spots: { before, after: spots } });
     this.spots = spots;
-    this.emit("board");
+    this.emit("board", "history");
+  }
+
+  private recordSettings(label: string, restore: HistoryEntry["restore"]): void {
+    if (this.inTransient) this.endTransient("Edit");
+    const selection = [...this.selection];
+    this.record({ label, before: this.items, after: this.items, selectionBefore: selection, selectionAfter: selection, restore });
   }
 
   /** Replace the item list as one undoable step. */
   commit(next: readonly Item[], label: string, selectionAfter?: Iterable<string>): void {
     if (this.readOnly) return;
+    // A shortcut or a finished paste during a drag: the drag ends here as its own step.
+    if (this.inTransient) this.endTransient("Edit");
     const scoped = this.scopeEdit(next);
     if (!scoped) return;
     next = followTargets(this.focus ? scoped : captureNew(this.items, scoped, this.annotationFrame));
+    // A new array of the same items is no edit. Recording it would clear Redo.
+    if (sameItems(next, this.items)) next = this.items;
     const selBefore = [...this.selection];
     const selAfter = selectionAfter ? [...selectionAfter].filter(id => !this.focusProtection?.has(id)) : this.pruneSelection(next, this.selection);
     if (next === this.items && sameIds(selBefore, selAfter)) return;
@@ -407,7 +424,7 @@ export class Editor {
     this.selection = new Set(selected.filter(id => this.items.some(i => i.id === id)));
     if (entry.restore) {
       const { view, look, spots } = entry.restore;
-      this.setView(view[side]);
+      if (view) this.setView(view[side]);
       if (look) this.look = look[side];
       if (spots) this.spots = spots[side];
       this.emit("board");
@@ -921,6 +938,10 @@ export class Editor {
     this.editingNoteId = id;
     this.emit("editing", "items");
   }
+}
+
+function sameItems(a: readonly Item[], b: readonly Item[]): boolean {
+  return a === b || (a.length === b.length && a.every((it, i) => it === b[i]));
 }
 
 function sameIds(a: readonly string[], b: readonly string[]): boolean {

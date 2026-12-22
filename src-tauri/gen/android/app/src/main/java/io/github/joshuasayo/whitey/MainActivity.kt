@@ -1,13 +1,26 @@
 package io.github.joshuasayo.whitey
 
+import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+
+/**
+ * Back on a bare board (src/app.ts). Finishing the activity would drop Undo and
+ * start cold next time, so Whitey goes behind the other apps instead, like Home.
+ */
+class BackBridge(private val activity: Activity) {
+  @JavascriptInterface
+  fun leave() {
+    activity.runOnUiThread { activity.moveTaskToBack(true) }
+  }
+}
 
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,5 +54,6 @@ class MainActivity : TauriActivity() {
     // Android's installer (UpdateBridge.kt, used by src/platform/android-update.ts).
     webView.addJavascriptInterface(UpdateBridge(this), "WhiteyAndroid")
     webView.addJavascriptInterface(ShareBridge(this), "WhiteyShare")
+    webView.addJavascriptInterface(BackBridge(this), "WhiteyBack")
   }
 }

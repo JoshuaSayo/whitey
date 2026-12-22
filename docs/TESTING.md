@@ -1,5 +1,15 @@
 # Testing
 
+## Unreleased · Android Back, phone layout and Undo · 2026-12-22
+
+- On a Xiaomi running Android 16 with the published 0.2.3, drawing with a finger and simulated stylus, typing, dragging, scrolling the Export dialog and restarting all worked. Back left the app from Preferences, Help, Layers, Export, Find and note editing. A message sat behind the Draw with Whitey shortcut, and a wide picture ran past the Export preview.
+- About 6,000 random edit sequences found no crash, lost item or duplicate id. They did find Undo steps that changed nothing.
+- `e2e/android-back.spec.ts` covers Back from each surface and the two layout faults at 360 × 716. `src/editor/commit.test.ts` covers empty edits and edits made during a drag. The layout and editor tests fail without the fixes.
+- `e2e/undo-settings.spec.ts` covers undoing a removed Spot in the open list and the title sent to the desktop window.
+- 656 unit tests and 26 Rust tests passed, along with typecheck, rustfmt and clippy. In the full browser run (Chrome, 2 workers), 437 of 439 tests passed. One failure was a wrong shortcut in the new title test, which passed after a correction. The other, "instant tool changes update the arrow before the next frame", is unreliable. It failed once in 15 runs on the unchanged code and passed 15 of 15 with these changes.
+- The signed CI build of the pull request updated 0.2.3 in place on the same Xiaomi, with every board kept. Back closed Help, the menu, Layers, Export and Preferences. In Find and the note editor it hid the keyboard first, then closed them. It then cleared the selection and went to the launcher. The app stayed in memory, reopened in 0.2 seconds and kept Undo. Undoing a background, the message on an empty board and a wide export preview also worked.
+- Not checked: the title in a real Windows window, and a physical pen.
+
 ## Whitey 0.2.3 · Focus, Layers and frame contents · 2026-12-21
 
 - TypeScript, the production build, 652 unit tests and 424 Chrome tests passed with retries disabled. All ten independent editor checks passed against the same production bundle. Rust formatting, strict Clippy and 26 tests passed, plus the opt-in network test. All seven website suites passed, including keyboard and touch drawing in the frame demo, 320 px, night mode, reduced motion and offline downloads.

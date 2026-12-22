@@ -181,7 +181,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
     title: "Undo and redo",
     keywords: "undo redo oops back mistake restore ctrl z y",
     steps: [
-      "Undo (Ctrl+Z) takes back the last thing you did: drawing, erasing, moving, anything.",
+      "Undo (Ctrl+Z) takes back the last thing you did: drawing, erasing, moving, a new background or a removed spot.",
       "Redo (Ctrl+Y) puts it back.",
     ],
     showMe: '[data-tour="undo"]',
