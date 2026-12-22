@@ -37,7 +37,7 @@ async function read(file: Buffer) {
     const words = items.flatMap((t) =>
       "str" in t && t.str.trim() ? [{ text: t.str, x: t.transform[4], y: t.transform[5], w: t.width, angle: Math.atan2(t.transform[1], t.transform[0]) }] : [],
     );
-    pages.push({ words, text: words.map((w) => w.text).join("\n"), height: page.view[3] });
+    pages.push({ words, text: items.map((t) => ("str" in t ? t.str + (t.hasEOL ? "\n" : "") : "")).join(""), height: page.view[3] });
   }
   return pages;
 }
@@ -55,13 +55,14 @@ async function exportBoard(page: Page, size = "2×") {
   return read(await readFile(path));
 }
 
+// Small enough to stay on one line whichever font this computer uses for Classic.
 test("every kind of typed text can be found, in place", async ({ page }) => {
   await open(page, [
-    text("t", "Moonlit Bakery (chapter 4) \\ ñ é — “tahanan”", 0, 0, { w: 470 }),
+    text("t", "Moonlit Bakery (chapter 4) \\ ñ é — “tahanan”", 0, 0, { w: 480, h: 21, fontSize: 16 }),
     note("n", "Hana finds the old recipe book in the attic.", 0, 80),
-    text("other", "Привет 東京 🍜 ok", 0, 260),
+    text("other", "Привет 東京 🍜 ok", 0, 260, { h: 21, fontSize: 16 }),
     text("turned", "Sideways words", 300, 300, { rot: Math.PI / 2, w: 200 }),
-    text("right", "To the right", 0, 330, { align: "right", bold: true }),
+    text("right", "Rightmost", 0, 330, { align: "right", bold: true }),
     box("shape", 500, 0, 700, 100, { label: "Decision" }),
     box("frame", 480, 150, 800, 400, { frame: "Opening scene", color: "#6650b5" }),
     { id: "link", type: "link", x: 500, y: 450, w: 280, h: 74, url: "https://example.com/a", title: "Festival lanterns" },
@@ -72,7 +73,7 @@ test("every kind of typed text can be found, in place", async ({ page }) => {
   ]);
   const [pdf] = await exportBoard(page);
   for (const phrase of [
-    "Moonlit Bakery (chapter 4) \\ ñ é — “tahanan”", "Hana finds", "Привет 東京 🍜 ok", "Sideways words", "To the right",
+    "Moonlit Bakery (chapter 4) \\ ñ é — “tahanan”", "Hana finds", "Привет 東京 🍜 ok", "Sideways words", "Rightmost",
     "Decision", "Opening scene", "Festival lanterns", "example.com",
   ]) expect(pdf.text).toContain(phrase);
   // Curved lettering with a shadow is one word, once.
@@ -84,7 +85,7 @@ test("every kind of typed text can be found, in place", async ({ page }) => {
   expect(find("Привет").x).toBeCloseTo(left, 1);
   expect((find("Moonlit").y - find("Привет").y) / 0.75).toBeCloseTo(260, 0);
   // Right-aligned text ends at the box's right edge.
-  const right = find("To the right");
+  const right = find("Rightmost");
   expect((right.x + right.w - left) / 0.75).toBeCloseTo(420, 0);
   // Turned a quarter clockwise, the words read down the page.
   expect(find("Sideways").angle).toBeCloseTo(-Math.PI / 2, 3);
