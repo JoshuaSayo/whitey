@@ -1971,6 +1971,7 @@ export class WhiteyUI {
     const bar = this.contextbar;
     const box = this.renderer.selectionScreenBox();
     if (!box || this.input?.busy || ed.tool !== "lasso") {
+      if (bar.hidden) return; // Already away: nothing to redo on each frame of a pan.
       bar.hidden = true;
       bar.classList.remove("as-dock");
       delete document.documentElement.dataset.selecting;
@@ -2436,7 +2437,9 @@ export class WhiteyUI {
   }
 
   private refreshZoom(): void {
-    this.zoomLabel.textContent = `${Math.round(this.editor.view.zoom * 100)}%`;
+    // Rewriting the same text still costs a layout, on every frame of a pan.
+    const text = `${Math.round(this.editor.view.zoom * 100)}%`;
+    if (this.zoomLabel.textContent !== text) this.zoomLabel.textContent = text;
   }
 
   /** Android Back: close whatever is on top. False when only the board is left. */
@@ -2484,8 +2487,8 @@ export class WhiteyUI {
   }
 
   setSaveState(text: string, state: string): void {
-    this.saveState.textContent = text;
-    this.saveState.dataset.state = state;
+    if (this.saveState.textContent !== text) this.saveState.textContent = text;
+    if (this.saveState.dataset.state !== state) this.saveState.dataset.state = state;
   }
 
   setUpdatePill(version: string | null): void {

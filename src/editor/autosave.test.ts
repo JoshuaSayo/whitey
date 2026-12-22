@@ -65,6 +65,24 @@ describe("Autosaver", () => {
     expect(f.saves.length).toBeGreaterThanOrEqual(1);
   });
 
+  it("waits for a long pan to end, but never delays an edit made before or during it", async () => {
+    const p = fakePlatform();
+    const a = new Autosaver(p.platform, () => "{}", () => {}, 1000, 5000);
+    for (let i = 0; i < 20; i++) {
+      a.markDirty(false);
+      await vi.advanceTimersByTimeAsync(500);
+    }
+    expect(p.saves.length).toBe(0);
+    a.markDirty(true);
+    for (let i = 0; i < 10; i++) {
+      await vi.advanceTimersByTimeAsync(500);
+      a.markDirty(false);
+    }
+    expect(p.saves.length).toBe(1);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(p.saves.length).toBe(2);
+  });
+
   it("flush saves immediately and is a no-op when clean", async () => {
     const f = fakePlatform();
     const a = new Autosaver(f.platform, () => "d", () => {});

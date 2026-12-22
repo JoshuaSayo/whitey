@@ -63,10 +63,13 @@ export function semanticZoom(
       old.delete(c.id);
       if (b.firstChild!.textContent !== c.name) b.firstChild!.textContent = c.name;
       if (b.lastChild!.textContent !== String(c.count)) b.lastChild!.textContent = String(c.count);
-      b.title = "Focus " + c.name + " · " + c.count + " item" + (c.count === 1 ? "" : "s");
-      b.classList.toggle("compact", c.compact);
-      b.setAttribute("aria-label", b.title);
-      b.style.width = c.width + "px";
+      const title = "Focus " + c.name + " · " + c.count + " item" + (c.count === 1 ? "" : "s");
+      if (b.title !== title) {
+        b.title = title;
+        b.setAttribute("aria-label", title);
+      }
+      if (b.classList.contains("compact") !== c.compact) b.classList.toggle("compact", c.compact);
+      if (b.style.width !== c.width + "px") b.style.width = c.width + "px";
       b.style.transform = "translate(" + Math.round(c.left) + "px," + Math.round(c.top) + "px)";
     }
     for (const b of old.values()) b.remove();

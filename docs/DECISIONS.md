@@ -672,3 +672,9 @@ Josh asked for Find in handwriting on Linux. No Linux desktop offers a recognize
 - **Included, with no download prompt.** Keeping only Latin letters and storing 8-bit weights cut the model from 21 MB to 3.2 MB with the same test results. It is compiled into the Linux app only. Windows and Android builds don't contain it.
 - **`rten` instead of ONNX Runtime.** It is pure Rust, so the Flatpak needs no extra shared library. It uses two threads, to leave the rest of the processor for drawing. It needs Rust 1.94 or newer to build on Linux.
 - **Drawings:** when the reader is less than 60% sure on average, the marks give no words.
+
+## D105. Moving around reuses shadows, and does not rewrite the page or save mid-pan (2026-12-22)
+
+On a phone, blurring the soft shadow of every note, link card and link button again in each frame kept the graphics chip about 80 ms behind the finger. On screen, Whitey now draws each shadow once per size and reuses the picture. Exported pictures keep the real shadow.
+
+Every panning frame rewrote the zoom, save status and frame title text, even when unchanged, so the browser recalculated styles before the first text on the board. These now change only when their text does. The dots are built once per zoom. A pan or zoom on its own is saved once the board is still, instead of at least every 5 seconds, because each save writes the whole board. Edits keep the 5-second limit, also when made just before or during a pan.

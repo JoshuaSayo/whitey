@@ -38,6 +38,31 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  memory:
+    name: Memory compared with the last release
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npx vite build
+      - name: Build the last release
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'v*.*.*' HEAD^)
+          echo "Comparing with $last"
+          git worktree add ../last-release "$last"
+          cd ../last-release
+          npm ci
+          npx vite build
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/memory-check.mjs ../last-release/dist dist
+
   rust:
     name: Rust lint and tests
     runs-on: ubuntu-22.04

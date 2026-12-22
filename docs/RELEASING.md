@@ -41,6 +41,10 @@ Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whi
 
 6. Download each public asset and verify the updater. On the [website](https://whitey-app.vercel.app/#download), check the summary, Windows installer, both Android links, Linux bundle, checksums and install command. When GitHub is unavailable the releases and setup guide links must stay usable.
 
+### Memory check
+
+CI builds the last release beside each change, opens the same generated board in both (1,000 notes, 60 strokes, five large photos) and compares memory with the board open, zoomed out and with Layers open. It fails when the median of three runs grows by more than 15 MB and 12% (page) or 3 MB and 15% (JavaScript heap). If growth is intended, explain it in the pull request and raise the limit in `scripts/memory-check.mjs`. To run it on your PC, build both versions and use `node scripts/memory-check.mjs <last release's dist> dist`. It measures the page in Chromium, not Android's graphics memory.
+
 ## First install on her PC
 
 Download `Whitey_<version>_x64-setup.exe` from the release and run it. It installs per-user (no admin prompt) to `%LOCALAPPDATA%\Whitey` and adds Start menu entries. If WebView2 is missing (rare on Windows 10/11) the installer downloads it. SmartScreen may warn because the installer is not code-signed: More info > Run anyway.

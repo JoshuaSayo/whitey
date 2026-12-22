@@ -4,13 +4,14 @@ export type SaveStatus = "saved" | "pending" | "saving" | "error" | "readonly";
 
 /**
  * Debounced autosave. By default it saves ~1s after the last change, and at least
- * every 5s during continuous work; Preferences > Saving can make it wait longer, or
+ * every 5s during continuous work (moving around the board waits until it stops); Preferences > Saving can make it wait longer, or
  * save only when asked (`setTiming(null)`). Also takes periodic backup snapshots
  * (every 10 minutes by default while the board keeps changing).
  */
 export class Autosaver {
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private firstDirtyAt = 0;
+  /** When unsaved content began to wait. Null while only the view has moved. */
+  private contentSince: number | null = null;
   private saving: Promise<void> | null = null;
   private dirty = false;
   private lastSnapshotAt = Date.now();
@@ -56,9 +57,10 @@ export class Autosaver {
 
   markDirty(contentChanged = true): void {
     if (!this.enabled) return;
-    if (contentChanged) this.changedSinceSnapshot = true;
-    const now = Date.now();
-    if (!this.dirty) this.firstDirtyAt = now;
+    if (contentChanged) {
+      this.changedSinceSnapshot = true;
+      this.contentSince ??= Date.now();
+    }
     this.dirty = true;
     this.setStatus("pending");
     if (this.manualOnly) return;
@@ -67,7 +69,10 @@ export class Autosaver {
 
   private schedule(): void {
     if (this.timer) clearTimeout(this.timer);
-    const wait = Math.max(0, Math.min(this.debounceMs, this.firstDirtyAt + this.maxWaitMs - Date.now()));
+    // Saving writes the whole board. A long pan would stutter for a save that only
+    // stores where she is looking, so that part waits until the board is still.
+    const limit = this.contentSince === null ? Infinity : this.contentSince + this.maxWaitMs - Date.now();
+    const wait = Math.max(0, Math.min(this.debounceMs, limit));
     this.timer = setTimeout(() => void this.flush(), wait);
   }
 
@@ -86,7 +91,9 @@ export class Autosaver {
     if (!this.dirty || !this.enabled) return;
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.retryTimer = null;
+    const since = this.contentSince;
     this.dirty = false;
+    this.contentSince = null;
     this.setStatus("saving");
     const board = this.board;
     this.saving = (async () => {
@@ -99,6 +106,7 @@ export class Autosaver {
         }
       } catch (err) {
         this.dirty = true;
+        this.contentSince ??= since;
         this.setStatus("error", err);
         if (this.retryTimer) clearTimeout(this.retryTimer);
         this.retryTimer = setTimeout(() => void this.flush(), 5000);
@@ -166,7 +174,7 @@ export class Autosaver {
     this.dirty = state.dirty;
     this.changedSinceSnapshot = state.changed;
     if (state.dirty) {
-      this.firstDirtyAt = Date.now();
+      this.contentSince = Date.now();
       if (!this.manualOnly) this.schedule();
     }
     this.setStatus(state.dirty ? "pending" : "saved");
