@@ -6,7 +6,7 @@
 - Five Rust tests cover the real file: writing without seeking, reading from a pipe, a cut-off file, a picture that doesn't match its name, and the previous save standing in for a damaged board.
 - The debug app on Linux (WebKitGTK) packed a 136-item board with five pictures, read the file back and restored a copy. Only the file choosers were replaced. This check now runs in CI's Linux job.
 - 667 unit tests, 34 Rust tests and all 446 browser tests passed, along with typecheck, rustfmt and clippy.
-- Tried a CI build on a Xiaomi with Android 16, installed over 0.2.4. It backed up 22 boards and 12 pictures (8.6 MB) to Downloads and checked the file in about 3.4 seconds. Restoring one board added a copy with its picture, and Back closed the list. Long descriptions overlapped in the restore list there, and two empty boards already on the phone were ticked. Both are fixed and have a browser test, but the fix has not been rechecked on the phone.
+- Tried a CI build on a Xiaomi with Android 16, installed over 0.2.4. It backed up 22 boards and 12 pictures (8.6 MB) to Downloads and checked the file in about 3.4 seconds. Restoring one board added a copy with its picture, and Back closed the list. Long descriptions overlapped in the restore list there, and two empty boards already on the phone were ticked. Both are fixed, have a browser test and passed a recheck on the same phone.
 - Not checked: Google Drive and other cloud folders, restoring after a fresh Android install, Windows, or a backup of hundreds of megabytes.
 
 ## Whitey 0.2.4 · Android Back, phone layout and Undo · 2026-12-22
