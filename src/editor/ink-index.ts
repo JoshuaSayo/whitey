@@ -1,7 +1,7 @@
 // Reads the handwriting on the board in the background so Find can search it.
 // Lines are re-read only when their strokes change (moving or resizing keeps the
-// reading). Nothing is read until the device says it can (Windows has a built-in
-// recognizer; on Android she downloads the model first, after being asked).
+// reading). Nothing is read until the device says it can (Windows and the
+// Linux app have one built in; on Android she downloads the model first, after being asked).
 
 import { inkLines, inkStrokesForRecognizer, type InkEntry, type InkLine } from "../model/ink";
 import type { Item, StrokeItem } from "../model/types";

@@ -88,8 +88,39 @@ window.trial = {
     check(platform.kind === "tauri" && !platform.mobile, "native desktop");
     check(!platform.canAutostart() && !app.canCheckForUpdates(), "Windows integration shown on Linux");
     const ink = await platform.inkStatus();
-    check(!ink.available && ink.reason === "unsupported", "unexpected recognition response");
-    return { version: await platform.appVersion(), recognition: ink.reason, viewport: [innerWidth, innerHeight] };
+    return { version: await platform.appVersion(), recognition: ink.available, viewport: [innerWidth, innerHeight] };
+  },
+  // Write real pen lines, let the app read them in the background, then use Find.
+  async handwriting(samples) {
+    const before = editor.items;
+    const top = Math.max(...before.map(i => i.y ?? 0)) + 6000;
+    const strokes = samples.flatMap((s, row) => s.strokes.map((flat, n) => {
+      const points = [];
+      for (let i = 0; i < flat.length; i += 2) points.push(flat[i], top + row * 600 + flat[i + 1], .5);
+      return { type: "stroke", id: `qa-${row}-${n}`, points, color: "#334155", width: 4, pressure: false };
+    }));
+    editor.commit([...before, ...strokes], "Handwriting");
+    const started = performance.now();
+    const read = () => app.ink.readings().filter(r => r.ids[0].startsWith("qa-"));
+    await wait(() => app.ink.state === "ready" && read().length >= samples.length, "read the handwriting");
+    const ms = Math.round(performance.now() - started);
+    q(".find-btn").click();
+    await wait(() => !q("#find-bar").hidden, "find bar");
+    const field = q("#find-bar input");
+    const found = [];
+    for (const { find } of samples) {
+      field.value = find;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      await wait(() => q(".find-count").innerText.trim() === "1 of 1", "handwritten word " + find);
+      found.push(find);
+    }
+    await sleep(1200); // let the view glide to the last match for the screenshot
+    return { ms, found, first: read().map(r => r.texts[0]) };
+  },
+  async clearHandwriting() {
+    q("#find-bar .find-close").click();
+    editor.commit(editor.items.filter(i => !i.id.startsWith("qa-")), "Remove handwriting");
+    await tick();
   },
   async night(overview = false) {
     const metrics = await board(136);

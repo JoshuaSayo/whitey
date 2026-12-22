@@ -37,6 +37,9 @@ tauri-plugin-window-state = "2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.19"
+# Find in handwriting: runs the bundled reader in models/ (pure Rust, CPU only).
+rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
+rten-tensor = "0.28"
 
 # Find in handwriting: the recognizer built into Windows (Windows Ink).
 [target.'cfg(windows)'.dependencies]
@@ -59,3 +62,34 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+# The handwriting reader is far too slow when built for size or for debugging.
+[profile.release.package.rten]
+opt-level = 3
+
+[profile.release.package.rten-gemm]
+opt-level = 3
+
+[profile.release.package.rten-simd]
+opt-level = 3
+
+[profile.release.package.rten-tensor]
+opt-level = 3
+
+[profile.release.package.rten-vecmath]
+opt-level = 3
+
+[profile.dev.package.rten]
+opt-level = 3
+
+[profile.dev.package.rten-gemm]
+opt-level = 3
+
+[profile.dev.package.rten-simd]
+opt-level = 3
+
+[profile.dev.package.rten-tensor]
+opt-level = 3
+
+[profile.dev.package.rten-vecmath]
+opt-level = 3

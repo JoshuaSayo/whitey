@@ -627,8 +627,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
       "Text box keeps your line breaks. Mind map turns the first filled line into a main topic and the rest into branches.",
       "Choose an existing topic to add every filled line under it. Select a topic along with the ink to choose it automatically.",
       "Tick Keep original ink to keep both versions. Otherwise Undo brings the pen marks back in one step.",
-      linux ? "On Linux, type the words for each line yourself. Automatic handwriting recognition is unavailable."
-        : "Reading uses the same on-device reader as Find. If it’s unavailable, you can still type in each line.",
+      "Reading uses the same on-device reader as Find. If it’s unavailable, you can still type in each line.",
     ],
     actions: [{ label: "Select", run: tool("lasso"), close: true }],
   },
@@ -647,7 +646,9 @@ const desktopTopics = (linux: boolean): Topic[] => [
       "Matches have a yellow mark. Whitey glides to the first one.",
       "Press Enter for the next one and Shift+Enter for the one before (or the arrow buttons). The bar shows “2 of 5”.",
       "Capitals and accents don't matter: “cafe” finds “Café”.",
-      ...(linux ? ["Find searches typed words on Linux. Use Make it text to type a label for pen marks."] : [
+      ...(linux ? [
+        "Handwriting is read by a small reader built into Whitey, on this computer with no internet and nothing to download. It knows English and Filipino letters. Clear writing reads best, so if a word isn't found, try just the start of it.",
+      ] : [
         "Handwriting is read by Windows' own handwriting reader, on this PC with no internet. Neat print reads best; joined-up or messy writing and Tagalog words can be read wrong, so if a word isn't found, try just the start of it.",
         "If Find says handwriting can't be read, add Handwriting for English in Windows Settings > Time & language > Language & region (Language options).",
       ]),

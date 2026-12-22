@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[2]
 BOARDS = ROOT / "website/boards"
 BINARY = ROOT / "src-tauri/target/debug/whitey"
+HANDWRITING = ROOT / "src-tauri/models/sample.json"
 SCRIPT = Path(__file__).with_name("trial.js").read_text()
 APP_ID = "io.github.joshuasayo.whitey"
 DRIVER = "http://127.0.0.1:4444"
@@ -83,7 +84,10 @@ class Desktop:
             wait(lambda: self.js("return !!window.whitey"), "Whitey startup")
             self.js(SCRIPT + "\n" + extra, settings)
             ready = self.step("ready")
-            assert ready["version"] == (version or json.loads((ROOT / "package.json").read_bytes())["version"])
+            current = json.loads((ROOT / "package.json").read_bytes())["version"]
+            assert ready["version"] == (version or current)
+            # An earlier release opened before the upgrade may not read handwriting.
+            assert ready["recognition"] or ready["version"] != current
             self.launch_ms = round((time.monotonic() - self.start) * 1000)
             print("Launch through editable board (ms)", self.launch_ms)
         except Exception:
@@ -193,9 +197,21 @@ def media_and_ink(app, data):
     app.screenshot("organized")
 
 
+def handwriting(app):
+    """The bundled reader, with networking off. One word from each written line."""
+    samples = json.loads(HANDWRITING.read_text())
+    for sample, word in zip(samples, ("ramen", "lola", "flower", "meeting"), strict=True):
+        assert word in sample["text"].lower()
+        sample["find"] = word
+    app.step("handwriting", samples)
+    app.screenshot("handwriting")
+    app.step("clearHandwriting")
+
+
 def check(app, data, small):
     app.step("night")
     app.screenshot("night")
+    handwriting(app)
     app.step("paper")
     app.screenshot("paper")
     media_and_ink(app, data)
