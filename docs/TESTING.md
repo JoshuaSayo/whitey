@@ -1,5 +1,13 @@
 # Testing
 
+## Whitey 0.2.6 · Saving to Google Drive on Android · 2026-12-22
+
+- Published 0.2.5 on a Xiaomi (Android 16) offered only Downloads in the save screen. With that fixed, the backup in Drive was 0 bytes, and Whitey's check reported it.
+- With both fixes, the same phone saved 24 boards and 12 pictures to Drive (8.61 MB, "Saved and checked"), listed the file from Drive and restored one board with its pictures. Save a copy (1.58 MB) and a PNG export (509 kB) arrived too, and Drive showed the picture.
+- Published 0.2.5 on a new Android 15 emulator restored a 22-board backup. A backup made there after a restart held the same 2,897 items and 12 pictures.
+- 677 unit tests, 30 Rust tests on Windows (1 ignored), typecheck, rustfmt and clippy passed.
+- Not checked: PDF or video exports to Drive, other cloud folders, other phones, or a backup of hundreds of megabytes.
+
 ## Whitey 0.2.5 · Panning and memory · 2026-12-22
 
 - Panning was measured in the installed app on the Xiaomi (Android 16, 720 × 1600, Mali-G52) with real 0.9-second swipes on a 151-item board at 31%. Published 0.2.4 drew 35 to 44 frames per swipe and finished each about 85 ms after it was due. The fixed build drew 53 to 55 frames (60 per second) and took about 13 ms. Both were signed builds installed over each other, and every board was kept.
@@ -27,7 +35,7 @@
 - The debug app on Linux (WebKitGTK) packed a 136-item board with five pictures, read the file back and restored a copy. Only the file choosers were replaced. This check now runs in CI's Linux job.
 - 667 unit tests, 34 Rust tests and all 446 browser tests passed, along with typecheck, rustfmt and clippy.
 - Tried a CI build on a Xiaomi with Android 16, installed over 0.2.4. It backed up 22 boards and 12 pictures (8.6 MB) to Downloads and checked the file in about 3.4 seconds. Restoring one board added a copy with its picture, and Back closed the list. Long descriptions overlapped in the restore list there, and two empty boards already on the phone were ticked. Both are fixed, have a browser test and passed a recheck on the same phone.
-- Not checked: Google Drive and other cloud folders, restoring after a fresh Android install, Windows, or a backup of hundreds of megabytes.
+- Not checked: cloud folders, Windows, or a backup of hundreds of megabytes. Google Drive was checked for 0.2.6.
 
 ## Whitey 0.2.4 · Android Back, phone layout and Undo · 2026-12-22
 
