@@ -5,12 +5,19 @@
 //! - Android: Google ML Kit Digital Ink, through the Kotlin `InkPlugin`
 //!   (gen/android/app/src/main/java/io/github/joshuasayo/whitey/InkPlugin.kt).
 //!   Its language models are downloaded once, only after she agrees.
+//! - Linux: a small reader that ships inside Whitey (offline), in `ink/linux.rs`.
 //! - Anywhere else: not available; Find searches typed text only.
 
 use serde::{Deserialize, Serialize};
 
+#[cfg(target_os = "linux")]
+mod linux;
 #[cfg(windows)]
 mod win;
+#[cfg(target_os = "linux")]
+use linux as native;
+#[cfg(windows)]
+use win as native;
 
 /// What the web layer is told about handwriting search on this device.
 #[derive(Serialize, Deserialize, Default, Debug, PartialEq)]
@@ -28,7 +35,7 @@ pub struct InkStatus {
     pub download_size: Option<String>,
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 impl InkStatus {
     fn ready(languages: Vec<String>) -> Self {
         Self {
@@ -50,7 +57,7 @@ impl InkStatus {
 const MAX_GROUPS: usize = 64;
 const MAX_POINTS: usize = 400_000;
 /// Guesses kept per line.
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 const MAX_LINE_CANDIDATES: usize = 12;
 
 /// Each group is one line of handwriting: strokes as flat [x0, y0, x1, y1, ...] lists.
@@ -150,9 +157,9 @@ struct Recognized {
 #[tauri::command]
 pub async fn ink_status(app: tauri::AppHandle) -> InkStatus {
     let _ = &app;
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        tauri::async_runtime::spawn_blocking(win::status)
+        tauri::async_runtime::spawn_blocking(native::status)
             .await
             .unwrap_or_else(|_| InkStatus::unavailable("error"))
     }
@@ -171,7 +178,7 @@ pub async fn ink_status(app: tauri::AppHandle) -> InkStatus {
             InkStatus::unavailable("error")
         })
     }
-    #[cfg(not(any(windows, target_os = "android")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
     {
         InkStatus::unavailable("unsupported")
     }
@@ -204,9 +211,9 @@ pub async fn ink_recognize(
 ) -> Result<Vec<Vec<String>>, String> {
     let _ = &app;
     check_groups(&groups)?;
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        tauri::async_runtime::spawn_blocking(move || win::recognize(&groups))
+        tauri::async_runtime::spawn_blocking(move || native::recognize(&groups))
             .await
             .map_err(|e| e.to_string())?
     }
@@ -222,7 +229,7 @@ pub async fn ink_recognize(
             .map(|r| r.results)
             .map_err(|e| e.to_string())
     }
-    #[cfg(not(any(windows, target_os = "android")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
     {
         let _ = groups;
         Err("handwriting can't be read on this device".into())

@@ -131,6 +131,7 @@ Handwriting search (D23) brought Google ML Kit's native reader into the APK once
 ## D23. Find in handwriting (2026-12-05)
 After D18 shipped typed-text find, she asked whether handwriting could be found too, since most of her ideas are written with the pen. Josh said go ahead.
 - **Recognizers built into each platform, not a library of our own.** Windows: the Windows Ink recognizer (`Windows.UI.Input.Inking.InkRecognizerContainer`, called from Rust with the `windows` crate), offline and already on her PC with the English language's Handwriting feature. Android: Google ML Kit Digital Ink Recognition (`com.google.mlkit:digital-ink-recognition`), through a small Kotlin plugin (`InkPlugin.kt`). MyScript iink reads better and knows Filipino, but its license allows only development and evaluation without a paid distribution deal and a "Powered by MyScript" credit, which doesn't fit a free MIT app. Cloud OCR (Google, Azure) would send her pages online and need a paid key.
+- Linux has no recognizer to call, so it carries its own (D97).
 - **Languages:** Windows has no Filipino recognizer, so Whitey picks English (US first). Android reads each line with both the English and Filipino models (about 20 MB each) and mixes their guesses. Taglish and joined-up writing are read less reliably; neat print works best.
 - **Downloads only with consent (Android):** nothing is downloaded until she searches on a board with handwriting and taps Download in the offer under the find bar. "Not now" hides the offer until Whitey restarts. After the download, recognition runs on the phone.
 - **Lines, not strokes:** Whitey groups pen strokes into written lines itself (letters side by side at a similar height, plus dots and accents; big drawings and boards with more than 6,000 strokes are skipped) and sends each line, scaled to a normal writing size, to the recognizer. Lines are read in the background a couple of seconds after she stops drawing, 12 at a time, and only lines whose strokes changed are read again (moving or resizing keeps the reading).
@@ -650,3 +651,12 @@ The first signed build closed Layers on Back but could leave the app on a second
 ## D96. Website downloads go through Download Tracker (2026-12-21)
 
 The site's download buttons point at `download-tracker-sooty.vercel.app/dl/whitey/<tag>/<file>` once the GitHub release lookup succeeds. Download Tracker (separate private repo) adds 1 to the visitor's country in Redis, skipping bots, and answers 302 to the same `releases/download/<tag>/<file>`. GitHub's own counters keep counting, so totals are unchanged. If the lookup fails the static links still go straight to GitHub, with no country recorded. The in-app updater is untouched.
+
+## D97. Bundle a handwriting reader on Linux (2026-12-22)
+
+Josh asked for Find in handwriting on Linux. No Linux desktop offers a recognizer, so Whitey ships one. Codex's review of 21 December named two candidates. The Xournal++ stroke model reported 45.8% exact recall at best, its plugin is GPL and its training data has research-only terms. PaddleOCR's line reader is Apache 2.0, so that one was built, in its newer PP-OCRv6 small version.
+
+- **How it works:** the line grouping, scaling and forgiving search from D23 are unchanged. `src-tauri/src/ink/linux.rs` draws each line 48 px high, runs the model and turns its letter odds into up to 12 guesses.
+- **Included, with no download prompt.** Keeping only Latin letters and storing 8-bit weights cut the model from 21 MB to 3.2 MB with the same test results. It is compiled into the Linux app only. Windows and Android builds don't contain it.
+- **`rten` instead of ONNX Runtime.** It is pure Rust, so the Flatpak needs no extra shared library. It uses two threads, to leave the rest of the processor for drawing. It needs Rust 1.94 or newer to build on Linux.
+- **Drawings:** when the reader is less than 60% sure on average, the marks give no words.

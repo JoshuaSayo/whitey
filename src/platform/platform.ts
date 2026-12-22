@@ -217,7 +217,7 @@ export interface Platform {
   notify(title: string, body: string): Promise<void>;
   relaunch(): Promise<void>;
 
-  /** Handwriting recognition for Find (Windows Ink on Windows, ML Kit on Android). Never throws. */
+  /** Handwriting recognition for Find (Windows Ink on Windows, ML Kit on Android, a bundled reader on Linux). Never throws. */
   inkStatus(): Promise<InkStatus>;
   /** Android: download the handwriting model (only after she agrees). */
   downloadInkModel(): Promise<void>;

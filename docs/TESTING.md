@@ -1,5 +1,13 @@
 # Testing
 
+## Handwriting on Linux · 2026-12-22
+
+- Traced 40 English and Filipino lines through 11 open handwriting fonts into pen strokes, with uneven size, tilt and baseline, at four zoom levels. Through the same grouping, scaling and matching the app uses, Find located 1,190 of 1,199 words (99%). It wrongly matched 66 of 38,555 other line and word pairs (0.2%). Turning every line 6° gave 1,195 of 1,199. At 12° it fell to 1,093 (91%). These are fonts, so expect lower numbers on real writing.
+- Of 275 groups from the two sample boards and 150 random scribbles, 64 gave text, nearly all of it O, 0 or a row of w's.
+- On a 4-core container a line took about 18 ms on average and 114 ms at most. Loading took 25 ms, and the test program peaked at 53 MB.
+- The native Linux trial writes four lines on the board with networking off, waits for the app to read them and finds one word from each. The installed Flatpak trial repeats it.
+- Not tested: a real person's handwriting, a physical pen on Linux, or a slower computer.
+
 ## Whitey 0.2.3 · Focus, Layers and frame contents · 2026-12-21
 
 - TypeScript, the production build, 652 unit tests and 424 Chrome tests passed with retries disabled. All ten independent editor checks passed against the same production bundle. Rust formatting, strict Clippy and 26 tests passed, plus the opt-in network test. All seven website suites passed, including keyboard and touch drawing in the frame demo, 320 px, night mode, reduced motion and offline downloads.

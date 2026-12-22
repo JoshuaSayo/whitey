@@ -1,6 +1,6 @@
 // Handwriting for Find: pen strokes are grouped into written lines here, the
-// operating system's handwriting recognizer reads each line (Windows Ink on
-// Windows, ML Kit on Android; see src-tauri/src/ink.rs), and Find matches the
+// device's handwriting recognizer reads each line (Windows Ink on Windows, ML Kit
+// on Android, a bundled reader on Linux; see src-tauri/src/ink.rs), and Find matches the
 // words it guessed. Pure functions only: no DOM, unit-tested.
 
 import { itemBBox, itemsBBox } from "./geometry";
