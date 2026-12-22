@@ -48,7 +48,7 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 
 **Handwriting** · Find searches your pen writing on Windows, Android and Linux, on your own device. Windows uses its installed Handwriting feature (English). Android asks before a one-time download. The Linux app includes its reader. Clear writing works best.
 
-**Your files** · Whitey saves boards and backups on your device. To switch devices, choose **Boards & backups → Device handoff**, transfer the file and compare the codes. Each copy is independent. Save a copy outside the app before uninstalling.
+**Your files** · Whitey saves boards and backups on your device. To switch devices, choose **Boards & backups → Device handoff**, transfer the file and compare the codes. Each copy is independent. Before uninstalling, choose **Boards & backups → Back up all boards** to keep every board in one file.
 
 ## Run from source
 

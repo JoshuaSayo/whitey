@@ -1,6 +1,6 @@
 # Testing
 
-## Next version · Panning and memory · 2026-12-22
+## Whitey 0.2.5 · Panning and memory · 2026-12-22
 
 - Panning was measured in the installed app on the Xiaomi (Android 16, 720 × 1600, Mali-G52) with real 0.9-second swipes on a 151-item board at 31%. Published 0.2.4 drew 35 to 44 frames per swipe and finished each about 85 ms after it was due. The fixed build drew 53 to 55 frames (60 per second) and took about 13 ms. Both were signed builds installed over each other, and every board was kept.
 - The cause was the blurred shadows under notes, cards and link buttons. Turning only those off fixed it. Text, pen strokes, clipping and pictures made no difference.
@@ -39,8 +39,6 @@
 - The signed CI build of the pull request updated 0.2.3 in place on the same Xiaomi, with every board kept. Back closed Help, the menu, Layers, Export and Preferences. In Find and the note editor it hid the keyboard first, then closed them. It then cleared the selection and went to the launcher. The app stayed in memory, reopened in 0.2 seconds and kept Undo. Undoing a background, the message on an empty board and a wide export preview also worked.
 - A native Windows build with its own data folder showed the board name in the title after opening a second board. It also undid a removed Spot, saved, and kept the ink, Spot and background after a restart. The restart exposed a plain title with two boards open, now fixed and covered by the title test.
 - Not checked: a physical pen.
-
-
 
 ## Handwriting beside drawings · 2026-12-22
 

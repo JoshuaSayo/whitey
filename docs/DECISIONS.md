@@ -673,29 +673,6 @@ Josh asked for Find in handwriting on Linux. No Linux desktop offers a recognize
 - **`rten` instead of ONNX Runtime.** It is pure Rust, so the Flatpak needs no extra shared library. It uses two threads, to leave the rest of the processor for drawing. It needs Rust 1.94 or newer to build on Linux.
 - **Drawings:** when the reader is less than 60% sure on average, the marks give no words.
 
-## D105. Moving around reuses shadows, and does not rewrite the page or save mid-pan (2026-12-22)
-
-On a phone, blurring the soft shadow of every note, link card and link button again in each frame kept the graphics chip about 80 ms behind the finger. On screen, Whitey now draws each shadow once per size and reuses the picture. Exported pictures keep the real shadow.
-
-Every panning frame rewrote the zoom, save status and frame title text, even when unchanged, so the browser recalculated styles before the first text on the board. These now change only when their text does. The dots are built once per zoom. A pan or zoom on its own is saved once the board is still, instead of at least every 5 seconds, because each save writes the whole board. Edits keep the 5-second limit, also when made just before or during a pan.
-
-## D101. Read an unsure or tall line more than once on Linux (2026-12-22)
-
-In a real sample, v0.2.4 gave no words at all for a five-word line ending in a big question mark. The whole line, tall mark included, was shrunk to 48 px, so the letters became too small to read. Now a line is leveled first. A line more than about two letters tall is also read with the tall parts cut off, and an unsure line is read again with its letters pushed closer together. The guesses take turns in the list, most certain reading first. The full-height reading stays, because cutting a tall capital J loses names. A line costs up to three readings, so the average time on the font lines went from about 18 ms to 45 ms.
-
-## D101. Read an unsure or tall line more than once on Linux (2026-12-22)
-
-In a real sample, v0.2.4 gave no words at all for a five-word line ending in a big question mark. The whole line, tall mark included, was shrunk to 48 px, so the letters became too small to read. Now a line is leveled first. A line more than about two letters tall is also read with the tall parts cut off, and an unsure line is read again with its letters pushed closer together. The guesses take turns in the list, most certain reading first. The full-height reading stays, because cutting a tall capital J loses names. A line costs up to three readings, so the average time on the font lines went from about 18 ms to 45 ms.
-
-## D103. Take notes beside a drawing apart from it (2026-12-22)
-
-A real board of comic panels with dialogue beside them had 91 words, and Find located 15. The words were readable. `inkLines` had linked most of them to the panels, and to each other through the panels, into groups of more than 300 strokes, which are skipped as scribbles. Windows, Android and Linux share that step.
-
-- **When:** only a group that can't be one written line is taken apart: more than 300 strokes, a stroke over six letters tall, or strokes too far above and below a sloping line through the group. Ordinary lines keep their old grouping.
-- **How:** drawing-sized strokes are set aside, then the letters are linked again, with a smaller gap and along the usual slope of the letters there. This repeats up to five times, a little stricter each time.
-- **What is left** stays together as one group marked `drawing`. Find doesn't read it. Make it text still lists it to keep or label, unless it has more than 300 strokes, as before.
-- **Rejected:** a stricter link rule for every stroke, which would also change lines that already read well.
-
 ## D101. Typed text in PDFs can be searched (2026-12-22)
 
 A PDF page stays one picture, so it looks the same in every reader. Typed text now lies over it in PDF's invisible text mode, for search, selection and copying. Drawing real text instead would need the fonts embedded, and Classic and the sticky note font belong to the system.
@@ -714,3 +691,22 @@ Uninstalling the Android app deletes every board, and Save a copy handles one bo
 - **Restoring only adds.** A board whose id is in use gets a new one, and links between boards follow. Boards that are already here with the same contents start unticked. The tab list changes last, so a full disk leaves the boards here as they were. The single empty board of a fresh install makes way.
 - **Included:** open tabs, Recently closed, names, thumbnails, stars, collections, pictures and added fonts. **Not included:** My Stuff, scripts, time-lapse recordings, preferences, and the automatic backups. Recordings can hold erased work and already stay out of copies. Boards closed so long ago that they left Recently closed are not included either.
 - The board format stays at 18. The backup list has its own version, 1.
+
+## D103. Take notes beside a drawing apart from it (2026-12-22)
+
+A real board of comic panels with dialogue beside them had 91 words, and Find located 15. The words were readable. `inkLines` had linked most of them to the panels, and to each other through the panels, into groups of more than 300 strokes, which are skipped as scribbles. Windows, Android and Linux share that step.
+
+- **When:** only a group that can't be one written line is taken apart: more than 300 strokes, a stroke over six letters tall, or strokes too far above and below a sloping line through the group. Ordinary lines keep their old grouping.
+- **How:** drawing-sized strokes are set aside, then the letters are linked again, with a smaller gap and along the usual slope of the letters there. This repeats up to five times, a little stricter each time.
+- **What is left** stays together as one group marked `drawing`. Find doesn't read it. Make it text still lists it to keep or label, unless it has more than 300 strokes, as before.
+- **Rejected:** a stricter link rule for every stroke, which would also change lines that already read well.
+
+## D104. Read an unsure or tall line more than once on Linux (2026-12-22)
+
+In a real sample, v0.2.4 gave no words at all for a five-word line ending in a big question mark. The whole line, tall mark included, was shrunk to 48 px, so the letters became too small to read. Now a line is leveled first. A line more than about two letters tall is also read with the tall parts cut off, and an unsure line is read again with its letters pushed closer together. The guesses take turns in the list, most certain reading first. The full-height reading stays, because cutting a tall capital J loses names. A line costs up to three readings, so the average time on the font lines went from about 18 ms to 45 ms.
+
+## D105. Moving around reuses shadows, and does not rewrite the page or save mid-pan (2026-12-22)
+
+On a phone, blurring the soft shadow of every note, link card and link button again in each frame kept the graphics chip about 80 ms behind the finger. On screen, Whitey now draws each shadow once per size and reuses the picture. Exported pictures keep the real shadow.
+
+Every panning frame rewrote the zoom, save status and frame title text, even when unchanged, so the browser recalculated styles before the first text on the board. These now change only when their text does. The dots are built once per zoom. A pan or zoom on its own is saved once the board is still, instead of at least every 5 seconds, because each save writes the whole board. Edits keep the 5-second limit, also when made just before or during a pan.
