@@ -330,6 +330,33 @@ test("closing the import window while it works adds nothing", async ({ page }) =
   expect(await page.evaluate(() => (window as any).whitey.editor.brushes.length)).toBe(0);
 });
 
+test("lines stay smooth and whole when zoomed far out", async ({ page }) => {
+  await open(page);
+  const seen = await page.evaluate(async () => {
+    const { editor: ed } = (window as any).whitey, c = document.querySelector("canvas")!, wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    ed.setLook({ pattern: "none" });
+    ed.setView({ x: -100, y: -100, zoom: 1 });
+    ed.commit(["hatching"].map((brush) => ({ id: brush, type: "stroke", color: "#26262e", width: 38, pressure: false, brush, points: Array.from({ length: 21 }, (_, k) => [k * 40, 900 + 50 * Math.sin(k / 3), 0.5]).flat() })), "Test");
+    await wait(500);
+    const at = (zoom: number) => ed.setView({ x: -400, y: -100, zoom });
+    // Brightness of a line, spot by spot along its middle.
+    const along = (y0: number) => {
+      const k = c.width / innerWidth, { x, y, zoom } = ed.view;
+      return Array.from({ length: 60 }, (_, i) => {
+        const wx = 100 + i * 10, wy = y0 + 50 * Math.sin(wx / 120);
+        return c.getContext("2d")!.getImageData(Math.round((wx - x) * zoom * k), Math.round((wy - y) * zoom * k), 1, 1).data[0];
+      });
+    };
+    for (let i = 1; i <= 10; i++) { at(1 - 0.074 * i); await wait(16); }
+    await wait(600);
+    const hatch = along(900);
+    return { spread: Math.max(...hatch) - Math.min(...hatch), dark: Math.max(...hatch) };
+  });
+  // Without care the hatching turns solid here and vanishes there.
+  expect(seen.spread).toBeLessThan(40);
+  expect(seen.dark).toBeLessThan(200);
+});
+
 test("on a phone, a tap on the toolbar right after a line reaches the button", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true });
   await page.addInitScript(() => localStorage.setItem("whitey.e2e.mobile", "1"));

@@ -10,6 +10,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 - To change shapes you already have, select them and tap Hand-drawn. Tap it again for Draw it again, which gives a new version, or Clean lines to go back.
 - Imported Procreate brushes look closer to the originals: scratchy textures stay scratchy, thin ends are the right length and soft edges stay soft. Import a file again to update your brushes.
 - Lace bends with the line, without gaps.
+- Brush lines stay smooth when you zoom out. Before, edges could look jagged and Hatching could break up.
 - Boards you save with this version need Whitey 0.2.9 or later. Update your other devices before moving boards to them.
 
 ## 0.2.8

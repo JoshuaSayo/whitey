@@ -117,6 +117,12 @@ function grainTile(kind: Grain): HTMLCanvasElement {
 
 const grainInk = new Recent<HTMLCanvasElement>(48);
 
+/** How large a texture must be when one tile of it covers `px` pixels. Drawn much smaller than it is, it
+ * loses whole dots and lines and flickers while zooming. Fine paper may lose a little: that keeps it crisp. */
+function tileSide(px: number, full: number, regular: boolean): number {
+  return Math.min(full, 2 ** Math.ceil(Math.log2(Math.max(4, px * (regular ? 1 : 4)))));
+}
+
 /** A texture that sticks to the stroke: it starts at the first point and grows with the width. */
 function pattern(ctx: CanvasRenderingContext2D, s: StrokeItem, tile: HTMLCanvasElement, widths: number): CanvasPattern {
   const p = ctx.createPattern(tile, "repeat")!;
@@ -442,7 +448,8 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
     if (last) drawStamps(ctx, stamps, ink, 1, s.width);
     else drawGrowing(ctx, s, stamps, ink, 1);
     if (texture) {
-      const tile = grainInk.get(grain!, () => tinted(texture, "#000", Math.min(512, texture.width), Math.min(512, texture.height)))!;
+      const side = tileSide(px * (grainSize ?? 2.5), Math.min(512, texture.width), false);
+      const tile = grainInk.get(`${grain}|${side}`, () => tinted(texture, "#000", side, Math.max(1, Math.round((side * texture.height) / texture.width))))!;
       const b = itemBBox(s);
       ctx.save();
       ctx.globalCompositeOperation = "destination-in";
@@ -464,8 +471,10 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
       const color = white ? "#ffffff" : s.color;
       ctx.globalAlpha = lift ? alpha : base * alpha;
       if (lift) ctx.globalCompositeOperation = "destination-out";
+      const widths = grain ? tile ?? TILE_WIDTHS[grain] : 0;
+      const side = grain ? tileSide(px * widths, TILE, grain === "hatch" || grain === "dots") : 0;
       const ink = grain
-        ? pattern(ctx, s, grainInk.get(`${grain}|${color}`, () => tinted(grainTile(grain), color, TILE, TILE))!, tile ?? TILE_WIDTHS[grain])
+        ? pattern(ctx, s, grainInk.get(`${grain}|${color}|${side}`, () => tinted(grainTile(grain), color, side, side))!, widths)
         : color;
       if (line) {
         ctx.strokeStyle = ink;
@@ -511,6 +520,8 @@ let keptBytes = 0;
 const ANDROID = /Android/.test(navigator.userAgent);
 const MAX_KEPT = (ANDROID ? 64 : 128) * 1024 * 1024;
 const MAX_SIDE = 4096;
+/** Shrunk more than this, a picture looks jagged. */
+const MOST = 1.6;
 
 /** Time one frame may spend sharpening strokes that already have a picture. */
 const SHARPEN_MS = 12;
@@ -562,26 +573,25 @@ function drop(key: string) {
  * A finished bitmap draws faster than a canvas, which may keep its drawing steps and repeat them.
  * Not on Android: 300 bitmaps ran at 5 frames per second on a Xiaomi, and 300 canvases at 60.
  * Canvases on its graphics chip are slow too once they are bigger (40 of 190 by 125 pixels: 32,
- * against 60 in ordinary memory). `inMemory` is for pictures made of plain lines: a brush puts
- * other canvases on its picture, and those would have to be copied back from the chip.
+ * against 60 in ordinary memory), and slower still when shrunk smoothly (40 brush lines: 29 against 46).
  */
-function offSurface(w: number, h: number, inMemory: boolean): { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: CanvasRenderingContext2D } {
-  if (ANDROID && inMemory) {
+function offSurface(w: number, h: number): { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: CanvasRenderingContext2D } {
+  if (ANDROID) {
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;
     return { canvas, ctx: canvas.getContext("2d", { willReadFrequently: true })! };
   }
-  const canvas = ANDROID || typeof OffscreenCanvas === "undefined" ? null : new OffscreenCanvas(w, h);
+  const canvas = typeof OffscreenCanvas === "undefined" ? null : new OffscreenCanvas(w, h);
   const ctx = canvas?.getContext("2d");
   return canvas && ctx ? { canvas, ctx: ctx as unknown as CanvasRenderingContext2D } : surface(w, h);
 }
 
 /**
  * A picture of `b` for `scale`, null to paint it directly, or "wait" when this frame has done enough.
- * `key` is the same for everything that looks the same. A picture more than `most` times too big is made again.
+ * `key` is the same for everything that looks the same. A picture more than MOST times too big is made again.
  */
-function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => boolean, { first = FIRST_MS, most = 4, inMemory = false } = {}): Kept | null | "wait" {
+function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => boolean, first = FIRST_MS): Kept | null | "wait" {
   const now = performance.now();
   const had = kept.get(key);
   const onScreen = canvas.isConnected;
@@ -595,7 +605,7 @@ function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElem
   // Zooming out reuses the bigger one. Only the canvas that made it asks for a smaller one, or
   // the board and its mini-map would take turns.
   if (had && had.scale >= scale * 0.999) {
-    const fits = had.scale <= scale * most || had.by !== canvas;
+    const fits = had.scale <= scale * MOST || had.by !== canvas;
     if (!fits && !still) drawAgain(SETTLE_MS + 10);
     if (fits || !still) return use(had);
   }
@@ -625,7 +635,7 @@ function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElem
   }
   const [w, h] = size(k);
   if (!(w > 0 && h > 0)) return null;
-  const made = offSurface(w, h, inMemory);
+  const made = offSurface(w, h);
   made.ctx.setTransform(k, 0, 0, k, -b.minX * k, -b.minY * k);
   if (!draw(made.ctx)) return null;
   drop(key);
@@ -651,7 +661,7 @@ export function drawKept(ctx: CanvasRenderingContext2D, key: string, b: BBox, dr
   }
   const m = ctx.getTransform();
   const picture = again && ctx.canvas.isConnected
-    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, (to) => { draw(to); return true; }, { first: SHARPEN_MS, most: 1.6, inMemory: true })
+    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, (to) => { draw(to); return true; }, SHARPEN_MS)
     : null;
   if (picture && picture !== "wait")
     ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);
@@ -683,6 +693,8 @@ export function drawBrush(ctx: CanvasRenderingContext2D, s: StrokeItem, last = t
     ctx.stroke();
   } else if (picture) {
     const b = itemBBox(s);
+    // Much too big for a moment, while she zooms out: without this its edges look jagged.
+    if (picture.scale > Math.hypot(m.a, m.b) * MOST) ctx.imageSmoothingQuality = "medium";
     ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);
   } else if (slow && (ctx.globalAlpha < 1 || lifts || built?.multiply || (typeof s.brush === "object" && s.brush.grain))) {
     // Overlapping stamps must build up on their own before they meet the board.
