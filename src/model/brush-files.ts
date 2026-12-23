@@ -445,11 +445,12 @@ export function standInGrain(): Coverage {
   return { w: side, h: side, data };
 }
 
-/** The same texture without its slow changes from light to dark: repeated along a line, those show as bands. */
-function evened({ w, h, data }: Coverage): Coverage {
+/** The same texture without its slow changes from light to dark, slower than a `span`th of it either way:
+ * repeated along a line, those show as bands. */
+export function evened({ w, h, data }: Coverage, span = 12): Coverage {
   // Two running averages in each direction, going around the edges as the texture does when it repeats.
   const smooth = (from: Float32Array, n: number, rows: number, at: (i: number, row: number) => number) => {
-    const reach = Math.max(1, Math.round(n / 12)), to = new Float32Array(from.length);
+    const reach = Math.max(1, Math.round(n / span)), to = new Float32Array(from.length);
     for (let row = 0; row < rows; row++) {
       let sum = 0;
       for (let i = -reach; i <= reach; i++) sum += from[at((i + n * 2) % n, row)];
@@ -508,6 +509,10 @@ export interface LineShape {
   long: number;
   /** How much of the wide part is covered, 0 to 1. */
   dark: number;
+  /** Its height from one end to the other, at 41 places, as a share of the widest. */
+  heights: number[];
+  /** How much of its height is painted at those places, 0 to 1. */
+  filled: number[];
 }
 
 /** How wide a line running from left to right is, and how it thins at its ends. Null when there is none. */
@@ -542,7 +547,103 @@ export function measureLine({ w, h, data }: Coverage): LineShape | null {
   while (smooth[end] < full) end--;
   let ink = 0, area = 0;
   for (let i = 0; i < line.length; i++) if (line[i] >= widest * 0.7) { ink += inks[first + i]; area += line[i]; }
-  return { widest, ends: [start, smooth.length - 1 - end], long: line.length, dark: area ? Math.min(1, ink / area) : 1 };
+  return { widest, ends: [start, smooth.length - 1 - end], long: line.length, dark: area ? Math.min(1, ink / area) : 1,
+    heights: Array.from({ length: 41 }, (_, i) => smooth[Math.round((i / 40) * (smooth.length - 1))] / widest),
+    filled: Array.from({ length: 41 }, (_, i) => {
+      const at = Math.round((i / 40) * (line.length - 1));
+      let paint = 0, tall = 0;
+      for (let k = Math.max(0, at - reach); k <= Math.min(line.length - 1, at + reach); k++) { paint += inks[first + k]; tall += line[k]; }
+      return tall ? Math.min(1, paint / tall) : 0;
+    }) };
+}
+
+/** How differently two lines thin, whatever their size: 0 when they don't. */
+export function taperOff(a: LineShape, b: LineShape): number {
+  const heights = a.heights.reduce((sum, v, i) => sum + Math.abs(v - b.heights[i]), 0) / a.heights.length;
+  const ends = Math.abs(a.ends[0] / a.long - b.ends[0] / b.long) + Math.abs(a.ends[1] / a.long - b.ends[1] / b.long);
+  return heights + ends;
+}
+
+/** Where a line runs, column by column, and how tall it is there. Leaves out the thin ends. */
+function middleOf({ w, h, data }: Coverage, { widest, long }: LineShape): { x: number; mid: number; tall: number }[] {
+  const edges: [number, number, number][] = [];
+  for (let x = 0; x < w; x++) {
+    let top = -1, low = -1;
+    for (let y = 0; y < h; y++) if (data[y * w + x] > 60) { if (top < 0) top = y; low = y; }
+    if (top >= 0) edges.push([x, top, low]);
+  }
+  // Looking a little either side: a pale stretch is part of the line too.
+  const reach = Math.max(2, Math.round(long / 20)), out: { x: number; mid: number; tall: number }[] = [];
+  const middle = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1];
+  for (let x = edges[0]?.[0] ?? w, i = 0; x <= (edges.at(-1)?.[0] ?? 0); x++) {
+    while (edges[i][0] < x - reach) i++;
+    const near: [number, number, number][] = [];
+    for (let k = i; k < edges.length && edges[k][0] <= x + reach; k++) near.push(edges[k]);
+    if (!near.length) continue;
+    const tall = middle(near.map(([, top, low]) => low - top + 1)), mid = middle(near.map(([, top, low]) => (top + low) / 2));
+    if (tall >= widest * 0.6) out.push({ x, mid, tall });
+  }
+  return out;
+}
+
+/** How much paint each spot in the middle of a line has, from least to most: scratches and bare paper
+ * show here where the average only says gray. The rim and the thin ends are left out. */
+export function lineTones(c: Coverage, line: LineShape): Uint8Array {
+  const out: number[] = [];
+  for (const { x, mid, tall } of middleOf(c, line))
+    for (let y = Math.max(0, Math.round(mid - tall * 0.3)); y <= Math.min(c.h - 1, mid + tall * 0.3); y++) out.push(c.data[y * c.w + x]);
+  return Uint8Array.from(out).sort();
+}
+
+/** The average paint from the middle of a line out to its rim and a little past it, 0 to 255: a soft edge fades slowly. */
+export function lineRim(c: Coverage, line: LineShape): number[] {
+  const sum = new Array<number>(14).fill(0);
+  let n = 0;
+  for (const { x, mid, tall } of middleOf(c, line))
+    for (const side of [-1, 1]) {
+      n++;
+      for (let i = 0; i < sum.length; i++) {
+        const y = Math.round(mid + (side * i * tall) / 20);
+        sum[i] += y >= 0 && y < c.h ? c.data[y * c.w + x] : 0;
+      }
+    }
+  return sum.map((v) => v / Math.max(1, n));
+}
+
+/** How differently two lines mix light and dark, 0 to 255. Takes what `lineTones` gives. */
+export function tonesOff(a: Uint8Array, b: Uint8Array): number {
+  const at = (sorted: Uint8Array, k: number) => sorted[Math.floor(((k + 0.5) / 40) * sorted.length)] ?? 0;
+  let far = 0;
+  for (let k = 0; k < 40; k++) far += Math.abs(at(a, k) - at(b, k));
+  return far / 40;
+}
+
+/** The curve that gives a texture the same mix of light and dark as `wanted`. `shown` says what comes out
+ * once the texture is drawn small, which blurs it: the curve is made steeper until that matches too. */
+export function matchTones(texture: Uint8Array, wanted: Uint8Array, shown: (curve: Uint8Array) => Uint8Array): Uint8Array {
+  const at = (sorted: ArrayLike<number>, share: number) => sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))];
+  const count = new Float64Array(257);
+  for (const v of texture) count[v + 1]++;
+  for (let i = 1; i < 257; i++) count[i] += count[i - 1];
+  // Which share of the texture is lighter than each level.
+  const share = Array.from({ length: 256 }, (_, i) => (count[i] + count[i + 1]) / 2 / texture.length);
+  const aim = share.map((s) => at(wanted, s));
+  let level = [...aim];
+  const curve = () => {
+    let most = 0;
+    return Uint8Array.from(level, (v) => (most = Math.max(most, Math.min(255, Math.max(0, Math.round(v))))));
+  };
+  let best = curve(), least = Infinity;
+  for (let i = 0; i < 8; i++) {
+    const now = curve(), got = shown(now).slice().sort();
+    const off = share.map((s, k) => aim[k] - at(got, s));
+    // Every part of the texture counts the same, however few levels it uses.
+    let far = 0;
+    for (let k = 0; k < 40; k++) far += Math.abs(at(wanted, (k + 0.5) / 40) - at(got, (k + 0.5) / 40));
+    if (far < least) { least = far; best = now; }
+    level = level.map((v, k) => Math.min(400, Math.max(-150, v + off[k])));
+  }
+  return best;
 }
 
 // ----- tips ---------------------------------------------------------------------

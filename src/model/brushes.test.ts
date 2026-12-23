@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createDocument, parseDocument, serializeDocument } from "./document";
 import { itemBBox } from "./geometry";
 import { referencedAssets } from "./assets";
-import { BRUSHES, BRUSH_GROUPS, brushReach, cleanBrush, cleanBrushSizes, cleanMyBrushes, currentBrush, isWriting, nibPieces, stampsAlong, strokeSeed } from "./brushes";
+import { BRUSHES, BRUSH_GROUPS, brushReach, cleanBrush, cleanBrushSizes, cleanMyBrushes, currentBrush, isWriting, nibPieces, stampsAlong, STRIPS, stripsAlong, strokeSeed } from "./brushes";
 import { sanitizeFavorites, samePreset } from "./pens";
 import { straightenedItem } from "./straighten";
 import type { StrokeItem } from "./types";
@@ -157,6 +157,11 @@ describe("lines from other apps' brushes", () => {
     const longer = stampsAlong([...line, 700, 0, 0.5], 10, false, { spacing: 0.1, ends: [4, 8] }, false);
     expect(longer.slice(0, live.length)).toEqual(live);
   });
+  it("keeps long thin ends, up to a limit", () => {
+    const ends = (v: number[]) => (cleanBrush({ tip: `${"a".repeat(64)}.png`, spacing: 0.1, ends: v }) as { ends?: readonly number[] }).ends;
+    expect(ends([30, 2])).toEqual([30, 2]);
+    expect(ends([99, 2])).toEqual([40, 2]);
+  });
   it("leaves the ends to a real pen, as strongly as the brush says", () => {
     const pen = (thin?: number) => stampsAlong([0, 0, 0.5, 400, 0, 0.5], 10, true, { spacing: 0.1, ends: [4, 8], thin })[0].size;
     expect(pen()).toBeCloseTo(7);
@@ -168,5 +173,33 @@ describe("lines from other apps' brushes", () => {
       expect(cleanBrush(old.id)).toBe(old.id);
       expect(BRUSHES.find((b) => b.id === currentBrush(old.id))?.now).toBeUndefined();
     }
+  });
+});
+
+describe("a tip that bends with the line", () => {
+  const ring = Array.from({ length: 121 }, (_, i) => [15 * Math.cos((i * Math.PI) / 60), 15 * Math.sin((i * Math.PI) / 60), 0.5]).flat();
+  it("makes up whole tips on a straight line", () => {
+    const at = stripsAlong([0, 0, 0.5, 100, 0, 0.5], 10, false, { spacing: 0.875 });
+    expect(at.length % STRIPS).toBe(0);
+    expect(at[0].x).toBeCloseTo(-5 + 10 / STRIPS / 2);
+    expect(at.every((s) => s.y === 0 && s.angle === 0 && s.size === 10)).toBe(true);
+  });
+  it("turns a little at a time on a small circle", () => {
+    const at = stripsAlong(ring, 10, false, { spacing: 0.875 });
+    for (let i = 1; i < at.length; i++) {
+      if (!at[i].strip) continue;
+      const turn = Math.abs(Math.atan2(Math.sin(at[i].angle - at[i - 1].angle), Math.cos(at[i].angle - at[i - 1].angle)));
+      expect(turn).toBeLessThan(0.05);
+    }
+  });
+  it("copes with a tap, and keeps its steps whatever the pressure", () => {
+    expect(stripsAlong([5, 5, 0.5], 10, false, { spacing: 0.875 })).toHaveLength(STRIPS);
+    const soft = stripsAlong([0, 0, 0.2, 100, 0, 0.2], 10, true, { spacing: 0.875 }), hard = stripsAlong([0, 0, 1, 100, 0, 1], 10, true, { spacing: 0.875 });
+    expect(soft.map((s) => s.x)).toEqual(hard.map((s) => s.x));
+    expect(soft[0].size).toBeLessThan(hard[0].size);
+  });
+  it("keeps what is painted while the line grows", () => {
+    const short = stripsAlong([0, 0, 0.5, 60, 0, 0.5], 10, false, { spacing: 0.875 }), longer = stripsAlong([0, 0, 0.5, 60, 0, 0.5, 90, 0, 0.5], 10, false, { spacing: 0.875 });
+    expect(longer.slice(0, short.length - STRIPS)).toEqual(short.slice(0, -STRIPS));
   });
 });

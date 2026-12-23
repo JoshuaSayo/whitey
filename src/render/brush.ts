@@ -2,7 +2,7 @@
 // thumbnails and in exports. Textures are made here from noise; only her own brushes use pictures.
 
 import { getStroke } from "perfect-freehand";
-import { builtinBrush, nibPieces, rng, stampsAlong, strokeSeed, type Grain, type Layer, type Stamp } from "../model/brushes";
+import { builtinBrush, nibPieces, rng, stampsAlong, STRIPS, stripsAlong, strokeSeed, type Grain, type Layer, type Stamp } from "../model/brushes";
 import { itemBBox } from "../model/geometry";
 import type { BBox, StrokeItem } from "../model/types";
 import { outlineToPath, toInput } from "./renderer";
@@ -251,7 +251,8 @@ function inkedTip(key: string, src: Picture, color: string, px: number): HTMLCan
   return tipInk.get(`${key}|${color}|${side}`, () => tinted(src, color, Math.max(1, Math.round(src.width * k)), Math.max(1, Math.round(src.height * k))))!;
 }
 
-function drawStamps(ctx: CanvasRenderingContext2D, stamps: readonly Stamp[], tip: HTMLCanvasElement, alpha: number) {
+/** `long` is how much of the line a tip cut into strips covers, whatever the pressure. */
+function drawStamps(ctx: CanvasRenderingContext2D, stamps: readonly Stamp[], tip: HTMLCanvasElement, alpha: number, long: number) {
   // Skip what is off the canvas: a long line seen up close is mostly elsewhere.
   const m = ctx.getTransform();
   const before = ctx.globalAlpha;
@@ -262,6 +263,16 @@ function drawStamps(ctx: CanvasRenderingContext2D, stamps: readonly Stamp[], tip
     const x = m.a * st.x + m.c * st.y + m.e, y = m.b * st.x + m.d * st.y + m.f, r = st.size * k;
     if (x < -r || y < -r || x > width + r || y > height + r) continue;
     ctx.globalAlpha = before * alpha * st.flow;
+    if (st.strip !== undefined) {
+      // Each strip shows half of its neighbors too, which closes the outside of a bend.
+      const one = tip.width / STRIPS, from = Math.max(0, (st.strip - 0.5) * one), to = Math.min(tip.width, (st.strip + 1.5) * one);
+      const wide = long / tip.width;
+      ctx.translate(st.x, st.y);
+      ctx.rotate(st.angle);
+      ctx.drawImage(tip, from, 0, to - from, tip.height, (from - (st.strip + 0.5) * one) * wide, -st.size / 2, (to - from) * wide, st.size);
+      ctx.setTransform(m);
+      continue;
+    }
     const w = (st.size * tip.width) / longest, h = (st.size * tip.height) / longest;
     if (st.angle) {
       ctx.translate(st.x, st.y);
@@ -291,7 +302,7 @@ function drawGrowing(ctx: CanvasRenderingContext2D, s: StrokeItem, stamps: reado
     const { seen } = g, most = Math.min(seen.length, stamps.length);
     while (same < most && seen[same].x === stamps[same].x && seen[same].y === stamps[same].y && seen[same].size === stamps[same].size && seen[same].angle === stamps[same].angle) same++;
   } else {
-    if (stamps.length < 200 || (growing.size + 1) * width * height * 4 > MAX_GROWING) return drawStamps(ctx, stamps, tip, alpha);
+    if (stamps.length < 200 || (growing.size + 1) * width * height * 4 > MAX_GROWING) return drawStamps(ctx, stamps, tip, alpha, s.width);
     g = { ...surface(width, height), seen: [], drawn: 0 };
     growing.set(key, g);
   }
@@ -307,13 +318,13 @@ function drawGrowing(ctx: CanvasRenderingContext2D, s: StrokeItem, stamps: reado
     g.drawn = 0;
   }
   g.ctx.setTransform(m);
-  drawStamps(g.ctx, stamps.slice(g.drawn, same), tip, alpha);
+  drawStamps(g.ctx, stamps.slice(g.drawn, same), tip, alpha, s.width);
   g.drawn = same;
   g.seen = stamps;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(g.canvas, 0, 0);
   ctx.setTransform(m);
-  drawStamps(ctx, stamps.slice(same), tip, alpha);
+  drawStamps(ctx, stamps.slice(same), tip, alpha, s.width);
 }
 
 // ----- vector passes ------------------------------------------------------------
@@ -399,7 +410,7 @@ function partsOf(s: StrokeItem, layers: readonly Layer[], last: boolean): Part[]
   const had = last ? partCache.get(s) : undefined;
   if (had) return had;
   const parts = layers.map((l): Part => l.kind === "stamp"
-    ? { stamps: stampsAlong(s.points, s.width, s.pressure, { ...l, follow: l.turn === "follow", spin: l.tip !== "soft" && !l.turn }), tip: l.tip, alpha: l.a }
+    ? { stamps: l.turn === "follow" ? stripsAlong(s.points, s.width, s.pressure, l) : stampsAlong(s.points, s.width, s.pressure, { ...l, spin: l.tip !== "soft" && !l.turn }), tip: l.tip, alpha: l.a }
     : passesOf(s, l, last));
   if (last) partCache.set(s, parts);
   return parts;
@@ -428,7 +439,7 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
       if (last) stampCache.set(s, stamps);
     }
     const ink = inkedTip(tip, picture, s.color, px);
-    if (last) drawStamps(ctx, stamps, ink, 1);
+    if (last) drawStamps(ctx, stamps, ink, 1, s.width);
     else drawGrowing(ctx, s, stamps, ink, 1);
     if (texture) {
       const tile = grainInk.get(grain!, () => tinted(texture, "#000", Math.min(512, texture.width), Math.min(512, texture.height)))!;
@@ -445,7 +456,7 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
   for (const part of partsOf(s, builtinBrush(s.brush)!.layers, last)) {
     if ("stamps" in part) {
       const ink = inkedTip(part.tip, drawnTip(part.tip), s.color, px);
-      if (last) drawStamps(ctx, part.stamps, ink, part.alpha);
+      if (last) drawStamps(ctx, part.stamps, ink, part.alpha, s.width);
       else drawGrowing(ctx, s, part.stamps, ink, part.alpha);
       continue;
     }
