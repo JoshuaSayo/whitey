@@ -46,9 +46,25 @@ def xdo(*args):
     return subprocess.check_output(["xdotool", *map(str, args)], timeout=10, text=True).strip()
 
 
-def draw():
+def activate():
     window = xdo("search", "--onlyvisible", "--name", "Whitey").splitlines()[-1]
     xdo("windowactivate", "--sync", window)
+    return window
+
+
+def press_close():
+    """The window manager starts with the app. A key sent before it has given the window
+    focus is lost, so wait for that first."""
+    def focused():
+        with contextlib.suppress(subprocess.SubprocessError, IndexError):
+            return activate()
+
+    wait(focused, "focused window before closing it")
+    xdo("key", "--clearmodifiers", "alt+F4")
+
+
+def draw():
+    window = activate()
     xdo("mousemove", "--window", window, 510, 400, "mousedown", 1)
     try:
         for i in range(14):
@@ -121,7 +137,7 @@ class Desktop:
 
     def stop(self):
         # Exercise the real window handler. Do not use Quit as a substitute for save.
-        xdo("key", "--clearmodifiers", "alt+F4")
+        press_close()
         wait(lambda: subprocess.call(["pgrep", "-x", "whitey"], stdout=subprocess.DEVNULL) == 1,
              "the window must close after a successful retry")
         with contextlib.suppress(RuntimeError):
@@ -225,7 +241,7 @@ def check(app, data, small):
     try:
         data.chmod(0o555)
         app.step("denied")
-        xdo("key", "--clearmodifiers", "alt+F4")
+        press_close()
         app.step("stay")
         app.screenshot("kept-open")
         assert workspace.read_bytes() == last
