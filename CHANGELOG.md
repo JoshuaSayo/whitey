@@ -12,7 +12,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 - Lace bends with the line, without gaps.
 - Brush lines stay smooth when you zoom out. Before, edges could look jagged and Hatching could break up.
 - Short lines with imported brushes no longer change thickness when you lift the pen.
-- Brush lines no longer disappear from the board and from exports after the computer's graphics restart, as after a driver update.
+- Brush lines no longer disappear from the board and from exports after the computer's graphics restart. Opening a crowded board could cause that.
 - Boards you save with this version need Whitey 0.2.9 or later. Update your other devices before moving boards to them.
 
 ## 0.2.8

@@ -509,3 +509,34 @@ test("brush lines come back after the graphics process restarts, on the board an
   const after = await dark();
   after.forEach((n, i) => expect(n).toBeGreaterThan(before[i] * 0.8));
 });
+
+test("a small preview of a full board makes no picture for each brush line", async ({ page }) => {
+  await open(page);
+  const [preview, large, painted] = await page.evaluate(() => {
+    const { renderer } = (window as any).whitey, make = OffscreenCanvas.prototype.transferToImageBitmap;
+    let made = 0;
+    OffscreenCanvas.prototype.transferToImageBitmap = function () { made++; return make.call(this); };
+    // Lines that look the same share a picture, so each has its own width.
+    const items = Array.from({ length: 60 }, (_, i) => ({
+      id: "p" + i, type: "stroke", color: "#26262e", width: 14 + i / 50, pressure: false, brush: ["watercolor", "graphite", "lace", "charcoal"][i % 4],
+      points: [20 + (i % 6) * 190, 30 + Math.floor(i / 6) * 75, 0.5, 170 + (i % 6) * 190, 50 + Math.floor(i / 6) * 75, 0.5],
+    }));
+    const draw = (k: number) => {
+      const c = document.createElement("canvas");
+      c.width = 1200 * k;
+      c.height = 800 * k;
+      const ctx = c.getContext("2d")!;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.scale(k, k);
+      made = 0;
+      renderer.drawItemsAt(ctx, items, k);
+      return [made, ctx.getImageData(0, 0, c.width, c.height).data.filter((v: number, i: number) => i % 4 === 0 && v < 225).length];
+    };
+    const small = draw(0.2), big = draw(1);
+    return [small[0], big[0], small[1]];
+  });
+  expect(preview).toBe(0);
+  expect(painted).toBeGreaterThan(1000);
+  expect(large).toBe(60);
+});
