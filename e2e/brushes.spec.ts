@@ -232,3 +232,13 @@ test("the picker fits a small phone", async ({ browser }) => {
   expect(box!.x + box!.width).toBeLessThanOrEqual(320);
   expect(box!.y + box!.height).toBeLessThanOrEqual(568);
 });
+
+test("a white pen's samples can be seen in the menu", async ({ page }) => {
+  await open(page, { color: "#ffffff" });
+  await picker(page);
+  const dark = await page.locator(".brush-tile canvas").first().evaluate((c: HTMLCanvasElement) => {
+    const at = c.getContext("2d")!.getImageData(c.width / 2, 3, 1, 1).data;
+    return at[3] === 255 && at[0] < 140;
+  });
+  expect(dark).toBe(true);
+});

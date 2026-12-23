@@ -22,6 +22,12 @@ export function brushName(b: StrokeBrush | undefined, mine: readonly MyBrush[] =
   return builtinBrush(b)?.name ?? mine.find((m) => typeof b === "object" && m.brush.tip === b.tip)?.name ?? "My brush";
 }
 
+/** White and near-white can't be seen on the menu. */
+function paleInk(color: string): boolean {
+  const [r, g, b] = [1, 3, 5].map((i) => (parseInt(color.slice(i, i + 2), 16) / 255) ** 2.2);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.84;
+}
+
 /** Paint a short wavy line with a brush. Redraw it when its tip has loaded. */
 export function paintSample(canvas: HTMLCanvasElement, brush: StrokeBrush | undefined, color: string, w: number, h: number): void {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -31,6 +37,12 @@ export function paintSample(canvas: HTMLCanvasElement, brush: StrokeBrush | unde
   canvas.style.height = `${h}px`;
   const ctx = canvas.getContext("2d")!;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (paleInk(color)) {
+    ctx.fillStyle = "#6b6880";
+    ctx.beginPath();
+    ctx.roundRect(0, 0, w, h, 8);
+    ctx.fill();
+  }
   // Big brushes shown at most half the tile high, small ones at their usual look.
   const width = Math.min(h * 0.48, 2.6 * Math.sqrt(brushWidth(brush)) * 1.35);
   const points: number[] = [];
