@@ -561,8 +561,17 @@ function drop(key: string) {
 /**
  * A finished bitmap draws faster than a canvas, which may keep its drawing steps and repeat them.
  * Not on Android: 300 bitmaps ran at 5 frames per second on a Xiaomi, and 300 canvases at 60.
+ * Canvases on its graphics chip are slow too once they are bigger (40 of 190 by 125 pixels: 32,
+ * against 60 in ordinary memory). `inMemory` is for pictures made of plain lines: a brush puts
+ * other canvases on its picture, and those would have to be copied back from the chip.
  */
-function offSurface(w: number, h: number): { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: CanvasRenderingContext2D } {
+function offSurface(w: number, h: number, inMemory: boolean): { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: CanvasRenderingContext2D } {
+  if (ANDROID && inMemory) {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    return { canvas, ctx: canvas.getContext("2d", { willReadFrequently: true })! };
+  }
   const canvas = ANDROID || typeof OffscreenCanvas === "undefined" ? null : new OffscreenCanvas(w, h);
   const ctx = canvas?.getContext("2d");
   return canvas && ctx ? { canvas, ctx: ctx as unknown as CanvasRenderingContext2D } : surface(w, h);
@@ -572,7 +581,7 @@ function offSurface(w: number, h: number): { canvas: HTMLCanvasElement | Offscre
  * A picture of `b` for `scale`, null to paint it directly, or "wait" when this frame has done enough.
  * `key` is the same for everything that looks the same. A picture more than `most` times too big is made again.
  */
-function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => boolean, first = FIRST_MS, most = 4): Kept | null | "wait" {
+function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => boolean, { first = FIRST_MS, most = 4, inMemory = false } = {}): Kept | null | "wait" {
   const now = performance.now();
   const had = kept.get(key);
   const onScreen = canvas.isConnected;
@@ -616,7 +625,7 @@ function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElem
   }
   const [w, h] = size(k);
   if (!(w > 0 && h > 0)) return null;
-  const made = offSurface(w, h);
+  const made = offSurface(w, h, inMemory);
   made.ctx.setTransform(k, 0, 0, k, -b.minX * k, -b.minY * k);
   if (!draw(made.ctx)) return null;
   drop(key);
@@ -642,7 +651,7 @@ export function drawKept(ctx: CanvasRenderingContext2D, key: string, b: BBox, dr
   }
   const m = ctx.getTransform();
   const picture = again && ctx.canvas.isConnected
-    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, (to) => { draw(to); return true; }, SHARPEN_MS, 1.6)
+    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, (to) => { draw(to); return true; }, { first: SHARPEN_MS, most: 1.6, inMemory: true })
     : null;
   if (picture && picture !== "wait")
     ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);

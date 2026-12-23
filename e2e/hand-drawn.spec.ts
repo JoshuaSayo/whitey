@@ -241,14 +241,15 @@ test("shapes are kept as pictures while she moves around, follows a new color, a
 test.describe("on Android", () => {
   test.use({ userAgent: "Mozilla/5.0 (Linux; Android 16; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36" });
 
-  test("pictures are kept as canvases, because many bitmaps are slow there", async ({ page }) => {
+  test("pictures are kept as canvases in ordinary memory, because many bitmaps are slow there", async ({ page }) => {
     await open(page, [shape("a", 200, { label: "", sketch: 11 }), shape("b", 500, { label: "", sketch: 22 })]);
     await page.evaluate(() => {
       const w = window as any;
-      w.drawn = { bitmaps: 0, canvases: 0 };
+      w.drawn = { bitmaps: 0, canvases: 0, onChip: 0 };
       const draw = CanvasRenderingContext2D.prototype.drawImage;
       CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...args: any[]) {
         if (this.canvas === document.querySelector("canvas")) w.drawn[args[0] instanceof ImageBitmap ? "bitmaps" : "canvases"]++;
+        if (this.canvas === document.querySelector("canvas") && args[0] instanceof HTMLCanvasElement && !args[0].getContext("2d")!.getContextAttributes().willReadFrequently) w.drawn.onChip++;
         return (draw as any).apply(this, args);
       } as typeof draw;
     });
@@ -258,6 +259,7 @@ test.describe("on Android", () => {
     }
     const drawn = await page.evaluate(() => (window as any).drawn);
     expect(drawn.bitmaps).toBe(0);
+    expect(drawn.onChip).toBe(0);
     expect(drawn.canvases).toBeGreaterThanOrEqual(2);
   });
 });
