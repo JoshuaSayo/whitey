@@ -335,7 +335,7 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
 
 // ----- finished strokes that need their own surface are kept as pictures -----------------
 
-interface Kept { canvas: HTMLCanvasElement; scale: number; used: number }
+interface Kept { canvas: HTMLCanvasElement | ImageBitmap; scale: number; used: number; by: HTMLCanvasElement }
 const kept = new Map<string, Kept>();
 const keys = new WeakMap<StrokeItem, string>();
 
@@ -356,21 +356,43 @@ function lookOf(s: StrokeItem): string {
 }
 
 let keptBytes = 0;
-const MAX_KEPT = (/Android/.test(navigator.userAgent) ? 40 : 128) * 1024 * 1024;
-const MAX_SIDE = 2048;
+const MAX_KEPT = (/Android/.test(navigator.userAgent) ? 64 : 128) * 1024 * 1024;
+const MAX_SIDE = 4096;
 
 /** Time one frame may spend sharpening strokes that already have a picture. */
 const SHARPEN_MS = 12;
+/** Time one frame may spend on strokes that have none yet, before the rest wait as a simple line. */
+const FIRST_MS = 60;
+/** Zooming counts as finished after this long. */
+const SETTLE_MS = 140;
 let spent = 0;
+let counting = false;
+function spend(ms: number) {
+  spent += ms;
+  if (counting) return;
+  counting = true;
+  requestAnimationFrame(() => {
+    counting = false;
+    spent = 0;
+  });
+}
 let waiting = false;
-function sharpenLater() {
+function drawAgain(after: number) {
   if (waiting) return;
   waiting = true;
-  requestAnimationFrame(() => {
+  setTimeout(() => requestAnimationFrame(() => {
     waiting = false;
-    spent = 0;
     redraw();
-  });
+  }), after);
+}
+
+const zooms = new WeakMap<HTMLCanvasElement, { scale: number; at: number }>();
+/** False while she is zooming on this canvas. */
+function settled(canvas: HTMLCanvasElement, scale: number, now: number): boolean {
+  const z = zooms.get(canvas);
+  if (z && Math.abs(z.scale - scale) < scale * 1e-4) return now - z.at > SETTLE_MS;
+  zooms.set(canvas, { scale, at: z ? now : -Infinity });
+  return !z;
 }
 
 const bytesOf = (k: Kept) => k.canvas.width * k.canvas.height * 4;
@@ -378,46 +400,69 @@ function drop(key: string) {
   const k = kept.get(key);
   if (!k) return;
   keptBytes -= bytesOf(k);
-  k.canvas.width = k.canvas.height = 0;
+  if (k.canvas instanceof HTMLCanvasElement) k.canvas.width = k.canvas.height = 0;
+  else k.canvas.close();
   kept.delete(key);
 }
 
-/** A picture of the stroke sharp enough for `scale`, or null when it would be too big to keep. */
-function keptPicture(s: StrokeItem, scale: number, onScreen: boolean): Kept | null {
+/** A finished bitmap draws faster than a canvas, which may keep its drawing steps and repeat them. */
+function offSurface(w: number, h: number): { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: CanvasRenderingContext2D } {
+  const canvas = typeof OffscreenCanvas === "undefined" ? null : new OffscreenCanvas(w, h);
+  const ctx = canvas?.getContext("2d");
+  return canvas && ctx ? { canvas, ctx: ctx as unknown as CanvasRenderingContext2D } : surface(w, h);
+}
+
+/** A picture of the stroke for `scale`, null to paint it directly, or "wait" when this frame has done enough. */
+function keptPicture(s: StrokeItem, scale: number, canvas: HTMLCanvasElement): Kept | null | "wait" {
   const now = performance.now();
   const key = lookOf(s);
   const had = kept.get(key);
-  // Zooming out reuses the bigger one down to a quarter of its size.
-  if (had && had.scale >= scale && had.scale <= scale * 4) {
-    had.used = now;
+  const onScreen = canvas.isConnected;
+  const use = (k: Kept) => {
+    k.used = now;
     kept.delete(key);
-    kept.set(key, had);
-    return had;
-  }
+    kept.set(key, k);
+    return k;
+  };
+  const still = !onScreen || settled(canvas, scale, now);
+  // Zooming out reuses the bigger one. Only the canvas that made it asks for a smaller one, or
+  // the board and its mini-map would take turns.
+  if (had && had.scale >= scale * 0.999 && (had.scale <= scale * 4 || had.by !== canvas || !still)) return use(had);
   // While she zooms, a softer picture now beats a sharp one after a pause. Exports always get sharp ones.
-  if (had && onScreen && spent > SHARPEN_MS) {
-    had.used = now;
-    sharpenLater();
-    return had;
+  if (onScreen && (had ? !still || spent > SHARPEN_MS : spent > FIRST_MS)) {
+    drawAgain(still ? 0 : SETTLE_MS + 10);
+    return had ? use(had) : "wait";
   }
   const b = itemBBox(s);
-  const k = 2 ** Math.ceil(Math.log2(scale));
-  const w = Math.ceil((b.maxX - b.minX) * k), h = Math.ceil((b.maxY - b.minY) * k);
-  if (!(w > 0 && h > 0) || Math.max(w, h) > MAX_SIDE) return null;
-  drop(key);
+  const size = (k: number): [number, number] => [Math.ceil((b.maxX - b.minX) * k), Math.ceil((b.maxY - b.minY) * k)];
+  const bytes = (k: number) => size(k)[0] * size(k)[1] * 4;
+  // A little to spare, so that a small zoom doesn't need a new one.
+  let k = Math.min(scale * 1.2, MAX_SIDE / Math.max(b.maxX - b.minX, b.maxY - b.minY));
+  if (!(k >= scale) || bytes(k) > MAX_KEPT / 3) return null;
+  const mine = had ? bytesOf(had) : 0;
   for (const [old, o] of kept) {
-    if (keptBytes + w * h * 4 <= MAX_KEPT) break;
+    if (keptBytes - mine + bytes(k) <= MAX_KEPT) break;
     // Everything left is on screen now. Making room would only redo that work every frame.
-    if (now - o.used < 250) return null;
-    drop(old);
+    if (now - o.used < 250) break;
+    if (old !== key) drop(old);
   }
-  const { canvas, ctx } = surface(w, h);
-  ctx.setTransform(k, 0, 0, k, -b.minX * k, -b.minY * k);
-  const next = { canvas, scale: k, used: now };
-  if (!paint(ctx, s, true)) return null;
+  if (keptBytes - mine + bytes(k) > MAX_KEPT) {
+    if (!onScreen) return null;
+    // A very full screen: half as sharp is better than a board that stutters.
+    if (had && had.scale >= scale * 0.45) return use(had);
+    k = scale / 2;
+    if (keptBytes - mine + bytes(k) > MAX_KEPT * 1.5) return null;
+  }
+  const [w, h] = size(k);
+  if (!(w > 0 && h > 0)) return null;
+  const made = offSurface(w, h);
+  made.ctx.setTransform(k, 0, 0, k, -b.minX * k, -b.minY * k);
+  if (!paint(made.ctx, s, true)) return null;
+  drop(key);
+  const next: Kept = { canvas: made.canvas instanceof HTMLCanvasElement ? made.canvas : made.canvas.transferToImageBitmap(), scale: k, used: now, by: canvas };
   kept.set(key, next);
   keptBytes += w * h * 4;
-  if (had) spent += performance.now() - now;
+  if (onScreen) spend(performance.now() - now);
   return next;
 }
 
@@ -434,8 +479,17 @@ export function drawBrush(ctx: CanvasRenderingContext2D, s: StrokeItem, last = t
   ctx.save();
   ctx.globalAlpha *= s.opacity ?? 1;
   if (built?.multiply) ctx.globalCompositeOperation = "multiply";
-  const picture = last && slow ? keptPicture(s, Math.hypot(m.a, m.b), ctx.canvas.isConnected) : null;
-  if (picture) {
+  const picture = last && slow ? keptPicture(s, Math.hypot(m.a, m.b), ctx.canvas) : null;
+  if (picture === "wait") {
+    // For a moment, while a board full of paint opens.
+    ctx.globalAlpha *= 0.4;
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.width * 0.6;
+    ctx.lineCap = ctx.lineJoin = "round";
+    ctx.beginPath();
+    for (let i = 0; i < s.points.length; i += 3) ctx.lineTo(s.points[i], s.points[i + 1]);
+    ctx.stroke();
+  } else if (picture) {
     const b = itemBBox(s);
     ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);
   } else if (slow && (ctx.globalAlpha < 1 || lifts || built?.multiply || (typeof s.brush === "object" && s.brush.grain))) {
@@ -445,14 +499,30 @@ export function drawBrush(ctx: CanvasRenderingContext2D, s: StrokeItem, last = t
     if (scratch.canvas.width !== width || scratch.canvas.height !== height) {
       scratch.canvas.width = width;
       scratch.canvas.height = height;
-    } else {
-      scratch.ctx.setTransform(1, 0, 0, 1, 0, 0);
-      scratch.ctx.clearRect(0, 0, width, height);
     }
-    scratch.ctx.setTransform(m);
-    paint(scratch.ctx, s, last);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(scratch.canvas, 0, 0);
+    // Only the part this stroke covers.
+    const b = itemBBox(s);
+    const xs: number[] = [], ys: number[] = [];
+    for (const [x, y] of [[b.minX, b.minY], [b.maxX, b.minY], [b.minX, b.maxY], [b.maxX, b.maxY]]) {
+      xs.push(m.a * x + m.c * y + m.e);
+      ys.push(m.b * x + m.d * y + m.f);
+    }
+    const x = Math.max(0, Math.floor(Math.min(...xs)) - 1), y = Math.max(0, Math.floor(Math.min(...ys)) - 1);
+    const w = Math.min(width, Math.ceil(Math.max(...xs)) + 1) - x, h = Math.min(height, Math.ceil(Math.max(...ys)) + 1) - y;
+    if (w > 0 && h > 0) {
+      const to = scratch.ctx;
+      to.setTransform(1, 0, 0, 1, 0, 0);
+      to.save();
+      to.beginPath();
+      to.rect(x, y, w, h);
+      to.clip();
+      to.clearRect(x, y, w, h);
+      to.setTransform(m);
+      paint(to, s, last);
+      to.restore();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(scratch.canvas, x, y, w, h, x, y, w, h);
+    }
   } else paint(ctx, s, last);
   ctx.restore();
 }

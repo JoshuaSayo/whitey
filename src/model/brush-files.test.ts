@@ -124,12 +124,12 @@ describe("Photoshop brushes", () => {
 });
 
 describe("Procreate brushes", () => {
-  const settings = archive({ name: "Søft Ink", plotSpacing: 0.08, plotJitter: 0.2, shapeRotation: 1, shapeScatter: 0 });
+  const settings = archive({ name: "Søft Ink", plotSpacing: 0.08, plotJitter: 0.2, maxSize: 0.4, shapeRotation: 1, shapeScatter: 0 });
 
   it("reads one brush with its settings and texture", async () => {
     for (const packed of [true, false]) {
       const { brushes, skipped } = await readProcreate(zip({ "Shape.png": PNG, "Grain.png": PNG, "Brush.archive": settings, "QuickLook/Thumbnail.png": PNG }, packed));
-      expect(brushes).toEqual([{ name: "Søft Ink", tip: Uint8Array.from(PNG), grain: Uint8Array.from(PNG), spacing: 0.08, scatter: 0.2, follow: true }]);
+      expect(brushes).toEqual([{ name: "Søft Ink", tip: Uint8Array.from(PNG), grain: Uint8Array.from(PNG), spacing: 0.08, scatter: 0.12, size: 8.8, follow: true }]);
       expect(skipped).toBe(0);
     }
   });
@@ -158,6 +158,17 @@ describe("tips", () => {
     const c: Coverage = { w: 4, h: 3, data: Uint8Array.from([0, 0, 0, 0, 0, 9, 200, 0, 0, 0, 0, 0]) };
     expect(squareTip(c)).toEqual({ w: 2, h: 2, data: Uint8Array.from([9, 200, 0, 0]) });
     expect(squareTip({ w: 1, h: 1, data: new Uint8Array(1) })).toBeNull();
+  });
+
+  it("drops a faint even background, which would paint gray squares", () => {
+    const n = 20;
+    const data = new Uint8Array(n * n).fill(20);
+    data[n * 10 + 10] = 255;
+    data[n * 10 + 11] = 60;
+    expect(squareTip({ w: n, h: n, data })).toEqual({ w: 2, h: 2, data: Uint8Array.from([255, 41, 0, 0]) });
+    // A tip that fills its picture keeps its edges.
+    const full = Uint8Array.from({ length: n * n }, (_, i) => 30 + (i % 50));
+    expect(squareTip({ w: n, h: n, data: full })!.data).toEqual(full);
   });
 
   it("reads see-through, dark-on-light and light-on-dark pictures", () => {

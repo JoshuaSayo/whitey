@@ -1,3 +1,4 @@
+import { canvasBlob } from "./canvas-blob";
 import { builtinBrush } from "../model/brushes";
 import { measuredLabel } from "./shape-label";
 import { visibleText } from "./text-layer";
@@ -55,7 +56,7 @@ export function rasterize(renderer: Renderer, items: readonly Item[], bbox: BBox
 
 export async function canvasBytes(canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Uint8Array> {
   try {
-    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, mime, quality));
+    const blob = await canvasBlob(canvas, mime, quality);
     if (!blob) throw new Error("The picture is too big to make. Try a smaller size.");
     return new Uint8Array(await blob.arrayBuffer());
   } finally { canvas.width = canvas.height = 0; }

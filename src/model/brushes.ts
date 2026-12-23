@@ -82,6 +82,8 @@ export interface TipBrush {
   scatter?: number;
   /** Each stamp turned at random. */
   spin?: true;
+  /** Times the pen's width, when the file says how big the brush is. */
+  size?: number;
 }
 
 /** What a stroke keeps: one of Whitey's ids or a tip. Left out: the plain pen. */
@@ -105,6 +107,7 @@ export function cleanBrush(raw: any): StrokeBrush | undefined {
   if (typeof raw === "string") return BY_ID.has(raw) ? raw : undefined;
   if (!raw || typeof raw !== "object" || !isAssetName(raw.tip)) return undefined;
   const scatter = share(raw.scatter, 0, 1);
+  const size = share(raw.size, 1, 20);
   return {
     tip: raw.tip,
     ...(isAssetName(raw.grain) ? { grain: raw.grain } : {}),
@@ -112,19 +115,21 @@ export function cleanBrush(raw: any): StrokeBrush | undefined {
     ...(raw.follow === true ? { follow: true as const } : {}),
     ...(scatter ? { scatter } : {}),
     ...(raw.spin === true ? { spin: true as const } : {}),
+    ...(size ? { size } : {}),
   };
 }
 
 export function sameBrush(a: StrokeBrush | undefined, b: StrokeBrush | undefined): boolean {
   if (typeof a !== "object" || typeof b !== "object") return a === b;
-  return a.tip === b.tip && a.grain === b.grain && a.spacing === b.spacing && a.follow === b.follow && a.scatter === b.scatter && a.spin === b.spin;
+  return a.tip === b.tip && a.grain === b.grain && a.spacing === b.spacing && a.follow === b.follow && a.scatter === b.scatter && a.spin === b.spin && a.size === b.size;
 }
 
-/** The key her size choice is kept under. */
-export const brushKey = (b: StrokeBrush | undefined): string => (typeof b === "object" ? b.tip : (b ?? "pen"));
+/** The key her size choice is kept under. Two brushes can share a tip, so their settings count too. */
+export const brushKey = (b: StrokeBrush | undefined): string =>
+  typeof b === "object" ? [b.tip, b.spacing, b.scatter ?? 0, b.follow ? 1 : 0, b.spin ? 1 : 0, b.size ?? 0, b.grain?.slice(0, 8) ?? ""].join("~") : (b ?? "pen");
 
 /** Times the pen's width. */
-export const brushWidth = (b: StrokeBrush | undefined): number => (typeof b === "object" ? TIP_SIZE : (builtinBrush(b)?.size ?? 1));
+export const brushWidth = (b: StrokeBrush | undefined): number => (typeof b === "object" ? (b.size ?? TIP_SIZE) : (builtinBrush(b)?.size ?? 1));
 
 /** Pen marks worth reading as handwriting: not the highlighter, not paint. */
 export function isWriting(s: { highlight?: true; brush?: StrokeBrush }): boolean {
@@ -156,12 +161,12 @@ export function cleanBrushName(raw: unknown): string {
   return typeof raw === "string" ? Array.from(raw.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim()).slice(0, 40).join("") : "";
 }
 
-/** Her brushes from settings: readable ones, each tip once. */
+/** Her brushes from settings: readable ones, each once. */
 export function cleanMyBrushes(raw: unknown): MyBrush[] {
   const out: MyBrush[] = [];
   for (const r of Array.isArray(raw) ? raw : []) {
     const brush = cleanBrush(r?.brush);
-    if (typeof brush !== "object" || out.some((b) => b.brush.tip === brush.tip)) continue;
+    if (typeof brush !== "object" || out.some((b) => sameBrush(b.brush, brush))) continue;
     out.push({ name: cleanBrushName(r.name) || "My brush", brush });
     if (out.length === MAX_BRUSHES) break;
   }
@@ -174,7 +179,7 @@ export function cleanBrushSizes(raw: unknown): Record<string, number> {
   if (raw && typeof raw === "object")
     for (const [k, v] of Object.entries(raw)) {
       const size = share(v, BRUSH_SIZES.min, BRUSH_SIZES.max);
-      if (size && size !== 1 && (BY_ID.has(k) || isAssetName(k))) out[k] = size;
+      if (size && size !== 1 && (BY_ID.has(k) || (k.length < 200 && isAssetName(k.split("~")[0])))) out[k] = size;
     }
   return out;
 }

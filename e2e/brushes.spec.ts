@@ -109,17 +109,34 @@ test("every brush paints, looks the same after a move, and exports to PNG and SV
   }, ids);
   expect(blank).toEqual([]);
   // Moved with the view following, the board looks exactly as it did.
-  const shot = () => page.evaluate(async () => {
-    await new Promise((r) => setTimeout(r, 150));
-    return document.querySelector("canvas")!.toDataURL();
-  });
-  const before = await shot();
+  // Pictures of a stroke are scaled a little, so a color may round one step differently.
+  const shot = (ms = 150) => page.evaluate(async (ms) => {
+    await new Promise((r) => setTimeout(r, ms));
+    const c = document.querySelector("canvas")!, now = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+    const w = window as any, last = w.lastShot;
+    w.lastShot = now;
+    return last?.length === now.length ? now.reduce((most: number, v: number, i: number) => Math.max(most, Math.abs(v - last[i])), 0) : -1;
+  }, ms);
+  await shot();
   await page.evaluate(() => {
     const { editor: ed } = (window as any).whitey;
     ed.commit(ed.items.map((it: any) => ({ ...it, points: it.points.map((v: number, i: number) => (i % 3 === 2 ? v : v + 128)) })), "Move");
     ed.setView({ ...ed.view, x: ed.view.x + 128, y: ed.view.y + 128 });
   });
-  expect((await shot()) === before).toBe(true);
+  const moved = await shot();
+  expect(moved).toBeGreaterThanOrEqual(0);
+  expect(moved).toBeLessThanOrEqual(2);
+  // Softer while zooming, then as sharp as if she had never moved.
+  const zoom = (z: number) => page.evaluate((z) => { const { editor: ed } = (window as any).whitey; ed.setView({ ...ed.view, zoom: z }); }, z);
+  await zoom(1.6);
+  await shot(900);
+  await zoom(0.4);
+  await page.waitForTimeout(900);
+  await zoom(1.6);
+  const back = await shot(900);
+  expect(back).toBeGreaterThanOrEqual(0);
+  expect(back).toBeLessThanOrEqual(2);
+  await zoom(1);
 
   await page.evaluate(() => (window as any).whitey.exportBoard());
   for (const format of ["PNG", "SVG"]) {
@@ -231,4 +248,46 @@ test("the picker fits a small phone", async ({ browser }) => {
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(320);
   expect(box!.y + box!.height).toBeLessThanOrEqual(568);
+});
+
+test("a white pen's samples can be seen in the menu", async ({ page }) => {
+  await open(page, { color: "#ffffff" });
+  await picker(page);
+  const dark = await page.locator(".brush-tile canvas").first().evaluate((c: HTMLCanvasElement) => {
+    const at = c.getContext("2d")!.getImageData(c.width / 2, 3, 1, 1).data;
+    return at[3] === 255 && at[0] < 140;
+  });
+  expect(dark).toBe(true);
+});
+
+test("two brushes of a set that share a tip are both added", async ({ page }) => {
+  await open(page);
+  await picker(page);
+  await page.getByRole("tab", { name: "Mine" }).click();
+  // Like a real set: the same tip and paper twice, one of them with its own texture.
+  await add(page, [{ name: "Set.brushset", buffer: zip({ "A/Shape.png": ring(true), "B/Shape.png": ring(true), "B/Grain.png": png(32, (x) => (x * 8) % 256) }) }]);
+  const dialog = page.locator(".brush-import-dialog");
+  await dialog.getByRole("button", { name: "Untick all" }).click();
+  await dialog.getByRole("button", { name: "Tick all" }).click();
+  await dialog.getByRole("button", { name: "Add 2" }).click();
+  await expect(page.locator(".brush-tile")).toHaveCount(2);
+  await expect(page.locator('.brush-tile[aria-pressed="true"]')).toHaveCount(1);
+});
+
+test("on a phone, a tap on the toolbar right after a line reaches the button", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true });
+  await page.addInitScript(() => localStorage.setItem("whitey.e2e.mobile", "1"));
+  await open(page);
+  const hit = await page.evaluate(async () => {
+    const pen = document.querySelector('[data-tour="pen"]')!, stage = document.querySelector("canvas")!, box = pen.getBoundingClientRect();
+    const under = () => pen.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    const fire = (type: string, x: number) => stage.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 5, pointerType: "pen", isPrimary: true, button: 0, buttons: 1, clientX: x, clientY: 400, pressure: 0.5 }));
+    fire("pointerdown", 100);
+    fire("pointermove", 160);
+    const during = under();
+    fire("pointerup", 160);
+    return { during, after: under() };
+  });
+  expect(hit).toEqual({ during: false, after: true });
+  await page.close();
 });

@@ -1,3 +1,4 @@
+import { canvasBlob } from "../render/canvas-blob";
 import type { Editor } from "../editor/editor";
 import type { AssetStore } from "../editor/assets";
 import { referencedAssets } from "../model/assets";
@@ -344,7 +345,7 @@ export class ReferenceView {
         const current = () =>
           root.isConnected && this.ui.dialog.open && board === this.access.tabs().active && !ed.readOnly;
         try {
-          const blob = await new Promise<Blob | null>((resolve) => crop.toBlob(resolve, "image/png"));
+          const blob = await canvasBlob(crop, "image/png");
           if (!blob) throw Error();
           if (!current()) return;
           const asset = await this.assets.add(blob);
