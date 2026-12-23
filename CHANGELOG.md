@@ -10,6 +10,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 - To change shapes you already have, select them and tap Hand-drawn. Tap it again for Draw it again, which gives a new version, or Clean lines to go back.
 - Imported Procreate brushes look closer to the originals: scratchy textures stay scratchy, thin ends are the right length and soft edges stay soft. Import a file again to update your brushes.
 - Lace bends with the line, without gaps.
+- Brush lines stay sharp while you zoom in. Before, they went blurry until you stopped.
 - Brush lines stay smooth when you zoom out. Before, edges could look jagged and Hatching could break up.
 - Short lines with imported brushes no longer change thickness when you lift the pen.
 - Brush lines no longer disappear from the board and from exports after the computer's graphics restart. Opening a crowded board could cause that.

@@ -540,3 +540,28 @@ test("a small preview of a full board makes no picture for each brush line", asy
   expect(painted).toBeGreaterThan(1000);
   expect(large).toBe(60);
 });
+
+test("brush lines get sharper during a long zoom in, not only after it", async ({ page }) => {
+  await open(page);
+  const widest = await page.evaluate(async () => {
+    const { editor: ed } = (window as any).whitey;
+    ed.setView({ x: 0, y: 0, zoom: 1 });
+    ed.commit([{ id: "z", type: "stroke", color: "#26262e", width: 20, pressure: false, brush: "lace", points: [60, 100, 0.5, 260, 130, 0.5] }], "Test");
+    ed.selection = new Set();
+    await new Promise((r) => setTimeout(r, 400));
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    let widest = 0;
+    CanvasRenderingContext2D.prototype.drawImage = function (this: any, ...a: any[]) {
+      if (this.canvas.isConnected) widest = Math.max(widest, a[0].width);
+      return (draw as any).apply(this, a);
+    };
+    for (let i = 1; i <= 30; i++) {
+      ed.setView({ x: 0, y: 0, zoom: 1.04 ** i });
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    CanvasRenderingContext2D.prototype.drawImage = draw;
+    return widest / (200 * 1.04 ** 30 * devicePixelRatio);
+  });
+  // About as many pixels as the line covers on the screen. Stretched from the start it would be 0.4.
+  expect(widest).toBeGreaterThan(0.7);
+});

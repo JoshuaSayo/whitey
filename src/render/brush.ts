@@ -543,6 +543,9 @@ const MOST = 1.6;
 
 /** Time one frame may spend sharpening strokes that already have a picture. */
 const SHARPEN_MS = 12;
+/** The same while she is still zooming in, for pictures stretched more than STRETCH times. */
+const ZOOMING_MS = 4;
+const STRETCH = 1.4;
 /** Time one frame may spend on strokes that have none yet, before the rest wait as a simple line. */
 const FIRST_MS = 60;
 /** A canvas off the screen with no more pixels than this is a preview, not an export. */
@@ -633,7 +636,9 @@ function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElem
   // once and with no frame between them, made the graphics process restart on a PC as the board opened.
   if (!onScreen && canvas.width * canvas.height <= PREVIEW) return null;
   // While she zooms, a softer picture now beats a sharp one after a pause. Exports always get sharp ones.
-  if (onScreen && (had ? !still || spent > SHARPEN_MS : spent > first)) {
+  // Stretched too far it is blurry enough to notice, so a few of those are made again on the way.
+  const blurry = !!had && had.scale * STRETCH < scale;
+  if (onScreen && (had ? (still ? spent > SHARPEN_MS : !blurry || spent > ZOOMING_MS) : spent > first)) {
     drawAgain(still ? 0 : SETTLE_MS + 10);
     return had ? use(had) : "wait";
   }
