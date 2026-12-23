@@ -547,15 +547,19 @@ const SHARPEN_MS = 12;
 const FIRST_MS = 60;
 /** Zooming counts as finished after this long. */
 const SETTLE_MS = 140;
+/** Pictures one frame may make. A burst of 150 may be what made the graphics process restart on a PC (being tested). */
+const MOST_NEW = 40;
 let spent = 0;
+let made = 0;
 let counting = false;
 function spend(ms: number) {
   spent += ms;
+  made++;
   if (counting) return;
   counting = true;
   requestAnimationFrame(() => {
     counting = false;
-    spent = 0;
+    spent = made = 0;
   });
 }
 let waiting = false;
@@ -628,7 +632,7 @@ function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElem
     if (fits || !still) return use(had);
   }
   // While she zooms, a softer picture now beats a sharp one after a pause. Exports always get sharp ones.
-  if (onScreen && (had ? !still || spent > SHARPEN_MS : spent > first)) {
+  if (onScreen && (made >= MOST_NEW || (had ? !still || spent > SHARPEN_MS : spent > first))) {
     drawAgain(still ? 0 : SETTLE_MS + 10);
     return had ? use(had) : "wait";
   }
@@ -653,11 +657,11 @@ function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElem
   }
   const [w, h] = size(k);
   if (!(w > 0 && h > 0)) return null;
-  const made = offSurface(w, h);
-  made.ctx.setTransform(k, 0, 0, k, -b.minX * k, -b.minY * k);
-  if (!draw(made.ctx)) return null;
+  const off = offSurface(w, h);
+  off.ctx.setTransform(k, 0, 0, k, -b.minX * k, -b.minY * k);
+  if (!draw(off.ctx)) return null;
   drop(key);
-  const next: Kept = { canvas: made.canvas instanceof HTMLCanvasElement ? made.canvas : made.canvas.transferToImageBitmap(), scale: k, used: now, by: canvas };
+  const next: Kept = { canvas: off.canvas instanceof HTMLCanvasElement ? off.canvas : off.canvas.transferToImageBitmap(), scale: k, used: now, by: canvas };
   kept.set(key, next);
   keptBytes += w * h * 4;
   if (onScreen) spend(performance.now() - now);
