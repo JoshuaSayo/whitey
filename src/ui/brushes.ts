@@ -2,7 +2,7 @@
 // slider. Her own brushes (added from files) have a tab of their own. Also the
 // window that asks which brushes of a file to keep.
 
-import { openBrushFiles, saveBrushes, type ReadyBrush } from "../editor/brush-import";
+import { openBrushFiles, sameTip, saveBrushes, type ReadyBrush } from "../editor/brush-import";
 import type { AssetStore } from "../editor/assets";
 import type { Editor } from "../editor/editor";
 import { roomFor } from "../model/brush-files";
@@ -222,38 +222,57 @@ async function importBrushes(m: BrushMenu): Promise<void> {
   // Big sets take a few seconds, so this stays until they are open.
   const opening = m.ui.toast("Opening brushes…", 120_000);
   const { brushes, skipped, problems } = await openBrushFiles(files).finally(() => opening.remove());
+  const olds = await ownedAlready(m, brushes);
   if (!brushes.length) {
     m.ui.toast(problems[0] ?? "No brush tips in that file. Its brushes use shapes that live inside the other app, which can't be brought over.", 7000);
     return;
   }
   const standIns = brushes.filter((b) => b.standIn).length;
   const room = roomFor(m.editor.brushes.length);
-  if (!room) {
+  if (!room && !olds.some(Boolean)) {
     m.ui.toast(`Mine holds ${MAX_BRUSHES} brushes. Remove one to add another.`, 5000);
     return;
   }
-  chooseBrushes(m, brushes, room, [
+  chooseBrushes(m, brushes, olds, room, [
     ...(skipped ? [`${skipped} ${skipped === 1 ? "brush was" : "brushes were"} left out: no tip picture inside.`] : []),
     ...(standIns ? [`${standIns === 1 ? "One brush uses a shape or texture" : `${standIns} brushes use shapes or textures`} that Procreate keeps to itself. Whitey uses its own instead, so it looks a little different.`] : []),
     ...problems,
   ]);
 }
 
-function chooseBrushes(m: BrushMenu, found: ReadyBrush[], room: number, notes: string[]): void {
+/** For each brush, the one she has with the same name and tip: importing it again updates that one. */
+async function ownedAlready(m: BrushMenu, found: readonly ReadyBrush[]): Promise<(MyBrush | undefined)[]> {
+  const mine = m.editor.brushes.filter((b) => found.some((f) => f.name === b.name));
+  if (!mine.length) return found.map(() => undefined);
+  await m.assets.whenLoaded(mine.map((b) => b.brush.tip)).catch(() => {});
+  const taken = new Set<MyBrush>();
+  return found.map((f) => {
+    const old = mine.find((b) => {
+      const tip = b.name === f.name && !taken.has(b) ? m.assets.bitmap(b.brush.tip) : null;
+      return !!tip && (sameTip(tip, f.tip) || (!!f.plain && sameTip(tip, f.plain)));
+    });
+    if (old) taken.add(old);
+    return old;
+  });
+}
+
+function chooseBrushes(m: BrushMenu, found: ReadyBrush[], olds: (MyBrush | undefined)[], room: number, notes: string[]): void {
   m.ui.openDialog((root, close) => {
     root.classList.add("brush-import-dialog");
     root.append(el("h2", "", found.length === 1 ? "Add this brush?" : "Which brushes do you want?"));
     root.append(el("p", "", "Only the ones you tick are added, so your list stays short. They paint in your pen's color."));
     const list = el("div", "brush-choices");
     // One brush is clearly wanted; a big set would fill the list.
-    const boxes = found.map((b) => {
+    const boxes = found.map((b, i) => {
       const row = el("label", "brush-choice");
       const box = document.createElement("input");
       box.type = "checkbox";
-      box.checked = found.length <= 6 && found.length <= room;
+      box.checked = found.length <= 6 && olds.filter((o) => !o).length <= room;
       const pic = el("span", "brush-choice-tip");
       pic.append(b.tip);
-      row.append(box, pic, el("span", "brush-choice-name", b.name));
+      const name = el("span", "brush-choice-name", b.name);
+      if (olds[i]) name.append(el("small", "", "Updates yours"));
+      row.append(box, pic, name);
       list.append(row);
       return box;
     });
@@ -265,10 +284,11 @@ function chooseBrushes(m: BrushMenu, found: ReadyBrush[], room: number, notes: s
     const add = el("button", "primary");
     const sync = () => {
       const n = boxes.filter((b) => b.checked).length;
-      add.textContent = n ? `Add ${n}` : "Add";
-      add.disabled = !n || n > room;
+      const more = boxes.filter((b, i) => b.checked && !olds[i]).length;
+      add.textContent = !n ? "Add" : more ? `Add ${n}` : `Update ${n}`;
+      add.disabled = !n || more > room;
       all.textContent = n === boxes.length ? "Untick all" : "Tick all";
-      count.textContent = [n > room ? `There is room for ${room} more.` : "", ...notes].filter(Boolean).join(" ");
+      count.textContent = [more > room ? `There is room for ${room} more.` : "", ...notes].filter(Boolean).join(" ");
     };
     list.onchange = sync;
     all.onclick = () => {
@@ -281,14 +301,21 @@ function chooseBrushes(m: BrushMenu, found: ReadyBrush[], room: number, notes: s
       add.disabled = true;
       add.textContent = "Adding…";
       try {
-        const saved = await saveBrushes(found.filter((_, i) => boxes[i].checked), m.assets);
+        const picked = found.flatMap((b, i) => (boxes[i].checked ? [{ b, old: olds[i] }] : []));
+        const saved = await saveBrushes(picked.map((p) => p.b), m.assets);
         const ed = m.editor;
+        // Lines already drawn carry their own brush, so they keep their look.
+        const updated = saved.filter((b, i) => picked[i].old && !ed.brushes.some((o) => sameBrush(o.brush, b.brush)));
+        ed.brushes = ed.brushes.map((o) => {
+          const i = picked.findIndex((p) => p.old && sameBrush(p.old.brush, o.brush));
+          return i >= 0 && updated.includes(saved[i]) ? saved[i] : o;
+        });
         const fresh = saved.filter((b, i) => !ed.brushes.some((o) => sameBrush(o.brush, b.brush)) && saved.findIndex((o) => sameBrush(o.brush, b.brush)) === i);
         ed.brushes = [...ed.brushes, ...fresh].slice(0, MAX_BRUSHES);
         close();
         ed.setBrush(saved[0].brush);
         m.changed();
-        m.ui.toast(fresh.length ? `Added ${fresh.length === 1 ? fresh[0].name : `${fresh.length} brushes`} to Mine` : "You already have these brushes");
+        m.ui.toast(!fresh.length && updated.length ? `Updated ${updated.length === 1 ? updated[0].name : `${updated.length} brushes`}` : fresh.length ? `Added ${fresh.length === 1 ? fresh[0].name : `${fresh.length} brushes`} to Mine` : "You already have these brushes");
         m.reopen("mine");
       } catch (err) {
         console.warn("brushes not saved", err);

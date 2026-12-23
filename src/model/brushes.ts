@@ -83,7 +83,7 @@ export const BRUSHES: readonly Brush[] = [
   { id: "leaves", name: "Leaves", group: "comic", size: 18, layers: [{ kind: "stamp", tip: "leaves", a: 0.95, spacing: 0.2, size: 0.8, scatter: 0.3, vary: 0.35 }] },
   { id: "grass", name: "Grass", group: "comic", size: 16, layers: [{ kind: "stamp", tip: "grass", a: 1, spacing: 0.3, size: 1.5, vary: 0.35, turn: "never" }] },
   { id: "hatching", name: "Hatching", group: "comic", size: 14, layers: [{ kind: "fill", a: 1, grain: "hatch" }] },
-  { id: "lace", name: "Lace", group: "comic", size: 10, layers: [{ kind: "stamp", tip: "lace", a: 1, spacing: 0.98, turn: "follow" }] },
+  { id: "lace", name: "Lace", group: "comic", size: 10, layers: [{ kind: "stamp", tip: "lace", a: 1, spacing: 0.875, turn: "follow" }] },
   { id: "dust", name: "Sparkle dust", group: "comic", size: 16, layers: [{ kind: "stamp", tip: "dust", a: 1, spacing: 0.5, size: 0.9, scatter: 0.45, vary: 0.5, turn: "never" }] },
 
   { id: "airbrush", name: "Airbrush", group: "effects", size: 16, layers: [{ kind: "stamp", tip: "soft", a: 0.09, spacing: 0.08 }] },
@@ -127,7 +127,7 @@ export type StrokeBrush = string | TipBrush;
 export const MIN_SPACING = 0.05;
 export const TIP_SIZE = 9;
 /** Longest thinning end, in widths. */
-export const MAX_ENDS = 12;
+export const MAX_ENDS = 16;
 export const MAX_BRUSHES = 60;
 export const BRUSH_SIZES = { min: 0.5, max: 4, step: 0.25 } as const;
 
@@ -280,7 +280,9 @@ export function stampsAlong(
   if (last && start + end > long) [start, end] = [(start * long) / (start + end), (end * long) / (start + end)];
   const swell = (at: number) => {
     const k = Math.min(1, start ? at / start : 1, end ? (long - at) / end : 1);
-    return 0.12 + 0.88 * Math.sin((Math.max(0, k) * Math.PI) / 2);
+    // Between a straight taper and one that eases in and out, as in Procreate's previews.
+    const t = Math.max(0, k);
+    return 0.06 + 0.94 * (t + t * t * (3 - 2 * t)) * 0.5;
   };
   const put = (x: number, y: number, p: number, dir: number, along: number) => {
     const force = pressure ? Math.max(0.05, Math.min(1, p)) : 1;

@@ -756,11 +756,12 @@ On a Xiaomi, a toolbar tap within about 550 ms of a line that ended with the fin
 
 Josh asked for imported Procreate brushes to look closer to the originals, above all the popular ones. Procreate's engine is private and its numbers don't say how wide a line ends up. But every brush file holds a picture of a line.
 
-- **Matched by measuring.** Import measures the line in that preview, draws the same line with our stamps, and sets the brush's width and thinning ends (`ends`, at most 6 widths) from the difference. Without a preview, the numbers in the file are used.
-- **Texture.** Brightness, contrast and depth are baked into the saved grain. Paper that stays still under the line keeps its real size (`grainSize`). A shape stamped many times on one spot becomes one denser tip, so drawing costs nothing extra.
+- **Matched by measuring.** Import measures the line in that preview, draws the same line with our stamps, and sets the brush's width, thinning ends (`ends`, at most 16 widths) and darkness from the difference. Without a preview, the numbers in the file are used.
+- **Texture.** Brightness, contrast and depth are baked into the saved grain. Slow changes from light to dark are taken out first, because a repeated texture shows them as bands. When Procreate takes a random part of the texture for each stamp, the pieces are shuffled, and a line of separate marks gets wider gaps instead of a paler gray. Paper that stays still under the line keeps its real size (`grainSize`). A shape stamped many times on one spot becomes one denser tip, so drawing costs nothing extra.
 - **Pressure.** `thin` says how much a pen changes the width. The thin ends are only added when there is no pen pressure, or a pen would thin them twice.
 - **Shapes kept inside Procreate** belong to Procreate. Those brushes get a tip or paper of Whitey's own, picked by name, and the import window says so.
 - **Not carried over:** wet mixing, dual brushes, tilt and color changes.
+- **Importing again** updates a brush of the same name and tip instead of adding a double. Lines already drawn keep the brush they carry.
 - **Whitey's own.** Pencil, Soft pencil and Dry ink have new recipes, and Monoline, Square brush (a flat tip that turns with the stroke) and Gritty brush are new, chosen because 6B Pencil, Dry Ink, Monoline and Blackburn keep coming up in artists' lists of favorites. The old recipes stay in the app under their old ids, out of the menu, so finished boards don't change. Saved pens move to the new ones.
 - **Comic tab.** Josh asked what was still missing. Comic artists' guides and forums kept naming clouds, foliage, grass, hatching, lace and sparkles, so he chose those six in a tab of their own. Grass always stands upright and lace follows the line. Smudging is left out: lines are separate objects, so nothing mixes.
 - Format 20.

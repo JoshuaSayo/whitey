@@ -89,7 +89,7 @@ test("every brush paints, looks the same after a move, and exports to PNG and SV
   await page.evaluate(() => (window as any).whitey.editor.setLook({ pattern: "none" }));
   const ids = await page.evaluate(async () => {
     const { editor } = (window as any).whitey;
-    const ids = "pencil soft-pencil charcoal pastel crayon brush-pen calligraphy dry-ink comic-ink marker watercolor wash gouache oil airbrush spray splatter halftone glow stars graphite soft-graphite rough-ink monoline gritty".split(" ");
+    const ids = "pencil soft-pencil charcoal pastel crayon brush-pen calligraphy dry-ink comic-ink marker watercolor wash gouache oil airbrush spray splatter halftone glow stars graphite soft-graphite rough-ink monoline gritty square clouds leaves grass hatching lace dust".split(" ");
     editor.commit(ids.map((brush, i) => ({
       id: "s" + i, type: "stroke", color: "#26262e", width: 14, pressure: false, brush,
       points: [-300 + (i % 5) * 120, -150 + Math.floor(i / 5) * 80, 0.5, -230 + (i % 5) * 120, -120 + Math.floor(i / 5) * 80, 0.5],
@@ -287,6 +287,28 @@ test("two brushes of a set that share a tip are both added", async ({ page }) =>
     return shots;
   });
   expect(sized === plain).toBe(true);
+});
+
+test("importing a brush again updates hers instead of adding a double", async ({ page }) => {
+  await open(page);
+  await picker(page);
+  await page.getByRole("tab", { name: "Mine" }).click();
+  const file = { name: "Ring.brushset", buffer: zip({ "A/Shape.png": ring(true) }) };
+  await add(page, [file]);
+  const dialog = page.locator(".brush-import-dialog");
+  await dialog.getByRole("button", { name: "Add 1" }).click();
+  await expect(page.locator(".brush-tile")).toHaveCount(1);
+  // As an earlier version read it.
+  const now = await page.evaluate(() => {
+    const { editor: ed } = (window as any).whitey, [b] = ed.brushes;
+    ed.brushes = [{ ...b, brush: { ...b.brush, spacing: 0.9 } }];
+    return b.brush.spacing;
+  });
+  await add(page, [file]);
+  await expect(dialog).toContainText("Updates yours");
+  await dialog.getByRole("button", { name: "Update 1" }).click();
+  await expect(page.locator(".brush-tile")).toHaveCount(1);
+  expect(await page.evaluate(() => (window as any).whitey.editor.brushes.map((b: any) => b.brush.spacing))).toEqual([now]);
 });
 
 test("on a phone, a tap on the toolbar right after a line reaches the button", async ({ browser }) => {

@@ -12,7 +12,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 
 ## 0.2.8
 
-- Brushes from Procreate look much closer to the originals: the width, thin ends and texture now follow the preview saved in each brush.
+- Brushes from Procreate look much closer to the originals: the width, thin ends, darkness and texture now follow the preview saved in each brush. Import a file again to update brushes you already added.
 - Procreate brushes whose shape stays inside Procreate can be added too. Whitey uses a similar shape of its own and tells you which ones.
 - Pencil, Soft pencil and Dry ink are redrawn to look more like the real thing. Lines you already drew stay as they are.
 - New brushes: Monoline for even lines, Square brush for flat, square-ended strokes, and Gritty brush for textured painting.
