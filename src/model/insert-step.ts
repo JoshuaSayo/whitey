@@ -1,3 +1,4 @@
+import { redrawn } from "./sketch";
 import { captureNew, isBoardFrame } from "./board-frames";
 import { followTargets, isConnector, type Connected } from "./connectors";
 import { bboxIntersects, inflate, itemBBox, itemsBBox, localBox, translateItem } from "./geometry";
@@ -99,7 +100,7 @@ export function planInsertStep(items: readonly Item[], id: string, target: Step,
   // Recompute elbows and label positions for the new endpoints.
   const { link: _link, jump: _jump, ...style } = line;
   const first: Connected = { ...line, frameId, connector: { route, heads, from, to: step.id, label } };
-  const second: Connected = { ...style, frameId, id: newId("s"), connector: { route, heads, from: step.id, to } };
+  const second: Connected = { ...redrawn(style), frameId, id: newId("s"), connector: { route, heads, from: step.id, to } };
   const split = [...board.slice(0, index), first, second, step, ...board.slice(index + 1)];
   const next = followTargets(captureNew(items, split));
   // Editor.commit captures new marks against the original frame positions.

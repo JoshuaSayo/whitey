@@ -27,7 +27,7 @@ const path = require("node:path");
       const note = (id, text, y, color) => ({
         type:"note", frameId:"todo", id, text, x:829, y, w:232, h:145, fontSize:20, color,
       });
-      localStorage.setItem("whitey.workspace", JSON.stringify({format:"whitey", version:16, view:{x:0,y:0,zoom:1}, items:[
+      localStorage.setItem("whitey.workspace", JSON.stringify({format:"whitey", version:21, view:{x:0,y:0,zoom:1}, items:[
         frame("trip", "A day in Japan", 49, 723, 1),
         frame("todo", "Travel checklist", 799, 294, 2),
         step("train", "rect", 78, 326, 144, 98, "#9b5118", "Leave Tokyo"),
@@ -51,7 +51,7 @@ const path = require("node:path");
     };
     await shot("frames");
     await page.keyboard.press("Control+f");
-    await page.locator(".find-unchecked").click();
+    await page.locator(".find-unchecked:not(.find-boards)").click();
     await page.locator(".find-task-list button").first().waitFor();
     await shot("tasks");
     await page.locator(".find-close").click();
@@ -66,5 +66,17 @@ const path = require("node:path");
     await page.locator(".step-room input").check();
     await page.locator(".insert-step .primary:enabled").waitFor({ timeout: 3000 });
     await shot("insert");
+    // The same trip, turned hand-drawn with the button she would use. Reloading brings the sample board back.
+    await page.reload();
+    await page.waitForFunction(() => window.whitey?.editor.items.length === 11);
+    await page.evaluate(() => {
+      const ed = window.whitey.editor;
+      ed.setTool("lasso");
+      ed.selectExact(ed.items.filter(it => it.frameId === "trip").map(it => it.id));
+    });
+    await page.locator("#contextbar").getByRole("button", { name:"Hand-drawn", exact:true }).click();
+    await page.evaluate(() => window.whitey.editor.selectExact(["lake"]));
+    await page.waitForFunction(() => window.whitey.editor.items.filter(it => it.sketch).length === 7);
+    await shot("drawn");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

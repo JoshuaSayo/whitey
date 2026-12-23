@@ -3,6 +3,7 @@ import { isConnector } from "../model/connectors";
 import { bboxIntersects, inflate, itemBBox, itemsBBox } from "../model/geometry";
 import { newId } from "../model/ids";
 import { planInsertStep } from "../model/insert-step";
+import { newSketch } from "../model/sketch";
 import { fitShapeLabel } from "../model/shape-label";
 import { isHidden, type NoteItem, type ShapeItem } from "../model/types";
 import { noteLayout, paperColor, type Renderer } from "../render/renderer";
@@ -16,6 +17,8 @@ export function openInsertStep(ui: WhiteyUI, ed: Editor, renderer: Renderer, ite
   if (!board.includes(item) || !selection.has(item.id)) return;
   const { from, to } = item.connector;
   const stepId = newId();
+  // The new box matches the arrow it goes into.
+  const look = item.sketch ? { sketch: newSketch() } : {};
   ui.openDialog((root, close) => {
     root.classList.add("insert-step");
     root.innerHTML = `
@@ -67,7 +70,7 @@ export function openInsertStep(ui: WhiteyUI, ed: Editor, renderer: Renderer, ite
         text, color: ed.noteColor, fontSize: 18 };
       const target = kind === "note" ? { ...note, h: Math.max(note.h, noteLayout(ctx, note).height) } :
         fitShapeLabel({ id: stepId, type: "shape", kind: "rect", x1: 0, y1: 0, x2: 148, y2: 76,
-          fill: true, width: 2, color: item.color }, text);
+          fill: true, width: 2, color: item.color, ...look }, text);
       preview = planInsertStep(board, item.id, target, room.checked);
       for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.kind === kind));
       room.parentElement!.hidden = !preview.needsRoom;

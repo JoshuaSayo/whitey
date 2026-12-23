@@ -1,5 +1,6 @@
 // Pure helpers for copy and paste of board items. No DOM.
 
+import { redrawn } from "./sketch";
 import { portableItem } from "./portable";
 import { isBoardFrame } from "./board-frames";
 import { bindPanel, isPanel, resolvePanels } from "./masks";
@@ -68,7 +69,7 @@ export function parseClip(json: string, options?: { strict: boolean }): Item[] |
 export function withNewIds(items: readonly Item[]): Item[] {
   const groups = new Map<string, string>();
   const copies = clipContents(items).map((it) => {
-    const copy: Item = { ...it, id: newId(it.type[0]) };
+    const copy: Item = { ...redrawn(it), id: newId(it.type[0]) };
     if (it.groupId) {
       if (!groups.has(it.groupId)) groups.set(it.groupId, newId("g"));
       copy.groupId = groups.get(it.groupId);

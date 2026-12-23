@@ -37,6 +37,7 @@ import { FontStore } from "./editor/fonts";
 import { CLASSIC, type FontEntry } from "./model/fonts";
 import { addFontFiles, pickFontFiles } from "./ui/fonts";
 import videoLicense from "../node_modules/mediabunny/LICENSE?raw";
+import roughLicense from "../node_modules/roughjs/LICENSE?raw";
 import fontLicenses from "./assets/fonts/OFL.txt?raw";
 import { Autosaver, type SaveStatus } from "./editor/autosave";
 import { Editor, PEN_COLORS, PEN_WIDTHS, type Tool } from "./editor/editor";
@@ -395,6 +396,7 @@ export class WhiteyApp implements AppActions {
       clearTimeout(picturesTimer);
       picturesTimer = setTimeout(() => this.boardsPanel.refresh(), 400);
     });
+    this.renderer.onPicturesLost = () => this.layers.refreshAllThumbnails();
     this.fonts.onChange(() => {
       this.renderer.fontsChanged();
       this.layers.refreshTextThumbnails();
@@ -2316,6 +2318,7 @@ export class WhiteyApp implements AppActions {
     ed.brush = currentBrush(cleanBrush(s.brush));
     ed.brushSizes = cleanBrushSizes(s.brushSizes);
     ed.dash = s.dash === true;
+    ed.sketchy = s.sketchy === true;
     ed.opacity = sanitizeOpacity(s.opacity) ?? 1;
     if (size(s.hlWidthIndex)) ed.hlWidthIndex = s.hlWidthIndex!;
     if (s.eraserMode === "precise" || s.eraserMode === "whole") ed.eraserMode = s.eraserMode;
@@ -2353,6 +2356,7 @@ export class WhiteyApp implements AppActions {
       brushSizes: Object.keys(ed.brushSizes).length ? ed.brushSizes : undefined,
       brushes: ed.brushes.length ? ed.brushes : undefined,
       dash: ed.dash || undefined,
+      sketchy: ed.sketchy || undefined,
       opacity: ed.opacity < 1 ? ed.opacity : undefined,
     });
     this.scheduleSettingsSave();
@@ -2657,7 +2661,11 @@ export class WhiteyApp implements AppActions {
       video.className = "about-fonts";
       video.innerHTML = "<summary>Video export · Mediabunny 1.66.7 (MPL 2.0)</summary><pre></pre>";
       video.querySelector("pre")!.textContent = "Source available at https://www.npmjs.com/package/mediabunny/v/1.66.7\n\n" + videoLicense;
-      root.append(p, credits, video, actions);
+      const rough = document.createElement("details");
+      rough.className = "about-fonts";
+      rough.innerHTML = "<summary>Hand-drawn shapes · Rough.js 4.6.6 (MIT)</summary><pre></pre>";
+      rough.querySelector("pre")!.textContent = "Includes hachure-fill, path-data-parser, points-on-curve and points-on-path by the same author, under the same license (Copyright (c) 2020 and 2023 Preet Shihn).\n\n" + roughLicense;
+      root.append(p, credits, video, rough, actions);
     });
   }
 }

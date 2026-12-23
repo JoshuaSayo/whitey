@@ -1,3 +1,4 @@
+import { canSketch, withSketch } from "../model/sketch";
 import { brushKey, brushWidth, cleanBrushSizes, type MyBrush, type StrokeBrush } from "../model/brushes";
 import { frameProtection, focusedEdit } from "../model/frame-focus";
 import { captureNew, frameMembers, isBoardFrame } from "../model/board-frames";
@@ -217,6 +218,8 @@ export class Editor {
   spots: readonly Spot[] = [];
   shapeKind: ShapeKind | "connector" | "boardFrame" = "rect";
   shapeFill = false;
+  /** New shapes and connectors look hand-drawn. */
+  sketchy = false;
   /** The select tool drags a rectangle instead of drawing a freeform lasso. */
   lassoRect = false;
   eraserMode: EraserMode = "precise";
@@ -724,6 +727,23 @@ export class Editor {
     this.dash = !this.dash;
     this.emit("tool");
     return this.dash;
+  }
+
+  /** A shape made from her own pen line follows the Hand-drawn switch too. */
+  inHand(shape: ShapeItem): ShapeItem {
+    return this.sketchy ? withSketch(shape, true) : shape;
+  }
+
+  /** Selected shapes and connectors that can be clean or hand-drawn. */
+  selectedShapes(): ShapeItem[] {
+    return this.items.filter((it): it is ShapeItem => this.selection.has(it.id) && canSketch(it));
+  }
+
+  /** Make the selected shapes clean, or hand-drawn. Shapes that are hand-drawn already get a new wobble with `again`. */
+  sketchSelection(on: boolean, again = false): void {
+    const next = this.items.map((it) =>
+      this.selection.has(it.id) && canSketch(it) && (on ? again || !it.sketch : !!it.sketch) ? withSketch(it, on) : it);
+    if (next.some((it, i) => it !== this.items[i])) this.commit(next, on ? (again ? "Draw again" : "Hand-drawn") : "Clean shapes");
   }
 
   /** Opacity of the selected ink, shapes and pictures, or of new ink and shapes when nothing is selected. */

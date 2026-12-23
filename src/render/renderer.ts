@@ -1,11 +1,12 @@
-import { drawBrush, setBrushTips } from "./brush";
+import { drawBrush, drawKept, forgetBrushPictures, setBrushTips } from "./brush";
 import { shapeVertices } from "../model/geometry";
-import { measuredLabel } from "./shape-label";
+import { inkedBBox, handDrawn, type HandDrawn } from "../model/hand-drawn";
+import { labelFont, measuredLabel, resetShapeLabels } from "./shape-label";
 import { photoHeight } from "../model/edge";
 import { checklistLineAt, hasList, layoutNote } from "../model/checklist";
 import { isBoardFrame } from "../model/board-frames";
 import { fadeStrength } from "../model/aids";
-import { drawPose } from "./pose";
+import { drawPose, forgetPosePictures } from "./pose";
 import { lettered, insideWidth, letterHeight } from "../model/lettering";
 import { paintLetter } from "./lettering";
 import { frameState } from "../model/types";
@@ -165,6 +166,7 @@ let noteCache = new WeakMap<NoteItem, ReturnType<typeof layoutNote>>();
 export function resetTextLayout(): void {
   layoutCache = new WeakMap();
   noteCache = new WeakMap();
+  resetShapeLabels();
 }
 
 /** A note created at high zoom may be narrower than two fixed paper margins. */
@@ -252,6 +254,8 @@ export class Renderer {
   private measureCtx = document.createElement("canvas").getContext("2d")!;
   /** Device pixels per board unit while drawing an export (null: the screen's zoom × dpr). */
   private exportScale: number | null = null;
+  /** The graphics process restarted: small previews elsewhere must be drawn again too. */
+  onPicturesLost = () => {};
 
   constructor(
     private readonly editor: Editor,
@@ -263,7 +267,24 @@ export class Renderer {
       this.mainDirty = this.overlayDirty = true;
       this.schedule();
     };
-    setBrushTips((name) => assets.bitmap(name), again);
+    // The graphics process can restart at any time, as after a driver update. Every canvas is blank then,
+    // also the small ones that brushes and shadows are drawn from.
+    let telling = false;
+    const lost = () => {
+      forgetBrushPictures();
+      forgetPosePictures();
+      this.shadows.clear();
+      this.badge = undefined;
+      again();
+      if (telling) return;
+      telling = true;
+      setTimeout(() => {
+        telling = false;
+        this.onPicturesLost();
+      });
+    };
+    for (const c of [main, overlay]) c.addEventListener("contextrestored", lost);
+    setBrushTips((name) => assets.bitmap(name), again, lost);
     assets.onLoaded(again);
     this.mainCtx = main.getContext("2d", { alpha: false })!;
     this.overlayCtx = overlay.getContext("2d")!;
@@ -1120,7 +1141,7 @@ export class Renderer {
     const ox = (cssW - aw * k) / 2 - area.minX * k;
     const oy = (cssH - ah * k) / 2 - area.minY * k;
     ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy);
-    const items = this.editor.items.filter((it) => !isHidden(it) && bboxIntersects(itemBBox(it), area));
+    const items = this.editor.items.filter((it) => !isHidden(it) && bboxIntersects(inkedBBox(it), area));
     this.drawItemsAt(ctx, items, dpr * k);
   }
 
@@ -1259,6 +1280,86 @@ export function shapeDash(s: ShapeItem): number[] {
   return [on, off];
 }
 
+const sketchPaths = new Map<string, Path2D>();
+function sketchPath(d: string): Path2D {
+  let path = sketchPaths.get(d);
+  if (!path) {
+    if (sketchPaths.size >= 900) sketchPaths.clear();
+    sketchPaths.set(d, path = new Path2D(d));
+  }
+  return path;
+}
+/** Each shape keeps its own paths, so a board with more shapes than the shared list holds doesn't rebuild them every frame. */
+const sketchParts = new WeakMap<HandDrawn, { line: Path2D; heads: Path2D | null }>();
+function partsOfSketch(h: HandDrawn) {
+  let parts = sketchParts.get(h);
+  if (!parts) sketchParts.set(h, parts = { line: sketchPath(h.line), heads: h.heads ? sketchPath(h.heads) : null });
+  return parts;
+}
+
+/** A hand-drawn shape's shading, outline and arrowheads, with the color, width and dashes already set. */
+function drawSketch(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
+  const h = handDrawn(s);
+  const { line, heads } = partsOfSketch(h);
+  const shade = (to: CanvasRenderingContext2D) => {
+    to.lineJoin = to.lineCap = "round";
+    to.strokeStyle = s.color;
+    to.lineWidth = h.shadeWidth;
+    to.setLineDash([]);
+    to.stroke(sketchPath(h.shade));
+  };
+  ctx.save();
+  ctx.translate(h.x, h.y);
+  // Wobbly outlines and up to a hundred or more pencil lines are far too slow to draw again in
+  // every frame while she moves around or drags something on a full board. Labels stay sharp text.
+  // Lines and connectors stay paths: they are quick, and their box is mostly empty.
+  const straight = s.kind === "line" || s.kind === "arrow";
+  // `reach` counts from the clean shape's box, which already has room for half its line.
+  const area = inflate({ minX: 0, minY: 0, maxX: Math.abs(s.x2 - s.x1), maxY: Math.abs(s.y2 - s.y1) }, h.reach + s.width / 2 + 1);
+  if (!straight && ctx.globalAlpha === 1) {
+    drawKept(ctx, `${h.look}|${s.color}`, area, (to) => {
+      if (h.shade) {
+        to.save();
+        to.globalAlpha = h.shadeAlpha;
+        shade(to);
+        to.restore();
+      }
+      to.lineJoin = to.lineCap = "round";
+      to.strokeStyle = s.color;
+      to.lineWidth = s.width;
+      to.setLineDash(shapeDash(s));
+      to.stroke(line);
+    });
+    ctx.restore();
+    return;
+  }
+  if (h.shade) {
+    // See-through: the shading shows through the outline, so it needs a picture of its own.
+    ctx.save();
+    ctx.globalAlpha *= h.shadeAlpha;
+    drawKept(ctx, `${h.look}|${s.color}|shade`, area, shade);
+    ctx.restore();
+  }
+  ctx.stroke(line);
+  if (heads) {
+    ctx.setLineDash([]);
+    ctx.stroke(heads);
+  }
+  ctx.restore();
+}
+
+function drawLabel(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
+  if (!s.label) return;
+  const l = measuredLabel(ctx, s);
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = s.color;
+  ctx.font = labelFont(s, l.size);
+  l.lines.forEach((line, i) => ctx.fillText(line, l.x, l.top + i * l.step, l.width));
+  ctx.restore();
+}
+
 export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   if (s.frame) {
     const x = Math.min(s.x1,s.x2), y = Math.min(s.y1,s.y2);
@@ -1304,9 +1405,10 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
     ctx.lineWidth = s.width;
     ctx.lineJoin = ctx.lineCap = "round";
     ctx.setLineDash(shapeDash(s));
-    ctx.stroke(new Path2D(path.d));
+    if (s.sketch) drawSketch(ctx, s);
+    else ctx.stroke(new Path2D(path.d));
     ctx.setLineDash([]);
-    for (const [a, b, c] of path.heads) {
+    if (!s.sketch) for (const [a, b, c] of path.heads) {
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
@@ -1323,7 +1425,7 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
       ctx.lineWidth = 1.3;
       ctx.stroke();
       ctx.fillStyle = "#302c46";
-      ctx.font = "600 " + path.fontSize + "px sans-serif";
+      ctx.font = labelFont(s, path.fontSize);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(s.connector.label, box.minX + w / 2, box.minY + h / 2, w - path.fontSize);
@@ -1339,6 +1441,12 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   ctx.strokeStyle = s.color;
+  if (s.sketch) {
+    drawSketch(ctx, s);
+    drawLabel(ctx, s);
+    if (see || s.dash) ctx.restore();
+    return;
+  }
   const minX = Math.min(s.x1, s.x2);
   const minY = Math.min(s.y1, s.y2);
   const w = Math.abs(s.x2 - s.x1);
@@ -1371,16 +1479,7 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
     ctx.restore();
   }
   ctx.stroke();
-  if (s.label) {
-    const l = measuredLabel(ctx,s);
-    ctx.save();
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = s.color;
-    ctx.font = "600 "+l.size+"px sans-serif";
-    l.lines.forEach((line,i)=>ctx.fillText(line,l.x,l.top+i*l.step,l.width));
-    ctx.restore();
-  }
+  drawLabel(ctx, s);
   if (see || s.dash) ctx.restore();
 }
 

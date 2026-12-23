@@ -117,7 +117,9 @@ test("every brush paints, looks the same after a move, and exports to PNG and SV
     w.lastShot = now;
     return last?.length === now.length ? now.reduce((most: number, v: number, i: number) => Math.max(most, Math.abs(v - last[i])), 0) : -1;
   }, ms);
+  // On a slow computer some lines are still simple ones, waiting for their turn to be painted.
   await shot();
+  await expect.poll(() => shot()).toBe(0);
   await page.evaluate(() => {
     const { editor: ed } = (window as any).whitey;
     ed.commit(ed.items.map((it: any) => ({ ...it, points: it.points.map((v: number, i: number) => (i % 3 === 2 ? v : v + 128)) })), "Move");
@@ -311,6 +313,52 @@ test("importing a brush again updates hers instead of adding a double", async ({
   expect(await page.evaluate(() => (window as any).whitey.editor.brushes.map((b: any) => b.brush.spacing))).toEqual([now]);
 });
 
+test("closing the import window while it works adds nothing", async ({ page }) => {
+  await open(page);
+  await picker(page);
+  await page.getByRole("tab", { name: "Mine" }).click();
+  await add(page, [{ name: "Set.brushset", buffer: zip({ "A/Shape.png": ring(true), "B/Shape.png": png(32, (x) => (x > 8 ? 255 : 0)) }) }]);
+  const dialog = page.locator(".brush-import-dialog");
+  await expect(dialog.getByRole("button", { name: "Add 2" })).toBeEnabled();
+  const label = await dialog.evaluate((d) => {
+    const [, cancel, go] = d.querySelectorAll<HTMLButtonElement>(".actions button");
+    go.click();
+    const label = go.textContent;
+    cancel.click();
+    return label;
+  });
+  expect(label).toBe("Adding 1 of 2…");
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as any).whitey.editor.brushes.length)).toBe(0);
+});
+
+test("lines stay smooth and whole when zoomed far out", async ({ page }) => {
+  await open(page);
+  const seen = await page.evaluate(async () => {
+    const { editor: ed } = (window as any).whitey, c = document.querySelector("canvas")!, wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    ed.setLook({ pattern: "none" });
+    ed.setView({ x: -100, y: -100, zoom: 1 });
+    ed.commit(["hatching"].map((brush) => ({ id: brush, type: "stroke", color: "#26262e", width: 38, pressure: false, brush, points: Array.from({ length: 21 }, (_, k) => [k * 40, 900 + 50 * Math.sin(k / 3), 0.5]).flat() })), "Test");
+    await wait(500);
+    const at = (zoom: number) => ed.setView({ x: -400, y: -100, zoom });
+    // Brightness of a line, spot by spot along its middle.
+    const along = (y0: number) => {
+      const k = c.width / innerWidth, { x, y, zoom } = ed.view;
+      return Array.from({ length: 60 }, (_, i) => {
+        const wx = 100 + i * 10, wy = y0 + 50 * Math.sin(wx / 120);
+        return c.getContext("2d")!.getImageData(Math.round((wx - x) * zoom * k), Math.round((wy - y) * zoom * k), 1, 1).data[0];
+      });
+    };
+    for (let i = 1; i <= 10; i++) { at(1 - 0.074 * i); await wait(16); }
+    await wait(600);
+    const hatch = along(900);
+    return { spread: Math.max(...hatch) - Math.min(...hatch), dark: Math.max(...hatch) };
+  });
+  // Without care the hatching turns solid here and vanishes there.
+  expect(seen.spread).toBeLessThan(40);
+  expect(seen.dark).toBeLessThan(200);
+});
+
 test("on a phone, a tap on the toolbar right after a line reaches the button", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true });
   await page.addInitScript(() => localStorage.setItem("whitey.e2e.mobile", "1"));
@@ -405,4 +453,90 @@ test("on a phone, a tap Android swallows after a quick line still works, once", 
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => [(window as any).pens, (window as any).whitey.editor.tool])).toEqual([1, "pen"]);
   await page.close();
+});
+
+test("brush lines come back after the graphics process restarts, on the board and in exports", async ({ page }) => {
+  await open(page);
+  const dark = () => page.evaluate(async () => {
+    const { editor: ed, renderer } = (window as any).whitey;
+    const count = (c: HTMLCanvasElement, w: number, h: number) => ["graphite", "charcoal", "lace", "leaves", "hatching", "halftone"].map((_, i) => {
+      const d = c.getContext("2d")!.getImageData(((60 + (i % 3) * 280) / 900) * w, ((100 + Math.floor(i / 3) * 110) / 600) * h, (200 / 900) * w, (80 / 600) * h).data;
+      let n = 0;
+      for (let k = 0; k < d.length; k += 4) if (d[k] < 200) n++;
+      return n;
+    });
+    // As in an export: painted on a canvas of its own.
+    const own = document.createElement("canvas");
+    own.width = 900;
+    own.height = 600;
+    const ctx = own.getContext("2d")!;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, 900, 600);
+    renderer.drawItemsAt(ctx, ed.items, 1);
+    const board = document.querySelector("canvas")!, k = board.width / innerWidth;
+    return [...count(board, 900 * k, 600 * k), ...count(own, 900, 600)];
+  });
+  await page.evaluate(() => {
+    const { editor: ed } = (window as any).whitey;
+    ed.setLook({ pattern: "none" });
+    ed.setView({ x: 0, y: 0, zoom: 1 });
+    ed.commit(["graphite", "charcoal", "lace", "leaves", "hatching", "halftone"].map((brush, i) => ({
+      id: "s" + i, type: "stroke", color: "#26262e", width: 30, pressure: false, brush,
+      points: [60 + (i % 3) * 280, 120 + Math.floor(i / 3) * 110, 0.5, 260 + (i % 3) * 280, 150 + Math.floor(i / 3) * 110, 0.5],
+    })), "Test");
+    ed.selection = new Set();
+  });
+  await page.waitForTimeout(500);
+  const before = await dark();
+  expect(Math.min(...before)).toBeGreaterThan(300);
+  // The browser here has no graphics chip to restart. This is what a restart does: every canvas goes blank, then says so.
+  await page.evaluate(() => {
+    const make = CanvasRenderingContext2D.prototype.drawImage, fill = CanvasRenderingContext2D.prototype.createPattern;
+    const old = new Set<any>(), seen = (c: any) => { if (c instanceof HTMLCanvasElement && !c.isConnected) old.add(c); };
+    CanvasRenderingContext2D.prototype.drawImage = function (this: any, ...a: any[]) { seen(a[0]); return (make as any).apply(this, a); };
+    CanvasRenderingContext2D.prototype.createPattern = function (this: any, ...a: any[]) { seen(a[0]); return (fill as any).apply(this, a); };
+    const { editor: ed } = (window as any).whitey;
+    ed.commit(ed.items.map((i: any) => ({ ...i, color: "#26262f" })), "Color");
+    (window as any).blank = () => {
+      for (const c of [...old, ...document.querySelectorAll("canvas")]) c.width = c.width;
+      document.querySelector("canvas")!.dispatchEvent(new Event("contextrestored"));
+      return old.size;
+    };
+  });
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as any).blank())).toBeGreaterThan(3);
+  await page.waitForTimeout(500);
+  const after = await dark();
+  after.forEach((n, i) => expect(n).toBeGreaterThan(before[i] * 0.8));
+});
+
+test("a small preview of a full board makes no picture for each brush line", async ({ page }) => {
+  await open(page);
+  const [preview, large, painted] = await page.evaluate(() => {
+    const { renderer } = (window as any).whitey, make = OffscreenCanvas.prototype.transferToImageBitmap;
+    let made = 0;
+    OffscreenCanvas.prototype.transferToImageBitmap = function () { made++; return make.call(this); };
+    // Lines that look the same share a picture, so each has its own width.
+    const items = Array.from({ length: 60 }, (_, i) => ({
+      id: "p" + i, type: "stroke", color: "#26262e", width: 14 + i / 50, pressure: false, brush: ["watercolor", "graphite", "lace", "charcoal"][i % 4],
+      points: [20 + (i % 6) * 190, 30 + Math.floor(i / 6) * 75, 0.5, 170 + (i % 6) * 190, 50 + Math.floor(i / 6) * 75, 0.5],
+    }));
+    const draw = (k: number) => {
+      const c = document.createElement("canvas");
+      c.width = 1200 * k;
+      c.height = 800 * k;
+      const ctx = c.getContext("2d")!;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.scale(k, k);
+      made = 0;
+      renderer.drawItemsAt(ctx, items, k);
+      return [made, ctx.getImageData(0, 0, c.width, c.height).data.filter((v: number, i: number) => i % 4 === 0 && v < 225).length];
+    };
+    const small = draw(0.2), big = draw(1);
+    return [small[0], big[0], small[1]];
+  });
+  expect(preview).toBe(0);
+  expect(painted).toBeGreaterThan(1000);
+  expect(large).toBe(60);
 });

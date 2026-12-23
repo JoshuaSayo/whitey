@@ -18,7 +18,7 @@ describe("frame overview",()=>{
   it("upgrades 14 in slide order without changing the paint order",()=>{
     const old=parseDocument(JSON.stringify({...board,version:14}));
     expect(old.migratedFrom).toBe(14);
-    expect(old.doc.version).toBe(20);
+    expect(old.doc.version).toBe(21);
     expect(old.doc.items.map(i=>i.id)).toEqual(["two","a","one"]);
     expect(orderedFrames([...old.doc.items].reverse()).map(i=>i.id)).toEqual(["one","two"]);
     expect(frameSlides(old.doc.items,800,600).map(s=>s.name)).toEqual(["Page · 1","Page · 2"]);

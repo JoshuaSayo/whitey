@@ -113,6 +113,8 @@ export interface ShapeItem extends BaseItem {
   fill: boolean;
   /** Turn in radians around the box center (rect/ellipse only; lines and arrows turn their end points). */
   rot?: number;
+  /** Hand-drawn look: the random number that decides this shape's wobble (src/model/hand-drawn.ts). Left out for clean shapes. */
+  sketch?: number;
   /** Dashed outline or line. */
   dash?: true;
   /** How solid the shape is, 0.1 to 0.99; left out when fully solid. */
@@ -306,7 +308,8 @@ export const DOC_FORMAT = "whitey";
 // Format 17 adds edge stickers and pictures on sticky notes.
 // 18 adds device-local destinations in another board.
 /** 19 adds brushes for pen ink. */
-export const DOC_VERSION = 20;
+/** 21 adds hand-drawn shapes. */
+export const DOC_VERSION = 21;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

@@ -1,3 +1,4 @@
+import { newSketch } from "../model/sketch";
 import { canLabel } from "../model/shape-label";
 import { frameItems, frameMembers, isBoardFrame, makeFrame } from "../model/board-frames";
 import { aidProjector, mirrorInk, type Ruler } from "../model/aids";
@@ -484,6 +485,7 @@ export class InputController {
           color: ed.color,
           width: ed.penWorldWidth(),
           fill: ed.shapeFill,
+          ...(ed.sketchy && ed.shapeKind !== "boardFrame" ? { sketch: newSketch() } : {}),
           ...inkStyle(ed),
         };
         return { kind: "shape", start: p, shape: ed.shapeKind === "boardFrame" ? { ...shape, frame: "Frame", fill: false, color: "#7153be", width: 2 } : captureInPanel(ed.interactionItems, shape, p) };
@@ -726,8 +728,9 @@ export class InputController {
     const ed = this.editor;
     const res = straighten(this.finishedPoints(g), STRAIGHTEN_MIN_PX / ed.view.zoom);
     if (!res) return;
-    const item = straightenedItem(res, g.stroke, newId("h"));
-    if (!item) return;
+    const neat = straightenedItem(res, g.stroke, newId("h"));
+    if (!neat) return;
+    const item = neat.type === "shape" ? ed.inHand(neat) : neat;
     g.snapped = { res, item };
     ed.setLive(item.type === "shape" ? { shape: this.heldShape(item) } : { stroke: item as StrokeItem });
   }

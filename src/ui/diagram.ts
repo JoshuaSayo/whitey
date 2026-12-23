@@ -88,7 +88,7 @@ export function cleanOutline(ui:WhiteyUI, ed:Editor, renderer:Renderer) {
     let value:ShapeItem | undefined;
     function pick(kind:OutlineKind) {
       for(const btn of controls.querySelectorAll("button"))btn.setAttribute("aria-pressed",String(btn.dataset.kind===kind));
-      value=asShape(stroke,kind);
+      value=ed.inHand(asShape(stroke,kind));
       preview(after,renderer,value);
       apply.disabled=false;
     }

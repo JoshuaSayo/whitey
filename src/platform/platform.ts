@@ -63,6 +63,8 @@ export interface Settings {
   noteColor?: string;
   /** New pen lines and shapes are dashed. */
   dash?: boolean;
+  /** New shapes and connectors look hand-drawn. */
+  sketchy?: boolean;
   /** The Pen tool's brush, her size per brush, and the brushes she added (src/model/brushes.ts, cleaned when read). */
   brush?: unknown;
   brushSizes?: Record<string, number>;

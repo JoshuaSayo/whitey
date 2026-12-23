@@ -126,8 +126,8 @@ export type StrokeBrush = string | TipBrush;
 /** Stamps closer than this look the same and only cost time. */
 export const MIN_SPACING = 0.05;
 export const TIP_SIZE = 9;
-/** Longest thinning end, in widths. */
-export const MAX_ENDS = 16;
+/** Longest thinning end, in widths. 0.2.8 allows 16 and shortens longer ones. */
+export const MAX_ENDS = 40;
 export const MAX_BRUSHES = 60;
 export const BRUSH_SIZES = { min: 0.5, max: 4, step: 0.25 } as const;
 
@@ -239,6 +239,8 @@ export interface Stamp {
   angle: number;
   /** 0 to 1, from pen pressure. */
   flow: number;
+  /** Which upright strip of the tip this is, out of STRIPS. Left out: the whole tip. */
+  strip?: number;
 }
 
 /** The same numbers every time, so a stroke looks the same on screen, in exports and after a move. */
@@ -276,8 +278,10 @@ export function stampsAlong(
   let long = 0;
   for (let i = 1; i < n; i++) long += Math.hypot(points[i * 3] - points[i * 3 - 3], points[i * 3 + 1] - points[i * 3 - 2]);
   // A pen thins the ends by itself. On a short line both ends share what there is.
-  let [start, end] = pressure || !o.ends ? [0, 0] : [o.ends[0] * width, last ? o.ends[1] * width : 0];
-  if (last && start + end > long) [start, end] = [(start * long) / (start + end), (end * long) / (start + end)];
+  let [start, end] = pressure || !o.ends ? [0, 0] : [o.ends[0] * width, o.ends[1] * width];
+  if (start + end > long) [start, end] = [(start * long) / (start + end), (end * long) / (start + end)];
+  // The start is already shared while drawing, so a short line doesn't jump to another thickness once it is done.
+  if (!last) end = 0;
   const swell = (at: number) => {
     const k = Math.min(1, start ? at / start : 1, end ? (long - at) / end : 1);
     // Between a straight taper and one that eases in and out, as in Procreate's previews.
@@ -314,6 +318,43 @@ export function stampsAlong(
     left = at - len;
   }
   if (!out.length) put(points[0], points[1], points[2], 0, start);
+  return out;
+}
+
+/** How many strips a tip is cut into when it bends with the line. */
+export const STRIPS = 32;
+
+/** A tip that follows the line, cut into strips so that it bends with it. On a straight line the strips
+ * make up whole tips, `spacing` widths apart. Pressure changes how tall they are, never how long. */
+export function stripsAlong(points: readonly number[], width: number, pressure: boolean, o: { spacing: number; thin?: number }): Stamp[] {
+  const n = points.length / 3;
+  const upTo = [0];
+  for (let i = 1; i < n; i++) upTo.push(upTo[i - 1] + Math.hypot(points[i * 3] - points[i * 3 - 3], points[i * 3 + 1] - points[i * 3 - 2]));
+  const long = upTo[n - 1], thin = o.thin ?? 0.6;
+  let i = 1;
+  const at = (along: number) => {
+    const s = Math.min(long, Math.max(0, along));
+    while (i < n - 1 && upTo[i] < s) i++;
+    while (i > 1 && upTo[i - 1] > s) i--;
+    const a = (i - 1) * 3, b = Math.min(i, n - 1) * 3;
+    const t = (s - upTo[i - 1]) / (upTo[Math.min(i, n - 1)] - upTo[i - 1] || 1);
+    return [0, 1, 2].map((k) => points[a + k] + (points[b + k] - points[a + k]) * t);
+  };
+  // Looking a little either side, so a shaky hand or a corner doesn't tear the pattern.
+  const near = Math.min(width * 0.25, long / 2);
+  let dir = 0;
+  const out: Stamp[] = [];
+  for (let mid = 0; mid <= long; mid += o.spacing * width)
+    for (let strip = 0; strip < STRIPS; strip++) {
+      const s = mid + ((strip + 0.5) / STRIPS - 0.5) * width;
+      // The first and last tip reach past the line, straight on.
+      const on = Math.min(long, Math.max(0, s)), past = s - on;
+      const mids = Math.min(long - near, Math.max(near, on));
+      const [ax, ay] = at(mids - near), [bx, by] = at(mids + near), [x, y, p] = at(on);
+      if (Math.hypot(bx - ax, by - ay) > width * 1e-3) dir = Math.atan2(by - ay, bx - ax);
+      const force = pressure ? Math.max(0.05, Math.min(1, p)) : 1;
+      out.push({ x: x + Math.cos(dir) * past, y: y + Math.sin(dir) * past, size: width * (1 - thin + thin * force), angle: dir, flow: 1, strip });
+    }
   return out;
 }
 

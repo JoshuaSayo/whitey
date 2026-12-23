@@ -2,24 +2,39 @@
 // thumbnails and in exports. Textures are made here from noise; only her own brushes use pictures.
 
 import { getStroke } from "perfect-freehand";
-import { builtinBrush, nibPieces, rng, stampsAlong, strokeSeed, type Grain, type Layer, type Stamp } from "../model/brushes";
+import { builtinBrush, nibPieces, rng, stampsAlong, STRIPS, stripsAlong, strokeSeed, type Grain, type Layer, type Stamp } from "../model/brushes";
 import { itemBBox } from "../model/geometry";
-import type { StrokeItem } from "../model/types";
+import type { BBox, StrokeItem } from "../model/types";
 import { outlineToPath, toInput } from "./renderer";
 
 type Picture = HTMLCanvasElement | ImageBitmap;
 let tipPicture: (name: string) => ImageBitmap | null = () => null;
 let redraw = () => {};
-/** Where tip pictures come from, and how to draw the board again. */
-export function setBrushTips(pictures: typeof tipPicture, again: () => void): void {
+let lost = () => {};
+/** Where tip pictures come from, how to draw the board again, and what to do when the graphics chip lost its pictures. */
+export function setBrushTips(pictures: typeof tipPicture, again: () => void, onLost: () => void): void {
   tipPicture = pictures;
   redraw = again;
+  lost = onLost;
+}
+
+/** Every picture made here is blank after the graphics process restarts. The next drawing makes them again. */
+export function forgetBrushPictures(): void {
+  grains.clear();
+  grainInk.clear();
+  tips.clear();
+  tipInk.clear();
+  growing.clear();
+  scratch = null;
+  for (const key of [...kept.keys()]) drop(key);
 }
 
 function surface(w: number, h = w) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
+  // The board's own canvas may be in ordinary memory while these were on the graphics chip.
+  canvas.addEventListener("contextrestored", () => lost());
   return { canvas, ctx: canvas.getContext("2d")! };
 }
 
@@ -27,6 +42,9 @@ function surface(w: number, h = w) {
 class Recent<V> {
   private map = new Map<string, V>();
   constructor(private readonly max: number) {}
+  clear(): void {
+    this.map.clear();
+  }
   get(key: string, make: () => V | null): V | null {
     const had = this.map.get(key);
     const v = had ?? make();
@@ -116,6 +134,12 @@ function grainTile(kind: Grain): HTMLCanvasElement {
 }
 
 const grainInk = new Recent<HTMLCanvasElement>(48);
+
+/** How large a texture must be when one tile of it covers `px` pixels. Drawn much smaller than it is, it
+ * loses whole dots and lines and flickers while zooming. Fine paper may lose a little: that keeps it crisp. */
+function tileSide(px: number, full: number, regular: boolean): number {
+  return Math.min(full, 2 ** Math.ceil(Math.log2(Math.max(4, px * (regular ? 1 : 4)))));
+}
 
 /** A texture that sticks to the stroke: it starts at the first point and grows with the width. */
 function pattern(ctx: CanvasRenderingContext2D, s: StrokeItem, tile: HTMLCanvasElement, widths: number): CanvasPattern {
@@ -251,7 +275,8 @@ function inkedTip(key: string, src: Picture, color: string, px: number): HTMLCan
   return tipInk.get(`${key}|${color}|${side}`, () => tinted(src, color, Math.max(1, Math.round(src.width * k)), Math.max(1, Math.round(src.height * k))))!;
 }
 
-function drawStamps(ctx: CanvasRenderingContext2D, stamps: readonly Stamp[], tip: HTMLCanvasElement, alpha: number) {
+/** `long` is how much of the line a tip cut into strips covers, whatever the pressure. */
+function drawStamps(ctx: CanvasRenderingContext2D, stamps: readonly Stamp[], tip: HTMLCanvasElement, alpha: number, long: number) {
   // Skip what is off the canvas: a long line seen up close is mostly elsewhere.
   const m = ctx.getTransform();
   const before = ctx.globalAlpha;
@@ -262,6 +287,16 @@ function drawStamps(ctx: CanvasRenderingContext2D, stamps: readonly Stamp[], tip
     const x = m.a * st.x + m.c * st.y + m.e, y = m.b * st.x + m.d * st.y + m.f, r = st.size * k;
     if (x < -r || y < -r || x > width + r || y > height + r) continue;
     ctx.globalAlpha = before * alpha * st.flow;
+    if (st.strip !== undefined) {
+      // Each strip shows half of its neighbors too, which closes the outside of a bend.
+      const one = tip.width / STRIPS, from = Math.max(0, (st.strip - 0.5) * one), to = Math.min(tip.width, (st.strip + 1.5) * one);
+      const wide = long / tip.width;
+      ctx.translate(st.x, st.y);
+      ctx.rotate(st.angle);
+      ctx.drawImage(tip, from, 0, to - from, tip.height, (from - (st.strip + 0.5) * one) * wide, -st.size / 2, (to - from) * wide, st.size);
+      ctx.setTransform(m);
+      continue;
+    }
     const w = (st.size * tip.width) / longest, h = (st.size * tip.height) / longest;
     if (st.angle) {
       ctx.translate(st.x, st.y);
@@ -291,7 +326,7 @@ function drawGrowing(ctx: CanvasRenderingContext2D, s: StrokeItem, stamps: reado
     const { seen } = g, most = Math.min(seen.length, stamps.length);
     while (same < most && seen[same].x === stamps[same].x && seen[same].y === stamps[same].y && seen[same].size === stamps[same].size && seen[same].angle === stamps[same].angle) same++;
   } else {
-    if (stamps.length < 200 || (growing.size + 1) * width * height * 4 > MAX_GROWING) return drawStamps(ctx, stamps, tip, alpha);
+    if (stamps.length < 200 || (growing.size + 1) * width * height * 4 > MAX_GROWING) return drawStamps(ctx, stamps, tip, alpha, s.width);
     g = { ...surface(width, height), seen: [], drawn: 0 };
     growing.set(key, g);
   }
@@ -307,13 +342,13 @@ function drawGrowing(ctx: CanvasRenderingContext2D, s: StrokeItem, stamps: reado
     g.drawn = 0;
   }
   g.ctx.setTransform(m);
-  drawStamps(g.ctx, stamps.slice(g.drawn, same), tip, alpha);
+  drawStamps(g.ctx, stamps.slice(g.drawn, same), tip, alpha, s.width);
   g.drawn = same;
   g.seen = stamps;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(g.canvas, 0, 0);
   ctx.setTransform(m);
-  drawStamps(ctx, stamps.slice(same), tip, alpha);
+  drawStamps(ctx, stamps.slice(same), tip, alpha, s.width);
 }
 
 // ----- vector passes ------------------------------------------------------------
@@ -399,7 +434,7 @@ function partsOf(s: StrokeItem, layers: readonly Layer[], last: boolean): Part[]
   const had = last ? partCache.get(s) : undefined;
   if (had) return had;
   const parts = layers.map((l): Part => l.kind === "stamp"
-    ? { stamps: stampsAlong(s.points, s.width, s.pressure, { ...l, follow: l.turn === "follow", spin: l.tip !== "soft" && !l.turn }), tip: l.tip, alpha: l.a }
+    ? { stamps: l.turn === "follow" ? stripsAlong(s.points, s.width, s.pressure, l) : stampsAlong(s.points, s.width, s.pressure, { ...l, spin: l.tip !== "soft" && !l.turn }), tip: l.tip, alpha: l.a }
     : passesOf(s, l, last));
   if (last) partCache.set(s, parts);
   return parts;
@@ -428,10 +463,11 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
       if (last) stampCache.set(s, stamps);
     }
     const ink = inkedTip(tip, picture, s.color, px);
-    if (last) drawStamps(ctx, stamps, ink, 1);
+    if (last) drawStamps(ctx, stamps, ink, 1, s.width);
     else drawGrowing(ctx, s, stamps, ink, 1);
     if (texture) {
-      const tile = grainInk.get(grain!, () => tinted(texture, "#000", Math.min(512, texture.width), Math.min(512, texture.height)))!;
+      const side = tileSide(px * (grainSize ?? 2.5), Math.min(512, texture.width), false);
+      const tile = grainInk.get(`${grain}|${side}`, () => tinted(texture, "#000", side, Math.max(1, Math.round((side * texture.height) / texture.width))))!;
       const b = itemBBox(s);
       ctx.save();
       ctx.globalCompositeOperation = "destination-in";
@@ -445,7 +481,7 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
   for (const part of partsOf(s, builtinBrush(s.brush)!.layers, last)) {
     if ("stamps" in part) {
       const ink = inkedTip(part.tip, drawnTip(part.tip), s.color, px);
-      if (last) drawStamps(ctx, part.stamps, ink, part.alpha);
+      if (last) drawStamps(ctx, part.stamps, ink, part.alpha, s.width);
       else drawGrowing(ctx, s, part.stamps, ink, part.alpha);
       continue;
     }
@@ -453,8 +489,10 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
       const color = white ? "#ffffff" : s.color;
       ctx.globalAlpha = lift ? alpha : base * alpha;
       if (lift) ctx.globalCompositeOperation = "destination-out";
+      const widths = grain ? tile ?? TILE_WIDTHS[grain] : 0;
+      const side = grain ? tileSide(px * widths, TILE, grain === "hatch" || grain === "dots") : 0;
       const ink = grain
-        ? pattern(ctx, s, grainInk.get(`${grain}|${color}`, () => tinted(grainTile(grain), color, TILE, TILE))!, tile ?? TILE_WIDTHS[grain])
+        ? pattern(ctx, s, grainInk.get(`${grain}|${color}|${side}`, () => tinted(grainTile(grain), color, side, side))!, widths)
         : color;
       if (line) {
         ctx.strokeStyle = ink;
@@ -497,13 +535,18 @@ function lookOf(s: StrokeItem): string {
 }
 
 let keptBytes = 0;
-const MAX_KEPT = (/Android/.test(navigator.userAgent) ? 64 : 128) * 1024 * 1024;
+const ANDROID = /Android/.test(navigator.userAgent);
+const MAX_KEPT = (ANDROID ? 64 : 128) * 1024 * 1024;
 const MAX_SIDE = 4096;
+/** Shrunk more than this, a picture looks jagged. */
+const MOST = 1.6;
 
 /** Time one frame may spend sharpening strokes that already have a picture. */
 const SHARPEN_MS = 12;
 /** Time one frame may spend on strokes that have none yet, before the rest wait as a simple line. */
 const FIRST_MS = 60;
+/** A canvas off the screen with no more pixels than this is a preview, not an export. */
+const PREVIEW = 200_000;
 /** Zooming counts as finished after this long. */
 const SETTLE_MS = 140;
 let spent = 0;
@@ -546,17 +589,30 @@ function drop(key: string) {
   kept.delete(key);
 }
 
-/** A finished bitmap draws faster than a canvas, which may keep its drawing steps and repeat them. */
+/**
+ * A finished bitmap draws faster than a canvas, which may keep its drawing steps and repeat them.
+ * Not on Android: 300 bitmaps ran at 5 frames per second on a Xiaomi, and 300 canvases at 60.
+ * Canvases on its graphics chip are slow too once they are bigger (40 of 190 by 125 pixels: 32,
+ * against 60 in ordinary memory), and slower still when shrunk smoothly (40 brush lines: 29 against 46).
+ */
 function offSurface(w: number, h: number): { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: CanvasRenderingContext2D } {
+  if (ANDROID) {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    return { canvas, ctx: canvas.getContext("2d", { willReadFrequently: true })! };
+  }
   const canvas = typeof OffscreenCanvas === "undefined" ? null : new OffscreenCanvas(w, h);
   const ctx = canvas?.getContext("2d");
   return canvas && ctx ? { canvas, ctx: ctx as unknown as CanvasRenderingContext2D } : surface(w, h);
 }
 
-/** A picture of the stroke for `scale`, null to paint it directly, or "wait" when this frame has done enough. */
-function keptPicture(s: StrokeItem, scale: number, canvas: HTMLCanvasElement): Kept | null | "wait" {
+/**
+ * A picture of `b` for `scale`, null to paint it directly, or "wait" when this frame has done enough.
+ * `key` is the same for everything that looks the same. A picture more than MOST times too big is made again.
+ */
+function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => boolean, first = FIRST_MS): Kept | null | "wait" {
   const now = performance.now();
-  const key = lookOf(s);
   const had = kept.get(key);
   const onScreen = canvas.isConnected;
   const use = (k: Kept) => {
@@ -568,13 +624,19 @@ function keptPicture(s: StrokeItem, scale: number, canvas: HTMLCanvasElement): K
   const still = !onScreen || settled(canvas, scale, now);
   // Zooming out reuses the bigger one. Only the canvas that made it asks for a smaller one, or
   // the board and its mini-map would take turns.
-  if (had && had.scale >= scale * 0.999 && (had.scale <= scale * 4 || had.by !== canvas || !still)) return use(had);
+  if (had && had.scale >= scale * 0.999) {
+    const fits = had.scale <= scale * MOST || had.by !== canvas;
+    if (!fits && !still) drawAgain(SETTLE_MS + 10);
+    if (fits || !still) return use(had);
+  }
+  // A small preview paints its lines straight onto itself. A picture for each line of a full board, all at
+  // once and with no frame between them, made the graphics process restart on a PC as the board opened.
+  if (!onScreen && canvas.width * canvas.height <= PREVIEW) return null;
   // While she zooms, a softer picture now beats a sharp one after a pause. Exports always get sharp ones.
-  if (onScreen && (had ? !still || spent > SHARPEN_MS : spent > FIRST_MS)) {
+  if (onScreen && (had ? !still || spent > SHARPEN_MS : spent > first)) {
     drawAgain(still ? 0 : SETTLE_MS + 10);
     return had ? use(had) : "wait";
   }
-  const b = itemBBox(s);
   const size = (k: number): [number, number] => [Math.ceil((b.maxX - b.minX) * k), Math.ceil((b.maxY - b.minY) * k)];
   const bytes = (k: number) => size(k)[0] * size(k)[1] * 4;
   // A little to spare, so that a small zoom doesn't need a new one.
@@ -598,13 +660,35 @@ function keptPicture(s: StrokeItem, scale: number, canvas: HTMLCanvasElement): K
   if (!(w > 0 && h > 0)) return null;
   const made = offSurface(w, h);
   made.ctx.setTransform(k, 0, 0, k, -b.minX * k, -b.minY * k);
-  if (!paint(made.ctx, s, true)) return null;
+  if (!draw(made.ctx)) return null;
   drop(key);
   const next: Kept = { canvas: made.canvas instanceof HTMLCanvasElement ? made.canvas : made.canvas.transferToImageBitmap(), scale: k, used: now, by: canvas };
   kept.set(key, next);
   keptBytes += w * h * 4;
   if (onScreen) spend(performance.now() - now);
   return next;
+}
+
+const asked = new Set<string>();
+
+/**
+ * Something detailed on the board that rarely changes, drawn from a kept picture. It is painted
+ * directly in exports, the first time, and whenever a picture has to wait.
+ */
+export function drawKept(ctx: CanvasRenderingContext2D, key: string, b: BBox, draw: (ctx: CanvasRenderingContext2D) => void): void {
+  // Something she is still resizing looks new every frame. Only what stays the same gets a picture.
+  const again = asked.has(key);
+  if (!again) {
+    if (asked.size >= 5000) asked.clear();
+    asked.add(key);
+  }
+  const m = ctx.getTransform();
+  const picture = again && ctx.canvas.isConnected
+    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, (to) => { draw(to); return true; }, SHARPEN_MS)
+    : null;
+  if (picture && picture !== "wait")
+    ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);
+  else draw(ctx);
 }
 
 let scratch: ReturnType<typeof surface> | null = null;
@@ -620,7 +704,7 @@ export function drawBrush(ctx: CanvasRenderingContext2D, s: StrokeItem, last = t
   ctx.save();
   ctx.globalAlpha *= s.opacity ?? 1;
   if (built?.multiply) ctx.globalCompositeOperation = "multiply";
-  const picture = last && slow ? keptPicture(s, Math.hypot(m.a, m.b), ctx.canvas) : null;
+  const picture = last && slow ? keptPicture(lookOf(s), itemBBox(s), Math.hypot(m.a, m.b), ctx.canvas, (to) => paint(to, s, true)) : null;
   if (picture === "wait") {
     // For a moment, while a board full of paint opens.
     ctx.globalAlpha *= 0.4;
@@ -632,6 +716,8 @@ export function drawBrush(ctx: CanvasRenderingContext2D, s: StrokeItem, last = t
     ctx.stroke();
   } else if (picture) {
     const b = itemBBox(s);
+    // Much too big for a moment, while she zooms out: without this its edges look jagged.
+    if (picture.scale > Math.hypot(m.a, m.b) * MOST) ctx.imageSmoothingQuality = "medium";
     ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);
   } else if (slow && (ctx.globalAlpha < 1 || lifts || built?.multiply || (typeof s.brush === "object" && s.brush.grain))) {
     // Overlapping stamps must build up on their own before they meet the board.

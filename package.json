@@ -2,7 +2,7 @@
   "name": "whitey",
   "private": true,
   "license": "MIT",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Whitey: a calm, personal infinite whiteboard for pen and mouse.",
   "type": "module",
   "scripts": {
@@ -30,6 +30,7 @@
     "mediabunny": "1.66.7",
     "pdfjs-dist": "6.5.438",
     "perfect-freehand": "^1.2.3",
+    "roughjs": "^4.6.6",
     "three": "0.187.0"
   },
   "devDependencies": {

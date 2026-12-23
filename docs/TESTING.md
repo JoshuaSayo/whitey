@@ -3,7 +3,25 @@
 ## Boards list · 2026-12-23
 
 - In the cloud container: typecheck, unit tests and all browser tests, with new ones for folders, dragging, search, Put away, finding forgotten boards, the four toolbar places, and phones upright and sideways at 320 to 740 px.
+- Together with the 0.2.9 brushes and hand-drawn shapes: typecheck, all unit tests and all 486 Playwright cases passed in the same container.
 - **Not tested yet:** the installed app on Windows, dragging with a pen, and Android on a real phone.
+
+## Whitey 0.2.9 · Hand-drawn shapes · 2026-12-23
+
+- 735 unit tests, 38 Rust tests (1 ignored), typecheck, rustfmt and clippy passed in a Linux container. All 478 Playwright cases passed there.
+- `e2e/hand-drawn.spec.ts` draws shapes and connectors with the tools and the pen while the switch is on, checks each has its own seed, reloads the board, draws shapes again, goes back to clean lines, undoes and exports an SVG. It also covers the phone layout.
+- Every kind of shape, an elbow connector, dashed, see-through, tiny and thick-pen shapes and a Japanese label were looked at on the board, in SVG and in PNG, and matched. A turned shape was looked at in SVG, and straight and curved connectors on the board only.
+- **Whitey Test on a Windows PC**, build 22d7d40, with simulated mouse input: 19 boards from 0.2.8 kept their content and look. Drawing, holding a rough box, Draw it again, Clean lines, Undo, moving and reopening passed. PNG, PDF, SVG and a 15-second MP4 matched the board.
+- **Speed on that PC, 300 filled shapes:** panning ran at 19 to 36 frames per second against 60 for clean shapes, zooming at 27 to 49 and dragging one shape at 26 to 33.
+- **Keeping only the shading as a picture** (build d040bea, same PC): panning 25 to 60, zooming 33 to 51, but dragging one shape stayed at 19 to 36. The outlines cost as much as the shading.
+- **Keeping closed shapes whole as pictures:** in the Linux container, painting a frame of the same kind of board in software fell from 20 ms to about 11 ms (9 ms for clean shapes). At 200%, 100%, 55% and 25% zoom, fewer than 0.1% of pixels differed by more than 40 levels of 255.
+- **That build on the devices** (ec72810): the PC ran at 60 for panning, zooming and dragging with 100, 300 and 600 shapes. The Xiaomi stayed slow, at 18 to 52 with 300 shapes. No outline was cut off in 1,040 shapes on the PC and 312 on the phone, and color, width, size, Undo and PNG export were right.
+- **Why the phone was slow:** drawing 300 small pictures in an otherwise empty page ran at 5 frames per second as image bitmaps and at 60 as canvases, or as parts of one sheet. Android now keeps canvases.
+- **With canvases on the Xiaomi** (96c2291, phone upright, 300 shapes): all in view and panned a little, 55 instead of 5. At normal zoom it stayed slow: panning 26 to 45, zooming 22 to 36 and dragging 29 to 32, with freezes of up to 166 ms. App memory went from 195 to 256 MB in a minute of moving around, didn't grow after that, and fell to 214 MB. The PC stayed at 59 to 61.
+- **With canvases in ordinary memory**, switched on in the running app: panning 36 to 60, zooming 26 to 53, dragging 61 to 62, and a longest freeze of 83 ms. A build with this change has not been measured yet.
+- **Whitey Test on a Xiaomi**, build d040bea, with simulated touches: old boards were unchanged and all six imported brushes stayed. Drawing every shape, holding a rough box, Draw it again, Clean lines, Undo, moving, reopening, and PNG, PDF and time-lapse exports passed.
+- **Speed on the Xiaomi with only the shading kept** (clean shapes about 60 in every case): with 300 shapes, panning 28 to 52, zooming 18 to 32 with freezes of up to 0.4 s, dragging 36 to 41. With 100 shapes, panning 31 to 56, zooming 27 to 46, dragging 42.
+- Not checked: a physical pen or finger, the phone held upright on a real device, and the save windows of Windows and Android.
 
 ## Whitey 0.2.8 · Closer Procreate brushes and the Comic tab · 2026-12-23
 

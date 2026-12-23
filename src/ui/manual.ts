@@ -135,6 +135,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
     steps: [
       "Draw a line, box, circle, triangle or arrow with the pen, and at the end keep the pen still for a moment (without lifting it).",
       "Your rough drawing turns into a clean one in the same color. A straight line keeps following the pen until you lift it, so you can aim it.",
+      "With Hand-drawn on in Shapes, it turns into a hand-drawn shape instead of a clean one. Triangles get straight sides either way.",
       "Select a line or arrow and drag either end. Undo (Ctrl+Z) restores the last change.",
       "Don't want it? Tap the pen again (My pens) and switch “Hold to straighten” off.",
     ],
@@ -492,11 +493,12 @@ const desktopTopics = (linux: boolean): Topic[] => [
     id: "shapes",
     icon: "rect",
     title: "Shapes and arrows",
-    keywords: "shape rectangle box square ellipse circle line arrow endpoints vector detach rotate fill organize straight diamond triangle edit label ink outline alignment guides equal spacing gaps",
+    keywords: "shape rectangle box square ellipse circle line arrow sketch sketchy hand-drawn wobbly rough excalidraw doodle endpoints vector detach rotate fill organize straight diamond triangle edit label ink outline alignment guides equal spacing gaps",
     steps: [
       "Pick a shape and drag on the board. Line and Arrow keep their ends where you draw them, even over other items.",
       "Select the line. Drag a ring to move that end, drag the middle to move both, or drag the round arrow to rotate. For ends that follow other items, choose Connector.",
       "Choose a box, ellipse, diamond or triangle in Shapes or Add. Double-tap it with Select or use Edit label. Shift+Enter starts a new line.",
+      "For a hand-drawn look, turn on Hand-drawn in Shapes or Add. Every shape gets its own wobble and shading. For shapes you already have, select them and tap Hand-drawn; tap it again for Draw it again or Clean lines.",
       "For pen marks, select one outline and choose Turn into shape. Choose a preview and tap Apply. Undo restores the original ink.",
       "Drag items to match gaps, centers or edges. Hold Alt to move freely or turn off Alignment guides in Preferences.",
       "Hold Shift to draw a square or circle, or to aim a line in 45° steps.",

@@ -1,3 +1,4 @@
+import { redrawn } from "./sketch";
 import { remapConnections } from "./connectors";
 import { newId } from "./ids";
 import { translateItem } from "./geometry";
@@ -71,7 +72,7 @@ export function duplicateItems(
   for (const it of items) {
     if (!ids.has(it.id)) continue;
     const moved = translateItem(it, offset, offset);
-    const copy: Item = { ...moved, id: newId(it.type[0]) };
+    const copy: Item = { ...redrawn(moved), id: newId(it.type[0]) };
     if (it.groupId) {
       if (!groupMap.has(it.groupId)) groupMap.set(it.groupId, newId("g"));
       copy.groupId = groupMap.get(it.groupId);

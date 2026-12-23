@@ -912,6 +912,7 @@ export class WhiteyUI {
           ...(ed.focusFrameId ? [] : [shape("boardFrame")]),
           shape("diamond"),
           shape("triangle"),
+          this.tile("handDrawn", ed.sketchy ? "Hand-drawn: on" : "Hand-drawn: off", () => this.toggleSketchy()),
           ...(ed.focusFrameId ? [] : [this.tile("tidy", "Make Room", () => this.makeRoom())]),
           this.tile("inkText", "Ideas to sticky notes", () => this.actions.ideas()),
           this.tile("mindMap", "Mind map", () => this.maps.start(this.screenCenter())),
@@ -1281,8 +1282,17 @@ export class WhiteyUI {
           ed.emit("tool");
           this.toast(ed.shapeFill ? "New rectangles and ellipses get a soft fill" : "New shapes are outlines only");
         }),
+        this.menuItem("handDrawn", ed.sketchy ? "Hand-drawn: on" : "Hand-drawn: off", null, () => this.toggleSketchy()),
       );
     });
+  }
+
+  private toggleSketchy(): void {
+    const ed = this.editor;
+    ed.sketchy = !ed.sketchy;
+    ed.emit("tool");
+    this.actions.onToolPrefsChanged();
+    this.toast(ed.sketchy ? "New shapes look hand-drawn, each one a little different" : "New shapes have clean lines");
   }
 
   private showEraserMenu(): void {
@@ -2182,6 +2192,21 @@ export class WhiteyUI {
       const dash = button("dashed", dashed ? "Dashed: tap for solid lines" : "Make the lines dashed", "kb:dashed", () => this.toggleDash(), "dash-btn");
       dash.setAttribute("aria-pressed", String(dashed));
       bar.append(dash);
+    }
+    const shapes = ed.selectedShapes();
+    if (!ed.readOnly && !containsFrame && shapes.length) {
+      const drawn = shapes.filter((s) => s.sketch).length;
+      const look = labeledButton("handDrawn", "Hand-drawn", null, () => {
+        if (!drawn) return ed.sketchSelection(true);
+        this.showMenu(look, [
+          { icon: "handDrawn", label: "Draw it again", run: () => ed.sketchSelection(true, true) },
+          { icon: "noFill", label: "Clean lines", run: () => ed.sketchSelection(false) },
+        ]);
+      });
+      look.dataset.tip = drawn ? "Draw it again with a new wobble, or go back to clean lines" : "Make it look drawn by hand";
+      look.dataset.popoverOwner = "sketch";
+      look.setAttribute("aria-pressed", String(drawn === shapes.length));
+      bar.append(look);
     }
     const see = ed.selectedSeeThrough();
     if (!containsFrame && see.length) {

@@ -263,6 +263,7 @@ export function paintPose(
 }
 // Bound the derived bitmaps independently of undo and replay history.
 const cache = new Map<Pose, HTMLCanvasElement>();
+export const forgetPosePictures = () => cache.clear();
 export function drawPose(ctx: CanvasRenderingContext2D, it: PoseItem) {
   const p = it.pose;
   const matrix = ctx.getTransform(),

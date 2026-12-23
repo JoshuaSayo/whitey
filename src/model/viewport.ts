@@ -1,4 +1,5 @@
-import { bboxIntersects, itemBBox } from "./geometry";
+import { bboxIntersects } from "./geometry";
+import { inkedBBox } from "./hand-drawn";
 import { isHidden, type BBox, type Item } from "./types";
 
 // Index only a stable scene. A drag can replace the array on every frame.
@@ -18,7 +19,7 @@ class Tiles {
   constructor(items: readonly Item[]) {
     items.forEach((item, index) => {
       if (isHidden(item)) return;
-      const tile = cells(itemBBox(item));
+      const tile = cells(inkedBBox(item));
       if (tile.count > 36) { this.wide.push(index); return; }
       for (let y = tile.y; y <= tile.bottom; y++) {
         let row = this.rows.get(y);
@@ -62,7 +63,7 @@ export class ViewportIndex {
       this.tiles = undefined;
     } else if (items.length >= 512) this.tiles ??= new Tiles(items);
     const candidates = this.tiles?.candidates(view, items.length);
-    const visible = (item: Item) => !isHidden(item) && bboxIntersects(itemBBox(item), view);
+    const visible = (item: Item) => !isHidden(item) && bboxIntersects(inkedBBox(item), view);
     if (!candidates) return items.filter(visible);
     const result: Item[] = [];
     for (const i of candidates) if (visible(items[i])) result.push(items[i]);

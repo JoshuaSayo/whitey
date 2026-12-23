@@ -1,6 +1,6 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { coverageOf, measureLine, readAbr, readBrushFile, readPlist, readProcreate, squareTip, type Coverage } from "./brush-files";
+import { coverageOf, lineRim, lineTones, matchTones, measureLine, readAbr, readBrushFile, readPlist, readProcreate, squareTip, taperOff, tonesOff, type Coverage } from "./brush-files";
 
 // ----- small writers for the two formats ---------------------------------------------
 
@@ -197,6 +197,72 @@ describe("matching a brush to its own preview", () => {
     expect(line.long).toBe(300);
     expect(line.dark).toBeGreaterThan(0.95);
     expect(measureLine({ w, h, data: new Uint8Array(w * h) })).toBeNull();
+  });
+
+  it("sees scratches and bare paper in the middle of a line, not only its average", () => {
+    const w = 300, h = 60;
+    const line = (paint: (x: number) => number) => {
+      const c = { w, h, data: new Uint8Array(w * h) };
+      for (let x = 20; x < 280; x++) for (let y = 15; y < 45; y++) c.data[y * w + x] = paint(x);
+      return lineTones(c, measureLine(c)!);
+    };
+    const gray = line(() => 100), scratchy = line((x) => (x % 2 ? 200 : 0));
+    expect([gray[0], gray.at(-1)]).toEqual([100, 100]);
+    expect([scratchy[0], scratchy.at(-1)]).toEqual([0, 200]);
+    expect(scratchy.filter((v) => v === 0).length / scratchy.length).toBeCloseTo(0.5, 1);
+  });
+
+  it("tells a soft edge from a hard one, and pale thin ends from solid ones", () => {
+    const w = 300, h = 80;
+    const line = (paint: (x: number, far: number) => number) => {
+      const c = { w, h, data: new Uint8Array(w * h) };
+      for (let x = 20; x < 280; x++) for (let y = 10; y < 70; y++) c.data[y * w + x] = paint(x, Math.abs(y - 39.5) / 30);
+      return { c, shape: measureLine(c)! };
+    };
+    const hard = line(() => 255), soft = line((_, far) => 255 * Math.min(1, (1 - far) * 2 + 0.3)), pale = line((x) => (x < 80 ? 100 : 255));
+    const [a, b] = [lineRim(hard.c, hard.shape), lineRim(soft.c, soft.shape)];
+    expect(a[0]).toBe(255);
+    expect(b[0]).toBe(255);
+    expect(a[9]).toBe(255);
+    expect(b[9]).toBeLessThan(160);
+    expect(a[13]).toBe(0);
+    expect(tonesOff(lineTones(hard.c, hard.shape), lineTones(hard.c, hard.shape))).toBe(0);
+    expect(hard.shape.filled.every((v) => v > 0.99)).toBe(true);
+    expect(pale.shape.filled[3]).toBeCloseTo(100 / 255, 2);
+    expect(pale.shape.filled[30]).toBeCloseTo(1, 2);
+  });
+
+  it("compares how lines thin whatever their size", () => {
+    const line = (k: number, taper: number) => {
+      const w = 400 * k, h = 60 * k, c = { w, h, data: new Uint8Array(w * h) };
+      for (let x = 0; x < w; x++) {
+        const half = 20 * k * Math.min(1, (x + 1) / (taper * k));
+        for (let y = 0; y < h; y++) if (Math.abs(y + 0.5 - h / 2) <= half) c.data[y * w + x] = 255;
+      }
+      return measureLine(c)!;
+    };
+    expect(taperOff(line(1, 200), line(1, 200))).toBe(0);
+    expect(taperOff(line(1, 200), line(2, 200))).toBeLessThan(0.05);
+    expect(taperOff(line(1, 200), line(1, 100))).toBeGreaterThan(0.2);
+  });
+
+  it("gives a texture the light and dark of the line it should look like, also when drawn small", () => {
+    const texture = Uint8Array.from({ length: 4096 }, (_, i) => 90 + ((i * 37) % 64));
+    // A third bare paper, the rest from faint to dark.
+    const wanted = Uint8Array.from({ length: 900 }, (_, i) => Math.max(0, (i - 300) / 3)).sort();
+    const half = (v: Uint8Array) => Uint8Array.from({ length: v.length / 2 }, (_, i) => (v[i * 2] + v[i * 2 + 1]) / 2);
+    const mix = (v: Uint8Array) => {
+      const mean = v.reduce((a, b) => a + b, 0) / v.length;
+      return [mean, Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / v.length)];
+    };
+    const [mean, spread] = mix(wanted);
+    for (const shrink of [(v: Uint8Array) => v, half]) {
+      const curve = matchTones(texture, wanted, (c) => shrink(texture.map((v) => c[v])));
+      for (let i = 1; i < 256; i++) expect(curve[i]).toBeGreaterThanOrEqual(curve[i - 1]);
+      const [m, s] = mix(shrink(texture.map((v) => curve[v])));
+      expect(Math.abs(m - mean)).toBeLessThan(12);
+      expect(Math.abs(s - spread)).toBeLessThan(12);
+    }
   });
 
   it("uses a tip of Whitey's own when the shape stayed inside Procreate", async () => {

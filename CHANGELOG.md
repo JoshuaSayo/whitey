@@ -10,6 +10,19 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 - Put away a board you no longer need to keep the list tidy. Nothing is deleted.
 - Backlinks has its own place in Menu > Boards & backups.
 
+## 0.2.9
+
+- Shapes, arrows and connectors can look hand-drawn, with wobbly lines, pencil-style shading and handwritten labels. Turn on Hand-drawn in the Shapes menu, or in Add on a phone.
+- No two are the same. Every new shape and every copy gets its own wobble, corners and shading, and it stays that way when you move, save or export it.
+- It works for shapes you draw with the pen too: hold still at the end, or use Turn into shape.
+- To change shapes you already have, select them and tap Hand-drawn. Tap it again for Draw it again, which gives a new version, or Clean lines to go back.
+- Imported Procreate brushes look closer to the originals: scratchy textures stay scratchy, thin ends are the right length and soft edges stay soft. Import a file again to update your brushes.
+- Lace bends with the line, without gaps.
+- Brush lines stay smooth when you zoom out. Before, edges could look jagged and Hatching could break up.
+- Short lines with imported brushes no longer change thickness when you lift the pen.
+- Brush lines no longer disappear from the board and from exports after the computer's graphics restart. Opening a crowded board could cause that.
+- Boards you save with this version need Whitey 0.2.9 or later. Update your other devices before moving boards to them.
+
 ## 0.2.8
 
 - Brushes from Procreate look much closer to the originals: the width, thin ends, darkness and texture now follow the preview saved in each brush. Import a file again to update brushes you already added.
