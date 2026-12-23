@@ -758,6 +758,7 @@ export class LayersPanel {
       if (target && target !== p.row) this.place(p.moving, target, above ? "above" : "below");
     } else {
       this.endPress();
+      ignoreNextClick();
       this.selectRow(p.row, p.additive);
     }
   };
@@ -841,4 +842,24 @@ export class LayersPanel {
     // The row she tapped is already in view, so the list should not jump.
     this.lastSelectionSig = [...ed.selection].sort().join(",");
   }
+}
+
+/** The click of a tap comes after its pointerup. By then the rows may be drawn again, with an eye under the finger. */
+function ignoreNextClick(): void {
+  const stop = (e: Event) => {
+    if (e.type === "click" && (e as MouseEvent).detail === 0) return;
+    if (e.type === "click") {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+    done();
+  };
+  const done = () => {
+    clearTimeout(late);
+    window.removeEventListener("click", stop, true);
+    window.removeEventListener("pointerdown", stop, true);
+  };
+  const late = setTimeout(done, 400);
+  window.addEventListener("click", stop, true);
+  window.addEventListener("pointerdown", stop, true);
 }
