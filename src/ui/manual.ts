@@ -152,7 +152,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
       "Watercolor, Wet wash and Marker get darker where strokes cross, like real paint.",
       "Save here in My pens keeps the brush with the color and size, so you can switch with 1, 2 or 3.",
       "To add your own, open Mine and choose Import brushes. Whitey reads Photoshop (.abr) and Procreate (.brush, .brushset) files, or a picture of a brush tip. Tick only the ones you want.",
-      "An imported brush uses the tip, spacing and a few settings, so it can look a little different from the app it came from. For Clip Studio, save the brush tip as a PNG first.",
+      "A Procreate brush gets the width and thin ends of its own preview. Some keep their shape inside Procreate; those get a similar one from Whitey, and the import window says so. Colors that mix while wet aren't copied. For Clip Studio, save the brush tip as a PNG first.",
       "Drawings keep their look if you remove a brush. For the plain line, pick Pen in Sketch or Ink. Dashed lines need the plain Pen.",
     ],
     showMe: '[data-tour="pen"]',

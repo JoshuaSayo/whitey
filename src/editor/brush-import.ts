@@ -1,8 +1,8 @@
 // Turns the brush files she picks into brushes Whitey can paint with: decodes the
 // tips, makes them see-through squares, and stores them next to her pictures.
 
-import { BrushFileError, coverageOf, readBrushFile, squareTip, type Coverage, type FoundBrush } from "../model/brush-files";
-import { cleanBrush, cleanBrushName, type MyBrush, type TipBrush } from "../model/brushes";
+import { BrushFileError, coverageOf, measureLine, readBrushFile, squareTip, toneGrain, type Coverage, type FoundBrush } from "../model/brush-files";
+import { cleanBrush, cleanBrushName, rng, stampsAlong, type MyBrush, type TipBrush } from "../model/brushes";
 import { canvasBlob } from "../render/canvas-blob";
 import type { AssetStore } from "./assets";
 
@@ -14,6 +14,8 @@ export interface ReadyBrush {
   tip: HTMLCanvasElement;
   grain?: HTMLCanvasElement;
   look: Omit<TipBrush, "tip" | "grain">;
+  /** Painted with a tip or texture of Whitey's own. */
+  standIn?: true;
 }
 
 function toCanvas(c: Coverage, max = TIP_PX): HTMLCanvasElement {
@@ -49,15 +51,66 @@ async function decode(bytes: Uint8Array | Blob, light: boolean, max = TIP_PX * 2
   return coverageOf(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, light);
 }
 
+/** Several turned copies in one tip, for brushes that stamp their shape many times on one spot. */
+function withCopies(tip: HTMLCanvasElement, copies: number): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = tip.width;
+  const ctx = canvas.getContext("2d")!;
+  const mid = tip.width / 2, rand = rng(copies * 131);
+  for (let i = 0; i < copies; i++) {
+    ctx.setTransform(1, 0, 0, 1, mid, mid);
+    ctx.rotate(i ? rand() * Math.PI * 2 : 0);
+    ctx.drawImage(tip, -mid, -mid);
+  }
+  return canvas;
+}
+
+/** Of a preview 324 pixels high, what one pen width comes to. Measured on a public-domain set. */
+const PREVIEW_WIDTH = 15;
+
+/** Width and thinning ends that make our line look like the one in the file's own preview. */
+async function likePreview(tip: HTMLCanvasElement, look: Omit<TipBrush, "tip" | "grain">, preview: Uint8Array): Promise<Partial<TipBrush>> {
+  const picture = await decode(preview, false, 2048);
+  const wanted = measureLine(picture);
+  // A preview with a filled background says nothing about the line.
+  if (!wanted || wanted.widest > picture.h * 0.95) return {};
+  const canvas = document.createElement("canvas");
+  canvas.width = 640;
+  canvas.height = 200;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  const width = 40;
+  for (const s of stampsAlong([80, 100, 0.5, 560, 100, 0.5], width, false, { ...look, ends: undefined, size: undefined })) {
+    ctx.setTransform(1, 0, 0, 1, s.x, s.y);
+    ctx.rotate(s.angle);
+    ctx.globalAlpha = s.flow;
+    ctx.drawImage(tip, -s.size / 2, -s.size / 2, s.size, s.size);
+  }
+  const ours = measureLine(coverageOf(ctx.getImageData(0, 0, 640, 200).data, 640, 200, false));
+  const ends = wanted.ends.map((e) => Math.min(6, e / wanted.widest)) as [number, number];
+  if (!ours) return { ends };
+  return { ends, size: Math.min(18, Math.max(0.6, (wanted.widest * 324) / picture.h / PREVIEW_WIDTH / (ours.widest / width))) };
+}
+
 async function ready(b: FoundBrush): Promise<ReadyBrush | null> {
-  const tip = squareTip(b.tip instanceof Uint8Array ? await decode(b.tip, true) : b.tip);
-  if (!tip) return null;
-  const { tip: _t, grain, name, ...raw } = b;
+  const square = squareTip(b.tip instanceof Uint8Array ? await decode(b.tip, true) : b.tip);
+  if (!square) return null;
+  const { tip: _t, grain, name, tone, copies, preview, standIn, ...raw } = b;
+  let tip = toCanvas(square);
+  if (copies && copies > 1) tip = withCopies(tip, copies);
   let texture: HTMLCanvasElement | undefined;
   // A brush without its texture still paints.
-  if (grain) try { texture = toCanvas(await decode(grain, true, TIP_PX)); } catch { /* unreadable texture */ }
-  const { tip: _x, grain: _g, ...look } = cleanBrush({ ...raw, tip: `${"0".repeat(64)}.png` }) as TipBrush;
-  return { name, tip: toCanvas(tip), ...(texture ? { grain: texture } : {}), look };
+  if (grain) try { {
+    const paper = grain instanceof Uint8Array ? await decode(grain, true, TIP_PX) : grain;
+    texture = toCanvas(tone ? toneGrain(paper, tone) : paper);
+  } } catch { /* unreadable texture */ }
+  const clean = (settings: object) => {
+    const { tip: _x, grain: _g, ...look } = cleanBrush({ ...settings, tip: `${"0".repeat(64)}.png` }) as TipBrush;
+    return look;
+  };
+  let look = clean(raw);
+  // Brushes whose preview can't be read keep the settings in the file.
+  if (preview) try { look = clean({ ...look, ...(await likePreview(tip, look, preview)) }); } catch { /* unreadable preview */ }
+  return { name, tip, ...(standIn ? { standIn } : {}), ...(texture ? { grain: texture } : {}), look };
 }
 
 /** Everything usable in the picked files, with a line for each file that had a problem. */

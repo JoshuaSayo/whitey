@@ -2,6 +2,14 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.8
+
+- Brushes from Procreate look much closer to the originals: the width, thin ends and texture now follow the preview saved in each brush.
+- Procreate brushes whose shape stays inside Procreate can be added too. Whitey uses a similar shape of its own and tells you which ones.
+- Pencil, Soft pencil and Dry ink are redrawn to look more like the real thing. Lines you already drew stay as they are.
+- New brushes: Monoline for even lines, and Gritty brush for textured painting.
+- Boards you save with this version need Whitey 0.2.8 or later. Update your other devices before moving boards to them.
+
 ## 0.2.7
 
 - Paint with 20 new brushes: pencils, charcoal, pastel, calligraphy, marker, watercolor, gouache, oil, airbrush, splatter and more. Tap the pen again, then Brush. The toolbar stays the same.

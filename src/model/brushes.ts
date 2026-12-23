@@ -4,11 +4,12 @@
 
 import { isAssetName } from "./assets";
 
-export type Grain = "paper" | "tooth" | "chalk" | "blotch" | "dots";
+export type Grain = "paper" | "tooth" | "chalk" | "blotch" | "dots" | "lead" | "specks";
 
-/** One pass over the stroke. Widths and offsets are fractions of the stroke's width. A `lift` pass takes paint away. */
+/** One pass over the stroke. Widths and offsets are fractions of the stroke's width, `tile` is how many
+ * widths the texture spans when not its usual number. A `lift` pass takes paint away. */
 export type Layer =
-  | { kind: "fill"; w?: number; a: number; grain?: Grain; thin?: number; taper?: number; color?: "white"; lift?: true }
+  | { kind: "fill"; w?: number; a: number; grain?: Grain; tile?: number; thin?: number; taper?: number; color?: "white"; lift?: true }
   | { kind: "nib"; angle: number; flat: number; a: number }
   | { kind: "bristles"; n: number; a: number; gaps?: number }
   | { kind: "stamp"; tip: "soft" | "speckle" | "splat" | "star"; a: number; spacing: number; size?: number; scatter?: number; vary?: number };
@@ -23,6 +24,8 @@ export interface Brush {
   multiply?: true;
   /** Neat enough that Find and Make it text should try to read it. */
   writes?: true;
+  /** An earlier recipe, kept so boards painted with it don't change. Not in the menu. This one took its place. */
+  now?: string;
   layers: readonly Layer[];
 }
 
@@ -36,15 +39,27 @@ export const BRUSH_GROUPS: readonly { id: BrushGroup; name: string }[] = [
 
 /** The plain pen has no recipe: a stroke without a brush is drawn as it always was. */
 export const BRUSHES: readonly Brush[] = [
-  { id: "pencil", name: "Pencil", group: "sketch", size: 1.5, writes: true, layers: [{ kind: "fill", a: 0.95, grain: "paper", thin: 0.5 }] },
-  { id: "soft-pencil", name: "Soft pencil", group: "sketch", size: 4, writes: true, layers: [{ kind: "fill", a: 0.5, grain: "tooth", thin: 0.7 }, { kind: "fill", w: 0.6, a: 0.7, grain: "paper", thin: 0.7 }] },
+  { id: "graphite", name: "Pencil", group: "sketch", size: 1.7, writes: true, layers: [
+    // Softer towards the edge, the way lead only touches the top of the paper.
+    { kind: "fill", a: 0.4, grain: "lead", thin: 0.55, taper: 1.5 }, { kind: "fill", w: 0.78, a: 0.5, grain: "lead", thin: 0.55, taper: 1.5 }, { kind: "fill", w: 0.5, a: 0.45, thin: 0.55, taper: 1.5 },
+  ] },
+  { id: "soft-graphite", name: "Soft pencil", group: "sketch", size: 4.5, writes: true, layers: [
+    { kind: "fill", a: 0.3, grain: "lead", tile: 8, thin: 0.75, taper: 1 }, { kind: "fill", w: 0.86, a: 0.45, grain: "lead", tile: 8, thin: 0.75, taper: 1 }, { kind: "fill", w: 0.62, a: 0.4, grain: "lead", tile: 8, thin: 0.75, taper: 1 }, { kind: "fill", w: 0.4, a: 0.25, thin: 0.75, taper: 1 },
+  ] },
+  { id: "pencil", name: "Pencil", group: "sketch", now: "graphite", size: 1.5, writes: true, layers: [{ kind: "fill", a: 0.95, grain: "paper", thin: 0.5 }] },
+  { id: "soft-pencil", name: "Soft pencil", group: "sketch", now: "soft-graphite", size: 4, writes: true, layers: [{ kind: "fill", a: 0.5, grain: "tooth", thin: 0.7 }, { kind: "fill", w: 0.6, a: 0.7, grain: "paper", thin: 0.7 }] },
   { id: "charcoal", name: "Charcoal", group: "sketch", size: 7, layers: [{ kind: "fill", a: 0.55, grain: "chalk", thin: 0.4 }, { kind: "fill", w: 0.75, a: 0.75, grain: "tooth", thin: 0.4 }] },
   { id: "pastel", name: "Pastel", group: "sketch", size: 8, layers: [{ kind: "fill", a: 0.4, thin: 0.2 }, { kind: "fill", a: 0.75, grain: "tooth", thin: 0.2 }, { kind: "fill", w: 0.7, a: 0.5, grain: "chalk", thin: 0.2 }] },
   { id: "crayon", name: "Crayon", group: "sketch", size: 5, layers: [{ kind: "fill", a: 0.3, grain: "paper", thin: 0.15 }, { kind: "fill", a: 0.9, grain: "tooth", thin: 0.15 }] },
 
   { id: "brush-pen", name: "Brush pen", group: "ink", size: 3, writes: true, layers: [{ kind: "fill", a: 1, thin: 0.85, taper: 4 }] },
   { id: "calligraphy", name: "Calligraphy", group: "ink", size: 3.5, writes: true, layers: [{ kind: "nib", angle: -Math.PI / 4, flat: 0.16, a: 1 }] },
-  { id: "dry-ink", name: "Dry ink", group: "ink", size: 5, layers: [{ kind: "bristles", n: 16, a: 0.95, gaps: 0.35 }] },
+  { id: "monoline", name: "Monoline", group: "ink", size: 1.6, writes: true, layers: [{ kind: "fill", a: 1 }] },
+  { id: "rough-ink", name: "Dry ink", group: "ink", size: 4, writes: true, layers: [
+    // Loose hairs roughen the edge, then the ink runs dry in specks.
+    { kind: "bristles", n: 24, a: 1, gaps: 0.25 }, { kind: "fill", w: 0.86, a: 1, thin: 0.45 }, { kind: "fill", w: 1.1, a: 0.95, grain: "specks", lift: true },
+  ] },
+  { id: "dry-ink", name: "Dry ink", group: "ink", now: "rough-ink", size: 5, layers: [{ kind: "bristles", n: 16, a: 0.95, gaps: 0.35 }] },
   { id: "comic-ink", name: "Comic ink", group: "ink", size: 2.5, writes: true, layers: [{ kind: "fill", a: 1, thin: 0.7, taper: 9 }] },
 
   { id: "marker", name: "Marker", group: "paint", size: 6, multiply: true, layers: [{ kind: "nib", angle: -Math.PI / 3, flat: 0.45, a: 0.72 }] },
@@ -56,6 +71,9 @@ export const BRUSHES: readonly Brush[] = [
   ] },
   { id: "wash", name: "Wet wash", group: "paint", size: 18, multiply: true, layers: [{ kind: "stamp", tip: "soft", a: 0.09, spacing: 0.08 }, { kind: "fill", w: 1.1, a: 0.6, grain: "blotch", lift: true }] },
   { id: "gouache", name: "Gouache", group: "paint", size: 8, layers: [{ kind: "fill", a: 0.88, thin: 0.25 }, { kind: "bristles", n: 9, a: 0.3 }] },
+  { id: "gritty", name: "Gritty brush", group: "paint", size: 9, layers: [
+    { kind: "bristles", n: 26, a: 0.75, gaps: 0.5 }, { kind: "fill", w: 0.9, a: 0.85, grain: "tooth", thin: 0.3 }, { kind: "fill", w: 0.6, a: 0.7, grain: "chalk", thin: 0.3 },
+  ] },
   { id: "oil", name: "Oil paint", group: "paint", size: 9, layers: [{ kind: "fill", w: 0.94, a: 0.9, thin: 0.2 }, { kind: "bristles", n: 18, a: 0.75 }, { kind: "fill", w: 0.55, a: 0.14, grain: "chalk", color: "white" }] },
 
   { id: "airbrush", name: "Airbrush", group: "effects", size: 16, layers: [{ kind: "stamp", tip: "soft", a: 0.09, spacing: 0.08 }] },
@@ -84,6 +102,12 @@ export interface TipBrush {
   spin?: true;
   /** Times the pen's width, when the file says how big the brush is. */
   size?: number;
+  /** How far the line thins at its start and end, in widths, when drawn without pen pressure. */
+  ends?: readonly [number, number];
+  /** How much pen pressure changes the width, 0 to 1. Left out: 0.6. */
+  thin?: number;
+  /** How many widths one tile of the paper texture covers. Left out: 2.5. */
+  grainSize?: number;
 }
 
 /** What a stroke keeps: one of Whitey's ids or a tip. Left out: the plain pen. */
@@ -92,6 +116,8 @@ export type StrokeBrush = string | TipBrush;
 /** Stamps closer than this look the same and only cost time. */
 export const MIN_SPACING = 0.05;
 export const TIP_SIZE = 9;
+/** Longest thinning end, in widths. */
+export const MAX_ENDS = 12;
 export const MAX_BRUSHES = 60;
 export const BRUSH_SIZES = { min: 0.5, max: 4, step: 0.25 } as const;
 
@@ -108,6 +134,9 @@ export function cleanBrush(raw: any): StrokeBrush | undefined {
   if (!raw || typeof raw !== "object" || !isAssetName(raw.tip)) return undefined;
   const scatter = share(raw.scatter, 0, 1);
   const size = share(raw.size, 0.5, 20);
+  const thin = share(raw.thin, 0, 1);
+  const grainSize = share(raw.grainSize, 0.2, 40);
+  const ends = Array.isArray(raw.ends) ? [share(raw.ends[0], 0, MAX_ENDS) ?? 0, share(raw.ends[1], 0, MAX_ENDS) ?? 0] as const : undefined;
   return {
     tip: raw.tip,
     ...(isAssetName(raw.grain) ? { grain: raw.grain } : {}),
@@ -116,17 +145,25 @@ export function cleanBrush(raw: any): StrokeBrush | undefined {
     ...(scatter ? { scatter } : {}),
     ...(raw.spin === true ? { spin: true as const } : {}),
     ...(size ? { size } : {}),
+    ...(ends && (ends[0] || ends[1]) ? { ends } : {}),
+    ...(thin !== undefined ? { thin } : {}),
+    ...(grainSize ? { grainSize } : {}),
   };
 }
 
+/** For the pens in her hand: an earlier recipe gives way to the one in the menu. Strokes on a board keep theirs. */
+export const currentBrush = (b: StrokeBrush | undefined): StrokeBrush | undefined => builtinBrush(b)?.now ?? b;
+
 export function sameBrush(a: StrokeBrush | undefined, b: StrokeBrush | undefined): boolean {
   if (typeof a !== "object" || typeof b !== "object") return a === b;
-  return a.tip === b.tip && a.grain === b.grain && a.spacing === b.spacing && a.follow === b.follow && a.scatter === b.scatter && a.spin === b.spin && a.size === b.size;
+  return a.tip === b.tip && a.grain === b.grain && brushKey(a) === brushKey(b);
 }
 
 /** The key her size choice is kept under. Two brushes can share a tip, so their settings count too. */
 export const brushKey = (b: StrokeBrush | undefined): string =>
-  typeof b === "object" ? [b.tip, b.spacing, b.scatter ?? 0, b.follow ? 1 : 0, b.spin ? 1 : 0, b.size ?? 0, b.grain?.slice(0, 8) ?? ""].join("~") : (b ?? "pen");
+  typeof b === "object" ? [b.tip, b.spacing, b.scatter ?? 0, b.follow ? 1 : 0, b.spin ? 1 : 0, b.size ?? 0, b.grain?.slice(0, 8) ?? "",
+    // Only for brushes that have them, so the sizes she chose in 0.2.7 are still found.
+    ...(b.ends || b.thin !== undefined || b.grainSize ? [b.ends?.join("-") ?? "", b.thin ?? "", b.grainSize ?? ""] : [])].join("~") : (b ?? "pen");
 
 /** Times the pen's width. */
 export const brushWidth = (b: StrokeBrush | undefined): number => (typeof b === "object" ? (b.size ?? TIP_SIZE) : (builtinBrush(b)?.size ?? 1));
@@ -217,27 +254,40 @@ export function stampsAlong(
   points: readonly number[],
   width: number,
   pressure: boolean,
-  o: { spacing: number; size?: number; scatter?: number; vary?: number; follow?: boolean; spin?: boolean },
+  o: { spacing: number; size?: number; scatter?: number; vary?: number; follow?: boolean; spin?: boolean; ends?: readonly [number, number]; thin?: number },
+  /** False while the line is still being drawn: where it ends isn't known yet. */
+  last = true,
 ): Stamp[] {
   const step = Math.max(MIN_SPACING, o.spacing) * width;
   const rand = rng(strokeSeed(points, width));
   const out: Stamp[] = [];
-  const put = (x: number, y: number, p: number, dir: number) => {
+  const thin = o.thin ?? 0.6;
+  const n = points.length / 3;
+  let long = 0;
+  for (let i = 1; i < n; i++) long += Math.hypot(points[i * 3] - points[i * 3 - 3], points[i * 3 + 1] - points[i * 3 - 2]);
+  // A pen thins the ends by itself. On a short line both ends share what there is.
+  let [start, end] = pressure || !o.ends ? [0, 0] : [o.ends[0] * width, last ? o.ends[1] * width : 0];
+  if (last && start + end > long) [start, end] = [(start * long) / (start + end), (end * long) / (start + end)];
+  const swell = (at: number) => {
+    const k = Math.min(1, start ? at / start : 1, end ? (long - at) / end : 1);
+    return 0.12 + 0.88 * Math.sin((Math.max(0, k) * Math.PI) / 2);
+  };
+  const put = (x: number, y: number, p: number, dir: number, along: number) => {
     const force = pressure ? Math.max(0.05, Math.min(1, p)) : 1;
     // Always three numbers a stamp, so a longer line keeps the ones before it.
     const [a, b, c] = [rand(), rand(), rand()];
-    const off = (o.scatter ?? 0) * width * Math.sqrt(a);
+    const thick = start || end ? swell(along) : 1;
+    const off = (o.scatter ?? 0) * width * thick * Math.sqrt(a);
     const turn = b * Math.PI * 2;
     out.push({
       x: x + Math.cos(turn) * off,
       y: y + Math.sin(turn) * off,
-      size: width * (o.size ?? 1) * (0.4 + 0.6 * force) * (1 + (o.vary ?? 0) * (c * 2 - 1)),
+      size: width * (o.size ?? 1) * (1 - thin + thin * force) * thick * (1 + (o.vary ?? 0) * (c * 2 - 1)),
       angle: (o.follow ? dir : 0) + (o.spin ? c * Math.PI * 2 : 0),
       flow: 0.35 + 0.65 * force,
     });
   };
-  const n = points.length / 3;
-  let left = 0;
+  let left = 0, passed = 0;
   for (let i = 1; i < n; i++) {
     const [ax, ay, ap, bx, by, bp] = points.slice(i * 3 - 3, i * 3 + 3);
     const len = Math.hypot(bx - ax, by - ay);
@@ -246,11 +296,12 @@ export function stampsAlong(
     let at = left;
     for (; at <= len; at += step) {
       const t = at / len;
-      put(ax + (bx - ax) * t, ay + (by - ay) * t, ap + (bp - ap) * t, dir);
+      put(ax + (bx - ax) * t, ay + (by - ay) * t, ap + (bp - ap) * t, dir, passed + at);
     }
+    passed += len;
     left = at - len;
   }
-  if (!out.length) put(points[0], points[1], points[2], 0);
+  if (!out.length) put(points[0], points[1], points[2], 0, start);
   return out;
 }
 

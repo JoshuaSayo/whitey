@@ -80,7 +80,7 @@ test("a saved pen keeps its brush, and a brush can be held to straighten", async
   await page.mouse.up();
   const [plain, neat] = await items(page);
   expect(plain.brush).toBeUndefined();
-  expect(neat).toMatchObject({ type: "stroke", brush: "pencil" });
+  expect(neat).toMatchObject({ type: "stroke", brush: "graphite" });
   expect(neat.points).toHaveLength(6);
 });
 
@@ -89,7 +89,7 @@ test("every brush paints, looks the same after a move, and exports to PNG and SV
   await page.evaluate(() => (window as any).whitey.editor.setLook({ pattern: "none" }));
   const ids = await page.evaluate(async () => {
     const { editor } = (window as any).whitey;
-    const ids = "pencil soft-pencil charcoal pastel crayon brush-pen calligraphy dry-ink comic-ink marker watercolor wash gouache oil airbrush spray splatter halftone glow stars".split(" ");
+    const ids = "pencil soft-pencil charcoal pastel crayon brush-pen calligraphy dry-ink comic-ink marker watercolor wash gouache oil airbrush spray splatter halftone glow stars graphite soft-graphite rough-ink monoline gritty".split(" ");
     editor.commit(ids.map((brush, i) => ({
       id: "s" + i, type: "stroke", color: "#26262e", width: 14, pressure: false, brush,
       points: [-300 + (i % 5) * 120, -150 + Math.floor(i / 5) * 80, 0.5, -230 + (i % 5) * 120, -120 + Math.floor(i / 5) * 80, 0.5],

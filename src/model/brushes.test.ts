@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createDocument, parseDocument, serializeDocument } from "./document";
 import { itemBBox } from "./geometry";
 import { referencedAssets } from "./assets";
-import { BRUSHES, BRUSH_GROUPS, brushReach, cleanBrush, cleanBrushSizes, cleanMyBrushes, isWriting, nibPieces, stampsAlong, strokeSeed } from "./brushes";
+import { BRUSHES, BRUSH_GROUPS, brushReach, cleanBrush, cleanBrushSizes, cleanMyBrushes, currentBrush, isWriting, nibPieces, stampsAlong, strokeSeed } from "./brushes";
 import { sanitizeFavorites, samePreset } from "./pens";
 import { straightenedItem } from "./straighten";
 import type { StrokeItem } from "./types";
@@ -19,7 +19,7 @@ describe("brushes", () => {
 
   it("opens older boards unchanged and keeps brushes through a save", () => {
     const old = parseDocument(JSON.stringify({ ...createDocument(), version: 18, items: [stroke()] }));
-    expect(old.doc.version).toBe(19);
+    expect(old.doc.version).toBe(20);
     expect(old.doc.items[0]).toEqual(stroke());
     const custom = { tip, grain, spacing: 0.2, follow: true as const };
     const items = [stroke({ brush: "watercolor" }), stroke({ id: "t", brush: custom })];
@@ -98,7 +98,7 @@ describe("brushes", () => {
 
   it("goes into a saved pen", () => {
     const [a] = sanitizeFavorites([{ tool: "pen", color: "#26262e", widthIndex: 0, brush: "pencil" }]);
-    expect(a.brush).toBe("pencil");
+    expect(a.brush).toBe("graphite");
     expect(samePreset(a, { ...a, brush: undefined })).toBe(false);
   });
 
@@ -109,5 +109,32 @@ describe("brushes", () => {
     expect(box.type).toBe("stroke");
     expect(itemBBox(box).minX).toBeLessThan(10);
     expect(straightenedItem({ kind: "arrow", a: { x: 0, y: 0 }, b: { x: 9, y: 0 } }, s, "n")).toBeNull();
+  });
+});
+
+describe("lines from other apps' brushes", () => {
+  const line = [0, 0, 0.5, 50, 0, 0.5, 400, 0, 0.5];
+  it("thins at both ends without pen pressure, and keeps its full width in the middle", () => {
+    const at = stampsAlong(line, 10, false, { spacing: 0.1, ends: [4, 8] });
+    expect(at[0].size).toBeLessThan(2);
+    expect(at[at.length - 1].size).toBeLessThan(2);
+    expect(at[Math.floor(at.length / 2)].size).toBeCloseTo(10);
+    // Still being drawn: where it ends isn't known, so what is painted doesn't change under the pen.
+    const live = stampsAlong(line, 10, false, { spacing: 0.1, ends: [4, 8] }, false);
+    expect(live[live.length - 1].size).toBeCloseTo(10);
+    const longer = stampsAlong([...line, 700, 0, 0.5], 10, false, { spacing: 0.1, ends: [4, 8] }, false);
+    expect(longer.slice(0, live.length)).toEqual(live);
+  });
+  it("leaves the ends to a real pen, as strongly as the brush says", () => {
+    const pen = (thin?: number) => stampsAlong([0, 0, 0.5, 400, 0, 0.5], 10, true, { spacing: 0.1, ends: [4, 8], thin })[0].size;
+    expect(pen()).toBeCloseTo(7);
+    expect(pen(1)).toBeCloseTo(5);
+    expect(pen(0)).toBeCloseTo(10);
+  });
+  it("gives a pen the newer recipe, and a board the one it was painted with", () => {
+    for (const old of BRUSHES.filter((b) => b.now)) {
+      expect(cleanBrush(old.id)).toBe(old.id);
+      expect(BRUSHES.find((b) => b.id === currentBrush(old.id))?.now).toBeUndefined();
+    }
   });
 });

@@ -41,9 +41,10 @@ const examples: [number, { id: string; [key: string]: unknown }][] = [
   [16, { ...shape, kind: "diamond", id: "choice", label: "Stay?", jump: { kind: "frame", id: "frame" } }],
   [17, { ...card, id: "pin", hidden: true, edge: "right", sticker: "fuji", photo }],
   [18, { ...card, id: "local", jump: { kind: "frame", id: "next", board: "other" } }],
+  [19, { ...ink, id: "paint", brush: { tip: photo, spacing: 0.1, size: 8.8 } }],
 ];
 
-it.each(Array.from({ length: 18 }, (_, n) => n + 1))("keeps the work in a format %i board across migration, save and handoff", version => {
+it.each(Array.from({ length: 19 }, (_, n) => n + 1))("keeps the work in a format %i board across migration, save and handoff", version => {
   const items: { id: string; [key: string]: unknown }[] = [
     { ...card, id: "note", x: 480, color: version < 5 ? "lemon" : "#acfeca" },
     ...examples.filter(([since]) => version >= since).map(([, item]) => item),

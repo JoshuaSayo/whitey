@@ -1,7 +1,7 @@
 // Favorite pens: three saved pens (pen or highlighter, with a color and a size)
 // she can switch to with one tap or the 1, 2 and 3 keys. Kept in settings, not the board.
 
-import { cleanBrush, sameBrush, type StrokeBrush } from "./brushes";
+import { cleanBrush, currentBrush, sameBrush, type StrokeBrush } from "./brushes";
 import { sanitizeSteady } from "./steady";
 
 export type PenKind = "pen" | "highlighter";
@@ -44,7 +44,7 @@ export function sanitizeFavorites(raw: unknown): PenPreset[] {
     const st = steady > 0 ? { steady } : {};
     if (tool === "highlighter") return { tool, color, widthIndex, ...st };
     const op = typeof r.opacity === "number" && Number.isFinite(r.opacity) && r.opacity < 0.995 ? Math.round(Math.max(0.1, r.opacity) * 100) / 100 : undefined;
-    const brush = cleanBrush(r.brush);
+    const brush = currentBrush(cleanBrush(r.brush));
     return { tool, color, widthIndex, ...(brush ? { brush } : {}), ...(r.dash === true ? { dash: true } : {}), ...(op !== undefined ? { opacity: op } : {}), ...st };
   });
 }

@@ -751,3 +751,15 @@ The first check runs 20 seconds after start, when a laptop is often still connec
 ## D112. Taps that Android swallows after a quick line (2026-12-23)
 
 On a Xiaomi, a toolbar tap within about 550 ms of a line that ended with the finger still moving got its down and up events but no click, most likely because Android spends that tap on stopping a fling. Preventing the touch events did not help. So for a second after a line, a short still touch on a button that gets no click within 60 ms is clicked by Whitey (`src/ui/lost-taps.ts`), and a late real click on the same button is dropped.
+
+## D113. Imported brushes follow their own preview (2026-12-23)
+
+Josh asked for imported Procreate brushes to look closer to the originals, above all the popular ones. Procreate's engine is private and its numbers don't say how wide a line ends up. But every brush file holds a picture of a line.
+
+- **Matched by measuring.** Import measures the line in that preview, draws the same line with our stamps, and sets the brush's width and thinning ends (`ends`, at most 6 widths) from the difference. Without a preview, the numbers in the file are used.
+- **Texture.** Brightness, contrast and depth are baked into the saved grain. Paper that stays still under the line keeps its real size (`grainSize`). A shape stamped many times on one spot becomes one denser tip, so drawing costs nothing extra.
+- **Pressure.** `thin` says how much a pen changes the width. The thin ends are only added when there is no pen pressure, or a pen would thin them twice.
+- **Shapes kept inside Procreate** belong to Procreate. Those brushes get a tip or paper of Whitey's own, picked by name, and the import window says so.
+- **Not carried over:** wet mixing, dual brushes, tilt and color changes.
+- **Whitey's own.** Pencil, Soft pencil and Dry ink have new recipes, and Monoline and Gritty brush are new, chosen because 6B Pencil, Dry Ink, Monoline and Blackburn keep coming up in artists' lists of favorites. The old recipes stay in the app under their old ids, out of the menu, so finished boards don't change. Saved pens move to the new ones.
+- Format 20.

@@ -169,7 +169,7 @@ export function buildBrushMenu(p: HTMLElement, m: BrushMenu): void {
     grid.replaceChildren(
       ...(tab === "mine"
         ? ed.brushes.map((b) => tile(b.brush, b.name))
-        : [...(tab === "sketch" || tab === "ink" ? [tile(undefined, "Pen")] : []), ...BRUSHES.filter((b) => b.group === tab).map((b) => tile(b.id, b.name))]),
+        : [...(tab === "sketch" || tab === "ink" ? [tile(undefined, "Pen")] : []), ...BRUSHES.filter((b) => b.group === tab && !b.now).map((b) => tile(b.id, b.name))]),
     );
     if (tab === "mine" && !ed.brushes.length)
       grid.append(el("p", "menu-hint", "Bring brushes from Photoshop (.abr) or Procreate (.brush, .brushset), or use a picture as the tip."));
@@ -226,6 +226,7 @@ async function importBrushes(m: BrushMenu): Promise<void> {
     m.ui.toast(problems[0] ?? "No brush tips in that file. Its brushes use shapes that live inside the other app, which can't be brought over.", 7000);
     return;
   }
+  const standIns = brushes.filter((b) => b.standIn).length;
   const room = roomFor(m.editor.brushes.length);
   if (!room) {
     m.ui.toast(`Mine holds ${MAX_BRUSHES} brushes. Remove one to add another.`, 5000);
@@ -233,6 +234,7 @@ async function importBrushes(m: BrushMenu): Promise<void> {
   }
   chooseBrushes(m, brushes, room, [
     ...(skipped ? [`${skipped} ${skipped === 1 ? "brush was" : "brushes were"} left out: no tip picture inside.`] : []),
+    ...(standIns ? [`${standIns === 1 ? "One brush uses a shape or texture" : `${standIns} brushes use shapes or textures`} that Procreate keeps to itself. Whitey uses its own instead, so it looks a little different.`] : []),
     ...problems,
   ]);
 }

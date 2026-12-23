@@ -53,7 +53,7 @@ function tinted(src: Picture, color: string, w: number, h: number) {
 
 const TILE = 256;
 /** How many stroke widths one tile covers. */
-const TILE_WIDTHS: Record<Grain, number> = { paper: 32, tooth: 12, chalk: 8, blotch: 3, dots: 1.1 };
+const TILE_WIDTHS: Record<Grain, number> = { paper: 32, tooth: 12, chalk: 8, blotch: 3, dots: 1.1, lead: 20, specks: 9 };
 
 /** Smooth noise that repeats every TILE pixels. */
 function noise(cells: number, rand: () => number): (x: number, y: number) => number {
@@ -95,6 +95,8 @@ function grainTile(kind: Grain): HTMLCanvasElement {
           kind === "paper" ? 0.35 + 0.65 * step(f * 0.7 + m * 0.3, 0.28, 0.6)
           : kind === "tooth" ? step(f * 0.6 + m * 0.4, 0.34, 0.58)
           : kind === "chalk" ? step(f * 0.35 + m * 0.5 + w * 0.15, 0.42, 0.56)
+          : kind === "lead" ? 0.15 + 0.85 * step(f * 0.8 + m * 0.2, 0.3, 0.62)
+          : kind === "specks" ? step(f * 0.25 + m * 0.45 + w * 0.3, 0.66, 0.72)
           : 0.25 + 0.75 * step(w * 0.75 + m * 0.25, 0.2, 0.8);
         image.data[(y * TILE + x) * 4 + 3] = a * 255;
       }
@@ -235,6 +237,7 @@ interface Pass {
   line?: number;
   dash?: number[];
   grain?: Grain;
+  tile?: number;
   white?: boolean;
   lift?: true;
 }
@@ -284,7 +287,7 @@ function bristles(s: StrokeItem, l: Extract<Layer, { kind: "bristles" }>): Pass[
 
 function passesOf(s: StrokeItem, l: Exclude<Layer, { kind: "stamp" }>, last: boolean): Pass[] {
   switch (l.kind) {
-    case "fill": return [{ path: outline(s, l, last), alpha: l.a, grain: l.grain, white: l.color === "white", lift: l.lift }];
+    case "fill": return [{ path: outline(s, l, last), alpha: l.a, grain: l.grain, tile: l.tile, white: l.color === "white", lift: l.lift }];
     case "nib": {
       const path = new Path2D();
       for (const piece of nibPieces(s.points, s.width, s.pressure, l.angle, l.flat)) {
@@ -317,7 +320,7 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
   const px = s.width * Math.hypot(ctx.getTransform().a, ctx.getTransform().b);
   if (typeof s.brush === "object") {
     // Its size is already in the stroke's width.
-    const { tip, grain, size: _size, ...how } = s.brush;
+    const { tip, grain, grainSize, size: _size, ...how } = s.brush;
     const picture = tipPicture(tip);
     const texture = grain ? tipPicture(grain) : null;
     if (!picture) {
@@ -331,7 +334,7 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
     }
     let stamps = last ? stampCache.get(s) : undefined;
     if (!stamps) {
-      stamps = stampsAlong(s.points, s.width, s.pressure, how);
+      stamps = stampsAlong(s.points, s.width, s.pressure, how, last);
       if (last) stampCache.set(s, stamps);
     }
     const ink = inkedTip(tip, picture, s.color, px);
@@ -342,7 +345,7 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
       const b = itemBBox(s);
       ctx.save();
       ctx.globalCompositeOperation = "destination-in";
-      ctx.fillStyle = pattern(ctx, s, tile, 2.5);
+      ctx.fillStyle = pattern(ctx, s, tile, grainSize ?? 2.5);
       ctx.fillRect(b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
       ctx.restore();
     }
@@ -356,12 +359,12 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
       else drawGrowing(ctx, s, part.stamps, ink, part.alpha);
       continue;
     }
-    for (const { path, alpha, line, dash, grain, white, lift } of part) {
+    for (const { path, alpha, line, dash, grain, tile, white, lift } of part) {
       const color = white ? "#ffffff" : s.color;
       ctx.globalAlpha = lift ? alpha : base * alpha;
       if (lift) ctx.globalCompositeOperation = "destination-out";
       const ink = grain
-        ? pattern(ctx, s, grainInk.get(`${grain}|${color}`, () => tinted(grainTile(grain), color, TILE, TILE))!, TILE_WIDTHS[grain])
+        ? pattern(ctx, s, grainInk.get(`${grain}|${color}`, () => tinted(grainTile(grain), color, TILE, TILE))!, tile ?? TILE_WIDTHS[grain])
         : color;
       if (line) {
         ctx.strokeStyle = ink;

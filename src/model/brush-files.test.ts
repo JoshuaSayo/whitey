@@ -1,6 +1,6 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { coverageOf, readAbr, readBrushFile, readPlist, readProcreate, squareTip, type Coverage } from "./brush-files";
+import { coverageOf, measureLine, readAbr, readBrushFile, readPlist, readProcreate, squareTip, type Coverage } from "./brush-files";
 
 // ----- small writers for the two formats ---------------------------------------------
 
@@ -131,7 +131,7 @@ describe("Procreate brushes", () => {
     expect((await readProcreate(zip({ "Shape.png": PNG, "Brush.archive": archive({ name: "Fine", maxSize: 0.03 }) }))).brushes[0].size).toBeCloseTo(0.66);
     for (const packed of [true, false]) {
       const { brushes, skipped } = await readProcreate(zip({ "Shape.png": PNG, "Grain.png": PNG, "Brush.archive": settings, "QuickLook/Thumbnail.png": PNG }, packed));
-      expect(brushes).toEqual([{ name: "Søft Ink", tip: Uint8Array.from(PNG), grain: Uint8Array.from(PNG), spacing: 0.08, scatter: 0.12, size: 8.8, follow: true }]);
+      expect(brushes).toEqual([{ name: "Søft Ink", tip: Uint8Array.from(PNG), grain: Uint8Array.from(PNG), spacing: 0.08, scatter: 0.12, size: 8.8, follow: true, ends: [0, 0], tone: { brightness: 0, contrast: 0, depth: 1 }, preview: Uint8Array.from(PNG) }]);
       expect(skipped).toBe(0);
     }
   });
@@ -178,5 +178,31 @@ describe("tips", () => {
     expect([...coverageOf(px([255, 0, 0, 0], [255, 0, 0, 200]), 2, 1, false).data]).toEqual([0, 200]);
     expect([...coverageOf(px([255, 255, 255, 255], [0, 0, 0, 255]), 2, 1, false).data]).toEqual([0, 255]);
     expect([...coverageOf(px([255, 255, 255, 255], [0, 0, 0, 255]), 2, 1, true).data]).toEqual([255, 0]);
+  });
+});
+
+describe("matching a brush to its own preview", () => {
+  it("measures how wide a line is and how its ends thin", () => {
+    const w = 400, h = 100, data = new Uint8Array(w * h);
+    for (let x = 50; x < 350; x++) {
+      const tall = Math.min(40, (x - 49) * 0.4, (350 - x) * 2);
+      for (let y = 0; y < h; y++) if (Math.abs(y - 50) <= tall / 2) data[y * w + x] = 255;
+    }
+    const line = measureLine({ w, h, data })!;
+    expect(line.widest).toBeGreaterThanOrEqual(39);
+    expect(line.widest).toBeLessThanOrEqual(41);
+    expect(line.ends[0]).toBeGreaterThan(75);
+    expect(line.ends[0]).toBeLessThan(100);
+    expect(line.ends[1]).toBeLessThan(25);
+    expect(measureLine({ w, h, data: new Uint8Array(w * h) })).toBeNull();
+  });
+
+  it("uses a tip of Whitey's own when the shape stayed inside Procreate", async () => {
+    const own = archive({ name: "6B Pencil", bundledShapePath: "Pencil.png", maxSize: 0.05 });
+    const { brushes, skipped } = await readProcreate(zip({ "A/Brush.archive": own, "B/Brush.archive": archive({ name: "Nothing" }) }));
+    expect(skipped).toBe(1);
+    expect(brushes).toHaveLength(1);
+    expect(brushes[0]).toMatchObject({ name: "6B Pencil", standIn: true });
+    expect((brushes[0].tip as Coverage).data.some((v) => v === 255)).toBe(true);
   });
 });

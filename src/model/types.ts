@@ -306,7 +306,7 @@ export const DOC_FORMAT = "whitey";
 // Format 17 adds edge stickers and pictures on sticky notes.
 // 18 adds device-local destinations in another board.
 /** 19 adds brushes for pen ink. */
-export const DOC_VERSION = 19;
+export const DOC_VERSION = 20;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

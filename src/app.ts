@@ -1,4 +1,4 @@
-import { cleanBrush, cleanBrushSizes, cleanMyBrushes, type TipBrush } from "./model/brushes";
+import { cleanBrush, currentBrush, cleanBrushSizes, cleanMyBrushes, type TipBrush } from "./model/brushes";
 import { Connected } from "./ui/connected";
 import { boardTitle, expectedCode, handoffCopy } from "./model/handoff";
 import { confirmStored } from "./editor/handoff";
@@ -2235,7 +2235,7 @@ export class WhiteyApp implements AppActions {
     ed.hlColor = normalizeHex(s.hlColor) ?? DEFAULT_HIGHLIGHTER_COLOR;
     ed.noteColor = normalizeHex(s.noteColor) ?? DEFAULT_NOTE_COLOR;
     ed.brushes = cleanMyBrushes(s.brushes);
-    ed.brush = cleanBrush(s.brush);
+    ed.brush = currentBrush(cleanBrush(s.brush));
     ed.brushSizes = cleanBrushSizes(s.brushSizes);
     ed.dash = s.dash === true;
     ed.opacity = sanitizeOpacity(s.opacity) ?? 1;

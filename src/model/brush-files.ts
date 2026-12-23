@@ -4,7 +4,7 @@
 // so anything unreadable is skipped, never guessed at. Pure: pictures inside a
 // Procreate file are handed over still packed as PNG.
 
-import { cleanBrushName, MAX_BRUSHES } from "./brushes";
+import { cleanBrushName, MAX_BRUSHES, rng } from "./brushes";
 
 /** A tip as plain numbers: 255 paints, 0 doesn't. */
 export interface Coverage {
@@ -17,12 +17,23 @@ export interface FoundBrush {
   name: string;
   /** Numbers, or a PNG/JPEG whose light parts paint. */
   tip: Coverage | Uint8Array;
-  grain?: Uint8Array;
+  grain?: Coverage | Uint8Array;
   spacing?: number;
   follow?: true;
   scatter?: number;
   spin?: true;
   size?: number;
+  ends?: [number, number];
+  thin?: number;
+  grainSize?: number;
+  /** How the texture is lightened, sharpened and faded before use. */
+  tone?: { brightness: number; contrast: number; depth: number };
+  /** Turned copies of the tip in every stamp. */
+  copies?: number;
+  /** The file's own picture of a line, to match width and ends to. */
+  preview?: Uint8Array;
+  /** Its shape or texture stayed inside the other app, so this one is Whitey's. */
+  standIn?: true;
 }
 
 export interface BrushFile {
@@ -330,7 +341,7 @@ export async function readProcreate(bytes: Uint8Array): Promise<BrushFile> {
   // A dual brush keeps its second half in a folder of its own, which is left out.
   const folders = new Map<string, Map<string, ZipEntry>>();
   for (const e of readZip(bytes)) {
-    const m = /^(?:([^/]+)\/)?(Shape\.png|Grain\.png|Brush\.archive)$/i.exec(e.name);
+    const m = /^(?:([^/]+)\/)?(Shape\.png|Grain\.png|Brush\.archive|QuickLook\/Thumbnail\.png)$/i.exec(e.name);
     if (!m || /^(__MACOSX|Sub\d+)$/i.test(m[1] ?? "")) continue;
     const files = folders.get(m[1] ?? "") ?? new Map<string, ZipEntry>();
     folders.set(m[1] ?? "", files.set(m[2].toLowerCase(), e));
@@ -340,8 +351,6 @@ export async function readProcreate(bytes: Uint8Array): Promise<BrushFile> {
   let skipped = 0;
   for (const files of [...folders.values()].slice(0, MAX_FILE_BRUSHES)) {
     const shape = files.get("shape.png");
-    // Brushes built on a shape that lives inside Procreate don't bring it along.
-    if (!shape) { skipped++; continue; }
     try {
       let s: Desc = {};
       try {
@@ -349,19 +358,40 @@ export async function readProcreate(bytes: Uint8Array): Promise<BrushFile> {
       } catch (err) {
         console.warn("Procreate brush settings not read", err);
       }
-      const spacing = num(s.plotSpacing), jitter = num(s.plotJitter), size = num(s.maxSize);
+      const spacing = num(s.plotSpacing), jitter = num(s.plotJitter), size = num(s.maxSize), thin = num(s.dynamicsPressureSize);
+      // Brushes built on a shape that lives inside Procreate don't bring it along. Procreate's
+      // pictures are its own, so these get one of Whitey's that comes close.
+      const inside = (v: unknown) => (typeof v === "string" && v && !/blank/i.test(v) ? v : "");
+      const shapeName = inside(s.bundledShapePath), grainName = files.has("grain.png") ? "" : inside(s.bundledGrainPath);
+      if (!shape && !shapeName) { skipped++; continue; }
+      const count = num(s.shapeCount) ?? 0;
+      const spin = (num(s.shapeScatter) ?? 0) > 0.25;
+      const textured = files.has("grain.png") || !!grainName;
+      const preview = files.get("quicklook/thumbnail.png");
       out.push({
         name: cleanBrushName(s.name) || `Brush ${out.length + 1}`,
-        tip: await shape.read(),
-        ...(files.has("grain.png") ? { grain: await files.get("grain.png")!.read() } : {}),
+        tip: shape ? await shape.read() : standInTip(`${shapeName} ${s.name}`),
+        ...(files.has("grain.png") ? { grain: await files.get("grain.png")!.read() } : grainName ? { grain: standInGrain() } : {}),
+        ...(!shape || grainName ? { standIn: true as const } : {}),
+        ...(preview ? { preview: await preview.read().catch(() => undefined) } : {}),
+        ...(thin !== undefined ? { thin: Math.min(1, Math.max(0, thin)) } : {}),
+        ends: [endLength(s.pencilTaperStartLength), endLength(s.pencilTaperEndLength)] as [number, number],
+        ...(textured ? {
+          tone: { brightness: num(s.textureBrightness) ?? 0, contrast: num(s.textureContrast) ?? 0, depth: num(s.grainDepth) ?? 1 },
+          // Paper that stays still under the line is as big on a thin brush as on a wide one.
+          ...((num(s.textureApplication) ?? 0) > 0.5 ? { grainSize: Math.min(16, Math.max(1, ((num(s.textureScale) ?? 0.5) * 1.2) / Math.max(0.02, size ?? 0.1))) } : {}),
+        } : {}),
+        // Newer files give a share of 16, older ones the number itself.
+        ...(spin && count > 0 ? { copies: Math.min(16, Math.max(1, Math.round(count > 1 ? count : count * 16))) } : {}),
         ...(spacing ? { spacing } : {}),
         // Compared with the lines in Procreate's own previews: jitter reaches a bit over half as far
-        // as its number says, and the largest size (0 to 1) is about 22 of our pen widths.
+        // as its number says, and the largest size (0 to 1) is about 22 of our pen widths. That is
+        // only used when the file has no preview to measure.
         ...(jitter ? { scatter: Math.min(1, jitter * 0.6) } : {}),
         ...(size ? { size: Math.min(18, Math.max(0.6, size * 22)) } : {}),
         ...((num(s.shapeRotation) ?? 0) > 0.5 ? { follow: true as const } : {}),
         // Procreate's "Scatter" turns each stamp; it doesn't move it.
-        ...((num(s.shapeScatter) ?? 0) > 0.25 ? { spin: true as const } : {}),
+        ...(spin ? { spin: true as const } : {}),
       });
     } catch {
       skipped++;
@@ -369,6 +399,8 @@ export async function readProcreate(bytes: Uint8Array): Promise<BrushFile> {
   }
   return { brushes: out, skipped };
 }
+
+const endLength = (v: unknown) => Math.min(1, Math.max(0, num(v) ?? 0)) * 6;
 
 /** Whatever she picked: a Photoshop or Procreate brush file, or a picture to use as a tip. */
 export async function readBrushFile(bytes: Uint8Array, fileName: string): Promise<BrushFile> {
@@ -378,6 +410,85 @@ export async function readBrushFile(bytes: Uint8Array, fileName: string): Promis
     throw new BrushFileError("Whitey can't read Clip Studio brush files. In Clip Studio, save the brush tip as a PNG and add that instead.");
   if (start[0] === 0 && [1, 2, 6, 7, 9, 10].includes(start[1])) return readAbr(bytes);
   throw new BrushFileError("That isn't a brush file Whitey knows. It reads Photoshop (.abr), Procreate (.brush, .brushset) and pictures (PNG, JPG).");
+}
+
+// ----- stand-ins and matching -----------------------------------------------------
+
+/** A tip of Whitey's own, picked by what the brush is called. */
+export function standInTip(name: string): Coverage {
+  const side = 256, mid = side / 2;
+  const soft = /soft|air|blur|cloud|glow|light|wash/i.test(name), rough = /pencil|charcoal|chalk|pastel|crayon|dry|grain|nois|graphite|derwent|6b|hb|textur/i.test(name);
+  const rand = rng(41);
+  const data = new Uint8Array(side * side);
+  for (let y = 0; y < side; y++)
+    for (let x = 0; x < side; x++) {
+      const r = Math.hypot(x + 0.5 - mid, y + 0.5 - mid) / (mid - 1);
+      const speck = rand();
+      const v = soft ? (r < 1 ? (Math.cos(r * Math.PI) + 1) / 2 : 0) : Math.min(1, Math.max(0, (1 - r) * mid));
+      data[y * side + x] = 255 * (rough ? v * (speck > 0.25 + r * 0.5 ? 1 : 0.15) : v);
+    }
+  return { w: side, h: side, data };
+}
+
+/** A paper texture of Whitey's own. */
+export function standInGrain(): Coverage {
+  const side = 256, rand = rng(97);
+  const spots = Float32Array.from({ length: side * side }, rand);
+  const at = (x: number, y: number) => spots[((y + side) % side) * side + ((x + side) % side)];
+  const data = new Uint8Array(side * side);
+  for (let y = 0; y < side; y++)
+    for (let x = 0; x < side; x++) {
+      let sum = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) sum += at(x + i, y + j);
+      data[y * side + x] = 255 * Math.min(1, Math.max(0, (sum / 9 - 0.36) * 4));
+    }
+  return { w: side, h: side, data };
+}
+
+/** The texture as the brush uses it: brighter paints more, depth 0 leaves no texture. */
+export function toneGrain(c: Coverage, { brightness, contrast, depth }: NonNullable<FoundBrush["tone"]>): Coverage {
+  const steep = 1 + Math.max(-0.9, contrast) * 1.5;
+  const table = Uint8Array.from({ length: 256 }, (_, i) => {
+    const v = Math.min(1, Math.max(0, (i / 255 - 0.5) * steep + 0.5 + brightness));
+    return Math.round(255 * (1 - Math.min(1, Math.max(0, depth)) * (1 - v)));
+  });
+  return { ...c, data: c.data.map((v) => table[v]) };
+}
+
+export interface LineShape {
+  /** Height of the line where it is widest, in pixels. */
+  widest: number;
+  /** From each end until the line is almost that wide, in pixels. */
+  ends: [number, number];
+}
+
+/** How wide a line running from left to right is, and how it thins at its ends. Null when there is none. */
+export function measureLine({ w, h, data }: Coverage): LineShape | null {
+  const heights: number[] = [];
+  for (let x = 0; x < w; x++) {
+    let top = -1, low = -1;
+    for (let y = 0; y < h; y++) if (data[y * w + x] > 60) { if (top < 0) top = y; low = y; }
+    heights.push(top < 0 ? 0 : low - top + 1);
+  }
+  const first = heights.findIndex((v) => v > 0);
+  if (first < 0) return null;
+  let final = w - 1;
+  while (!heights[final]) final--;
+  const line = heights.slice(first, final + 1);
+  if (line.length < 8) return null;
+  // One stray speck shouldn't count as the line's width.
+  const reach = Math.max(2, Math.round(line.length / 40));
+  const smooth = line.map((_, i) => {
+    const near = line.slice(Math.max(0, i - reach), i + reach + 1).sort((a, b) => a - b);
+    return near[near.length >> 1];
+  });
+  const widest = Math.max(...smooth);
+  if (!(widest > 0)) return null;
+  const full = widest * 0.9;
+  const start = smooth.findIndex((v) => v >= full);
+  let end = smooth.length - 1;
+  while (smooth[end] < full) end--;
+  return { widest, ends: [start, smooth.length - 1 - end] };
 }
 
 // ----- tips ---------------------------------------------------------------------

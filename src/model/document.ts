@@ -94,6 +94,8 @@ export const MIGRATIONS: Record<number, Migration> = {
     it?.jump?.board !== undefined ? {...it, jump: undefined} : it) : doc.items }),
   // 18 → 19 only added brushes. Existing ink keeps the plain pen.
   18: (doc) => ({ ...doc, version: 19 }),
+  // 19 → 20 only added more settings to brushes from files. Lines without them look as before.
+  19: (doc) => ({ ...doc, version: 20 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
