@@ -1997,6 +1997,8 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
     height: 34px;
     max-width: calc(100vw - 40px);
     box-shadow: 0 4px 14px rgba(72, 52, 28, 0.1);
+    /* On a layer of its own, or Android's web view leaves a small gray square of its shadow after a line is drawn. */
+    will-change: transform;
   }
   .appbar .boards-btn:active { transform: translateX(-50%) scale(0.96); }
   #banner { top: 104px; }
