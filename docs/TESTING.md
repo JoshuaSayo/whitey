@@ -2,10 +2,13 @@
 
 ## Whitey 0.2.9 · Hand-drawn shapes · 2026-12-23
 
-- 726 unit tests, 38 Rust tests (1 ignored), typecheck, rustfmt and clippy passed in a Linux container. All 473 Playwright cases passed there.
+- 726 unit tests, 38 Rust tests (1 ignored), typecheck, rustfmt and clippy passed in a Linux container. All 475 Playwright cases passed there.
 - `e2e/hand-drawn.spec.ts` draws shapes and connectors with the tools and the pen while the switch is on, checks each has its own seed, reloads the board, draws shapes again, goes back to clean lines, undoes and exports an SVG. It also covers the phone layout.
 - Every kind of shape, an elbow connector, dashed, see-through, tiny and thick-pen shapes and a Japanese label were looked at on the board, in SVG and in PNG, and matched. A turned shape was looked at in SVG, and straight and curved connectors on the board only.
-- Not checked: Windows and Android devices, a physical pen, PDF and video exports of hand-drawn shapes, and the speed of a board with hundreds of them.
+- **Whitey Test on a Windows PC**, build 22d7d40, with simulated mouse input: 19 boards from 0.2.8 kept their content and look. Drawing, holding a rough box, Draw it again, Clean lines, Undo, moving and reopening passed. PNG, PDF, SVG and a 15-second MP4 matched the board.
+- **Speed on that PC, 300 filled shapes:** panning ran at 19 to 36 frames per second against 60 for clean shapes, zooming at 27 to 49 and dragging one shape at 26 to 33.
+- **After keeping the shading as a picture:** the median time to paint a frame of the same kind of board, in software in the Linux container, fell from 39 ms to 21 ms (9 ms for clean shapes). In screenshots before and after, 0.01% of pixels differed by more than 16 levels of 255. The PC has not been measured again yet.
+- Not checked: Android devices, a physical pen, and the Windows save window for exports.
 
 ## Whitey 0.2.8 · Closer Procreate brushes and the Comic tab · 2026-12-23
 

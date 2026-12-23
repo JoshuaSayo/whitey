@@ -1,6 +1,6 @@
-import { drawBrush, setBrushTips } from "./brush";
+import { drawBrush, drawKept, setBrushTips } from "./brush";
 import { shapeVertices } from "../model/geometry";
-import { inkedBBox, handDrawn } from "../model/hand-drawn";
+import { inkedBBox, handDrawn, type HandDrawn } from "../model/hand-drawn";
 import { labelFont, measuredLabel, resetShapeLabels } from "./shape-label";
 import { photoHeight } from "../model/edge";
 import { checklistLineAt, hasList, layoutNote } from "../model/checklist";
@@ -1270,24 +1270,39 @@ function sketchPath(d: string): Path2D {
   }
   return path;
 }
+/** Each shape keeps its own paths, so a board with more shapes than the shared list holds doesn't rebuild them every frame. */
+const sketchParts = new WeakMap<HandDrawn, { line: Path2D; heads: Path2D | null }>();
+function partsOfSketch(h: HandDrawn) {
+  let parts = sketchParts.get(h);
+  if (!parts) sketchParts.set(h, parts = { line: sketchPath(h.line), heads: h.heads ? sketchPath(h.heads) : null });
+  return parts;
+}
 
 /** A hand-drawn shape's shading, outline and arrowheads, with the color, width and dashes already set. */
 function drawSketch(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   const h = handDrawn(s);
+  const { line, heads } = partsOfSketch(h);
   ctx.save();
   ctx.translate(h.x, h.y);
   if (h.shade) {
     ctx.save();
-    ctx.setLineDash([]);
     ctx.globalAlpha *= h.shadeAlpha;
-    ctx.lineWidth = h.shadeWidth;
-    ctx.stroke(sketchPath(h.shade));
+    // Up to a hundred or more pencil lines: far too slow to draw again in every frame while she
+    // moves around a full board. The outline and label stay sharp paths.
+    const area = inflate({ minX: 0, minY: 0, maxX: Math.abs(s.x2 - s.x1), maxY: Math.abs(s.y2 - s.y1) }, h.reach);
+    drawKept(ctx, `${h.look}|${s.color}`, area, (to) => {
+      to.setLineDash([]);
+      to.lineJoin = to.lineCap = "round";
+      to.strokeStyle = s.color;
+      to.lineWidth = h.shadeWidth;
+      to.stroke(sketchPath(h.shade));
+    });
     ctx.restore();
   }
-  ctx.stroke(sketchPath(h.line));
-  if (h.heads) {
+  ctx.stroke(line);
+  if (heads) {
     ctx.setLineDash([]);
-    ctx.stroke(sketchPath(h.heads));
+    ctx.stroke(heads);
   }
   ctx.restore();
 }

@@ -777,5 +777,6 @@ Josh's girlfriend loves Excalidraw. He liked a mockup of Whitey's shapes in that
 - **Ends stay exact.** Lines, arrows and connectors still touch what they join. Selecting and lining up use the clean outline. Only drawing and export allow for the wobble.
 - **Labels** use the bundled Caveat font, a little larger because its letters are small.
 - **Pen shapes follow the switch.** Hold-to-straighten and Turn into shape first stayed clean. Josh asked about shapes you draw yourself, so with Hand-drawn on they become hand-drawn shapes. With it off they are neat as before. A step inserted into a hand-drawn arrow is hand-drawn.
+- **Shading is kept as a picture.** Drawing it again in every frame made a board of 300 shapes pan at 19 to 36 frames per second on Josh's PC, against 60 for clean shapes. The shading of a shape that stays the same is now painted once and reused, with the pictures that textured brushes use. Outlines, arrows and labels are still drawn fresh, so they stay sharp. Exports paint everything directly.
 - **Left as they are:** pen strokes, held triangles (they stay ink with straight sides), shapes held with a textured brush, frames and comic panels.
 - Format 21.

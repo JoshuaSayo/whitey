@@ -148,3 +148,58 @@ test("shapes and connectors I draw myself are hand-drawn while the switch is on"
   expect((await last()).type).toBe("shape");
   expect((await last()).sketch).toBeUndefined();
 });
+
+test("shading is kept as a picture while she moves around, follows a new color, and stays put", async ({ page }) => {
+  const at = (id: string, x: number, sketch: number) => shape(id, x, { label: "", sketch });
+  await open(page, [at("a", 200, 11), at("b", 500, 22)]);
+  const area = { x: 190, y: 250, width: 520, height: 130 };
+  const count = () => page.evaluate(() => {
+    const w = window as any;
+    w.pictures = 0;
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    if (!w.counted) {
+      w.counted = true;
+      CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...args: any[]) {
+        if (this.canvas === (document.querySelector("canvas") as HTMLCanvasElement) && args[0] instanceof ImageBitmap) w.pictures++;
+        return (draw as any).apply(this, args);
+      } as typeof draw;
+    }
+  });
+  await count();
+  // Move away and back: the board looks as it did.
+  const before = await page.screenshot({ clip: area });
+  for (const x of [30, 60, 0]) {
+    await page.evaluate((x) => { const w = (window as any).whitey; w.editor.setView({ x, y: 0, zoom: 1 }); }, x);
+    await page.waitForTimeout(80);
+  }
+  expect(await page.evaluate(() => (window as any).pictures)).toBeGreaterThanOrEqual(2);
+  const after = await page.screenshot({ clip: area });
+  const apart = await page.evaluate(async ([a, b]) => {
+    const read = async (s: string) => {
+      const image = await createImageBitmap(await (await fetch("data:image/png;base64," + s)).blob());
+      const c = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+      c.drawImage(image, 0, 0);
+      return c.getImageData(0, 0, image.width, image.height).data;
+    };
+    const [p, q] = [await read(a), await read(b)];
+    let sum = 0;
+    for (let i = 0; i < p.length; i++) sum += Math.abs(p[i] - q[i]);
+    return sum / p.length;
+  }, [before.toString("base64"), after.toString("base64")]);
+  expect(apart).toBeLessThan(1.5);
+  // A new color must not show the old picture.
+  await page.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    ed.commit(ed.items.map((i: any) => ({ ...i, color: "#d92626" })), "Color");
+  });
+  await page.waitForTimeout(150);
+  const blue = await page.evaluate(() => {
+    const c = document.querySelector("canvas") as HTMLCanvasElement;
+    const k = c.width / c.clientWidth;
+    const d = c.getContext("2d")!.getImageData(210 * k, 270 * k, 180 * k, 90 * k).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 2] > d[i] + 25) n++;
+    return n;
+  });
+  expect(blue).toBe(0);
+});

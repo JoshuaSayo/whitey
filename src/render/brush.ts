@@ -4,7 +4,7 @@
 import { getStroke } from "perfect-freehand";
 import { builtinBrush, nibPieces, rng, stampsAlong, strokeSeed, type Grain, type Layer, type Stamp } from "../model/brushes";
 import { itemBBox } from "../model/geometry";
-import type { StrokeItem } from "../model/types";
+import type { BBox, StrokeItem } from "../model/types";
 import { outlineToPath, toInput } from "./renderer";
 
 type Picture = HTMLCanvasElement | ImageBitmap;
@@ -553,10 +553,12 @@ function offSurface(w: number, h: number): { canvas: HTMLCanvasElement | Offscre
   return canvas && ctx ? { canvas, ctx: ctx as unknown as CanvasRenderingContext2D } : surface(w, h);
 }
 
-/** A picture of the stroke for `scale`, null to paint it directly, or "wait" when this frame has done enough. */
-function keptPicture(s: StrokeItem, scale: number, canvas: HTMLCanvasElement): Kept | null | "wait" {
+/**
+ * A picture of `b` for `scale`, null to paint it directly, or "wait" when this frame has done enough.
+ * `key` is the same for everything that looks the same.
+ */
+function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => boolean, first = FIRST_MS): Kept | null | "wait" {
   const now = performance.now();
-  const key = lookOf(s);
   const had = kept.get(key);
   const onScreen = canvas.isConnected;
   const use = (k: Kept) => {
@@ -570,11 +572,10 @@ function keptPicture(s: StrokeItem, scale: number, canvas: HTMLCanvasElement): K
   // the board and its mini-map would take turns.
   if (had && had.scale >= scale * 0.999 && (had.scale <= scale * 4 || had.by !== canvas || !still)) return use(had);
   // While she zooms, a softer picture now beats a sharp one after a pause. Exports always get sharp ones.
-  if (onScreen && (had ? !still || spent > SHARPEN_MS : spent > FIRST_MS)) {
+  if (onScreen && (had ? !still || spent > SHARPEN_MS : spent > first)) {
     drawAgain(still ? 0 : SETTLE_MS + 10);
     return had ? use(had) : "wait";
   }
-  const b = itemBBox(s);
   const size = (k: number): [number, number] => [Math.ceil((b.maxX - b.minX) * k), Math.ceil((b.maxY - b.minY) * k)];
   const bytes = (k: number) => size(k)[0] * size(k)[1] * 4;
   // A little to spare, so that a small zoom doesn't need a new one.
@@ -598,13 +599,35 @@ function keptPicture(s: StrokeItem, scale: number, canvas: HTMLCanvasElement): K
   if (!(w > 0 && h > 0)) return null;
   const made = offSurface(w, h);
   made.ctx.setTransform(k, 0, 0, k, -b.minX * k, -b.minY * k);
-  if (!paint(made.ctx, s, true)) return null;
+  if (!draw(made.ctx)) return null;
   drop(key);
   const next: Kept = { canvas: made.canvas instanceof HTMLCanvasElement ? made.canvas : made.canvas.transferToImageBitmap(), scale: k, used: now, by: canvas };
   kept.set(key, next);
   keptBytes += w * h * 4;
   if (onScreen) spend(performance.now() - now);
   return next;
+}
+
+const asked = new Set<string>();
+
+/**
+ * Something detailed on the board that rarely changes, drawn from a kept picture. It is painted
+ * directly in exports, the first time, and whenever a picture has to wait.
+ */
+export function drawKept(ctx: CanvasRenderingContext2D, key: string, b: BBox, draw: (ctx: CanvasRenderingContext2D) => void): void {
+  // Something she is still resizing looks new every frame. Only what stays the same gets a picture.
+  const again = asked.has(key);
+  if (!again) {
+    if (asked.size >= 5000) asked.clear();
+    asked.add(key);
+  }
+  const m = ctx.getTransform();
+  const picture = again && ctx.canvas.isConnected
+    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, (to) => { draw(to); return true; }, SHARPEN_MS)
+    : null;
+  if (picture && picture !== "wait")
+    ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);
+  else draw(ctx);
 }
 
 let scratch: ReturnType<typeof surface> | null = null;
@@ -620,7 +643,7 @@ export function drawBrush(ctx: CanvasRenderingContext2D, s: StrokeItem, last = t
   ctx.save();
   ctx.globalAlpha *= s.opacity ?? 1;
   if (built?.multiply) ctx.globalCompositeOperation = "multiply";
-  const picture = last && slow ? keptPicture(s, Math.hypot(m.a, m.b), ctx.canvas) : null;
+  const picture = last && slow ? keptPicture(lookOf(s), itemBBox(s), Math.hypot(m.a, m.b), ctx.canvas, (to) => paint(to, s, true)) : null;
   if (picture === "wait") {
     // For a moment, while a board full of paint opens.
     ctx.globalAlpha *= 0.4;

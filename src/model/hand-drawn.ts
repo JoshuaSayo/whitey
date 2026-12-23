@@ -34,6 +34,8 @@ export function handOf(seed: number) {
 }
 
 export interface HandDrawn {
+  /** The same for shapes that are drawn exactly alike, wherever they are. */
+  look: string;
   /** SVG path data, measured from (x, y) so a moved shape keeps its drawing. */
   line: string;
   heads: string;
@@ -51,7 +53,8 @@ type Opts = NonNullable<Parameters<typeof gen.line>[4]>;
 type Set = ReturnType<typeof gen.line>["sets"][number];
 
 const byItem = new WeakMap<ShapeItem, HandDrawn>();
-const byLook = new Map<string, Omit<HandDrawn, "x" | "y">>();
+type Drawing = Omit<HandDrawn, "look" | "x" | "y">;
+const byLook = new Map<string, Drawing>();
 
 export function handDrawn(s: ShapeItem): HandDrawn {
   const known = byItem.get(s);
@@ -70,12 +73,12 @@ export function handDrawn(s: ShapeItem): HandDrawn {
     if (byLook.size >= 600) byLook.clear();
     byLook.set(look, drawing);
   }
-  const out = { ...drawing, x, y };
+  const out = { ...drawing, look, x, y };
   byItem.set(s, out);
   return out;
 }
 
-function draw(s: ShapeItem, x: number, y: number): Omit<HandDrawn, "x" | "y"> {
+function draw(s: ShapeItem, x: number, y: number): Drawing {
   const hand = handOf(s.sketch!);
   const w = Math.abs(s.x2 - s.x1), h = Math.abs(s.y2 - s.y1);
   const size = Math.max(w, h, 1e-6);
