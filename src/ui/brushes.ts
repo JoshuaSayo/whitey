@@ -219,8 +219,9 @@ async function importBrushes(m: BrushMenu): Promise<void> {
   const files = await pickFiles(m.mobile);
   if (!files.length) return;
   m.close();
-  m.ui.toast("Opening brushes…", 1500);
-  const { brushes, skipped, problems } = await openBrushFiles(files);
+  // Big sets take a few seconds, so this stays until they are open.
+  const opening = m.ui.toast("Opening brushes…", 120_000);
+  const { brushes, skipped, problems } = await openBrushFiles(files).finally(() => opening.remove());
   if (!brushes.length) {
     m.ui.toast(problems[0] ?? "No brush tips in that file. Its brushes use shapes that live inside the other app, which can't be brought over.", 7000);
     return;

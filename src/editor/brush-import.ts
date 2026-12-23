@@ -35,13 +35,15 @@ function toCanvas(c: Coverage, max = TIP_PX): HTMLCanvasElement {
   return small;
 }
 
-async function decode(bytes: Uint8Array | Blob, light: boolean): Promise<Coverage> {
+/** What paints in a picture, read at no more than `max` pixels a side: going over full-size ones takes seconds. */
+async function decode(bytes: Uint8Array | Blob, light: boolean, max = TIP_PX * 2): Promise<Coverage> {
   const bitmap = await createImageBitmap(bytes instanceof Blob ? bytes : new Blob([bytes as BlobPart]));
-  const k = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+  const k = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(bitmap.width * k));
   canvas.height = Math.max(1, Math.round(bitmap.height * k));
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   return coverageOf(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, light);
@@ -53,7 +55,7 @@ async function ready(b: FoundBrush): Promise<ReadyBrush | null> {
   const { tip: _t, grain, name, ...raw } = b;
   let texture: HTMLCanvasElement | undefined;
   // A brush without its texture still paints.
-  if (grain) try { texture = toCanvas(await decode(grain, true)); } catch { /* unreadable texture */ }
+  if (grain) try { texture = toCanvas(await decode(grain, true, TIP_PX)); } catch { /* unreadable texture */ }
   const { tip: _x, grain: _g, ...look } = cleanBrush({ ...raw, tip: `${"0".repeat(64)}.png` }) as TipBrush;
   return { name, tip: toCanvas(tip), ...(texture ? { grain: texture } : {}), look };
 }
