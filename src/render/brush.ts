@@ -10,16 +10,31 @@ import { outlineToPath, toInput } from "./renderer";
 type Picture = HTMLCanvasElement | ImageBitmap;
 let tipPicture: (name: string) => ImageBitmap | null = () => null;
 let redraw = () => {};
-/** Where tip pictures come from, and how to draw the board again. */
-export function setBrushTips(pictures: typeof tipPicture, again: () => void): void {
+let lost = () => {};
+/** Where tip pictures come from, how to draw the board again, and what to do when the graphics chip lost its pictures. */
+export function setBrushTips(pictures: typeof tipPicture, again: () => void, onLost: () => void): void {
   tipPicture = pictures;
   redraw = again;
+  lost = onLost;
+}
+
+/** Every picture made here is blank after the graphics process restarts. The next drawing makes them again. */
+export function forgetBrushPictures(): void {
+  grains.clear();
+  grainInk.clear();
+  tips.clear();
+  tipInk.clear();
+  growing.clear();
+  scratch = null;
+  for (const key of [...kept.keys()]) drop(key);
 }
 
 function surface(w: number, h = w) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
+  // The board's own canvas may be in ordinary memory while these were on the graphics chip.
+  canvas.addEventListener("contextrestored", () => lost());
   return { canvas, ctx: canvas.getContext("2d")! };
 }
 
@@ -27,6 +42,9 @@ function surface(w: number, h = w) {
 class Recent<V> {
   private map = new Map<string, V>();
   constructor(private readonly max: number) {}
+  clear(): void {
+    this.map.clear();
+  }
   get(key: string, make: () => V | null): V | null {
     const had = this.map.get(key);
     const v = had ?? make();

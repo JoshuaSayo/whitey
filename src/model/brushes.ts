@@ -278,8 +278,10 @@ export function stampsAlong(
   let long = 0;
   for (let i = 1; i < n; i++) long += Math.hypot(points[i * 3] - points[i * 3 - 3], points[i * 3 + 1] - points[i * 3 - 2]);
   // A pen thins the ends by itself. On a short line both ends share what there is.
-  let [start, end] = pressure || !o.ends ? [0, 0] : [o.ends[0] * width, last ? o.ends[1] * width : 0];
-  if (last && start + end > long) [start, end] = [(start * long) / (start + end), (end * long) / (start + end)];
+  let [start, end] = pressure || !o.ends ? [0, 0] : [o.ends[0] * width, o.ends[1] * width];
+  if (start + end > long) [start, end] = [(start * long) / (start + end), (end * long) / (start + end)];
+  // The start is already shared while drawing, so a short line doesn't jump to another thickness once it is done.
+  if (!last) end = 0;
   const swell = (at: number) => {
     const k = Math.min(1, start ? at / start : 1, end ? (long - at) / end : 1);
     // Between a straight taper and one that eases in and out, as in Procreate's previews.

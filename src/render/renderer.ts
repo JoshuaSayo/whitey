@@ -1,4 +1,4 @@
-import { drawBrush, drawKept, setBrushTips } from "./brush";
+import { drawBrush, drawKept, forgetBrushPictures, setBrushTips } from "./brush";
 import { shapeVertices } from "../model/geometry";
 import { inkedBBox, handDrawn, type HandDrawn } from "../model/hand-drawn";
 import { labelFont, measuredLabel, resetShapeLabels } from "./shape-label";
@@ -6,7 +6,7 @@ import { photoHeight } from "../model/edge";
 import { checklistLineAt, hasList, layoutNote } from "../model/checklist";
 import { isBoardFrame } from "../model/board-frames";
 import { fadeStrength } from "../model/aids";
-import { drawPose } from "./pose";
+import { drawPose, forgetPosePictures } from "./pose";
 import { lettered, insideWidth, letterHeight } from "../model/lettering";
 import { paintLetter } from "./lettering";
 import { frameState } from "../model/types";
@@ -254,6 +254,8 @@ export class Renderer {
   private measureCtx = document.createElement("canvas").getContext("2d")!;
   /** Device pixels per board unit while drawing an export (null: the screen's zoom × dpr). */
   private exportScale: number | null = null;
+  /** The graphics process restarted: small previews elsewhere must be drawn again too. */
+  onPicturesLost = () => {};
 
   constructor(
     private readonly editor: Editor,
@@ -265,7 +267,24 @@ export class Renderer {
       this.mainDirty = this.overlayDirty = true;
       this.schedule();
     };
-    setBrushTips((name) => assets.bitmap(name), again);
+    // The graphics process can restart at any time, as after a driver update. Every canvas is blank then,
+    // also the small ones that brushes and shadows are drawn from.
+    let telling = false;
+    const lost = () => {
+      forgetBrushPictures();
+      forgetPosePictures();
+      this.shadows.clear();
+      this.badge = undefined;
+      again();
+      if (telling) return;
+      telling = true;
+      setTimeout(() => {
+        telling = false;
+        this.onPicturesLost();
+      });
+    };
+    for (const c of [main, overlay]) c.addEventListener("contextrestored", lost);
+    setBrushTips((name) => assets.bitmap(name), again, lost);
     assets.onLoaded(again);
     this.mainCtx = main.getContext("2d", { alpha: false })!;
     this.overlayCtx = overlay.getContext("2d")!;

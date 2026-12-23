@@ -545,6 +545,14 @@ export class LayersPanel {
     return b;
   }
 
+  /** Redraw every preview: the graphics process lost them. */
+  refreshAllThumbnails(): void {
+    this.thumbs.clear();
+    if (!this.open) return;
+    this.painted = undefined;
+    this.queueRender();
+  }
+
   /** Redraw previews that show this picture (called once it has loaded). */
   refreshThumbnails(src: string): void {
     let changed = false;

@@ -88,6 +88,7 @@ export class MiniMap {
     root.append(area, this.overview);
     document.body.append(root);
     new ResizeObserver(() => this.refresh()).observe(area);
+    this.canvas.addEventListener("contextrestored", () => this.refresh());
     ed.onChange(kinds => {
       if (root.hidden) return;
       if (kinds.has("view")) this.viewport();

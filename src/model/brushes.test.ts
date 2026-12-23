@@ -156,6 +156,9 @@ describe("lines from other apps' brushes", () => {
     expect(live[live.length - 1].size).toBeCloseTo(10);
     const longer = stampsAlong([...line, 700, 0, 0.5], 10, false, { spacing: 0.1, ends: [4, 8] }, false);
     expect(longer.slice(0, live.length)).toEqual(live);
+    // A short line is as thick while it is drawn as once it is done.
+    const thickest = (last: boolean) => Math.max(...stampsAlong([0, 0, 0.5, 40, 0, 0.5], 10, false, { spacing: 0.1, ends: [40, 40] }, last).map((s) => s.size));
+    expect(thickest(false) / thickest(true)).toBeCloseTo(1, 1);
   });
   it("keeps long thin ends, up to a limit", () => {
     const ends = (v: number[]) => (cleanBrush({ tip: `${"a".repeat(64)}.png`, spacing: 0.1, ends: v }) as { ends?: readonly number[] }).ends;

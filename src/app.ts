@@ -348,6 +348,7 @@ export class WhiteyApp implements AppActions {
       toast: (text) => this.ui.toast(text),
     });
     this.assets.onLoaded((name) => this.layers.refreshThumbnails(name));
+    this.renderer.onPicturesLost = () => this.layers.refreshAllThumbnails();
     this.fonts.onChange(() => {
       this.renderer.fontsChanged();
       this.layers.refreshTextThumbnails();
