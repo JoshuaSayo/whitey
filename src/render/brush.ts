@@ -316,7 +316,8 @@ function partsOf(s: StrokeItem, layers: readonly Layer[], last: boolean): Part[]
 function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boolean {
   const px = s.width * Math.hypot(ctx.getTransform().a, ctx.getTransform().b);
   if (typeof s.brush === "object") {
-    const { tip, grain, ...how } = s.brush;
+    // Its size is already in the stroke's width.
+    const { tip, grain, size: _size, ...how } = s.brush;
     const picture = tipPicture(tip);
     const texture = grain ? tipPicture(grain) : null;
     if (!picture) {

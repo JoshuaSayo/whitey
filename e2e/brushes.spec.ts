@@ -272,6 +272,21 @@ test("two brushes of a set that share a tip are both added", async ({ page }) =>
   await dialog.getByRole("button", { name: "Add 2" }).click();
   await expect(page.locator(".brush-tile")).toHaveCount(2);
   await expect(page.locator('.brush-tile[aria-pressed="true"]')).toHaveCount(1);
+  // A brush's own size is in the stroke's width already, so it must not widen the tip again.
+  const [plain, sized] = await page.evaluate(async () => {
+    const { editor: ed } = (window as any).whitey;
+    ed.setLook({ pattern: "none" });
+    ed.setView({ x: -300, y: -200, zoom: 1 });
+    const { size: _, ...brush } = ed.brushes[0].brush;
+    const shots: string[] = [];
+    for (const size of [undefined, 8]) {
+      ed.commit([{ id: "s" + size, type: "stroke", color: "#26262e", width: 40, pressure: false, brush: { ...brush, ...(size ? { size } : {}) }, points: [0, 0, 0.5, 120, 0, 0.5] }], "Test");
+      await new Promise((r) => setTimeout(r, 400));
+      shots.push(document.querySelector("canvas")!.toDataURL());
+    }
+    return shots;
+  });
+  expect(sized === plain).toBe(true);
 });
 
 test("on a phone, a tap on the toolbar right after a line reaches the button", async ({ browser }) => {
