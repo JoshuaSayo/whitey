@@ -1,4 +1,4 @@
-import { handLabel } from "../model/hand-drawn";
+import { handLabel } from "../model/sketch";
 import { referencedAssets } from "../model/assets";
 import { frameMembers, isBoardFrame } from "../model/board-frames";
 import { forOutput } from "../model/types";

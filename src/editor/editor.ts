@@ -1,4 +1,4 @@
-import { canSketch, withSketch } from "../model/hand-drawn";
+import { canSketch, withSketch } from "../model/sketch";
 import { brushKey, brushWidth, cleanBrushSizes, type MyBrush, type StrokeBrush } from "../model/brushes";
 import { frameProtection, focusedEdit } from "../model/frame-focus";
 import { captureNew, frameMembers, isBoardFrame } from "../model/board-frames";
@@ -727,6 +727,11 @@ export class Editor {
     this.dash = !this.dash;
     this.emit("tool");
     return this.dash;
+  }
+
+  /** A shape made from her own pen line follows the Hand-drawn switch too. */
+  inHand(shape: ShapeItem): ShapeItem {
+    return this.sketchy ? withSketch(shape, true) : shape;
   }
 
   /** Selected shapes and connectors that can be clean or hand-drawn. */

@@ -1,6 +1,6 @@
 // Pure helpers for copy and paste of board items. No DOM.
 
-import { redrawn } from "./hand-drawn";
+import { redrawn } from "./sketch";
 import { portableItem } from "./portable";
 import { isBoardFrame } from "./board-frames";
 import { bindPanel, isPanel, resolvePanels } from "./masks";

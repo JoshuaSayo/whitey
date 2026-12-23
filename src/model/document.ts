@@ -1,4 +1,4 @@
-import { cleanSketch } from "./hand-drawn";
+import { cleanSketch } from "./sketch";
 import { cleanBrush } from "./brushes";
 import { isBoardId } from "./tabs";
 import { readPose } from "./pose";

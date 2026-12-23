@@ -1,4 +1,4 @@
-import { HAND_FONT, handLabel } from "../model/hand-drawn";
+import { HAND_FONT, handLabel } from "../model/sketch";
 import {
   BUILTIN_FONTS,
   CLASSIC,

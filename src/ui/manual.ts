@@ -135,6 +135,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
     steps: [
       "Draw a line, box, circle, triangle or arrow with the pen, and at the end keep the pen still for a moment (without lifting it).",
       "Your rough drawing turns into a clean one in the same color. A straight line keeps following the pen until you lift it, so you can aim it.",
+      "With Hand-drawn on in Shapes, it turns into a hand-drawn shape instead of a clean one. Triangles get straight sides either way.",
       "Select a line or arrow and drag either end. Undo (Ctrl+Z) restores the last change.",
       "Don't want it? Tap the pen again (My pens) and switch “Hold to straighten” off.",
     ],

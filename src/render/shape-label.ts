@@ -1,4 +1,4 @@
-import { HAND_FONT } from "../model/hand-drawn";
+import { HAND_FONT } from "../model/sketch";
 import { labelLayout } from "../model/shape-label";
 import type { ShapeItem } from "../model/types";
 import { textFamily } from "./renderer";

@@ -7,43 +7,6 @@ import type { BBox, Item, ShapeItem, Vec } from "./types";
 // one shape wobbles, so it looks the same after every redraw, save and export, and
 // different from its neighbor. Pure: no DOM. Rough.js makes the lines.
 
-const MAX_SEED = 2 ** 31 - 1;
-
-/** A new look for one shape. */
-export function newSketch(): number {
-  return 1 + Math.floor(Math.random() * (MAX_SEED - 1));
-}
-
-export function cleanSketch(raw: unknown): number | undefined {
-  return Number.isSafeInteger(raw) && (raw as number) > 0 && (raw as number) <= MAX_SEED ? (raw as number) : undefined;
-}
-
-/** The bundled font for labels on hand-drawn shapes. */
-export const HAND_FONT = "caveat";
-
-/** Does this item show words in the handwritten font? */
-export function handLabel(it: Item): boolean {
-  return it.type === "shape" && !!it.sketch && !!(it.label || it.connector?.label);
-}
-
-/** Everything except frames and comic panels, whose edges cut other artwork. */
-export function canSketch(it?: Item): it is ShapeItem {
-  return it?.type === "shape" && !it.frame && !it.panel;
-}
-
-/** A copy of a hand-drawn shape is drawn again, so two copies never match exactly. */
-export function redrawn<T extends Item>(it: T): T {
-  return it.type === "shape" && it.sketch ? { ...it, sketch: newSketch() } : it;
-}
-
-/** Hand-drawn (with a fresh wobble) or clean. The same object when nothing changes. */
-export function withSketch(it: ShapeItem, on: boolean): ShapeItem {
-  if (on) return { ...it, sketch: newSketch() };
-  if (!it.sketch) return it;
-  const { sketch: _sketch, ...clean } = it;
-  return clean;
-}
-
 /** Mulberry32: a short, steady list of numbers from 0 to 1 for one seed. */
 function numbers(seed: number): () => number {
   let a = seed;
@@ -140,7 +103,7 @@ function draw(s: ShapeItem, x: number, y: number): Omit<HandDrawn, "x" | "y"> {
       // The bend's control point, from the curve's own middle.
       const [mx, my] = local(path.points[path.points.length >> 1]);
       line = ink.add(gen.path(`M0 0Q${2 * mx - end[0] / 2} ${2 * my - end[1] / 2} ${end[0]} ${end[1]}`, calm).sets);
-    } else line = ink.add(gen.linearPath(path ? path.points.map(local) : [[0, 0], end], calm).sets);
+    } else line = ink.add(wander(path ? path.points.map(local) : [[0, 0], end], s.sketch!, opts.disableMultiStroke!));
     const tips = path ? path.heads : s.kind === "arrow" ? [arrowHead(s)] : [];
     for (const [i, tip] of tips.entries())
       heads += ink.add(gen.linearPath(tip.map(local), { ...calm, seed: s.sketch! + 7 + i, roughness: 0.6, bowing: 0.8 }).sets);
@@ -181,6 +144,41 @@ function draw(s: ShapeItem, x: number, y: number): Omit<HandDrawn, "x" | "y"> {
   };
 }
 
+/**
+ * Straight lines, the way a hand draws them: they bend a little and drift on the way,
+ * and end exactly where they should. A second pass follows the first closely.
+ * (Rough.js only bows long lines, which looks either ruled or like a leaf.)
+ */
+function wander(points: [number, number][], seed: number, once: boolean): Pick<Set, "ops">[] {
+  const { loose, bowing } = handOf(seed);
+  const next = numbers(seed + 1);
+  const either = () => next() * 2 - 1;
+  const passes: Set["ops"][] = once ? [[]] : [[], []];
+  for (let i = 1; i < points.length; i++) {
+    const [ax, ay] = points[i - 1], [bx, by] = points[i];
+    const dx = bx - ax, dy = by - ay;
+    const length = Math.hypot(dx, dy);
+    if (!length) continue;
+    const size = Math.min(1, length / 120);
+    const stops = Math.min(5, Math.max(2, Math.round(length / 65)));
+    const bow = (next() < 0.5 ? -1 : 1) * (0.8 + bowing * 0.8) * size;
+    const drift = Array.from({ length: stops - 1 }, (_v, n) => bow * Math.sin(((n + 1) / stops) * Math.PI) + either() * loose * 1.1 * size);
+    for (const [pass, ops] of passes.entries()) {
+      const at = [0, ...drift.map((d) => d + (pass ? either() * 0.9 * size : 0)), 0].map((d, n): [number, number] =>
+        [ax + (dx * n) / stops - (dy / length) * d, ay + (dy * n) / stops + (dx / length) * d]);
+      ops.push({ op: "move", data: at[0] });
+      // A smooth curve through every stop (Catmull-Rom).
+      for (let n = 1; n < at.length; n++) {
+        const a = at[Math.max(0, n - 2)], b = at[n - 1], c = at[n], d = at[Math.min(at.length - 1, n + 1)];
+        ops.push({ op: "bcurveTo", data: [
+          b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6,
+          c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]] });
+      }
+    }
+  }
+  return passes.map((ops) => ({ ops }));
+}
+
 /** The clean arrow's two barbs, as one stroke through the tip. */
 function arrowHead(s: ShapeItem): Vec[] {
   const angle = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
@@ -201,7 +199,7 @@ class Ink {
   private box: BBox = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
   constructor(private k: number) {}
 
-  add(sets: readonly Set[]): string {
+  add(sets: readonly Pick<Set, "ops">[]): string {
     let d = "";
     const places = Math.max(2, Math.ceil(-Math.log10(this.k)) + 2);
     for (const { ops } of sets) for (const { op, data } of ops) {

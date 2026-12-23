@@ -1,4 +1,4 @@
-import { redrawn } from "./hand-drawn";
+import { redrawn } from "./sketch";
 import { captureNew, isBoardFrame } from "./board-frames";
 import { followTargets, isConnector, type Connected } from "./connectors";
 import { bboxIntersects, inflate, itemBBox, itemsBBox, localBox, translateItem } from "./geometry";

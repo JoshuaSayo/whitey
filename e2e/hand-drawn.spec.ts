@@ -98,3 +98,53 @@ test("phones have the choice in Add and on a selected shape", async ({ page }) =
   await button(page).evaluate((b: HTMLElement) => b.click());
   expect((await items(page))[0].sketch).toBeGreaterThan(0);
 });
+
+test("shapes and connectors I draw myself are hand-drawn while the switch is on", async ({ page }) => {
+  await open(page, [shape("a", 100, { sketch: 5 }), shape("b", 700, { sketch: 6 })]);
+  await page.evaluate(() => { (window as any).whitey.editor.sketchy = true; });
+  const last = async () => (await items(page)).at(-1);
+
+  // Connector tool: the same wobble while dragging and after letting go.
+  await page.keyboard.press("c");
+  await page.mouse.move(290, 315);
+  await page.mouse.down();
+  await page.mouse.move(720, 315, { steps: 10 });
+  const live = await page.evaluate(() => (window as any).whitey.editor.live.shape);
+  await page.mouse.up();
+  expect(await last()).toMatchObject({ kind: "arrow", connector: { from: "a", to: "b" } });
+  expect((await last()).sketch).toBe(live.sketch);
+
+  // Pen: a rough box, held still at the end.
+  const box = async () => {
+    await page.keyboard.press("p");
+    const corners = [[300, 480], [540, 484], [538, 640], [302, 637], [300, 482]];
+    await page.mouse.move(300, 480);
+    await page.mouse.down();
+    for (const [x, y] of corners.slice(1)) await page.mouse.move(x, y, { steps: 12 });
+  };
+  await box();
+  await page.waitForTimeout(850);
+  await page.mouse.up();
+  expect(await last()).toMatchObject({ type: "shape", kind: "rect" });
+  expect((await last()).sketch).toBeGreaterThan(0);
+  await page.keyboard.press("Control+z");
+
+  // The same ink without holding, then Turn into shape.
+  await box();
+  await page.mouse.up();
+  const ink = await last();
+  expect(ink.type).toBe("stroke");
+  await select(page, [ink.id]);
+  await page.getByRole("button", { name: "Turn into shape" }).click();
+  await page.locator("#dialog").getByRole("button", { name: "Apply" }).click();
+  expect((await last()).sketch).toBeGreaterThan(0);
+  await page.keyboard.press("Control+z");
+
+  // Switched off, a held box is neat again.
+  await page.evaluate(() => { (window as any).whitey.editor.sketchy = false; });
+  await box();
+  await page.waitForTimeout(850);
+  await page.mouse.up();
+  expect((await last()).type).toBe("shape");
+  expect((await last()).sketch).toBeUndefined();
+});

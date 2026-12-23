@@ -1,4 +1,4 @@
-import { redrawn } from "./hand-drawn";
+import { redrawn } from "./sketch";
 import { remapConnections } from "./connectors";
 import { newId } from "./ids";
 import { translateItem } from "./geometry";

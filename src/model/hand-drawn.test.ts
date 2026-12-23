@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseDocument, sanitizeItem } from "./document";
 import { itemBBox, translateItem } from "./geometry";
-import { canSketch, handDrawn, handOf, inkedBBox, newSketch, withSketch } from "./hand-drawn";
+import { canSketch, newSketch, withSketch } from "./sketch";
+import { handDrawn, handOf, inkedBBox } from "./hand-drawn";
 import { duplicateItems } from "./operations";
 import { withNewIds } from "./paste";
 import type { ShapeItem } from "./types";

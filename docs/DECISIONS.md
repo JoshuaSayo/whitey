@@ -775,5 +775,6 @@ Josh's girlfriend loves Excalidraw. He liked a mockup of Whitey's shapes in that
 - **Rough.js** (MIT) makes the lines through its generator, which needs no page. Whitey draws them itself, so the board, PNG, PDF and SVG share the same paths.
 - **Ends stay exact.** Lines, arrows and connectors still touch what they join. Selecting and lining up use the clean outline. Only drawing and export allow for the wobble.
 - **Labels** use the bundled Caveat font, a little larger because its letters are small.
-- **Left clean:** pen strokes, frames, comic panels, Turn into shape and hold-to-straighten, which exist to make things neat.
+- **Pen shapes follow the switch.** Hold-to-straighten and Turn into shape first stayed clean. Josh asked about shapes you draw yourself, so with Hand-drawn on they become hand-drawn shapes. With it off they are neat as before. A step inserted into a hand-drawn arrow is hand-drawn.
+- **Left as they are:** pen strokes, held triangles (they stay ink with straight sides), shapes held with a textured brush, frames and comic panels.
 - Format 21.

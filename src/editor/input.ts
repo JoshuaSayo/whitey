@@ -1,4 +1,4 @@
-import { newSketch } from "../model/hand-drawn";
+import { newSketch } from "../model/sketch";
 import { canLabel } from "../model/shape-label";
 import { frameItems, frameMembers, isBoardFrame, makeFrame } from "../model/board-frames";
 import { aidProjector, mirrorInk, type Ruler } from "../model/aids";
@@ -728,8 +728,9 @@ export class InputController {
     const ed = this.editor;
     const res = straighten(this.finishedPoints(g), STRAIGHTEN_MIN_PX / ed.view.zoom);
     if (!res) return;
-    const item = straightenedItem(res, g.stroke, newId("h"));
-    if (!item) return;
+    const neat = straightenedItem(res, g.stroke, newId("h"));
+    if (!neat) return;
+    const item = neat.type === "shape" ? ed.inHand(neat) : neat;
     g.snapped = { res, item };
     ed.setLive(item.type === "shape" ? { shape: this.heldShape(item) } : { stroke: item as StrokeItem });
   }
