@@ -354,7 +354,7 @@ window.trial = {
     // Substitute the choosers only. The app packs, checks and unpacks the real file.
     const native = window.__TAURI_INTERNALS__.invoke;
     const path = out + "/all.whiteybackup";
-    platform.saveArchive = async (name, manifest, boards) => ({ ...await native("write_archive", { path, manifest, boards }), name });
+    platform.saveArchive = async (name, manifest, boards, extras) => ({ ...await native("write_archive", { path, manifest, boards, extras }), name });
     platform.openArchive = async () => ({ ...await native("open_archive", { path }), name: "all.whiteybackup" });
     const before = app.tabs.tabs.length;
     app.backupAll();

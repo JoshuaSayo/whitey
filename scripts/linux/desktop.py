@@ -263,7 +263,7 @@ def run(home, small, out):
                     with ZipFile(out / "all.whiteybackup") as backup:
                         assert backup.testzip() is None
                         packed = set(backup.namelist())
-                    assert {"whitey-backup.json", "boards/main.whitey"} <= packed
+                    assert {"whitey-backup.json", "whitey-extras.json", "boards/main.whitey"} <= packed
                     assert any(name.startswith("assets/") for name in packed)
                 app.stop()
             except Exception:

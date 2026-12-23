@@ -920,7 +920,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "In Menu > Workspace > Preferences > Saving you can choose to save right away (the default), every 30 seconds, every minute, every 5 minutes or only when you tap Menu > Save.",
       "Whitey also keeps backup copies: every time it starts and every 10 minutes while you draw (Preferences > Saving can make that 5 or 30).",
       "Open Menu > Boards & backups > Restore a backup to see them. Tap one to see what's in it before you restore it (and you can undo that).",
-      "Choose Menu > Boards & backups > Back up all boards to save every board in one file, with its pictures and fonts. Keep that file somewhere else, such as Google Drive or your computer. Restore all boards shows what's in the file and adds the boards you choose. It never replaces a board that's already here.",
+      "Choose Menu > Boards & backups > Back up all boards to save every board in one file, with its pictures and fonts, My Stuff, scripts and your preferences. Keep that file somewhere else, such as Google Drive or your computer. Restore all boards shows what's in the file and adds what you choose. It never replaces a board that's already here. Whitey reminds you every two weeks if something changed (Preferences > Saving).",
       "Choose Menu > Boards & backups > Save a copy to save a file on your phone or tablet. Use Menu > Open to read it.",
       "Visible items only leaves hidden layers, folded branches and tucked references out of a shared copy. The original keeps everything.",
       "Preferences > Saving > Review files checks for unused pictures and fonts. Removing them is permanent.",
