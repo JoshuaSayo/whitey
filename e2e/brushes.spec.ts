@@ -291,3 +291,44 @@ test("on a phone, a tap on the toolbar right after a line reaches the button", a
   expect(hit).toEqual({ during: false, after: true });
   await page.close();
 });
+
+test("a long line with a big soft brush keeps up, and looks the same once finished", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const { editor: ed } = (window as any).whitey;
+    ed.setLook({ pattern: "none" });
+    ed.setTool("pen");
+    ed.setBrush("airbrush");
+    ed.setBrushSize(4);
+    // Every small picture stamped on any surface.
+    const w = window as any, draw = CanvasRenderingContext2D.prototype.drawImage;
+    w.stamps = 0;
+    CanvasRenderingContext2D.prototype.drawImage = function (this: any, ...a: any[]) { w.stamps++; return (draw as any).apply(this, a); };
+  });
+  const dark = () => page.evaluate(() => {
+    const all = [...document.querySelectorAll("canvas")].filter((c) => c.clientWidth === document.querySelector("canvas")!.clientWidth);
+    const flat = document.createElement("canvas");
+    flat.width = all[0].width;
+    flat.height = all[0].height;
+    const ctx = flat.getContext("2d")!;
+    for (const c of all) ctx.drawImage(c, 0, 0);
+    const k = flat.width / innerWidth;
+    return Array.from({ length: 40 }, (_, i) => ctx.getImageData((310 + i * 15) * k, (300 + (i % 5) * 25) * k, 1, 1).data[0]);
+  });
+  await page.mouse.move(300, 300);
+  await page.mouse.down();
+  for (let i = 0; i < 150; i++) await page.mouse.move(300 + (Math.floor(i / 25) % 2 ? 24 - (i % 25) : i % 25) * 25, 300 + Math.floor(i / 25) * 20);
+  await page.waitForTimeout(50);
+  const before = await page.evaluate(() => ((window as any).stamps = 0));
+  expect(before).toBe(0);
+  await page.mouse.move(320, 420);
+  await page.waitForTimeout(100);
+  // One more move adds a few stamps instead of painting the thousands before it again.
+  expect(await page.evaluate(() => (window as any).stamps)).toBeLessThan(300);
+  const live = await dark();
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  const done = await dark();
+  expect(Math.max(...live)).toBeLessThan(200);
+  expect(Math.max(...live.map((v, i) => Math.abs(v - done[i])))).toBeLessThanOrEqual(12);
+});

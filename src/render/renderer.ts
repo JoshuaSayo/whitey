@@ -442,18 +442,19 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawItem(ctx: CanvasRenderingContext2D, it: Item, hideText = false): void {
-    if (!it.panelId) return this.drawUnmasked(ctx, it, hideText);
+  /** `last` is false for a line that is still being drawn. */
+  drawItem(ctx: CanvasRenderingContext2D, it: Item, hideText = false, last = true): void {
+    if (!it.panelId) return this.drawUnmasked(ctx, it, hideText, last);
     const panel = it[frameState];
     if (!panel || isHidden(panel)) return;
     ctx.save();
     try {
       if (!it.bleed) clipPanel(ctx, panel);
-      this.drawUnmasked(ctx, it, hideText);
+      this.drawUnmasked(ctx, it, hideText, last);
     } finally { ctx.restore(); }
   }
 
-  private drawUnmasked(ctx: CanvasRenderingContext2D, it: Item, hideText: boolean) {
+  private drawUnmasked(ctx: CanvasRenderingContext2D, it: Item, hideText: boolean, last = true) {
     const rot = itemRotation(it);
     if (rot && it.type !== "stroke") {
       // Turned boxes: draw them upright in a turned frame around their middle.
@@ -469,7 +470,7 @@ export class Renderer {
     }
     switch (it.type) {
       case "stroke":
-        paintStroke(ctx, it);
+        paintStroke(ctx, it, last);
         break;
       case "shape":
         drawShape(ctx, it);
@@ -876,9 +877,7 @@ export class Renderer {
     const live = e.live;
     if (live.shape) this.drawItem(ctx, live.shape);
     for (const ink of [live.stroke, live.twin]) {
-      if (!ink) continue;
-      if (ink.panelId) this.drawItem(ctx, ink);
-      else paintStroke(ctx, ink, false);
+      if (ink) this.drawItem(ctx, ink, false, false);
     }
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);

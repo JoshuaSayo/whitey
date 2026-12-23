@@ -183,6 +183,49 @@ function drawStamps(ctx: CanvasRenderingContext2D, stamps: readonly Stamp[], tip
   ctx.globalAlpha = before;
 }
 
+// While a line is being drawn, the stamps that no longer change stay on a surface of their own,
+// so a big soft brush doesn't repaint thousands of them for every move of the pen.
+interface Growing { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; seen: readonly Stamp[]; drawn: number }
+const growing = new Map<string, Growing>();
+/** Mirrored drawing has several lines at once. */
+const MAX_GROWING = (/Android/.test(navigator.userAgent) ? 48 : 128) * 1024 * 1024;
+let tidyGrowing = 0;
+
+function drawGrowing(ctx: CanvasRenderingContext2D, s: StrokeItem, stamps: readonly Stamp[], tip: HTMLCanvasElement, alpha: number) {
+  const { width, height } = ctx.canvas;
+  const m = ctx.getTransform();
+  const key = [s.points[0], s.points[1], s.width, s.color, JSON.stringify(s.brush), width, height, m.a, m.b, m.c, m.d, m.e, m.f].join();
+  let g = growing.get(key);
+  let same = 0;
+  if (g) {
+    const { seen } = g, most = Math.min(seen.length, stamps.length);
+    while (same < most && seen[same].x === stamps[same].x && seen[same].y === stamps[same].y && seen[same].size === stamps[same].size && seen[same].angle === stamps[same].angle) same++;
+  } else {
+    if (stamps.length < 200 || (growing.size + 1) * width * height * 4 > MAX_GROWING) return drawStamps(ctx, stamps, tip, alpha);
+    g = { ...surface(width, height), seen: [], drawn: 0 };
+    growing.set(key, g);
+  }
+  clearTimeout(tidyGrowing);
+  tidyGrowing = window.setTimeout(() => {
+    for (const { canvas } of growing.values()) canvas.width = canvas.height = 0;
+    growing.clear();
+  }, 1000);
+  if (same < g.drawn) {
+    // The line changed earlier on, as when it snaps to a neat shape.
+    g.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    g.ctx.clearRect(0, 0, width, height);
+    g.drawn = 0;
+  }
+  g.ctx.setTransform(m);
+  drawStamps(g.ctx, stamps.slice(g.drawn, same), tip, alpha);
+  g.drawn = same;
+  g.seen = stamps;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(g.canvas, 0, 0);
+  ctx.setTransform(m);
+  drawStamps(ctx, stamps.slice(same), tip, alpha);
+}
+
 // ----- vector passes ------------------------------------------------------------
 
 interface Pass {
@@ -290,7 +333,9 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
       stamps = stampsAlong(s.points, s.width, s.pressure, how);
       if (last) stampCache.set(s, stamps);
     }
-    drawStamps(ctx, stamps, inkedTip(tip, picture, s.color, px), 1);
+    const ink = inkedTip(tip, picture, s.color, px);
+    if (last) drawStamps(ctx, stamps, ink, 1);
+    else drawGrowing(ctx, s, stamps, ink, 1);
     if (texture) {
       const tile = grainInk.get(grain!, () => tinted(texture, "#000", Math.min(512, texture.width), Math.min(512, texture.height)))!;
       const b = itemBBox(s);
@@ -305,7 +350,9 @@ function paint(ctx: CanvasRenderingContext2D, s: StrokeItem, last: boolean): boo
   const base = ctx.globalAlpha;
   for (const part of partsOf(s, builtinBrush(s.brush)!.layers, last)) {
     if ("stamps" in part) {
-      drawStamps(ctx, part.stamps, inkedTip(part.tip, drawnTip(part.tip), s.color, px), part.alpha);
+      const ink = inkedTip(part.tip, drawnTip(part.tip), s.color, px);
+      if (last) drawStamps(ctx, part.stamps, ink, part.alpha);
+      else drawGrowing(ctx, s, part.stamps, ink, part.alpha);
       continue;
     }
     for (const { path, alpha, line, dash, grain, white, lift } of part) {
