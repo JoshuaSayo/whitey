@@ -508,22 +508,18 @@ export interface LineShape {
   long: number;
   /** How much of the wide part is covered, 0 to 1. */
   dark: number;
-  /** 1 when that part is all full ink and gaps, 0 when it is an even gray. */
-  crisp: number;
 }
 
 /** How wide a line running from left to right is, and how it thins at its ends. Null when there is none. */
 export function measureLine({ w, h, data }: Coverage): LineShape | null {
-  const heights: number[] = [], inks: number[] = [], squares: number[] = [];
+  const heights: number[] = [], inks: number[] = [];
   for (let x = 0; x < w; x++) {
-    let top = -1, low = -1, ink = 0, square = 0;
+    let top = -1, low = -1, ink = 0;
     for (let y = 0; y < h; y++) {
       if (data[y * w + x] > 60) { if (top < 0) top = y; low = y; }
       ink += data[y * w + x];
-      square += data[y * w + x] ** 2;
     }
     inks.push(ink / 255);
-    squares.push(square / 65025);
     heights.push(top < 0 ? 0 : low - top + 1);
   }
   const first = heights.findIndex((v) => v > 0);
@@ -544,10 +540,9 @@ export function measureLine({ w, h, data }: Coverage): LineShape | null {
   const start = smooth.findIndex((v) => v >= full);
   let end = smooth.length - 1;
   while (smooth[end] < full) end--;
-  let ink = 0, square = 0, area = 0;
-  for (let i = 0; i < line.length; i++) if (line[i] >= widest * 0.7) { ink += inks[first + i]; square += squares[first + i]; area += line[i]; }
-  const dark = area ? Math.min(1, ink / area) : 1, most = dark * (1 - dark);
-  return { widest, ends: [start, smooth.length - 1 - end], long: line.length, dark, crisp: most > 0.02 ? Math.min(1, Math.max(0, square / area - dark * dark) / most) : 0 };
+  let ink = 0, area = 0;
+  for (let i = 0; i < line.length; i++) if (line[i] >= widest * 0.7) { ink += inks[first + i]; area += line[i]; }
+  return { widest, ends: [start, smooth.length - 1 - end], long: line.length, dark: area ? Math.min(1, ink / area) : 1 };
 }
 
 // ----- tips ---------------------------------------------------------------------
