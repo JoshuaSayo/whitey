@@ -152,10 +152,10 @@ export class TauriPlatform implements Platform {
     }
     return { path, name: displayName(path) };
   }
-  async saveArchive(defaultName: string, manifest: string, boards: { id: string; previous: boolean }[]) {
+  async saveArchive(defaultName: string, manifest: string, boards: { id: string; previous: boolean }[], extras: string) {
     const path = await save({ defaultPath: defaultName, filters: this.mobile ? ANDROID_SAVE_FILTERS : ARCHIVE_FILTERS });
     if (!path) return null;
-    const done = await invoke<Omit<SavedArchive, "name">>("write_archive", { path, manifest, boards });
+    const done = await invoke<Omit<SavedArchive, "name">>("write_archive", { path, manifest, boards, extras });
     const shown = displayName(path);
     return { ...done, name: await this.boardName(path, isArchiveName(shown) ? shown : defaultName) };
   }
@@ -167,6 +167,9 @@ export class TauriPlatform implements Platform {
   }
   readArchiveBoard(id: string) {
     return invoke<string>("read_archive_board", { id });
+  }
+  readArchiveExtras() {
+    return invoke<string | null>("read_archive_extras");
   }
   unpackArchiveFiles(names: string[]) {
     return invoke<string[]>("unpack_archive_files", { names });

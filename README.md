@@ -46,9 +46,15 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 | [Android](docs/ANDROID.md) 7 or later | Use the ARM64 APK or the 32-bit APK for older ARM devices. Install updates over the existing app to keep your boards. |
 | [Linux](docs/LINUX.md) · x86-64 | Install the Flatpak. Use the same account when updating. |
 
+**Brushes** · Tap the pen again to pick from 20 brushes, from pencil and charcoal to watercolor and oil. Import tips from Photoshop (`.abr`), Procreate (`.brush`, `.brushset`) or a picture.
+
+<p align="center">
+  <img src="website/media/brushes.jpg" width="720" alt="A mountain lake painted in Whitey with watercolor, wash and ink brushes, with the brush picker open.">
+</p>
+
 **Handwriting** · Find searches your pen writing on Windows, Android and Linux, on your own device. Windows uses its installed Handwriting feature (English). Android asks before a one-time download. The Linux app includes its reader. Clear writing works best.
 
-**Your files** · Whitey saves boards and backups on your device. To switch devices, choose **Boards & backups → Device handoff**, transfer the file and compare the codes. Each copy is independent. Before uninstalling, choose **Boards & backups → Back up all boards** to keep every board in one file.
+**Your files** · Whitey saves boards and backups on your device. To switch devices, choose **Boards & backups → Device handoff**, transfer the file and compare the codes. Each copy is independent. Before uninstalling, choose **Boards & backups → Back up all boards** to keep every board, My Stuff, scripts and your preferences in one file.
 
 ## Run from source
 

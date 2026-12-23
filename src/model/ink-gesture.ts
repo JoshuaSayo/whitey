@@ -1,3 +1,4 @@
+import { isWriting } from "./brushes";
 import { bboxIntersects, isPickable, itemBBox, itemInLasso } from "./geometry";
 import type { Item, StrokeItem } from "./types";
 
@@ -53,7 +54,7 @@ function crossed(points: number[], cuts: number[], ink: number[]) {
 /** Offer only. A normal stroke stays in history until the user accepts. */
 export function inkIntent(mark: StrokeItem, items: readonly Item[], zoom: number): InkIntent | undefined {
   const p = mark.points;
-  if (mark.highlight || mark.panelId || p.length < 15 || p.length > 3072 || !(zoom > 0)) return;
+  if (!isWriting(mark) || mark.panelId || p.length < 15 || p.length > 3072 || !(zoom > 0)) return;
   let x = p[0],
     y = p[1],
     X = x,
@@ -95,7 +96,7 @@ export function inkIntent(mark: StrokeItem, items: readonly Item[], zoom: number
     if (
       it.type !== "stroke" ||
       it.id === mark.id ||
-      it.highlight ||
+      !isWriting(it) ||
       it.panelId ||
       it.groupId ||
       !isPickable(it) ||

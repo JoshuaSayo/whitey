@@ -718,3 +718,32 @@ Android knows no file type for `.whitey` and `.whiteybackup`. Without a type, th
 ## D107. Whitey closes the files it saves on Android (2026-12-22)
 
 Google Drive stores a new file when the descriptor it handed out is closed. The Tauri file plugin detaches that descriptor to pass it to Rust, which Drive treats as a failure, so every save there left a file of 0 bytes. Backups reported it because they read the file back. **Save a copy** and exports went through the same plugin with no such check. All three now write through a duplicate, and Whitey's own plugin closes the original. The backup check waits up to five seconds for a cloud folder to finish.
+
+## D108. Brushes are a look a stroke carries (2026-12-23)
+
+Josh asked for watercolor and other brushes, and all of Procreate's, without clutter. Procreate's own brushes belong to Procreate, so none are copied. Whitey has 20 of its own that cover the same kinds: sketching, inks, paints and effects.
+
+- **Recipes, not pictures.** Each brush is a short list of passes: an outline, a flat nib, bristles, stamps, or lifting paint away. Paper grain comes from noise made in the app. Nothing is downloaded and the installer doesn't grow.
+- **Still vector strokes.** A stroke stores points, color, width and `brush`, so selecting, erasing, recoloring and undo work as before. Each look depends only on the stroke's shape and stays the same after a move. A stroke without `brush` is drawn by the old code.
+- **Speed.** Strokes that need many passes are drawn once into a picture and reused, up to 128 MB (40 MB on Android). Moved copies share it. While zooming, a softer picture is shown for a moment instead of a pause. Exports are always drawn sharp.
+- **No new toolbar button.** The pen's own menu has one Brush row that opens a small picker with tabs. Saved pens remember their brush.
+- **Held to straighten**, a brushed line, box or circle stays paint. Find and Make it text read pencils and pens but not paint.
+- Format 19.
+
+## D109. Brush files give a tip, not an engine (2026-12-23)
+
+Whitey takes the tip, grain and a few settings from `.abr`, `.brush` and `.brushset` files. A review step asks which brushes to keep, because one file can hold hundreds. Up to 60 are kept, in their own tab. A stroke carries its tip, so a board looks the same on a device without the brush, and copies and backups include the picture. The readers are Whitey's own code. The ABR layout follows what ag-psd's reader documents.
+
+- **Rejected:** Clip Studio's `.sut`, an undocumented database. A tip saved there as PNG works.
+
+## D110. A backup includes My Stuff, scripts and preferences (2026-12-23)
+
+D102 left these out, so a reinstall still lost them. They are one more entry in the ZIP, `whitey-extras.json`. The list of boards keeps version 1, so older versions can read the file and ignore the entry, though they can't open format 19 boards.
+
+- **Restoring:** scripts follow their boards. My Stuff only adds what is missing. Preferences replace the ones here and are ticked only on a fresh install. Fonts and brushes already here stay. Whitey starts again to use them. Recent files, the window pin and other choices about one device are not included.
+- **Still left out:** time-lapse recordings, which can hold erased work, and automatic backups.
+- **Reminder:** a message with a Back up button, two weeks after the last backup and only if a board changed. It leaves by itself and returns a week later. Counting starts with this version.
+
+## D111. A failed update check is tried again soon (2026-12-23)
+
+The first check runs 20 seconds after start, when a laptop is often still connecting. A failure there waited six hours without a word, longer than most sessions. Now it is tried again after 1, 5, 15, 30 and then every 60 minutes, and when the connection returns. This is a likely reason for a missed update message on Josh's PC, but it was not confirmed there.

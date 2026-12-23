@@ -1,3 +1,4 @@
+import { isWriting } from "./brushes";
 import { isHidden, type Item, type ShapeItem, type StrokeItem } from "./types";
 import { itemBBox } from "./geometry";
 import { straighten } from "./straighten";
@@ -33,7 +34,7 @@ function guessKind(s:StrokeItem): OutlineKind | undefined {
 /** Only one enclosing pen stroke may change. Never consume a word or a second diagram. */
 export function inkOutline(items:readonly Item[]) {
   const strokes = items.filter((it):it is StrokeItem =>
-    it.type==="stroke" && !it.highlight && !it.locked && !isHidden(it) && !it.groupId);
+    it.type==="stroke" && isWriting(it) && !it.locked && !isHidden(it) && !it.groupId);
   if (!strokes.length) return;
   const stroke=strokes.reduce((a,b)=>{
     const area=(it:StrokeItem)=>{ const r=itemBBox(it); return (r.maxX-r.minX)*(r.maxY-r.minY); };
@@ -52,7 +53,7 @@ export function inkOutline(items:readonly Item[]) {
 }
 
 export function asShape(stroke:StrokeItem,kind:OutlineKind):ShapeItem {
-  const {points:_points,pressure,highlight:_highlight,...common}=stroke;
+  const {points:_points,pressure,highlight:_highlight,brush:_brush,...common}=stroke;
   const next:ShapeItem={...common,...bounds(stroke),type:"shape",kind,fill:false,width:stroke.width*(pressure ? .7 : 1)};
   if (kind==="rect") {
     const fit=straighten(stroke.points,.1);

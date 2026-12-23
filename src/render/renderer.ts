@@ -1,3 +1,4 @@
+import { drawBrush, setBrushTips } from "./brush";
 import { shapeVertices } from "../model/geometry";
 import { measuredLabel } from "./shape-label";
 import { photoHeight } from "../model/edge";
@@ -93,7 +94,7 @@ export function strokeOptions(s: StrokeItem, last: boolean) {
     : { size: s.width, thinning: 0, smoothing: 0.5, streamline: 0.35, simulatePressure: false, last };
 }
 
-function outlineToPath(outline: number[][]): Path2D {
+export function outlineToPath(outline: number[][]): Path2D {
   const path = new Path2D();
   const n = outline.length;
   if (n < 2) return path;
@@ -108,7 +109,7 @@ function outlineToPath(outline: number[][]): Path2D {
   return path;
 }
 
-function toInput(p: readonly number[]): number[][] {
+export function toInput(p: readonly number[]): number[][] {
   const out: number[][] = new Array(Math.floor(p.length / 3));
   for (let i = 0, j = 0; i + 2 < p.length; i += 3, j++) out[j] = [p[i], p[i + 1], p[i + 2]];
   return out;
@@ -258,10 +259,12 @@ export class Renderer {
     private readonly overlay: HTMLCanvasElement,
     private readonly assets: AssetStore,
   ) {
-    assets.onLoaded(() => {
-      this.mainDirty = true;
+    const again = () => {
+      this.mainDirty = this.overlayDirty = true;
       this.schedule();
-    });
+    };
+    setBrushTips((name) => assets.bitmap(name), again);
+    assets.onLoaded(again);
     this.mainCtx = main.getContext("2d", { alpha: false })!;
     this.overlayCtx = overlay.getContext("2d")!;
     editor.onChange((kinds) => {
@@ -338,7 +341,9 @@ export class Renderer {
     const visible = inflate(visibleWorldRect(v, w, h), 4 / v.zoom);
     const badges: Vec[] = [];
     const onscreen = this.viewport.visible(this.screenItems(e.items), visible);
-    this.assets.trim(new Set(referencedAssets(onscreen)));
+    const used = new Set(referencedAssets(onscreen));
+    if (typeof e.brush === "object") for (const name of [e.brush.tip, e.brush.grain]) if (name) used.add(name);
+    this.assets.trim(used);
     // A single paper wash keeps stacked highlighters and opaque pictures
     // equally quiet. Never alter the export renderer or the saved layer order.
     const focus = e.focusFrameId;
@@ -464,7 +469,7 @@ export class Renderer {
     }
     switch (it.type) {
       case "stroke":
-        drawStroke(ctx, it, strokePath(it));
+        paintStroke(ctx, it);
         break;
       case "shape":
         drawShape(ctx, it);
@@ -873,7 +878,7 @@ export class Renderer {
     for (const ink of [live.stroke, live.twin]) {
       if (!ink) continue;
       if (ink.panelId) this.drawItem(ctx, ink);
-      else drawStroke(ctx, ink, strokePath(ink, false));
+      else paintStroke(ctx, ink, false);
     }
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -1095,7 +1100,7 @@ export class Renderer {
     // Lines shrink with the preview; keep them at least ~1.4px wide so they stay visible.
     const minW = 1.4 / k;
     for (const it of items) {
-      if (it.type === "stroke" && it.width < minW) this.drawItem(ctx, { ...it, width: minW });
+      if (it.type === "stroke" && it.width < minW) this.drawItem(ctx, { ...it, width: minW, brush: undefined });
       else if (it.type === "shape" && it.width < minW) this.drawItem(ctx, { ...it, width: minW });
       else this.drawItem(ctx, it);
     }
@@ -1174,6 +1179,12 @@ function drawRotateHandle(ctx: CanvasRenderingContext2D, h: Vec, start: Vec): vo
   ctx.lineTo(ax, ay);
   ctx.lineTo(ax - 0.4, ay - 2.6);
   ctx.stroke();
+}
+
+/** Any stroke: with its brush, or as plain ink. `last` is false while it is still being drawn. */
+export function paintStroke(ctx: CanvasRenderingContext2D, s: StrokeItem, last = true): void {
+  if (s.brush) drawBrush(ctx, s, last);
+  else drawStroke(ctx, s, strokePath(s, last));
 }
 
 /** Ink, or highlighter ink (see-through and multiplied, so the writing under it stays readable). */

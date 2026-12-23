@@ -452,10 +452,10 @@ export class InputController {
           id: newId("s"),
           type: "stroke",
           color: hl ? ed.hlColor : ed.color,
-          width: hl ? ed.highlighterWorldWidth() : ed.penWorldWidth(),
+          width: hl ? ed.highlighterWorldWidth() : ed.brushWorldWidth(),
           pressure: !hl && e.pointerType === "pen",
           points: [start.x, start.y, hl ? 0.5 : this.pressureOf(e)],
-          ...(hl ? { highlight: true as const } : inkStyle(ed)),
+          ...(hl ? { highlight: true as const } : ed.brush ? { brush: ed.brush, ...(ed.opacity < 1 ? { opacity: ed.opacity } : {}) } : inkStyle(ed)),
         };
         const stroke = captureInPanel(ed.interactionItems, rawStroke, start);
         const g: Gesture & { kind: "draw" } = { kind: "draw", stroke, lastSX: sx, lastSY: sy, lastPressure: stroke.points[2], hold: { sx, sy, timer: null } };
@@ -791,7 +791,7 @@ export class InputController {
         ed.setLive({ eraser: { at: this.world(e), radius: ed.eraserWorldRadius() } });
       } else if (e.pointerType === "pen" && !e.buttons && ed.penControls.hover && !this.picker &&
                  !ed.readOnly && (ed.tool === "pen" || ed.tool === "highlighter")) {
-        const width = ed.tool === "pen" ? ed.penWorldWidth() : ed.highlighterWorldWidth();
+        const width = ed.tool === "pen" ? ed.brushWorldWidth() : ed.highlighterWorldWidth();
         this.el.dataset.tip = "true";
         ed.setLive({ tip: { x: e.clientX, y: e.clientY, width: width * ed.view.zoom, color: ed.activeColor } });
       } else this.hideTip();

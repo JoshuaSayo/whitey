@@ -3,6 +3,7 @@
 // on Android, a bundled reader on Linux; see src-tauri/src/ink.rs), and Find matches the
 // words it guessed. Pure functions only: no DOM, unit-tested.
 
+import { isWriting } from "./brushes";
 import { itemBBox, itemsBBox } from "./geometry";
 import type { BBox, Item, StrokeItem } from "./types";
 
@@ -206,7 +207,7 @@ function untangle(group: number[], strokes: readonly StrokeItem[], boxes: readon
 /** Group strokes into lines of handwriting, in reading order. */
 export function inkLines(items: readonly Item[]): InkLine[] {
   // Highlighter marks and hidden layers are not handwriting to read.
-  const strokes = items.filter((i): i is StrokeItem => i.type === "stroke" && !i.highlight && !i.hidden);
+  const strokes = items.filter((i): i is StrokeItem => i.type === "stroke" && isWriting(i) && !i.hidden);
   if (strokes.length === 0 || strokes.length > MAX_INK_STROKES) return [];
   const boxes = strokes.map(itemBBox);
   const lines: InkLine[] = [];

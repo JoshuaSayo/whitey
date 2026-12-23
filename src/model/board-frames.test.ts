@@ -19,7 +19,7 @@ const doc = createDocument();
 describe("board frames and board links", () => {
   it("migrates v13 without turning shapes into frames", () => {
     const {doc: next} = parseDocument(JSON.stringify({...doc,version:13,items:[a,b]}));
-    expect(next.version).toBe(18);
+    expect(next.version).toBe(19);
     expect(next.items).toEqual([a,b]);
   });
   it("round trips membership and jumps by stable ID and ignores malformed targets", () => {

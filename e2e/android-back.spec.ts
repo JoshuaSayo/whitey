@@ -8,7 +8,7 @@ async function open(page: Page, items: object[] = []) {
     localStorage.setItem("whitey.e2e.mobile", "1");
     localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true, fingerDraws: true }));
     localStorage.setItem("whitey.workspace", JSON.stringify({
-      format: "whitey", version: 18, view: { x: 0, y: 0, zoom: 1 }, items,
+      format: "whitey", version: 19, view: { x: 0, y: 0, zoom: 1 }, items,
       meta: { created: "2026-12-01T00:00:00.000Z", modified: "2026-12-01T00:00:00.000Z", app: "0.2.3" },
     }));
   }, items);

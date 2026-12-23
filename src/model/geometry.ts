@@ -1,3 +1,4 @@
+import { brushReach } from "./brushes";
 import { lettered, hasTail, tailTip } from "./lettering";
 import { inCrop, insidePanel, isPanel, withinMask } from "./masks";
 import { frameState, isHidden } from "./types";
@@ -161,7 +162,7 @@ export function itemBBox(item: Item): BBox {
         if (p[i + 1] < b.minY) b.minY = p[i + 1];
         if (p[i + 1] > b.maxY) b.maxY = p[i + 1];
       }
-      b = inflate(b, item.width / 2 + fixedMargin(item));
+      b = inflate(b, item.width * (0.5 + brushReach(item.brush)) + fixedMargin(item));
       break;
     }
     case "shape": {

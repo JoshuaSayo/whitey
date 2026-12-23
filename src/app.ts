@@ -1,3 +1,4 @@
+import { cleanBrush, cleanBrushSizes, cleanMyBrushes, type TipBrush } from "./model/brushes";
 import { Connected } from "./ui/connected";
 import { boardTitle, expectedCode, handoffCopy } from "./model/handoff";
 import { confirmStored } from "./editor/handoff";
@@ -6,8 +7,13 @@ import { sectionDocument, type SectionPlan } from "./model/section";
 import { itemsBBox } from "./model/geometry";
 import { reviewSection } from "./ui/section-review";
 import { placeSection } from "./ui/place-section";
-import { archiveName, planRestore } from "./model/archive";
-import { gatherArchive, inspectArchive, storeArchive, wrongDoor } from "./editor/archive";
+import { archiveName, planRestore, type ArchiveManifest } from "./model/archive";
+import { backupDue, mergeSettings, REMIND_AGAIN, type ArchiveExtras } from "./model/archive-extras";
+import { nextUpdateCheck } from "./model/update-schedule";
+import {
+  gatherArchive, inspectArchive, restoreScripts, restoreStuff, storeArchive, unpackSettingsFiles, wrongDoor,
+  type ArchiveRow,
+} from "./editor/archive";
 import { openBackupAll, openRestoreAll } from "./ui/archive";
 import { boardLabels } from "./model/library";
 import { portableItem } from "./model/portable";
@@ -80,7 +86,7 @@ import { backupReason, compareSummaries, describeSummary, summarizeItems } from 
 import { DEFAULT_LOOK, isHidden, type BBox, type Item, type Vec, type View, type WhiteyDocument } from "./model/types";
 import { sanitizeFavorites } from "./model/pens";
 import { sanitizeSteady } from "./model/steady";
-import type { BoardFileRef, Platform, Settings, UpdateInfo } from "./platform/platform";
+import type { BoardFileRef, PickedArchive, Platform, Settings, UpdateInfo } from "./platform/platform";
 import { Renderer, setTextFamilies } from "./render/renderer";
 import { LinkController } from "./ui/links";
 import { importPdf } from "./ui/pdf-import";
@@ -114,7 +120,11 @@ import changelog from "../CHANGELOG.md?raw";
 const UPDATE_FIRST_CHECK_MS = 20_000;
 /** Wait this long after start before checking for a handwriting recognizer. */
 const INK_START_MS = 2_500;
-const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const UPDATE_ONLINE_MS = 5_000;
+/** Look whether a backup is due once she has settled in. */
+const BACKUP_REMINDER_MS = 60_000;
+/** What to say after Whitey starts again by itself (session storage). */
+const AFTER_RELOAD = "whitey.after-reload";
 /** The update pop-up waits for this long without a tap or key press. */
 const UPDATE_POPUP_IDLE_MS = 2500;
 
@@ -472,11 +482,17 @@ export class WhiteyApp implements AppActions {
 
     // Automatic checks follow Preferences > Look for updates by itself (read each time).
     if (this.platform.canAutoUpdate()) {
-      const auto = () => {
-        if (this.settings.autoUpdate !== false) void this.checkForUpdates(false);
-      };
-      setTimeout(auto, UPDATE_FIRST_CHECK_MS);
-      setInterval(auto, UPDATE_INTERVAL_MS);
+      this.scheduleUpdateCheck(UPDATE_FIRST_CHECK_MS);
+      // Back online after a failed check: look again once the connection has settled.
+      window.addEventListener("online", () => {
+        if (this.failedUpdateChecks) this.scheduleUpdateCheck(UPDATE_ONLINE_MS);
+      });
+    }
+    setTimeout(() => void this.suggestBackup(), BACKUP_REMINDER_MS);
+    const message = sessionStorage.getItem(AFTER_RELOAD);
+    if (message) {
+      sessionStorage.removeItem(AFTER_RELOAD);
+      this.ui.toast(message, 6000);
     }
   }
 
@@ -1508,9 +1524,18 @@ export class WhiteyApp implements AppActions {
       mobile: this.isMobile(),
       gather: async (say) => {
         await this.settleBoards(say);
-        return gatherArchive(this.platform, this.tabs, this.settings.boardLabels, (n, of) => say(`Checking board ${n} of ${of}…`));
+        return gatherArchive(this.platform, this.tabs, this.settings.boardLabels, this.settings, (n, of) => say(`Checking board ${n} of ${of}…`));
       },
-      save: ({ manifest, boards }) => this.platform.saveArchive(archiveName(), JSON.stringify(manifest), boards),
+      save: async ({ manifest, boards, extras }) => {
+        const started = Date.now();
+        const done = await this.platform.saveArchive(archiveName(), JSON.stringify(manifest), boards, extras);
+        if (done) {
+          this.settings.lastBackup = started;
+          this.settings.askBackup = undefined;
+          this.scheduleSettingsSave();
+        }
+        return done;
+      },
     });
   }
 
@@ -1527,38 +1552,75 @@ export class WhiteyApp implements AppActions {
         const picked = await this.platform.openArchive();
         if (!picked) return null;
         const found = await inspectArchive(this.platform, picked, this.tabs, () => say("Looking inside the backup…"));
-        return { picked, ...found };
+        const freshInstall = this.tabs.tabs.length === 1 && !this.tabs.closed.length && !this.editor.items.length;
+        return { picked, freshInstall, ...found };
       },
-      restore: async ({ picked, manifest, rows }, chosen, say) => {
+      restore: async ({ picked, manifest, rows, extras }, chosen, also, say) => {
         await this.settleBoards(say);
         if (this.switching) throw Error("Another board is opening. Try again.");
         this.switching = true;
+        const said: string[] = [];
+        let lost = 0;
         try {
-          const ed = this.editor;
-          // A fresh install starts with one empty board. It makes room for hers.
-          const blank = this.tabs.tabs.length === 1 && !ed.items.length && !ed.spots.length && !ed.readOnly;
-          const here = new Set((await this.platform.listBoards()).map((b) => b.id));
-          const plan = planRestore(this.tabs, this.settings.boardLabels, manifest, chosen, here, blank);
-          const links = new Map([...rows.filter((r) => r.here).map((r) => [r.board.id, r.here!] as const), ...plan.ids]);
-          const listed = new Set([...this.tabs.tabs, ...this.tabs.closed].map((t) => t.id));
-          const lost = await storeArchive({ platform: this.platform, assets: this.assets, fonts: this.fonts }, picked, plan.ids, links, listed,
-            (n, of) => say(`Restoring board ${n} of ${of}…`));
-          await this.showRestored(plan.tabs);
-          this.settings.boardLabels = boardLabels(this.tabs, plan.labels);
-          this.scheduleSettingsSave();
-          const n = plan.ids.size;
-          return [
-            `Restored ${n} board${n === 1 ? "" : "s"}.`,
-            plan.closed ? `${plan.closed === n ? (n === 1 ? "It is" : "They are") : `${plan.closed} of them ${plan.closed === 1 ? "is" : "are"}`} in Menu > Boards & backups > Recently closed tabs.` : "",
-            lost ? `${lost} picture or font file${lost === 1 ? "" : "s"} could not be brought back.` : "",
-          ].filter(Boolean).join(" ");
+          // First what adds no boards, so a full disk is noticed before the tabs change.
+          const stores = { platform: this.platform, assets: this.assets };
+          if (extras && also.stuff) {
+            say("Restoring My Stuff…");
+            const got = await restoreStuff(stores, picked, extras);
+            lost += got.lost;
+            if (got.added) said.push(`Added ${got.added} to My Stuff.`);
+          }
+          if (extras && also.settings) lost += await unpackSettingsFiles(stores, picked, extras);
+          if (chosen.size) said.unshift(await this.restoreBoards(picked, manifest, rows, extras, chosen, (n) => (lost += n), say));
         } finally {
           this.switching = false;
           this.afterTabsChanged();
         }
+        if (lost) said.push(`${lost} picture or font file${lost === 1 ? "" : "s"} could not be brought back.`);
+        if (extras && also.settings) {
+          said.push("Your preferences are back.");
+          await this.useRestoredSettings(extras.settings, said.join(" "));
+        }
+        return said.join(" ");
       },
       done: () => void this.platform.closeArchive().catch(() => {}),
     });
+  }
+
+  /** Every part of Whitey reads its settings when it starts, so it starts again with the restored ones. */
+  private async useRestoredSettings(backup: Record<string, unknown>, message: string): Promise<void> {
+    if (!(await this.flushAll())) throw Error(this.saveProblem());
+    if (this.settingsTimer) clearTimeout(this.settingsTimer);
+    this.settingsTimer = null;
+    this.settings = mergeSettings(this.settings, backup);
+    await this.platform.saveSettings(this.settings);
+    sessionStorage.setItem(AFTER_RELOAD, message);
+    location.reload();
+  }
+
+  /** The boards of a restore. Returns what to tell her. */
+  private async restoreBoards(
+    picked: PickedArchive, manifest: ArchiveManifest, rows: ArchiveRow[], extras: ArchiveExtras | null,
+    chosen: ReadonlySet<string>, lose: (files: number) => void, say: (text: string) => void,
+  ): Promise<string> {
+    const ed = this.editor;
+    // A fresh install starts with one empty board. It makes room for hers.
+    const blank = this.tabs.tabs.length === 1 && !ed.items.length && !ed.spots.length && !ed.readOnly;
+    const here = new Set((await this.platform.listBoards()).map((b) => b.id));
+    const plan = planRestore(this.tabs, this.settings.boardLabels, manifest, chosen, here, blank);
+    const links = new Map([...rows.filter((r) => r.here).map((r) => [r.board.id, r.here!] as const), ...plan.ids]);
+    const listed = new Set([...this.tabs.tabs, ...this.tabs.closed].map((t) => t.id));
+    lose(await storeArchive({ platform: this.platform, assets: this.assets, fonts: this.fonts }, picked, plan.ids, links, listed,
+      (n, of) => say(`Restoring board ${n} of ${of}…`)));
+    if (extras) await restoreScripts(extras, plan.ids);
+    await this.showRestored(plan.tabs);
+    this.settings.boardLabels = boardLabels(this.tabs, plan.labels);
+    this.scheduleSettingsSave();
+    const n = plan.ids.size;
+    return [
+      `Restored ${n} board${n === 1 ? "" : "s"}.`,
+      plan.closed ? `${plan.closed === n ? (n === 1 ? "It is" : "They are") : `${plan.closed} of them ${plan.closed === 1 ? "is" : "are"}`} in Menu > Boards & backups > Recently closed tabs.` : "",
+    ].filter(Boolean).join(" ");
   }
 
   /** Put the restored boards in the tab list, or leave everything as it was if the list can't be saved. */
@@ -1586,6 +1648,12 @@ export class WhiteyApp implements AppActions {
       throw new Error("Finish editing or reopen a writable board first.");
     const keep = new Set(this.fonts.library.map(f => f.file));
     const seen = new Set<Item>();
+    const keepBrush = (b: TipBrush) => {
+      keep.add(b.tip);
+      if (b.grain) keep.add(b.grain);
+    };
+    for (const b of [...this.editor.brushes.map(b => b.brush), this.editor.brush, ...this.editor.favorites.map(p => p.brush)])
+      if (typeof b === "object") keepBrush(b);
     const protect = (items: readonly Item[]) => {
       for (const item of items) {
         if (seen.has(item)) continue;
@@ -1594,6 +1662,7 @@ export class WhiteyApp implements AppActions {
         if (item.type === "note" && item.photo) keep.add(item.photo);
         if (item.type === "link" && item.preview) keep.add(item.preview);
         if (item.type === "text" && item.font) keep.add(item.font);
+        if (item.type === "stroke" && typeof item.brush === "object") keepBrush(item.brush);
       }
     };
     const history = (h: HistoryState) => {
@@ -2042,6 +2111,7 @@ export class WhiteyApp implements AppActions {
           autoUpdate: () => this.settings.autoUpdate !== false,
           setAutoUpdate: (on) => {
             this.settings.autoUpdate = on;
+            if (on) this.scheduleUpdateCheck(UPDATE_ONLINE_MS);
             this.scheduleSettingsSave();
           },
           canAutostart: () => this.platform.canAutostart(),
@@ -2057,6 +2127,11 @@ export class WhiteyApp implements AppActions {
           setAutosave: (m: AutosaveMode) => {
             this.settings.autosave = m === "instant" ? undefined : m;
             this.applySaving();
+            this.scheduleSettingsSave();
+          },
+          remindBackup: () => this.settings.remindBackup !== false,
+          setRemindBackup: (on) => {
+            this.settings.remindBackup = on ? undefined : false;
             this.scheduleSettingsSave();
           },
           askNewBoard: () => this.settings.askNewBoard === true,
@@ -2117,6 +2192,7 @@ export class WhiteyApp implements AppActions {
             this.settings.autosave = undefined;
             this.settings.backupMinutes = undefined;
             this.settings.askNewBoard = undefined;
+            this.settings.remindBackup = undefined;
             this.settings.autoUpdate = true;
             this.editor.penControls = penControls();
             this.settings.penControls = undefined;
@@ -2158,6 +2234,9 @@ export class WhiteyApp implements AppActions {
     if (size(s.widthIndex)) ed.widthIndex = s.widthIndex!;
     ed.hlColor = normalizeHex(s.hlColor) ?? DEFAULT_HIGHLIGHTER_COLOR;
     ed.noteColor = normalizeHex(s.noteColor) ?? DEFAULT_NOTE_COLOR;
+    ed.brushes = cleanMyBrushes(s.brushes);
+    ed.brush = cleanBrush(s.brush);
+    ed.brushSizes = cleanBrushSizes(s.brushSizes);
     ed.dash = s.dash === true;
     ed.opacity = sanitizeOpacity(s.opacity) ?? 1;
     if (size(s.hlWidthIndex)) ed.hlWidthIndex = s.hlWidthIndex!;
@@ -2192,6 +2271,9 @@ export class WhiteyApp implements AppActions {
           : undefined,
       lassoRect: ed.lassoRect || undefined,
       noteColor: ed.noteColor === DEFAULT_NOTE_COLOR ? undefined : ed.noteColor,
+      brush: ed.brush,
+      brushSizes: Object.keys(ed.brushSizes).length ? ed.brushSizes : undefined,
+      brushes: ed.brushes.length ? ed.brushes : undefined,
       dash: ed.dash || undefined,
       opacity: ed.opacity < 1 ? ed.opacity : undefined,
     });
@@ -2232,14 +2314,15 @@ export class WhiteyApp implements AppActions {
   /**
    * Automatic checks are silent: offline or failed checks never interrupt drawing.
    * A manual check reports the outcome. Nothing is installed without her consent.
+   * Returns false when there was no answer.
    */
-  async checkForUpdates(manual: boolean): Promise<void> {
+  async checkForUpdates(manual: boolean): Promise<boolean> {
     if (manual && this.pendingUpdate) {
       this.showUpdateDialog(this.pendingUpdate);
-      return;
+      return true;
     }
-    if (this.checkingUpdate) return;
-    if (!manual && !navigator.onLine) return;
+    if (this.checkingUpdate) return false;
+    if (!manual && !navigator.onLine) return false;
     this.checkingUpdate = true;
     if (manual) this.ui.toast("Checking for updates…", 1500);
     try {
@@ -2252,12 +2335,51 @@ export class WhiteyApp implements AppActions {
       } else if (manual) {
         this.ui.toast(this.platform.canAutoUpdate() ? "Whitey is up to date" : "Updates are only available in the installed app");
       }
+      return true;
     } catch (err) {
       console.warn("update check failed", err);
       if (manual) this.ui.toast("Could not check for updates right now. Whitey works fine offline; try again later.", 4500);
+      return false;
     } finally {
       this.checkingUpdate = false;
     }
+  }
+
+  private updateTimer: ReturnType<typeof setTimeout> | null = null;
+  private failedUpdateChecks = 0;
+
+  /** The next automatic check. Only one is ever waiting. */
+  private scheduleUpdateCheck(ms: number): void {
+    if (!this.platform.canAutoUpdate()) return;
+    if (this.updateTimer) clearTimeout(this.updateTimer);
+    this.updateTimer = setTimeout(async () => {
+      this.updateTimer = null;
+      const ok = this.settings.autoUpdate === false || (await this.checkForUpdates(false));
+      this.failedUpdateChecks = ok ? 0 : this.failedUpdateChecks + 1;
+      if (!this.updateTimer) this.scheduleUpdateCheck(nextUpdateCheck(this.failedUpdateChecks));
+    }, ms);
+  }
+
+  /** Now and then, when boards changed since the last full backup, offer one. It goes away by itself. */
+  private async suggestBackup(): Promise<void> {
+    const s = this.settings;
+    if (s.remindBackup === false) return;
+    const now = Date.now();
+    if (!s.lastBackup || s.lastBackup > now) {
+      // Start counting today instead of asking right after an update.
+      s.lastBackup = now;
+      this.scheduleSettingsSave();
+      return;
+    }
+    const newest = Math.max(0, ...(await this.platform.listBoards()).map((b) => b.modified));
+    if (!backupDue(now, s.lastBackup, s.askBackup, newest)) return;
+    if (this.ui.dialog.open || this.presenter.active || this.input.busy || this.ui.isEditingNote || document.visibilityState !== "visible") {
+      setTimeout(() => void this.suggestBackup(), BACKUP_REMINDER_MS);
+      return;
+    }
+    s.askBackup = now + REMIND_AGAIN;
+    this.scheduleSettingsSave();
+    this.ui.toast("It's been a while since all your boards were saved in one file.", 15_000, { label: "Back up", run: () => this.backupAll() });
   }
 
   /**

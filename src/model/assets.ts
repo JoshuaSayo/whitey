@@ -42,11 +42,15 @@ export function hexOf(bytes: ArrayBuffer | Uint8Array): string {
 }
 
 /** Collect the asset names that a list of items refers to. */
-export function referencedAssets(items: readonly { type: string; src?: string; preview?: string; photo?: string }[]): string[] {
+export function referencedAssets(items: readonly { type: string; src?: string; preview?: string; photo?: string; brush?: unknown }[]): string[] {
   const out = new Set<string>();
   for (const it of items) {
     if (it.type === "image" && it.src && isAssetName(it.src)) out.add(it.src);
     if (it.type === "note" && isAssetName(it.photo)) out.add(it.photo);
+    if (it.type === "stroke" && it.brush && typeof it.brush === "object") {
+      const { tip, grain } = it.brush as { tip?: string; grain?: string };
+      for (const name of [tip, grain]) if (isAssetName(name)) out.add(name);
+    }
     // A link card's preview picture is stored the same way.
     if (it.type === "link" && it.preview && isAssetName(it.preview)) out.add(it.preview);
   }

@@ -292,6 +292,7 @@ async fn write_archive(
     path: String,
     manifest: String,
     boards: Vec<archive::ArchiveBoard>,
+    extras: String,
 ) -> Result<ArchiveWritten, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let store = app.state::<Storage>();
@@ -301,7 +302,7 @@ async fn write_archive(
             let (packed, entries) = board_files::android::write(&app, &path, |file| {
                 let copy = file.try_clone().map_err(|e| e.to_string())?;
                 let out = zip::ZipWriter::new_stream(std::io::BufWriter::new(copy));
-                let written = store.pack(out, &manifest, &boards)?;
+                let written = store.pack(out, &manifest, &boards, &extras)?;
                 // A pipe has nothing to sync.
                 let _ = file.sync_all();
                 Ok(written)
@@ -331,7 +332,7 @@ async fn write_archive(
                 use std::io::Seek;
                 let copy = tmp.try_clone().map_err(|e| e.to_string())?;
                 let out = zip::ZipWriter::new(std::io::BufWriter::new(copy));
-                let (packed, entries) = store.pack(out, &manifest, &boards)?;
+                let (packed, entries) = store.pack(out, &manifest, &boards, &extras)?;
                 tmp.rewind().map_err(|e| e.to_string())?;
                 archive::verify(tmp.try_clone().map_err(|e| e.to_string())?, entries)?;
                 Ok(packed)
@@ -384,6 +385,12 @@ async fn with_archive<T: Send + 'static>(
 #[tauri::command]
 async fn read_archive_board(app: tauri::AppHandle, id: String) -> Result<String, String> {
     with_archive(app, move |_, open| archive::read_board(open, &id)).await
+}
+
+/// My Stuff, scripts and preferences, or nothing in a backup from before v0.2.7.
+#[tauri::command]
+async fn read_archive_extras(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    with_archive(app, move |_, open| archive::read_extras(open)).await
 }
 
 /// Store pictures and fonts from the open backup. Returns the names of damaged ones.
@@ -562,6 +569,7 @@ pub fn run() {
             write_archive,
             open_archive,
             read_archive_board,
+            read_archive_extras,
             unpack_archive_files,
             close_archive,
             load_settings,

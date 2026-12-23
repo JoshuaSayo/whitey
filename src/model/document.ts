@@ -1,3 +1,4 @@
+import { cleanBrush } from "./brushes";
 import { isBoardId } from "./tabs";
 import { readPose } from "./pose";
 import { readLetter } from "./lettering";
@@ -91,6 +92,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   // Old files cannot claim a device-local destination through an unknown field.
   17: (doc) => ({ ...doc, version: 18, items: Array.isArray(doc.items) ? doc.items.map((it:any) =>
     it?.jump?.board !== undefined ? {...it, jump: undefined} : it) : doc.items }),
+  // 18 → 19 only added brushes. Existing ink keeps the plain pen.
+  18: (doc) => ({ ...doc, version: 19 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -196,6 +199,7 @@ export function sanitizeItem(raw: any): Item | null {
     case "stroke": {
       if (!Array.isArray(raw.points) || raw.points.length < 3 || raw.points.length % 3 !== 0) return null;
       if (!raw.points.every(isNum) || !isNum(raw.width) || typeof raw.color !== "string") return null;
+      const brush = cleanBrush(raw.brush);
       return {
         ...base,
         type: "stroke",
@@ -203,7 +207,7 @@ export function sanitizeItem(raw: any): Item | null {
         width: raw.width,
         pressure: !!raw.pressure,
         points: raw.points,
-        ...(raw.highlight === true ? { highlight: true as const } : ink(raw)),
+        ...(raw.highlight === true ? { highlight: true as const } : brush ? { ...ink({ opacity: raw.opacity }), brush } : ink(raw)),
       };
     }
     case "shape": {

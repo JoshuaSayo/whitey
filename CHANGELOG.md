@@ -2,6 +2,15 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.7
+
+- Paint with 20 new brushes: pencils, charcoal, pastel, calligraphy, marker, watercolor, gouache, oil, airbrush, splatter and more. Tap the pen again, then Brush. The toolbar stays the same.
+- Bring your own brushes from Photoshop (.abr) or Procreate (.brush, .brushset), or use a picture as the tip. You choose which ones to add.
+- Back up all boards now includes My Stuff, scripts and your preferences. Restore lets you choose what to bring back.
+- Whitey reminds you every two weeks to back up, only if something changed. You can turn this off in Preferences > Saving.
+- If Whitey can't check for updates, for example because the internet isn't ready yet, it tries again within minutes instead of hours.
+- Boards you save with this version need Whitey 0.2.7 or later. Update your other devices before moving boards to them.
+
 ## 0.2.6
 
 - On Android, Back up all boards and Save a copy can save to Google Drive and other places, not only Downloads.

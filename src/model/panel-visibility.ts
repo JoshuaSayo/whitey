@@ -1,3 +1,4 @@
+import { brushReach } from "./brushes";
 import { bboxIntersects, distToSegmentSq, itemBBox, pointInPolygon, rotatePoint, samplePoints } from "./geometry";
 import { insidePanel, panelBox } from "./masks";
 import type { Item, Panel, Vec } from "./types";
@@ -24,7 +25,7 @@ export function overlapsPanel(item: Item, panel: Panel) {
   const b = itemBBox(item);
   if (!bboxIntersects(b, itemBBox(panel))) return false;
   if (item.type === "stroke") {
-    const pts = item.points, r = item.width / 2 + 1;
+    const pts = item.points, r = item.width * (0.5 + brushReach(item.brush)) + 1;
     if (insidePanel(panel, { x: pts[0], y: pts[1] })) return true;
     // Ink may cross a mask even if neither sample lies inside it.
     for (let i = 3; i < pts.length; i += 3) {

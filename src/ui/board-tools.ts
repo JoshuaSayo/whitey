@@ -1,3 +1,4 @@
+import { isWriting } from "../model/brushes";
 import type { Editor } from "../editor/editor";
 import { frameItems, frameSlides, isBoardFrame, makeFrame, navigationTarget, selectionForFrame, type BoardFrame } from "../model/board-frames";
 import { isEmptyBBox, itemsBBox, translateItem } from "../model/geometry";
@@ -53,7 +54,7 @@ export class BoardTools {
       }
       if (!ed.focusFrameId) options.push({ icon: "boardFrame", label: "Frame selection", run: () => void this.wrap() });
       if (sel.length > 1) options.push({icon:"tidy", label:"Tidy Up", run:()=>openTidy(this.ui,ed,this.renderer)});
-      if (sel.some(i=>i.type==="stroke" && !i.highlight)) {
+      if (sel.some(i=>i.type==="stroke" && isWriting(i))) {
         options.push({ icon: "inkText", label: "Ideas to sticky notes", run: () => this.actions.ideas() });
       }
       if (canPracticeCopy(sel)) options.push({icon:"pose",label:"Practice from this",run:()=>this.actions.practiceCopy()});

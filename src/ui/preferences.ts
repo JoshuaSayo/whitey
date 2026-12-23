@@ -91,6 +91,8 @@ export interface PrefsHooks {
   setAutosave(m: AutosaveMode): void;
   reviewFiles(reviewed?: FileCandidate[]): Promise<FileCandidate[]>;
   backupMinutes(): BackupMinutes;
+  remindBackup(): boolean;
+  setRemindBackup(on: boolean): void;
   setBackupMinutes(n: BackupMinutes): void;
   /** Show "Save your progress first?" before every new board, not only when something is unsaved. */
   askNewBoard(): boolean;
@@ -1246,6 +1248,14 @@ function saving(pane: HTMLElement, hooks: PrefsHooks): void {
     "ask-new-board",
   );
 
+  const remind = switchRow(
+    "Remind me to back up all boards",
+    "A small message every two weeks, only if something changed. Back up all boards saves everything in one file you can keep elsewhere.",
+    hooks.remindBackup(),
+    (on) => hooks.setRemindBackup(on),
+    "remind-backup",
+  );
+
   const reset = el("button", "pref-ghost", "Reset to default");
   reset.type = "button";
   reset.innerHTML = `${ICONS.reset}<span>Reset to default</span>`;
@@ -1253,12 +1263,14 @@ function saving(pane: HTMLElement, hooks: PrefsHooks): void {
     hooks.setAutosave(DEFAULT_AUTOSAVE);
     hooks.setBackupMinutes(DEFAULT_BACKUP_MINUTES);
     hooks.setAskNewBoard(false);
+    hooks.setRemindBackup(true);
+    remind.querySelector("[role=switch]")?.setAttribute("aria-checked", "true");
     ask.querySelector("[role=switch]")?.setAttribute("aria-checked", "false");
     paint();
     paintSeg();
   });
 
-  pane.append(card, backups, ask, storageCard(hooks), reset);
+  pane.append(card, backups, remind, ask, storageCard(hooks), reset);
   paint();
   paintSeg();
 }

@@ -67,7 +67,7 @@ const board = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../boards/mood
             ][i],
             jump: { kind: "spot", id: doc.spots[i < 2 ? 0 : 1].id, board: "main" },
           };
-          save("board." + id, { format: "whitey", version: 18, items: [note], view: { x: 0, y: 0, zoom: 1 } });
+          save("board." + id, { format: "whitey", version: 19, items: [note], view: { x: 0, y: 0, zoom: 1 } });
         });
         save("tabs", { version: 1, tabs, active: "main", closed: [] });
       },

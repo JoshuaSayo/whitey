@@ -1,0 +1,234 @@
+import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { deflateRawSync, deflateSync } from "node:zlib";
+
+// v0.2.7: brushes for the pen, a small picker in My pens, and brushes from files.
+
+async function open(page: Page, settings: object = {}) {
+  await page.addInitScript((s) => {
+    if (sessionStorage.seeded) return;
+    sessionStorage.seeded = "1";
+    localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true, ...s }));
+  }, settings);
+  await page.goto("/");
+  await expect(page.locator(".save-state")).toHaveText(/Saved|New board/);
+}
+const items = (page: Page) => page.evaluate(() => (window as any).whitey.editor.items as any[]);
+const settings = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("whitey.settings") ?? "{}"));
+async function draw(page: Page, y = 500) {
+  await page.mouse.move(500, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++) await page.mouse.move(500 + i * 25, y + Math.sin(i) * 20);
+  await page.mouse.up();
+}
+/** Opens the picker. The Pen is the tool at the start, so one tap opens My pens. */
+async function picker(page: Page) {
+  await page.locator('[data-tour="pen"]').click();
+  if (!(await page.locator(".pens-menu").isVisible())) await page.locator('[data-tour="pen"]').click();
+  await page.locator('[data-menu="brush"]').click();
+  await expect(page.locator(".brush-menu")).toBeVisible();
+}
+/** How many pixels in a screen area are not paper. */
+const inked = (page: Page) => page.evaluate(() => {
+  const c = document.querySelector("canvas")!, k = c.width / innerWidth;
+  const d = c.getContext("2d")!.getImageData(480 * k, 440 * k, 360 * k, 120 * k).data;
+  let n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] && Math.abs(d[i] - d[i + 2]) + Math.abs(d[i] - 247) > 40) n++;
+  return n;
+});
+
+test("she picks watercolor, paints, and it's still there after a restart", async ({ page }) => {
+  await open(page, { color: "#2e7bd6" });
+  await expect(page.locator("#toolbar, .toolbar").first()).toBeVisible();
+  await picker(page);
+  await page.getByRole("tab", { name: "Paint" }).click();
+  await page.locator('[data-brush="watercolor"]').click();
+  await expect(page.locator('[data-brush="watercolor"]')).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Brush size").fill("2");
+  await page.keyboard.press("Escape");
+  await draw(page);
+  const [s] = await items(page);
+  expect(s).toMatchObject({ type: "stroke", brush: "watercolor", color: "#2e7bd6", width: 80 });
+  await expect.poll(() => inked(page)).toBeGreaterThan(3000);
+  await expect.poll(async () => (await settings(page)).brush).toBe("watercolor");
+  await expect(page.locator(".save-state")).toHaveText("Saved");
+  await page.reload();
+  await expect.poll(async () => (await items(page))[0]?.brush).toBe("watercolor");
+  await expect.poll(() => inked(page)).toBeGreaterThan(3000);
+  // The plain pen is one tap away and draws as before.
+  await picker(page);
+  await page.getByRole("tab", { name: "Ink" }).click();
+  await page.locator('[data-brush="pen"]').click();
+  await page.keyboard.press("Escape");
+  await draw(page, 600);
+  expect((await items(page))[1].brush).toBeUndefined();
+});
+
+test("a saved pen keeps its brush, and a brush can be held to straighten", async ({ page }) => {
+  await open(page, { brush: "pencil", color: "#3a9a5b" });
+  await page.locator('[data-tour="pen"]').click();
+  await page.locator(".pen-save").first().click();
+  await expect(page.locator('[data-pen="1"]')).toContainText("pencil");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("2");
+  await draw(page);
+  await page.keyboard.press("1");
+  await page.mouse.move(400, 300);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(400 + i * 30, 300 + (i % 3));
+  await page.waitForTimeout(900);
+  await page.mouse.up();
+  const [plain, neat] = await items(page);
+  expect(plain.brush).toBeUndefined();
+  expect(neat).toMatchObject({ type: "stroke", brush: "pencil" });
+  expect(neat.points).toHaveLength(6);
+});
+
+test("every brush paints, looks the same after a move, and exports to PNG and SVG", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => (window as any).whitey.editor.setLook({ pattern: "none" }));
+  const ids = await page.evaluate(async () => {
+    const { editor } = (window as any).whitey;
+    const ids = "pencil soft-pencil charcoal pastel crayon brush-pen calligraphy dry-ink comic-ink marker watercolor wash gouache oil airbrush spray splatter halftone glow stars".split(" ");
+    editor.commit(ids.map((brush, i) => ({
+      id: "s" + i, type: "stroke", color: "#26262e", width: 14, pressure: false, brush,
+      points: [-300 + (i % 5) * 120, -150 + Math.floor(i / 5) * 80, 0.5, -230 + (i % 5) * 120, -120 + Math.floor(i / 5) * 80, 0.5],
+    })), "Test");
+    return ids;
+  });
+  await page.waitForTimeout(200);
+  const blank = await page.evaluate((ids) => {
+    const { editor } = (window as any).whitey, c = document.querySelector("canvas")!, ctx = c.getContext("2d")!, k = c.width / innerWidth;
+    return ids.filter((_, i) => {
+      const x = (-265 + (i % 5) * 120 - editor.view.x) * editor.view.zoom, y = (-135 + Math.floor(i / 5) * 80 - editor.view.y) * editor.view.zoom;
+      const d = ctx.getImageData((x - 25) * k, (y - 15) * k, 50 * k, 30 * k).data;
+      let dark = 0;
+      for (let p = 0; p < d.length; p += 4) if (d[p] < 225) dark++;
+      return dark < 20;
+    });
+  }, ids);
+  expect(blank).toEqual([]);
+  // Moved with the view following, the board looks exactly as it did.
+  const shot = () => page.evaluate(async () => {
+    await new Promise((r) => setTimeout(r, 150));
+    return document.querySelector("canvas")!.toDataURL();
+  });
+  const before = await shot();
+  await page.evaluate(() => {
+    const { editor: ed } = (window as any).whitey;
+    ed.commit(ed.items.map((it: any) => ({ ...it, points: it.points.map((v: number, i: number) => (i % 3 === 2 ? v : v + 128)) })), "Move");
+    ed.setView({ ...ed.view, x: ed.view.x + 128, y: ed.view.y + 128 });
+  });
+  expect((await shot()) === before).toBe(true);
+
+  await page.evaluate(() => (window as any).whitey.exportBoard());
+  for (const format of ["PNG", "SVG"]) {
+    const saved = page.waitForEvent("download");
+    await page.locator("dialog").getByText(format, { exact: false }).first().click();
+    await page.locator("dialog .actions .primary").click();
+    const bytes = readFileSync(await (await saved).path());
+    expect(bytes.length).toBeGreaterThan(20_000);
+    if (format === "SVG") {
+      expect(bytes.toString().match(/<image/g)).toHaveLength(ids.length);
+      expect(bytes.toString()).toContain("mix-blend-mode:multiply");
+    } else await page.evaluate(() => (window as any).whitey.exportBoard());
+  }
+});
+
+// ----- brushes from files ------------------------------------------------------------
+
+const u32 = (n: number) => Buffer.from([n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255]);
+const crc = (b: Buffer) => {
+  let c = -1;
+  for (const x of b) { c ^= x; for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0); }
+  return (c ^ -1) >>> 0;
+};
+/** A gray PNG: `at` gives each pixel's lightness. */
+function png(side: number, at: (x: number, y: number) => number) {
+  const raw = Buffer.concat(Array.from({ length: side }, (_, y) => Buffer.from([0, ...Array.from({ length: side }, (_, x) => at(x, y))])));
+  const chunk = (type: string, data: Buffer) => { const body = Buffer.concat([Buffer.from(type), data]); return Buffer.concat([u32(data.length), body, u32(crc(body))]); };
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", Buffer.concat([u32(side), u32(side), Buffer.from([8, 0, 0, 0, 0])])), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+function zip(files: Record<string, Buffer>) {
+  const parts: Buffer[] = [], dir: Buffer[] = [];
+  let at = 0;
+  for (const [name, raw] of Object.entries(files)) {
+    const data = deflateRawSync(raw), h = Buffer.alloc(26);
+    h.writeUInt16LE(20, 0); h.writeUInt16LE(8, 4); h.writeUInt32LE(crc(raw), 10); h.writeUInt32LE(data.length, 14); h.writeUInt32LE(raw.length, 18); h.writeUInt16LE(name.length, 22);
+    const off = Buffer.alloc(14); off.writeUInt32LE(at, 10);
+    const local = Buffer.concat([Buffer.from("PK\x03\x04"), h, Buffer.from(name), data]);
+    parts.push(local);
+    dir.push(Buffer.concat([Buffer.from("PK\x01\x02"), Buffer.from([20, 0]), h, off, Buffer.from(name)]));
+    at += local.length;
+  }
+  const d = Buffer.concat(dir), end = Buffer.alloc(18), n = dir.length;
+  end.writeUInt16LE(n, 4); end.writeUInt16LE(n, 6); end.writeUInt32LE(d.length, 8); end.writeUInt32LE(at, 12);
+  return Buffer.concat([...parts, d, Buffer.from("PK\x05\x06"), end]);
+}
+const ring = (light: boolean) => png(48, (x, y) => { const r = Math.hypot(x - 24, y - 24); return (r < 20 && r > (light ? 11 : 6)) === light ? 255 : 0; });
+async function add(page: Page, files: { name: string; buffer: Buffer }[]) {
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Import brushes…" }).click();
+  await (await chooser).setFiles(files.map((f) => ({ ...f, mimeType: f.name.endsWith(".png") ? "image/png" : "application/octet-stream" })));
+}
+
+test("brushes from a Procreate set and a picture: only ticked ones are added, painted with, renamed and removed", async ({ page }) => {
+  await open(page);
+  await picker(page);
+  await page.getByRole("tab", { name: "Mine" }).click();
+  await expect(page.locator(".brush-menu")).toContainText("Bring brushes from Photoshop");
+  await add(page, [
+    { name: "My set.brushset", buffer: zip({ "A/Shape.png": ring(true), "B/Shape.png": png(32, (x) => (x > 8 ? 255 : 0)), "C/Brush.archive": Buffer.from("x") }) },
+    { name: "Dotty.png", buffer: ring(false) },
+  ]);
+  const dialog = page.locator(".brush-import-dialog");
+  await expect(dialog.locator(".brush-choice")).toHaveCount(3);
+  await expect(dialog).toContainText("1 brush was left out");
+  await dialog.locator("input").nth(1).uncheck();
+  await dialog.getByRole("button", { name: "Add 2" }).click();
+  await expect(page.locator(".brush-tile")).toHaveText(["Brush 1", "Dotty"]);
+  await page.locator(".brush-tile").nth(1).click();
+  await page.keyboard.press("Escape");
+  await draw(page);
+  const [s] = await items(page);
+  expect(s.brush.tip).toMatch(/^[0-9a-f]{64}\.png$/);
+  await expect.poll(() => inked(page)).toBeGreaterThan(1000);
+
+  await picker(page);
+  await page.getByRole("button", { name: "Rename" }).click();
+  await page.locator(".ask-input").fill("Rings <b>");
+  await page.getByRole("button", { name: "Rename" }).click();
+  await expect(page.locator(".brush-tile").nth(1)).toHaveText("Rings <b>");
+  await expect.poll(async () => (await settings(page)).brushes?.map((b: any) => b.name)).toEqual(["Brush 1", "Rings <b>"]);
+  // The drawing keeps its look without the brush in her list, also after a restart.
+  await page.getByRole("button", { name: "Remove" }).click();
+  await expect(page.locator(".brush-tile")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".save-state")).toHaveText("Saved");
+  await page.waitForTimeout(900);
+  await page.reload();
+  await expect.poll(() => inked(page)).toBeGreaterThan(1000);
+});
+
+test("files that aren't brushes explain themselves", async ({ page }) => {
+  await open(page);
+  await picker(page);
+  await page.getByRole("tab", { name: "Mine" }).click();
+  for (const [name, text, says] of [["a.sut", "SQLite format 3", "Clip Studio"], ["a.abr", "hello there", "isn't a brush file"]] as const) {
+    await add(page, [{ name, buffer: Buffer.from(text) }]);
+    await expect(page.locator(".toast-msg").last()).toContainText(says);
+    await picker(page);
+    await page.getByRole("tab", { name: "Mine" }).click();
+  }
+});
+
+test("the picker fits a small phone", async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true })).newPage();
+  await page.addInitScript(() => localStorage.setItem("whitey.e2e.mobile", "1"));
+  await open(page);
+  await page.evaluate(() => (window as any).whitey.ui.showBrushMenu());
+  const box = await page.locator(".brush-menu").boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(568);
+});

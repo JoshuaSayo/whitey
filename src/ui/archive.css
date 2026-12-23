@@ -35,3 +35,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.archive-extra .archive-thumb { display: grid; place-items: center; }
+.archive-extra .archive-thumb svg { width: 24px; height: 24px; }
+.archive-extra + label:not(.archive-extra), label:not(.archive-extra) + .archive-extra { margin-top: 6px; }

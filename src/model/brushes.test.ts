@@ -1,0 +1,109 @@
+import getStroke from "perfect-freehand";
+import { describe, expect, it } from "vitest";
+import { createDocument, parseDocument, serializeDocument } from "./document";
+import { itemBBox } from "./geometry";
+import { referencedAssets } from "./assets";
+import { BRUSHES, BRUSH_GROUPS, brushReach, cleanBrush, cleanBrushSizes, cleanMyBrushes, isWriting, nibPieces, stampsAlong, strokeSeed } from "./brushes";
+import { sanitizeFavorites, samePreset } from "./pens";
+import { straightenedItem } from "./straighten";
+import type { StrokeItem } from "./types";
+
+const tip = `${"a".repeat(64)}.png`, grain = `${"b".repeat(64)}.png`;
+const stroke = (more: Partial<StrokeItem> = {}): StrokeItem => ({ id: "s", type: "stroke", color: "#26262e", width: 10, pressure: false, points: [0, 0, 0.5, 100, 0, 0.5], ...more });
+
+describe("brushes", () => {
+  it("has different ids and a tab for each", () => {
+    expect(new Set(BRUSHES.map((b) => b.id)).size).toBe(BRUSHES.length);
+    for (const b of BRUSHES) expect(BRUSH_GROUPS.some((g) => g.id === b.group)).toBe(true);
+  });
+
+  it("opens older boards unchanged and keeps brushes through a save", () => {
+    const old = parseDocument(JSON.stringify({ ...createDocument(), version: 18, items: [stroke()] }));
+    expect(old.doc.version).toBe(19);
+    expect(old.doc.items[0]).toEqual(stroke());
+    const custom = { tip, grain, spacing: 0.2, follow: true as const };
+    const items = [stroke({ brush: "watercolor" }), stroke({ id: "t", brush: custom })];
+    const again = parseDocument(serializeDocument({ ...createDocument(), items })).doc.items;
+    expect(again).toEqual(items);
+    expect(referencedAssets(again).sort()).toEqual([tip, grain]);
+  });
+
+  it("draws a stroke with an unknown or broken brush as plain ink", () => {
+    for (const brush of ["../x", "laser", 5, { tip: "../../x.png" }, null]) {
+      const [it] = parseDocument(JSON.stringify({ ...createDocument(), items: [{ ...stroke(), brush }] })).doc.items;
+      expect(it).toEqual(stroke());
+    }
+  });
+
+  it("cleans settings", () => {
+    expect(cleanBrush({ tip, spacing: 0, scatter: 9, evil: 1 })).toEqual({ tip, spacing: 0.05, scatter: 1 });
+    expect(cleanBrushSizes({ pencil: 2, marker: 1, nope: 3, spray: 99 })).toEqual({ pencil: 2, spray: 4 });
+    expect(cleanMyBrushes([{ name: " A\n b ", brush: { tip } }, { name: "same", brush: { tip } }, 4])).toEqual([{ name: "A b", brush: { tip, spacing: 0.15 } }]);
+  });
+
+  it("spaces stamps evenly however many points the pen sent", () => {
+    const few = stampsAlong([0, 0, 0.5, 100, 0, 0.5], 10, false, { spacing: 0.5 });
+    const many = stampsAlong(Array.from({ length: 101 }, (_, i) => [i, 0, 0.5]).flat(), 10, false, { spacing: 0.5 });
+    expect(few.length).toBe(21);
+    expect(many.map((s) => Math.round(s.x))).toEqual(few.map((s) => Math.round(s.x)));
+    expect(stampsAlong([3, 4, 0.5], 10, false, { spacing: 0.5 })).toHaveLength(1);
+  });
+
+  it("looks the same after a move or a resize", () => {
+    const p = [3.3, 7.1, 0.5, 10.7, 12.2, 0.5, 30, 4, 0.5];
+    expect(strokeSeed(p.map((v, i) => (i % 3 === 2 ? v : v * 2 + 64)), 20)).toBe(strokeSeed(p, 10));
+  });
+
+  it("keeps all paint inside the bounds", () => {
+    for (const b of BRUSHES)
+      for (const l of b.layers) {
+        if (l.kind !== "stamp") continue;
+        const s = stroke({ brush: b.id });
+        const box = itemBBox(s);
+        for (const st of stampsAlong(s.points, s.width, false, l)) {
+          expect(st.x - st.size / 2).toBeGreaterThanOrEqual(box.minX - 1e-6);
+          expect(st.y + st.size / 2).toBeLessThanOrEqual(box.maxY + 1e-6);
+        }
+      }
+    expect(brushReach(undefined)).toBe(0);
+  });
+
+  it("keeps a line pressed as hard as possible inside its bounds", () => {
+    const points = Array.from({ length: 40 }, (_, i) => [i * 3, Math.sin(i / 5) * 40, 1]);
+    for (const b of BRUSHES)
+      for (const l of b.layers) {
+        const s = stroke({ brush: b.id, pressure: true, points: points.flat() });
+        const box = itemBBox(s);
+        const edge = l.kind === "fill" ? getStroke(points, { size: s.width * (l.w ?? 1), thinning: l.thin ?? 0, smoothing: 0.5, streamline: 0.35, simulatePressure: false })
+          : l.kind === "nib" ? nibPieces(s.points, s.width, true, l.angle, l.flat).flatMap((p) => p.flatMap((v, i) => (i % 2 ? [] : [[v, p[i + 1]]]))) : [];
+        for (const [x, y] of edge) expect(x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY, b.id).toBe(true);
+      }
+  });
+
+  it("holds a nib at its angle", () => {
+    const [piece] = nibPieces([0, 0, 0.5], 10, false, 0, 0.2);
+    const xs = piece.filter((_, i) => i % 2 === 0), ys = piece.filter((_, i) => i % 2 === 1);
+    expect([Math.min(...xs), Math.max(...xs)]).toEqual([-5, 5]);
+    expect([Math.min(...ys), Math.max(...ys)]).toEqual([-1, 1]);
+  });
+
+  it("reads pencils and pens as handwriting, not paint", () => {
+    expect([undefined, "pencil", "calligraphy"].every((brush) => isWriting({ brush }))).toBe(true);
+    expect(isWriting({ brush: "watercolor" }) || isWriting({ highlight: true }) || isWriting({ brush: { tip, spacing: 1 } })).toBe(false);
+  });
+
+  it("goes into a saved pen", () => {
+    const [a] = sanitizeFavorites([{ tool: "pen", color: "#26262e", widthIndex: 0, brush: "pencil" }]);
+    expect(a.brush).toBe("pencil");
+    expect(samePreset(a, { ...a, brush: undefined })).toBe(false);
+  });
+
+  it("stays paint when held to straighten", () => {
+    const s = stroke({ brush: "watercolor" });
+    expect(straightenedItem({ kind: "line", a: { x: 0, y: 0 }, b: { x: 9, y: 0 } }, s, "n")).toMatchObject({ type: "stroke", brush: "watercolor" });
+    const box = straightenedItem({ kind: "rect", cx: 50, cy: 50, w: 80, h: 40, rot: 0 }, s, "n") as StrokeItem;
+    expect(box.type).toBe("stroke");
+    expect(itemBBox(box).minX).toBeLessThan(10);
+    expect(straightenedItem({ kind: "arrow", a: { x: 0, y: 0 }, b: { x: 9, y: 0 } }, s, "n")).toBeNull();
+  });
+});

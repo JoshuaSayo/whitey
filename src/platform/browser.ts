@@ -97,14 +97,15 @@ export class BrowserPlatform implements Platform {
   async listBoards() {
     const out: { id: string; modified: number; size: number }[] = [];
     const main = localStorage.getItem(KEY);
-    if (main !== null) out.push({ id: "main", modified: 0, size: main.length });
+    const saved = (json: string | null) => Date.parse(/"modified":\s*"([^"]+)"/.exec(json ?? "")?.[1] ?? "") || 0;
+    if (main !== null) out.push({ id: "main", modified: saved(main), size: main.length });
     const others: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i) ?? "";
       const id = k.startsWith(BOARD) ? k.slice(BOARD.length) : "";
       if (/^[a-z0-9]{4,32}$/.test(id)) others.push(id);
     }
-    for (const id of others.sort()) out.push({ id, modified: 0, size: localStorage.getItem(BOARD + id)?.length ?? 0 });
+    for (const id of others.sort()) out.push({ id, modified: saved(localStorage.getItem(BOARD + id)), size: localStorage.getItem(BOARD + id)?.length ?? 0 });
     return out;
   }
   async loadTabs() {
@@ -251,9 +252,9 @@ export class BrowserPlatform implements Platform {
     return defaultName;
   }
   // The stand-in's backup is JSON instead of a ZIP. The app's own packing is tested in Rust.
-  private archive: { manifest: string; boards: Record<string, string>; files: Record<string, string> } | null = null;
-  async saveArchive(name: string, manifest: string, boards: { id: string; previous: boolean }[]) {
-    const out = { manifest, boards: {} as Record<string, string>, files: {} as Record<string, string> };
+  private archive: { manifest: string; extras?: string; boards: Record<string, string>; files: Record<string, string> } | null = null;
+  async saveArchive(name: string, manifest: string, boards: { id: string; previous: boolean }[], extras: string) {
+    const out = { manifest, extras, boards: {} as Record<string, string>, files: {} as Record<string, string> };
     const names = new Set<string>();
     for (const { id, previous } of boards) {
       const saved = await this.loadWorkspace(id);
@@ -262,6 +263,7 @@ export class BrowserPlatform implements Platform {
       out.boards[id] = json;
       for (const token of json.split('"')) if (isAssetName(token) || isFontFile(token)) names.add(token);
     }
+    for (const token of extras.split('"')) if (isAssetName(token) || isFontFile(token)) names.add(token);
     let missing = 0;
     for (const file of names) {
       try {
@@ -301,6 +303,9 @@ export class BrowserPlatform implements Platform {
     const json = this.archive?.boards[id];
     if (json === undefined) throw new Error("Choose the backup file again.");
     return json;
+  }
+  async readArchiveExtras() {
+    return this.archive?.extras ?? null;
   }
   async unpackArchiveFiles(names: string[]) {
     const damaged: string[] = [];

@@ -1,3 +1,4 @@
+import { builtinBrush } from "../model/brushes";
 import { measuredLabel } from "./shape-label";
 import { visibleText } from "./text-layer";
 import {forOutput} from "../model/types";
@@ -79,7 +80,7 @@ function sharePng(canvas: HTMLCanvasElement): Uint8Array | Promise<Uint8Array> {
 }
 
 function needsBaking(i: Item) {
-  return i.type==="pose" || !!i.panelId || (i.type === "text" && !!i.letter) || (i.type === "image" && !!i.crop) || (i.type === "shape" && !!i.panel);
+  return i.type==="pose" || !!i.panelId || (i.type === "stroke" && !!i.brush) || (i.type === "text" && !!i.letter) || (i.type === "image" && !!i.crop) || (i.type === "shape" && !!i.panel);
 }
 
 // An SVG clipPath would ship the complete source photo and hidden ink.
@@ -108,7 +109,8 @@ async function bakeMasks(job: ExportJob) {
     const bytes = await canvasBytes(canvas, "image/png");
     total += bytes.length;
     if (total > 48*1024*1024) throw Error("Try a smaller selection or PNG instead.");
-    images.set(it, `<image x="${num(box.minX)}" y="${num(box.minY)}" width="${num(w)}" height="${num(h)}" preserveAspectRatio="none" href="data:image/png;base64,${toBase64(bytes)}"/>`);
+    const blend = it.type === "stroke" && builtinBrush(it.brush)?.multiply ? ' style="mix-blend-mode:multiply"' : "";
+    images.set(it, `<image${blend} x="${num(box.minX)}" y="${num(box.minY)}" width="${num(w)}" height="${num(h)}" preserveAspectRatio="none" href="data:image/png;base64,${toBase64(bytes)}"/>`);
   }
   return images;
 }

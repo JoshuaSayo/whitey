@@ -1,3 +1,4 @@
+import { isWriting } from "./brushes";
 import { isConnector } from "./connectors";
 import { isPickable, itemsBBox } from "./geometry";
 import { newId } from "./ids";
@@ -5,7 +6,7 @@ import { inkLines } from "./ink";
 import { arrangeMap, isIdea, newIdea, newMap, topicIndex, type Idea } from "./mindmap";
 import type { Item, StrokeItem, TextItem } from "./types";
 
-export const canRead = (i: Item): i is StrokeItem => i.type === "stroke" && !i.highlight && isPickable(i);
+export const canRead = (i: Item): i is StrokeItem => i.type === "stroke" && isWriting(i) && isPickable(i);
 export const canAddTo = (i: Item): i is Idea => isIdea(i) && isPickable(i);
 
 export function writingRows(selection: readonly Item[]) {

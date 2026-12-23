@@ -1,3 +1,4 @@
+import { brushKey, brushWidth, cleanBrushSizes, type MyBrush, type StrokeBrush } from "../model/brushes";
 import { frameProtection, focusedEdit } from "../model/frame-focus";
 import { captureNew, frameMembers, isBoardFrame } from "../model/board-frames";
 import type { Ruler } from "../model/aids";
@@ -53,7 +54,7 @@ export function isSeeThrough(it: Item): it is StrokeItem | ShapeItem | ImageItem
 /** Set or clear an item's dashes or opacity, leaving the field out when it is off. Pictures take only opacity. */
 function withInkStyle<T extends StrokeItem | ShapeItem | ImageItem>(it: T, patch: { dash?: boolean; opacity?: number }): T {
   let out: T = it;
-  if (it.type !== "image" && patch.dash !== undefined && !!it.dash !== patch.dash) {
+  if (it.type !== "image" && !(it.type === "stroke" && it.brush) && patch.dash !== undefined && !!it.dash !== patch.dash) {
     if (patch.dash) out = { ...out, dash: true as const };
     else {
       const { dash: _d, ...rest } = out as StrokeItem | ShapeItem;
@@ -192,6 +193,12 @@ export class Editor {
   lassoFilter: LassoFilter = "all";
   color: string = PEN_COLORS[0].value;
   widthIndex = 1;
+  /** The Pen tool's brush (left out: the plain pen). */
+  brush?: StrokeBrush;
+  /** Her size choice per brush, times its usual size (see brushKey). */
+  brushSizes: Record<string, number> = {};
+  /** Brushes she added from files. */
+  brushes: readonly MyBrush[] = [];
   /** The highlighter keeps its own color and size, so switching tools doesn't mix them up. */
   hlColor: string = DEFAULT_HIGHLIGHTER_COLOR;
   hlWidthIndex = 1;
@@ -688,7 +695,7 @@ export class Editor {
 
   /** Selected ink and shapes that can be dashed or see-through. */
   selectedInk(): (StrokeItem | ShapeItem)[] {
-    return this.items.filter((it): it is StrokeItem | ShapeItem => this.selection.has(it.id) && isInk(it));
+    return this.items.filter((it): it is StrokeItem | ShapeItem => this.selection.has(it.id) && isInk(it) && !(it.type === "stroke" && it.brush));
   }
 
   /** Selected ink, shapes and pictures: what the See-through slider changes. */
@@ -808,6 +815,24 @@ export class Editor {
     return PEN_WIDTHS[this.widthIndex] / this.view.zoom;
   }
 
+  /** Width of new Pen strokes, with the brush's size counted in. */
+  brushWorldWidth(): number {
+    return this.penWorldWidth() * brushWidth(this.brush) * (this.brushSizes[brushKey(this.brush)] ?? 1);
+  }
+
+  /** Paint with a brush, or with the plain pen when it is left out. */
+  setBrush(brush: StrokeBrush | undefined): void {
+    this.brush = brush;
+    if (this.tool !== "pen") this.setTool("pen");
+    this.emit("tool");
+  }
+
+  /** Make the brush in hand bigger or smaller, 1 being its usual size. */
+  setBrushSize(size: number): void {
+    this.brushSizes = cleanBrushSizes({ ...this.brushSizes, [brushKey(this.brush)]: size });
+    this.emit("tool");
+  }
+
   highlighterWorldWidth(): number {
     return HIGHLIGHTER_WIDTHS[this.hlWidthIndex] / this.view.zoom;
   }
@@ -823,6 +848,7 @@ export class Editor {
     } else {
       this.color = p.color;
       this.widthIndex = p.widthIndex;
+      this.brush = p.brush;
       this.dash = !!p.dash;
       this.opacity = p.opacity ?? 1;
       this.steady = p.steady ?? 0;
@@ -843,6 +869,7 @@ export class Editor {
             tool,
             color: this.color,
             widthIndex: this.widthIndex,
+            ...(this.brush ? { brush: this.brush } : {}),
             ...(this.dash ? { dash: true } : {}),
             ...(this.opacity < 1 ? { opacity: this.opacity } : {}),
             ...(this.steady > 0 ? { steady: this.steady } : {}),

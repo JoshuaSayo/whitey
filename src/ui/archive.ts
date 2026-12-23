@@ -1,5 +1,4 @@
-import type { ArchiveContents, ArchiveRow } from "../editor/archive";
-import type { ArchiveManifest } from "../model/archive";
+import type { ArchiveContents, ArchiveFound } from "../editor/archive";
 import type { PickedArchive, SavedArchive } from "../platform/platform";
 import { ICONS } from "./icons";
 import { action } from "./reference";
@@ -100,14 +99,14 @@ export function openBackupAll(ui: WhiteyUI, request: BackupAll) {
     const what = document.createElement("strong");
     what.textContent = count(request.open + request.closed, "board");
     const more = document.createElement("span");
-    more.textContent = "With their pictures and fonts" + (request.closed ? ` · ${request.closed} from Recently closed` : "");
+    more.textContent = "With their pictures and fonts, My Stuff, scripts and preferences" + (request.closed ? ` · ${request.closed} from Recently closed` : "");
     row.append(what, more);
     d.line(
       request.mobile
         ? "Uninstalling Whitey deletes the boards on this device. This saves them all in one file. Keep it somewhere else, such as Google Drive or your computer."
         : "This saves them all in one file. Keep it somewhere else, such as another drive or an online folder.",
     );
-    d.line("Not in the file: My Stuff, scripts, time-lapse recordings, preferences and the automatic backups of each board.", "small");
+    d.line("Not in the file: time-lapse recordings and the automatic backups of each board.", "small");
     const save = d.button("Save backup", "primary", () =>
       void d.run(async () => {
         const contents = await request.gather((t) => d.message(t));
@@ -128,7 +127,8 @@ export function openBackupAll(ui: WhiteyUI, request: BackupAll) {
         if (!done.checked) d.line("Whitey could not read the file back from that place. Open it once with Restore all boards before you rely on it.");
         if (contents.damaged.length)
           d.line(`The latest save of ${contents.damaged.map((n) => `“${n}”`).join(", ")} is damaged. The backup has the best copy there is.`).className = "problem";
-        if (done.missing) d.line(`${count(done.missing, "picture or font file")} used on your boards could not be found on this device, so the backup doesn't have ${done.missing === 1 ? "it" : "them"}.`).className = "problem";
+        if (contents.noStuff) d.line("My Stuff and scripts could not be read, so they aren't in this file. Restart Whitey and back up again to include them.").className = "problem";
+        if (done.missing) d.line(`${count(done.missing, "picture or font file")} used on your boards or in My Stuff could not be found on this device, so the backup doesn't have ${done.missing === 1 ? "it" : "them"}.`).className = "problem";
         d.line("To bring your boards back, choose Menu > Boards & backups > Restore all boards and pick this file.");
         d.buttons.replaceChildren(d.button("Done", "primary", d.close));
         d.buttons.querySelector("button")!.focus();
@@ -137,10 +137,17 @@ export function openBackupAll(ui: WhiteyUI, request: BackupAll) {
   });
 }
 
+type Found = ArchiveFound & { picked: PickedArchive; freshInstall: boolean };
+/** What to bring back besides boards. */
+export interface AlsoRestore {
+  stuff: boolean;
+  settings: boolean;
+}
+
 export interface RestoreAll {
-  pick(say: Say): Promise<{ picked: PickedArchive; manifest: ArchiveManifest; rows: ArchiveRow[] } | null>;
+  pick(say: Say): Promise<Found | null>;
   /** Put the chosen boards back, then say what happened. */
-  restore(found: { picked: PickedArchive; manifest: ArchiveManifest; rows: ArchiveRow[] }, chosen: ReadonlySet<string>, say: Say): Promise<string>;
+  restore(found: Found, chosen: ReadonlySet<string>, also: AlsoRestore, say: Say): Promise<string>;
   /** The dialog is gone: let go of the file. */
   done(): void;
 }
@@ -159,8 +166,8 @@ export function openRestoreAll(ui: WhiteyUI, request: RestoreAll) {
           if (!found) return d.message("Open cancelled.");
           show(found);
         });
-      const show = (found: NonNullable<Awaited<ReturnType<RestoreAll["pick"]>>>) => {
-        const { rows, manifest, picked } = found;
+      const show = (found: Found) => {
+        const { rows, manifest, picked, extras, newStuff } = found;
         d.main.replaceChildren();
         const made = new Date(manifest.created);
         d.line(picked.name, "strong");
@@ -168,11 +175,13 @@ export function openRestoreAll(ui: WhiteyUI, request: RestoreAll) {
         const list = d.line("", "div");
         list.className = "archive-list";
         const chosen = new Set(rows.filter((r) => !r.problem && !r.here).map((r) => r.board.id));
+        // On a device already in use, her choices here stay unless she asks.
+        const also: AlsoRestore = { stuff: newStuff > 0, settings: found.freshInstall && !!extras };
         const go = d.button("", "primary", () =>
           void d.run(async () => {
             restoring = true;
             try {
-              const result = await request.restore(found, chosen, (t) => d.message(t));
+              const result = await request.restore(found, chosen, also, (t) => d.message(t));
               if (d.mounted()) d.close();
               ui.toast(result, 6000);
             } finally {
@@ -182,7 +191,22 @@ export function openRestoreAll(ui: WhiteyUI, request: RestoreAll) {
           }));
         const update = () => {
           go.textContent = chosen.size ? `Restore ${count(chosen.size, "board")}` : "Restore";
-          go.disabled = !chosen.size;
+          go.disabled = !chosen.size && !also.stuff && !also.settings;
+        };
+        const extra = (key: keyof AlsoRestore, icon: string, name: string, about: string) => {
+          const label = document.createElement("label");
+          label.className = "archive-extra";
+          label.innerHTML = `<input type="checkbox"><span class="archive-thumb"></span><span class="archive-text"><strong></strong><small></small></span>`;
+          label.querySelector(".archive-thumb")!.innerHTML = icon;
+          label.querySelector("strong")!.textContent = name;
+          label.querySelector("small")!.textContent = about;
+          const box = label.querySelector("input")!;
+          box.checked = also[key];
+          box.onchange = () => {
+            also[key] = box.checked;
+            update();
+          };
+          list.append(label);
         };
         for (const { board, about, problem, here } of rows) {
           const label = document.createElement("label");
@@ -212,7 +236,10 @@ export function openRestoreAll(ui: WhiteyUI, request: RestoreAll) {
           label.append(box, pic, text);
           list.append(label);
         }
-        d.line("They open as separate boards. Nothing that is here now is changed or replaced.");
+        if (extras?.stuff.length)
+          extra("stuff", ICONS.dialogue, "My Stuff", `${count(extras.stuff.length, "saved thing")} · ${newStuff ? `${newStuff} not here yet` : "all here already"}`);
+        if (extras) extra("settings", ICONS.settings, "Preferences", "Colors, shortcuts, toolbar, saved pens, fonts and brushes. They replace the ones here.");
+        d.line("Boards open as separate boards. No board that is here now is changed or replaced.");
         d.message(chosen.size ? "" : rows.some((r) => r.here) ? "These boards are already on this device." : "");
         update();
         d.buttons.replaceChildren(d.button("Choose another file", "secondary", choose), go);

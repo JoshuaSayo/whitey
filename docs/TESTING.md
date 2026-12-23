@@ -1,5 +1,14 @@
 # Testing
 
+## Whitey 0.2.7 · Brushes and complete backups · 2026-12-23
+
+- 706 unit tests, 38 Rust tests (1 ignored), typecheck, rustfmt and clippy passed in a Linux container. All 462 Playwright cases passed. One help-topic count was updated and run again on its own.
+- New browser cases paint, save, reopen, straighten and import, compare the board pixel by pixel before and after a move, and export every brush to PNG and SVG.
+- Moving, panning and zooming a board with 300 brushed strokes, drawn by the processor alone, took 9 to 49 ms for a typical frame. The slowest zoom frames took up to 145 ms, down from about 550 ms before sharpening was spread over frames.
+- `.abr` and `.brushset` readers were tested with files made for the tests. ag-psd's reader also got through the test `.abr` tips and settings structure, then stopped at fields the small test files leave out. No brush file saved by Photoshop or Procreate was available, so try real ones before relying on them.
+- Backup and restore of My Stuff, scripts and preferences ran in the browser stand-in, and the ZIP itself in Rust. A backup without the new entry still opens.
+- Not checked: pen pressure and tilt on an XP-Pen or stylus, brushes and imports on a phone, installed Windows or Android builds, and the update retry on a real connection.
+
 ## Whitey 0.2.6 · Saving to Google Drive on Android · 2026-12-22
 
 - Published 0.2.5 on a Xiaomi (Android 16) offered only Downloads in the save screen. With that fixed, the backup in Drive was 0 bytes, and Whitey's check reported it.

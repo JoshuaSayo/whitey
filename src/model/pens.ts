@@ -1,6 +1,7 @@
 // Favorite pens: three saved pens (pen or highlighter, with a color and a size)
 // she can switch to with one tap or the 1, 2 and 3 keys. Kept in settings, not the board.
 
+import { cleanBrush, sameBrush, type StrokeBrush } from "./brushes";
 import { sanitizeSteady } from "./steady";
 
 export type PenKind = "pen" | "highlighter";
@@ -16,6 +17,8 @@ export interface PenPreset {
   opacity?: number;
   /** Steady lines, 1 to 10 (left out at 0). */
   steady?: number;
+  /** The brush, when it isn't the plain pen (pens only). */
+  brush?: StrokeBrush;
 }
 
 export const FAVORITE_COUNT = 3;
@@ -41,7 +44,8 @@ export function sanitizeFavorites(raw: unknown): PenPreset[] {
     const st = steady > 0 ? { steady } : {};
     if (tool === "highlighter") return { tool, color, widthIndex, ...st };
     const op = typeof r.opacity === "number" && Number.isFinite(r.opacity) && r.opacity < 0.995 ? Math.round(Math.max(0.1, r.opacity) * 100) / 100 : undefined;
-    return { tool, color, widthIndex, ...(r.dash === true ? { dash: true } : {}), ...(op !== undefined ? { opacity: op } : {}), ...st };
+    const brush = cleanBrush(r.brush);
+    return { tool, color, widthIndex, ...(brush ? { brush } : {}), ...(r.dash === true ? { dash: true } : {}), ...(op !== undefined ? { opacity: op } : {}), ...st };
   });
 }
 
@@ -52,6 +56,7 @@ export function samePreset(a: PenPreset, b: PenPreset): boolean {
     a.widthIndex === b.widthIndex &&
     !!a.dash === !!b.dash &&
     (a.opacity ?? 1) === (b.opacity ?? 1) &&
-    (a.steady ?? 0) === (b.steady ?? 0)
+    (a.steady ?? 0) === (b.steady ?? 0) &&
+    sameBrush(a.brush, b.brush)
   );
 }

@@ -15,7 +15,7 @@ const filters = async (mobile: boolean, run: (p: TauriPlatform) => Promise<unkno
 
 it.each([
   ["a copy", (p: TauriPlatform) => p.saveBoardFileAs("{}"), "whitey"],
-  ["a backup", (p: TauriPlatform) => p.saveArchive("b.whiteybackup", "{}", []), "whiteybackup"],
+  ["a backup", (p: TauriPlatform) => p.saveArchive("b.whiteybackup", "{}", [], "{}"), "whiteybackup"],
 ])("gives Android one real file type for %s, so Google Drive is offered", async (_what, run, ext) => {
   expect(await filters(true, run)).toEqual(["application/octet-stream"]);
   expect(await filters(false, run)).toEqual([ext]);

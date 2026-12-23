@@ -1,3 +1,5 @@
+import { isWriting, sameBrush, type StrokeBrush } from "../model/brushes";
+import { brushName, buildBrushMenu, paintSample, type BrushTab } from "./brushes";
 import { cleanOutline, editShapeLabel } from "./diagram";
 import { dockPosition, selectionDock } from "./selection-dock";
 import { canLabel } from "../model/shape-label";
@@ -161,11 +163,11 @@ const SHAPE_KEY: Record<DrawingTool, string> = { boardFrame: "", connector: "kb:
 const SIZE_NAMES = ["Fine", "Medium", "Bold"];
 
 /** "Ink, fine" / "Honey highlighter, medium" / "Light blue, bold, dashed, 50%": a saved pen in words. */
-export function presetName(p: PenPreset): string {
+export function presetName(p: PenPreset, brush = p.brush ? brushName(p.brush).toLowerCase() : ""): string {
   const color = describeColor(p.color);
   const size = SIZE_NAMES[p.widthIndex]?.toLowerCase() ?? "medium";
   if (p.tool === "highlighter") return `${color} highlighter, ${size}`;
-  return [color, size, p.dash ? "dashed" : "", p.opacity !== undefined && p.opacity < 1 ? `${Math.round(p.opacity * 100)}%` : ""].filter(Boolean).join(", ");
+  return [color, brush, size, p.dash ? "dashed" : "", p.opacity !== undefined && p.opacity < 1 ? `${Math.round(p.opacity * 100)}%` : ""].filter(Boolean).join(", ");
 }
 
 /** A short sample line in a saved pen's color, size, dashes and opacity. */
@@ -1313,7 +1315,7 @@ export class WhiteyUI {
       const title = document.createElement("div");
       title.className = "menu-title";
       title.textContent = "My pens";
-      p.append(title, this.steadyControl(), Object.assign(document.createElement("div"), { className: "menu-sep" }));
+      p.append(title, ...(ed.tool === "highlighter" ? [] : [this.brushRow(anchor)]), this.steadyControl(), Object.assign(document.createElement("div"), { className: "menu-sep" }));
       ed.favorites.forEach((preset, i) => {
         const row = document.createElement("div");
         row.className = "pen-row";
@@ -1322,9 +1324,17 @@ export class WhiteyUI {
         use.className = "menu-item pen-use";
         use.dataset.pen = String(i + 1);
         const current =
-          ed.tool === preset.tool && ed.activeColor === preset.color && ed.activeWidthIndex === preset.widthIndex;
+          ed.tool === preset.tool && (preset.tool !== "pen" || sameBrush(ed.brush, preset.brush)) && ed.activeColor === preset.color && ed.activeWidthIndex === preset.widthIndex;
         use.setAttribute("aria-pressed", String(current));
-        use.innerHTML = `${presetSample(preset)}<span>${presetName(preset)}</span>${kbd(`kb:pen${i + 1}`)}`;
+        use.innerHTML = `${presetSample(preset)}<span></span>${kbd(`kb:pen${i + 1}`)}`;
+        // Her brush names are her own words, so they go in as text.
+        use.querySelector("span")!.textContent = this.penName(preset);
+        if (preset.brush) {
+          const sample = document.createElement("canvas");
+          this.sampleBrush(sample, preset.brush, preset.color, 44, 20);
+          sample.className = "pen-sample";
+          use.querySelector("svg")!.replaceWith(sample);
+        }
         use.addEventListener("click", () => {
           this.closePopover();
           ed.useFavorite(i);
@@ -1338,7 +1348,7 @@ export class WhiteyUI {
         save.addEventListener("click", () => {
           ed.saveFavorite(i);
           this.actions.onToolPrefsChanged();
-          this.toast(`Saved as pen ${i + 1}: ${presetName(ed.favorites[i])}`);
+          this.toast(`Saved as pen ${i + 1}: ${this.penName(ed.favorites[i])}`);
           this.showPenMenu(anchor);
         });
         row.append(use, save);
@@ -1361,6 +1371,45 @@ export class WhiteyUI {
       hint.textContent = "Draw a line, box, circle, triangle or arrow, then keep the pen still for a moment to make it neat.";
       p.append(hold, hint);
       p.style.width = "360px";
+    });
+  }
+
+  /** A saved pen in words, with her own name for a brush she added. */
+  private penName(p: PenPreset): string {
+    return presetName(p, p.brush ? brushName(p.brush, this.editor.brushes).toLowerCase() : "");
+  }
+
+  private sampleBrush(canvas: HTMLCanvasElement, brush: StrokeBrush | undefined, color: string, w: number, h: number): void {
+    paintSample(canvas, brush, color, w, h);
+    if (typeof brush === "object")
+      void this.assets.whenLoaded([brush.tip, ...(brush.grain ? [brush.grain] : [])]).then(() => paintSample(canvas, brush, color, w, h));
+  }
+
+  /** My pens: the brush in hand, opening the picker. */
+  private brushRow(anchor: HTMLElement): HTMLButtonElement {
+    const ed = this.editor;
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "menu-item brush-row";
+    row.dataset.menu = "brush";
+    row.innerHTML = `<canvas aria-hidden="true"></canvas><span></span><span class="go" aria-hidden="true">Change ›</span>`;
+    row.querySelector("span")!.textContent = `Brush: ${brushName(ed.brush, ed.brushes)}`;
+    this.sampleBrush(row.querySelector("canvas")!, ed.brush, ed.color, 60, 26);
+    row.addEventListener("click", () => this.showBrushMenu(anchor));
+    return row;
+  }
+
+  showBrushMenu(anchor: HTMLElement = this.toolButtons.get("pen")!, tab?: BrushTab): void {
+    this.popover(anchor, (p) => {
+      buildBrushMenu(p, {
+        ui: this, editor: this.editor, assets: this.assets, tab,
+        back: () => this.showPenMenu(anchor),
+        close: () => this.closePopover(),
+        reopen: (next) => this.showBrushMenu(anchor, next),
+        changed: () => this.actions.onToolPrefsChanged(),
+        mobile: this.actions.isMobile(),
+      });
+      p.style.width = "336px";
     });
   }
 
@@ -1785,7 +1834,8 @@ export class WhiteyUI {
     if (!selected) {
       this.actions.onToolPrefsChanged();
       const where = ed.tool === "highlighter" || ed.tool === "note" ? " (for the pen, lines and shapes)" : "";
-      this.toast(on ? `Dashed lines on${where}` : "Dashed lines off", 1600);
+      const brush = on && ed.tool === "pen" && ed.brush ? ". Brushes stay solid: pick Pen in My pens for dashes" : "";
+      this.toast(on ? `Dashed lines on${where}${brush}` : "Dashed lines off", brush ? 3500 : 1600);
     }
   }
 
@@ -2063,7 +2113,7 @@ export class WhiteyUI {
     if (writing) {
       bar.append(labeledButton("inkText", "Make it text", null, () =>
         reviewWriting(this, ed, this.actions.ink, this.renderer)));
-      if (sel.some(it=>it.type==="stroke" && !it.highlight && !it.groupId))
+      if (sel.some(it=>it.type==="stroke" && isWriting(it) && !it.groupId))
         bar.append(labeledButton("straighten","Turn into shape",null,()=>cleanOutline(this,ed,this.renderer)));
     }
     if (!containsFrame && sel.length > 1 && !ed.selectionIsOneGroup) bar.append(labeledButton("group", "Group", "kb:group", () => ed.groupSelection()));

@@ -74,7 +74,7 @@ async function openLargeBoard() {
     items.push({ id: "ink" + i, type: "stroke", color: "#26262e", width: 4, pressure: true, points });
   }
   const now = "2026-01-01T00:00:00.000Z";
-  const json = JSON.stringify({ format: "whitey", version: 18, view: { x: 0, y: 0, zoom: 1 }, meta: { created: now, modified: now, app: "0.2.4" }, items, assets });
+  const json = JSON.stringify({ format: "whitey", version: 19, view: { x: 0, y: 0, zoom: 1 }, meta: { created: now, modified: now, app: "0.2.4" }, items, assets });
   window.whitey.platform.openBoardFile = async () => ({ name: "Memory.whitey", path: "memory", json });
   await window.whitey.openBoard();
   return window.whitey.editor.items.length;

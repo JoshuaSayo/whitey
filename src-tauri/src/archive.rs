@@ -3,6 +3,7 @@
 //! time, so a phone never needs the whole backup in memory.
 //!
 //!   whitey-backup.json   the list of boards (written and checked by src/model/archive.ts)
+//!   whitey-extras.json   My Stuff, scripts and preferences (src/model/archive-extras.ts)
 //!   boards/<id>.whitey   assets/<hash>.<ext>   fonts/<hash>.<ext>
 
 use super::cleanup::scan_names;
@@ -18,6 +19,7 @@ use zip::write::{SimpleFileOptions, ZipWriter};
 use zip::{CompressionMethod, ZipArchive};
 
 const MANIFEST: &str = "whitey-backup.json";
+const EXTRAS: &str = "whitey-extras.json";
 const MAX_MANIFEST: u64 = 16 * 1024 * 1024;
 /// Same limit as opening a single board file.
 const MAX_BOARD: u64 = 512 * 1024 * 1024;
@@ -107,6 +109,14 @@ pub fn read_board(archive: &mut OpenArchive, id: &str) -> Result<String> {
     read_text(archive, &format!("{BOARD_DIR}/{id}.whitey"), MAX_BOARD)
 }
 
+/// Backups from before v0.2.7 have no extras.
+pub fn read_extras(archive: &mut OpenArchive) -> Result<Option<String>> {
+    if archive.index_for_name(EXTRAS).is_none() {
+        return Ok(None);
+    }
+    read_text(archive, EXTRAS, MAX_BOARD).map(Some)
+}
+
 impl Storage {
     /// Write the backup to `out`, which only has to accept bytes in order: an Android
     /// document can be a pipe to a cloud drive. Returns the counts and the entry total.
@@ -115,6 +125,7 @@ impl Storage {
         mut zip: ZipWriter<W>,
         manifest: &str,
         boards: &[ArchiveBoard],
+        extras: &str,
     ) -> Result<(Packed, usize)> {
         let text = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
         // Pictures are compressed already.
@@ -122,7 +133,12 @@ impl Storage {
         let write = "write backup";
         zip.start_file(MANIFEST, text).map_err(err(write))?;
         zip.write_all(manifest.as_bytes()).map_err(err(write))?;
+        zip.start_file(EXTRAS, text).map_err(err(write))?;
+        zip.write_all(extras.as_bytes()).map_err(err(write))?;
         let mut names = BTreeSet::new();
+        scan_names(extras, |name| {
+            names.insert(name.to_string());
+        });
         for board in boards {
             Self::check_board(&board.id)?;
             let path = if board.previous {
@@ -163,7 +179,7 @@ impl Storage {
             .map_err(err(write))?
             .flush()
             .map_err(err(write))?;
-        let entries = 1 + boards.len() + packed.pictures + packed.fonts;
+        let entries = 2 + boards.len() + packed.pictures + packed.fonts;
         Ok((packed, entries))
     }
 
@@ -222,6 +238,8 @@ mod tests {
     use super::super::MAIN_BOARD;
     use super::*;
 
+    const EXTRA_TEXT: &str = "{\"stuff\":[]}";
+
     fn store() -> (tempfile::TempDir, Storage) {
         let dir = tempfile::tempdir().unwrap();
         let s = Storage::new(dir.path().join("Whitey"));
@@ -246,6 +264,7 @@ mod tests {
                 ZipWriter::new_stream(file.try_clone().unwrap()),
                 "{\"list\":1}",
                 boards,
+                EXTRA_TEXT,
             )
             .unwrap();
         file.rewind().unwrap();
@@ -282,6 +301,10 @@ mod tests {
         let info = list(&mut archive).unwrap();
         assert_eq!(info.manifest, "{\"list\":1}");
         assert_eq!(info.files.len(), 2);
+        assert_eq!(
+            read_extras(&mut archive).unwrap().as_deref(),
+            Some(EXTRA_TEXT)
+        );
         assert_eq!(read_board(&mut archive, MAIN_BOARD).unwrap(), main);
         assert_eq!(read_board(&mut archive, "b1x2y3").unwrap(), other);
         assert!(read_board(&mut archive, "b9999").is_err());
@@ -294,6 +317,32 @@ mod tests {
         assert_eq!(fresh.read_font(&font).unwrap(), b"letters");
         // Reading a backup never touches a board by itself.
         assert!(fresh.list_boards().unwrap().is_empty());
+    }
+
+    #[test]
+    fn files_named_only_in_the_extras_come_along_and_old_backups_have_none() {
+        let (_d, s) = store();
+        let tip = named(b"brush tip", "png");
+        s.save_asset(&tip, b"brush tip").unwrap();
+        s.save(MAIN_BOARD, "drawing").unwrap();
+        let mut file = tempfile::tempfile().unwrap();
+        let zip = ZipWriter::new(file.try_clone().unwrap());
+        let extras = format!("{{\"files\":[\"{tip}\"]}}");
+        let (packed, entries) = s.pack(zip, "{}", &[board(MAIN_BOARD)], &extras).unwrap();
+        assert_eq!(packed.pictures, 1);
+        verify(file.try_clone().unwrap(), entries).unwrap();
+        file.rewind().unwrap();
+        let mut archive = s.open_archive(file).unwrap();
+        assert_eq!(list(&mut archive).unwrap().files, vec![tip]);
+        assert_eq!(read_extras(&mut archive).unwrap(), Some(extras));
+
+        let old = tempfile::tempfile().unwrap();
+        let mut zip = ZipWriter::new(old.try_clone().unwrap());
+        zip.start_file(MANIFEST, SimpleFileOptions::default())
+            .unwrap();
+        zip.finish().unwrap();
+        let mut archive = s.open_archive(old).unwrap();
+        assert_eq!(read_extras(&mut archive).unwrap(), None);
     }
 
     #[test]

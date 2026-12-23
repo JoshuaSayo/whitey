@@ -1,16 +1,8 @@
 // Private, per-installation drafts and reusable selections. Never included in board exports.
-export interface LibraryEntry {
-  id: string;
-  name: string;
-  folder: string;
-  favorite: boolean;
-  clip: string;
-  thumb?: string;
-}
-export interface ScriptDraft {
-  source: string;
-  actors: { name: string; font: string; color: string }[];
-}
+import type { Script, StuffEntry } from "../model/archive-extras";
+
+export type LibraryEntry = StuffEntry;
+export type ScriptDraft = Script;
 let database: Promise<IDBDatabase> | undefined;
 function openShelf() {
   return (database ??= new Promise<IDBDatabase>((resolve, reject) => {

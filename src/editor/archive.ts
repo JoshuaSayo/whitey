@@ -1,11 +1,13 @@
 import { archiveManifest, boardContent, isArchiveName, parseArchiveManifest, relinkItems, type ArchiveManifest, type ArchivedBoard } from "../model/archive";
+import { filesIn, packExtras, parseExtras, type ArchiveExtras } from "../model/archive-extras";
 import { isAssetName } from "../model/assets";
 import { DocumentError, parseDocument, serializeDocument } from "../model/document";
 import { isFontFile } from "../model/fonts";
 import { describeSummary, summarizeItems } from "../model/summary";
 import type { TabList } from "../model/tabs";
 import type { WhiteyDocument } from "../model/types";
-import type { PickedArchive, Platform } from "../platform/platform";
+import { shelf } from "../platform/comics";
+import type { PickedArchive, Platform, Settings } from "../platform/platform";
 import { canHash, digestHex, type AssetStore } from "./assets";
 import type { FontStore } from "./fonts";
 
@@ -27,10 +29,14 @@ export interface ArchiveContents {
   boards: { id: string; previous: boolean }[];
   /** Boards whose latest save can't be read. Their save before it is used, or the file as it is. */
   damaged: string[];
+  /** My Stuff, scripts and preferences, packed as text. */
+  extras: string;
+  /** My Stuff could not be read, so it isn't in the backup. */
+  noStuff?: true;
 }
 
 /** Check every saved board, one at a time, and pick the copy to pack. */
-export async function gatherArchive(platform: Platform, tabs: TabList, labels: unknown, step: Step): Promise<ArchiveContents> {
+export async function gatherArchive(platform: Platform, tabs: TabList, labels: unknown, settings: Settings, step: Step): Promise<ArchiveContents> {
   const all = [...tabs.tabs, ...tabs.closed];
   const boards: ArchiveContents["boards"] = [];
   const damaged: string[] = [];
@@ -44,7 +50,20 @@ export async function gatherArchive(platform: Platform, tabs: TabList, labels: u
     boards.push({ id, previous: main === null || (!ok && usable(previous)) });
   }
   if (!boards.length) throw Error("There is nothing to back up yet. Draw something first.");
-  return { manifest: archiveManifest(tabs, labels, new Set(boards.map((b) => b.id))), boards, damaged };
+  const extras: ArchiveExtras = { stuff: [], scripts: {}, settings: { ...settings } };
+  let noStuff = false;
+  try {
+    extras.stuff = await shelf.list();
+    for (const { id } of boards) {
+      const script = await shelf.loadDraft(id);
+      if (script?.source) extras.scripts[id] = script;
+    }
+  } catch (err) {
+    // The boards matter most: save them anyway, and say so.
+    console.warn("My Stuff not read", err);
+    noStuff = true;
+  }
+  return { manifest: archiveManifest(tabs, labels, new Set(boards.map((b) => b.id))), boards, damaged, extras: packExtras(extras), ...(noStuff ? { noStuff } : {}) };
 }
 
 export interface ArchiveRow {
@@ -62,8 +81,16 @@ const fingerprint = async (doc: WhiteyDocument) => {
   return canHash() ? digestHex(new TextEncoder().encode(content)) : content;
 };
 
+export interface ArchiveFound {
+  manifest: ArchiveManifest;
+  rows: ArchiveRow[];
+  extras: ArchiveExtras | null;
+  /** Things in the backup's My Stuff that aren't in the one here. */
+  newStuff: number;
+}
+
 /** Read every board in an opened backup, and find the ones that are already here. Changes nothing. */
-export async function inspectArchive(platform: Platform, picked: PickedArchive, tabs: TabList, step: Step): Promise<{ manifest: ArchiveManifest; rows: ArchiveRow[] }> {
+export async function inspectArchive(platform: Platform, picked: PickedArchive, tabs: TabList, step: Step): Promise<ArchiveFound> {
   const manifest = parseArchiveManifest(picked.manifest);
   if (!manifest.boards.length) throw Error("There are no boards in this backup.");
   const local = [...tabs.tabs, ...tabs.closed];
@@ -98,7 +125,9 @@ export async function inspectArchive(platform: Platform, picked: PickedArchive, 
       rows.push({ board, about: "", problem: newer ? "Needs a newer Whitey" : "Damaged, can't be restored" });
     }
   }
-  return { manifest, rows };
+  const extras = parseExtras(await platform.readArchiveExtras());
+  const have = new Set(extras?.stuff.length ? (await shelf.list()).map((e) => e.id) : []);
+  return { manifest, rows, extras, newStuff: extras?.stuff.filter((e) => !have.has(e.id)).length ?? 0 };
 }
 
 /**
@@ -140,6 +169,34 @@ export async function storeArchive(
   }
   return lost;
 }
+
+/** Bring pictures and fonts named in `json` out of the open backup. Returns how many failed. */
+async function unpackFor(platform: Platform, assets: AssetStore, picked: PickedArchive, json: string): Promise<number> {
+  const inside = new Set(picked.files);
+  const names = filesIn(json).filter((n) => inside.has(n));
+  if (!names.length) return 0;
+  const damaged = new Set(await platform.unpackArchiveFiles(names));
+  assets.restored(names.filter((n) => !damaged.has(n)));
+  return damaged.size;
+}
+
+/** Scripts go with their boards, under the ids those have here. */
+export async function restoreScripts(extras: ArchiveExtras, ids: ReadonlyMap<string, string>): Promise<void> {
+  for (const [from, to] of ids) if (extras.scripts[from]) await shelf.saveDraft(to, extras.scripts[from]);
+}
+
+/** Add what My Stuff here doesn't have. Nothing here is replaced. */
+export async function restoreStuff(stores: { platform: Platform; assets: AssetStore }, picked: PickedArchive, extras: ArchiveExtras): Promise<{ added: number; lost: number }> {
+  const have = new Set((await shelf.list()).map((e) => e.id));
+  const fresh = extras.stuff.filter((e) => !have.has(e.id));
+  const lost = await unpackFor(stores.platform, stores.assets, picked, JSON.stringify(fresh));
+  for (const e of fresh) await shelf.save(e);
+  return { added: fresh.length, lost };
+}
+
+/** The files her preferences point at: her fonts and brushes. */
+export const unpackSettingsFiles = (stores: { platform: Platform; assets: AssetStore }, picked: PickedArchive, extras: ArchiveExtras) =>
+  unpackFor(stores.platform, stores.assets, picked, JSON.stringify(extras.settings));
 
 /** Opening a backup with Menu > Open can't work; say where it goes instead. */
 export const wrongDoor = (name: string) =>

@@ -312,6 +312,7 @@ export function straightenedItem(res: Straightened, stroke: StrokeItem, shapeId:
     if (res.kind !== "line" && res.kind !== "arrow") return null;
     return { ...stroke, pressure: false, points: [res.a.x, res.a.y, 0.5, res.b.x, res.b.y, 0.5] };
   }
+  if (stroke.brush) return brushedShape(res, stroke, width);
   const base = {
     id: shapeId,
     type: "shape" as const,
@@ -339,19 +340,45 @@ export function straightenedItem(res: Straightened, stroke: StrokeItem, shapeId:
       };
       return res.kind === "rect" && Math.abs(res.rot) > 1e-6 ? { ...shape, rot: res.rot } : shape;
     }
-    case "polygon": {
-      // Sides sampled closely, so the ink smoothing can't round the corners off.
-      const pts: number[] = [];
-      const step = Math.max(width, 1);
-      const corners = [...res.points, res.points[0]];
-      for (let i = 0; i + 1 < corners.length; i++) {
-        const a = corners[i];
-        const b = corners[i + 1];
-        const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step));
-        for (let k = 0; k < n; k++) pts.push(a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n, 0.5);
+    case "polygon":
+      return { ...stroke, pressure: false, width, points: sidePoints(res.points, width) };
+  }
+}
+
+/** Points along a closed outline, sampled closely so the ink smoothing can't round the corners off. */
+function sidePoints(outline: readonly Vec[], width: number): number[] {
+  const pts: number[] = [];
+  const step = Math.max(width, 1);
+  const corners = [...outline, outline[0]];
+  for (let i = 0; i + 1 < corners.length; i++) {
+    const a = corners[i];
+    const b = corners[i + 1];
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step));
+    for (let k = 0; k < n; k++) pts.push(a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n, 0.5);
+  }
+  pts.push(corners[corners.length - 1].x, corners[corners.length - 1].y, 0.5);
+  return pts;
+}
+
+/** A brush keeps its look: the neat shape is another stroke of the same paint. Arrows need the plain pen. */
+function brushedShape(res: Straightened, stroke: StrokeItem, width: number): Item | null {
+  const neat = (points: number[]): StrokeItem => ({ ...stroke, pressure: false, width, points });
+  switch (res.kind) {
+    case "arrow": return null;
+    case "line": return neat([res.a.x, res.a.y, 0.5, res.b.x, res.b.y, 0.5]);
+    case "polygon": return neat(sidePoints(res.points, width));
+    case "rect": {
+      const [c, s] = [Math.cos(res.rot), Math.sin(res.rot)];
+      const corner = (u: number, v: number) => ({ x: res.cx + (u * res.w * c - v * res.h * s) / 2, y: res.cy + (u * res.w * s + v * res.h * c) / 2 });
+      return neat(sidePoints([corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)], width));
+    }
+    case "ellipse": {
+      const points: number[] = [];
+      for (let i = 0; i <= 96; i++) {
+        const a = (i / 96) * Math.PI * 2;
+        points.push(res.cx + (Math.cos(a) * res.w) / 2, res.cy + (Math.sin(a) * res.h) / 2, 0.5);
       }
-      pts.push(corners[corners.length - 1].x, corners[corners.length - 1].y, 0.5);
-      return { ...stroke, pressure: false, width, points: pts };
+      return neat(points);
     }
   }
 }

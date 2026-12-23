@@ -4,7 +4,7 @@
 import { Steadier, STEADY_MAX } from "../model/steady";
 import type { StrokeItem } from "../model/types";
 import { DEFAULT_HIGHLIGHTER_COLOR } from "../model/palettes";
-import { drawStroke, strokePath } from "../render/renderer";
+import { paintStroke } from "../render/renderer";
 
 export type SteadyTool = "pen" | "highlighter";
 
@@ -84,7 +84,7 @@ export function steadyPad(level: () => number, tool: () => SteadyTool): HTMLElem
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    for (const s of live ? [...strokes, live.stroke] : strokes) drawStroke(ctx, s, strokePath(s, s !== live?.stroke));
+    for (const s of live ? [...strokes, live.stroke] : strokes) paintStroke(ctx, s, s !== live?.stroke);
     if (live) {
       const a = live.steady.tip;
       const b = live.steady.pointer;

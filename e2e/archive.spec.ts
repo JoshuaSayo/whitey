@@ -7,7 +7,7 @@ const font = readFileSync("e2e/fixtures/test-font.ttf");
 const hash = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 const pic = hash(picture) + ".png", type = hash(font) + ".ttf";
 const note = (id: string, text: string, more = {}) => ({ id, type: "note", x: 100, y: 130, w: 165, h: 120, fontSize: 18, color: "#ffd960", text, ...more });
-const doc = (items: object[], more = {}) => ({ format: "whitey", version: 18, items, view: { x: 0, y: 0, zoom: 1 }, ...more });
+const doc = (items: object[], more = {}) => ({ format: "whitey", version: 19, items, view: { x: 0, y: 0, zoom: 1 }, ...more });
 const button = (p: Page, name: string | RegExp) => p.getByRole("button", { name, exact: true });
 const sheet = (p: Page) => p.locator(".archive");
 const status = (p: Page) => sheet(p).locator("[role=status]");
@@ -88,7 +88,7 @@ test("a backup brings every board back on a fresh install, with tabs, links, pic
   const b = await fresh(browser);
   await open(b, "Restore all boards");
   await pick(b, file);
-  await expect(sheet(b).locator("label strong")).toHaveText(["Story", "Characters", "Old"]);
+  await expect(sheet(b).locator("label strong")).toHaveText(["Story", "Characters", "Old", "Preferences"]);
   await expect(sheet(b).locator("label").nth(2)).toContainText("1 note · was in Recently closed");
   // Looking inside adds nothing.
   expect(await b.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("whitey.board.")))).toEqual([]);
@@ -160,7 +160,7 @@ test("a damaged board uses its previous save, and wrong or newer files explain t
   await p.evaluate(() => localStorage.setItem("whitey.board.b222", '{"format":"whitey","items":[{'));
   const file = await backUp(p);
   await expect(sheet(p)).toContainText("The latest save of “Characters” is damaged. The backup has the best copy there is.");
-  await expect(sheet(p)).toContainText("1 picture or font file used on your boards could not be found");
+  await expect(sheet(p)).toContainText("1 picture or font file used on your boards or in My Stuff could not be found");
 
   const b = await fresh(browser);
   await open(b, "Restore all boards");
@@ -252,12 +252,135 @@ test("long descriptions wrap without running into the next board, and empty boar
   await button(p, "Done").click();
   await open(p, "Restore all boards");
   await pick(p, file);
-  await expect(sheet(p).locator("label")).toHaveCount(8);
+  await expect(sheet(p).locator("label:not(.archive-extra)")).toHaveCount(8);
   await expect(sheet(p).locator("input:checked")).toHaveCount(0);
-  const gaps = await sheet(p).locator("label").evaluateAll((rows) => rows.map((row) => {
+  const gaps = await sheet(p).locator("label:not(.archive-extra)").evaluateAll((rows) => rows.map((row) => {
     const r = row.getBoundingClientRect(), t = row.querySelector(".archive-text")!.getBoundingClientRect();
     return { height: r.height, inside: t.top >= r.top && t.bottom <= r.bottom, next: (row.nextElementSibling?.getBoundingClientRect().top ?? Infinity) >= t.bottom };
   }));
   expect(gaps.slice(2, 7).every((g) => g.height > 60)).toBe(true);
   expect(gaps.filter((g) => !g.inside || !g.next)).toEqual([]);
+});
+
+const clip = (id: string) => JSON.stringify({ format: "whitey-clip", version: 1, items: [{ id, type: "image", x: 0, y: 0, w: 20, h: 20, src: pic }] });
+const fillStuff = (p: Page, list: [string, string][], script?: [string, string]) => p.evaluate(async ({ list, script }) => {
+  await new Promise<void>((done, fail) => {
+    const req = indexedDB.open("whitey-comics", 1);
+    req.onupgradeneeded = () => { req.result.createObjectStore("library", { keyPath: "id" }); req.result.createObjectStore("scripts"); };
+    req.onerror = fail;
+    req.onsuccess = () => {
+      const tx = req.result.transaction(["library", "scripts"], "readwrite");
+      for (const [id, clip] of list) tx.objectStore("library").put({ id, name: "Art " + id, folder: "Cats", favorite: true, clip });
+      if (script) tx.objectStore("scripts").put({ source: script[1], actors: [] }, script[0]);
+      tx.oncomplete = () => { req.result.close(); done(); };
+    };
+  });
+}, { list, script });
+const readStuff = (p: Page, key: string) => p.evaluate((key) => new Promise<any>((done) => {
+  const req = indexedDB.open("whitey-comics", 1);
+  req.onsuccess = () => {
+    const tx = req.result.transaction(["library", "scripts"]), all = tx.objectStore("library").getAll(), one = tx.objectStore("scripts").get(key);
+    tx.oncomplete = () => { req.result.close(); done({ stuff: all.result.map((e: any) => e.name).sort(), script: one.result?.source }); };
+  };
+}), key);
+
+test("My Stuff, scripts and preferences come along, and stay out of the way on a device in use", async ({ page: a, browser }) => {
+  await start(a, { ...story, "whitey.settings": {
+    tourDone: true, color: "#2e7bd6", brush: { tip: pic, spacing: 0.3 }, brushes: [{ name: "Dot", brush: { tip: pic, spacing: 0.3 } }],
+    fonts: [{ file: type, name: "Blocks" }], recent: [{ path: "x.whitey", name: "x", at: 1 }],
+  } });
+  await addFiles(a);
+  await fillStuff(a, [["one", clip("i1")], ["two", clip("i2")]], ["main", "MIA: Hello"]);
+  const file = await backUp(a);
+  await expect.poll(async () => (await stored(a, "whitey.settings")).lastBackup).toBeGreaterThan(0);
+
+  const b = await fresh(browser);
+  await open(b, "Restore all boards");
+  await pick(b, file);
+  await expect(sheet(b).locator(".archive-extra")).toHaveText([/My Stuff\s*2 saved things · 2 not here yet/, /Preferences/]);
+  await expect(sheet(b).locator(".archive-extra input:checked")).toHaveCount(2);
+  await button(b, "Restore 3 boards").click();
+  await expect(b.getByText("Added 2 to My Stuff. Your preferences are back.")).toBeVisible();
+  const main = (await tabs(b)).tabs[0].id;
+  expect(await readStuff(b, main)).toEqual({ stuff: ["Art one", "Art two"], script: "MIA: Hello" });
+  const s = await stored(b, "whitey.settings");
+  expect(s).toMatchObject({ color: "#2e7bd6", fonts: [{ file: type, name: "Blocks" }], brushes: [{ name: "Dot" }] });
+  expect(s.recent ?? []).toEqual([]);
+  expect(await b.evaluate(() => (window as any).whitey.editor.brush.tip)).toBe(pic);
+  expect(await b.evaluate(async (n) => (await (window as any).whitey.platform.readAsset(n)).length, pic)).toBe(picture.length);
+
+  // A device in use: only what is missing is ticked, and preferences are not.
+  const c = await fresh(browser, { "whitey.workspace": doc([note("mine", "Mine")]), "whitey.settings": { tourDone: true, color: "#d9435a" } });
+  await fillStuff(c, [["one", clip("mine")]]);
+  await open(c, "Restore all boards");
+  await pick(c, file);
+  await expect(sheet(c).locator(".archive-extra")).toHaveText([/1 not here yet/, /Preferences/]);
+  await expect(sheet(c).locator(".archive-extra input:checked")).toHaveCount(1);
+  for (const box of await sheet(c).locator("label:not(.archive-extra) input").all()) await box.uncheck();
+  await button(c, "Restore").click();
+  await expect(c.getByText("Added 1 to My Stuff.")).toBeVisible();
+  expect((await readStuff(c, "main")).stuff).toEqual(["Art one", "Art two"]);
+  expect((await stored(c, "whitey.settings")).color).toBe("#d9435a");
+  expect((await tabs(c)).tabs).toHaveLength(1);
+});
+
+test("a backup from before v0.2.7 still opens", async ({ page: a, browser }) => {
+  await start(a, story);
+  await addFiles(a);
+  const file = await backUp(a);
+  const old = JSON.parse(file.buffer.toString());
+  delete old.extras;
+  const b = await fresh(browser);
+  await open(b, "Restore all boards");
+  await pick(b, { ...file, buffer: Buffer.from(JSON.stringify(old)) });
+  await expect(sheet(b).locator(".archive-extra")).toHaveCount(0);
+  await button(b, "Restore 3 boards").click();
+  await expect(b.getByText("Restored 3 boards.")).toBeVisible();
+});
+
+test("the backup reminder waits two weeks, offers the backup, and can be turned off", async ({ browser }) => {
+  const day = 24 * 60 * 60 * 1000;
+  const says = (p: Page) => p.getByText("It's been a while since all your boards were saved in one file.");
+  const visit = async (settings: object) => {
+    const p = await (await browser.newContext()).newPage();
+    await p.clock.install();
+    await start(p, { "whitey.workspace": doc([note("a", "Hi")]), "whitey.settings": { tourDone: true, ...settings } });
+    // A board changed after that backup.
+    await p.evaluate(() => { const ed = (window as any).whitey.editor; ed.commit([...ed.items, { ...ed.items[0], id: "b" }]); });
+    await p.clock.runFor(61_000);
+    return p;
+  };
+  const due = await visit({ lastBackup: Date.now() - 15 * day });
+  await expect(says(due)).toBeVisible();
+  await button(due, "Back up").click();
+  await expect(sheet(due)).toContainText("Back up all boards");
+  await due.clock.runFor(2000);
+  expect((await stored(due, "whitey.settings")).askBackup).toBeGreaterThan(Date.now() + 6 * day);
+
+  const early = await visit({ lastBackup: Date.now() - 5 * day });
+  await expect(says(early)).toHaveCount(0);
+  const off = await visit({ lastBackup: Date.now() - 50 * day, remindBackup: false });
+  await expect(says(off)).toHaveCount(0);
+  const first = await visit({});
+  await expect(says(first)).toHaveCount(0);
+  await first.clock.runFor(2000);
+  expect((await stored(first, "whitey.settings")).lastBackup).toBeGreaterThan(0);
+});
+
+test("a failed update check is tried again within minutes, not hours", async ({ page: p }) => {
+  await p.clock.install();
+  await start(p, { "whitey.e2e.update": { version: "9.9.9", notes: "- New" } });
+  await p.evaluate(() => {
+    const w = window as any, real = w.whitey.platform.checkForUpdate.bind(w.whitey.platform);
+    w.tries = 0;
+    w.whitey.platform.checkForUpdate = () => (++w.tries < 3 ? Promise.reject(Error("offline")) : real());
+  });
+  const tries = () => p.evaluate(() => (window as any).tries);
+  await p.clock.runFor(21_000);
+  expect(await tries()).toBe(1);
+  await p.clock.runFor(61_000);
+  expect(await tries()).toBe(2);
+  await p.clock.runFor(5 * 60_000 + 1000);
+  expect(await tries()).toBe(3);
+  await expect(p.getByText("Whitey 9.9.9 is ready").first()).toBeVisible();
 });

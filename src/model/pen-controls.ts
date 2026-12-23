@@ -1,3 +1,4 @@
+import { isWriting } from "./brushes";
 import type { Item } from "./types";
 
 export const quickNames = {
@@ -60,7 +61,7 @@ export type LassoFilter = keyof typeof filters;
 export function matchesFilter(i: Item, filter: LassoFilter): boolean {
   switch (filter) {
     case "all": return true;
-    case "ink": return i.type === "stroke" && !i.highlight;
+    case "ink": return i.type === "stroke" && isWriting(i);
     case "pictures": return i.type === "image";
     case "words": return (i.type === "text" && !i.letter) || i.type === "note";
     case "balloons": return i.type==="text" && !!i.letter && i.letter.kind!=="effect";

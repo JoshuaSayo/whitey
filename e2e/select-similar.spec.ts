@@ -8,7 +8,7 @@ async function fixture(page: Page) {
       id, x, y: 245, frameId, color, type:"note", text:id, w:90, h:80, fontSize:18,
     });
     localStorage.setItem("whitey.workspace",JSON.stringify({
-      format:"whitey",version:18,view:{x:0,y:0,zoom:1},
+      format:"whitey",version:19,view:{x:0,y:0,zoom:1},
       meta:{created:"2026-12-01T00:00:00.000Z",modified:"2026-12-01T00:00:00.000Z",app:"0.2.2"},
       items:[{id:"desk",type:"shape",kind:"rect",frame:"Desk",x1:10,y1:150,x2:640,y2:455,color:"#7153be",width:2,fill:false},
         note("A",30,"desk"),note("B",160,"desk"),note("C",280,"desk","#ffdddd"),note("D",265),note("E",1600,"desk")],

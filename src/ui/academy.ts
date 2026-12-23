@@ -2,7 +2,7 @@ import { academyInk, course, lessons, nextLesson, SHEET, type Lesson } from "../
 import { pressure } from "../model/pen-controls";
 import type { StrokeItem } from "../model/types";
 import { loadAcademy, saveAcademy } from "../platform/academy";
-import { drawStroke, strokePath } from "../render/renderer";
+import { paintStroke } from "../render/renderer";
 import type { StudioDeps } from "./export";
 import { ICONS, LOGO } from "./icons";
 import "./academy.css";
@@ -91,8 +91,8 @@ export function practicePad(root: HTMLElement, { editor, ui }: Pick<StudioDeps, 
   function paint() {
     cancelAnimationFrame(frame);
     ctx.clearRect(0, 0, SHEET.width, SHEET.height);
-    for (const s of draft().ink) drawStroke(ctx, s, strokePath(s));
-    if (active) drawStroke(ctx, active.stroke, strokePath(active.stroke, false));
+    for (const s of draft().ink) paintStroke(ctx, s);
+    if (active) paintStroke(ctx, active.stroke, false);
   }
   function sample(e: PointerEvent) {
     if (!active) return;

@@ -59,6 +59,10 @@ export interface Settings {
   noteColor?: string;
   /** New pen lines and shapes are dashed. */
   dash?: boolean;
+  /** The Pen tool's brush, her size per brush, and the brushes she added (src/model/brushes.ts, cleaned when read). */
+  brush?: unknown;
+  brushSizes?: Record<string, number>;
+  brushes?: unknown;
   /** How solid new pen lines and shapes are (0.1 to 1); unset = fully. */
   opacity?: number;
   /** Her toolbar: order, hidden buttons, where it sits, the phone dock (see src/model/toolbar.ts); unset = Whitey's own. */
@@ -71,6 +75,12 @@ export interface Settings {
   fonts?: unknown;
   /** The font new text boxes start with (one of Whitey's or a file in `fonts`); unset = Classic. */
   textFont?: string;
+  /** When all boards were last backed up (or when Whitey began counting), in ms. */
+  lastBackup?: number;
+  /** Don't suggest a backup before this time, in ms. */
+  askBackup?: number;
+  /** Suggest a backup now and then (on unless she turned it off). */
+  remindBackup?: boolean;
 }
 
 export const defaultSettings = (): Settings => ({ alwaysOnTop: false, autoUpdate: true });
@@ -222,10 +232,12 @@ export interface Platform {
    * Ask where to put one file with all these boards, their pictures and their fonts, and
    * write it. `previous` packs a board's previous save. Null when cancelled.
    */
-  saveArchive(defaultName: string, manifest: string, boards: { id: string; previous: boolean }[]): Promise<SavedArchive | null>;
+  saveArchive(defaultName: string, manifest: string, boards: { id: string; previous: boolean }[], extras: string): Promise<SavedArchive | null>;
   /** Ask for a backup file and keep it open for the calls below. Restores nothing by itself. */
   openArchive(): Promise<PickedArchive | null>;
   readArchiveBoard(id: string): Promise<string>;
+  /** My Stuff, scripts and preferences (src/model/archive-extras.ts), or null in a backup from before v0.2.7. */
+  readArchiveExtras(): Promise<string | null>;
   /** Store pictures and fonts from the open backup. Returns the damaged ones; rejects when they can't be stored. */
   unpackArchiveFiles(names: string[]): Promise<string[]>;
   closeArchive(): Promise<void>;

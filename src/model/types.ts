@@ -71,6 +71,8 @@ export interface StrokeItem extends BaseItem {
   dash?: true;
   /** How solid the ink is, 0.1 to 0.99; left out when fully solid (pen ink only). */
   opacity?: number;
+  /** Drawn with a brush instead of the plain pen (pen ink only; never dashed). */
+  brush?: import("./brushes").StrokeBrush;
 }
 
 export type ShapeKind = "rect" | "ellipse" | "diamond" | "triangle" | "line" | "arrow";
@@ -302,8 +304,9 @@ export const DOC_FORMAT = "whitey";
 // Format 15 stores frame presentation order independently of layer order.
 // Format 16 adds editable labels, triangles and diamonds.
 // Format 17 adds edge stickers and pictures on sticky notes.
-/** 18 adds device-local destinations in another board. */
-export const DOC_VERSION = 18;
+// 18 adds device-local destinations in another board.
+/** 19 adds brushes for pen ink. */
+export const DOC_VERSION = 19;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

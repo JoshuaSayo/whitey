@@ -1,5 +1,9 @@
 # Known issues and limitations
 
+- **Brushes** paint whole strokes, not pixels: colors don't blend or smudge. The texture of the pieces can shift when you erase part of a stroke. While you draw, Watercolor, Wet wash and Marker darken what is under them only after you lift the pen. SVG exports include each brushed stroke as a picture.
+- **Imported brushes** keep the tip, spacing, scatter, turning and (from Procreate) the grain. Wet mixing, dual brushes, tilt and color changes don't carry over. Brushes built on a shape or grain that lives inside Procreate have no picture in the file and are left out, or come without their texture. Neither format is documented by its maker. Clip Studio's `.sut` files aren't supported.
+- Boards saved by 0.2.7 or later can't be opened by older versions.
+
 - **Android Back** closes the frontmost panel, then frame focus, then a selection. On a bare board it sends Whitey to the background. If the on-screen keyboard is open, Android may hide it first. Tap **Done** beside the frame name to return to the previous view.
 
 - At low zoom, frame names have room for up to two lines, including when an item count is visible. Very long names or enlarged text can still exceed two lines. If the space above and below is occupied, Whitey skips the label to keep nearby frames clear. Open **Mini-map → Frame overview** to find any frame by name.
