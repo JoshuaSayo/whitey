@@ -46,10 +46,10 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 | [Android](docs/ANDROID.md) 7 or later | Use the ARM64 APK or the 32-bit APK for older ARM devices. Install updates over the existing app to keep your boards. |
 | [Linux](docs/LINUX.md) · x86-64 | Install the Flatpak. Use the same account when updating. |
 
-**Brushes** · Tap the pen again to pick from 20 brushes, from pencil and charcoal to watercolor and oil. Import tips from Photoshop (`.abr`), Procreate (`.brush`, `.brushset`) or a picture.
+**Brushes** · Tap the pen again to pick from 22 brushes, from pencil and charcoal to watercolor and oil. Import tips from Photoshop (`.abr`), Procreate (`.brush`, `.brushset`) or a picture. Procreate brushes follow the preview saved in the file.
 
 <p align="center">
-  <a href="https://whitey-app.vercel.app/#draw"><img src="website/media/brushes.jpg" width="720" alt="A four-frame storyboard made in Whitey with all 20 brushes: a cat on a train, under an umbrella, at sunset by Mt. Fuji and under the stars, with the brush picker open."></a>
+  <a href="https://whitey-app.vercel.app/#draw"><img src="website/media/brushes.jpg" width="720" alt="A four-frame storyboard made with Whitey's brushes: a cat on a train, under an umbrella, at sunset by Mt. Fuji and under the stars, with the brush picker open."></a>
   <br><sub><a href="https://whitey-app.vercel.app/#draw">Watch it being painted</a></sub>
 </p>
 

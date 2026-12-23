@@ -6,8 +6,8 @@ const INK = "#2f2a3d", INDIGO = "#6277bd", TEAL = "#3f8f8c", CORAL = "#ee7650", 
 const COLORS = [INK, INDIGO, TEAL, CORAL, PINK, GOLD, WHITE, GRAPHITE];
 const FRAME = { w: 870, h: 600, gap: 50 };
 const SIZES = {
-  pencil: 0.75, "soft-pencil": 0.5, charcoal: 1.25, pastel: 1.5, crayon: 1,
-  "brush-pen": 1.25, calligraphy: 0.75, "dry-ink": 1.5, "comic-ink": 0.75, halftone: 2.5,
+  graphite: 0.75, "soft-graphite": 0.5, charcoal: 1.25, pastel: 1.5, crayon: 1,
+  "brush-pen": 1.25, calligraphy: 0.75, "rough-ink": 1.5, "comic-ink": 0.75, halftone: 2.5,
   marker: 2, watercolor: 1.25, wash: 2, gouache: 1, oil: 1.25,
   airbrush: 4, spray: 2.5, splatter: 1.25, glow: 0.75, stars: 1,
 };
@@ -86,7 +86,7 @@ const MORNING = [
     s(GOLD, spiral(150, 116, 52, 3), even(0.8), 9),
     s(TEAL, curve([[-10, 178], [70, 140], [170, 172], [270, 98], [380, 158], [500, 84], [640, 160], [760, 110], [880, 150], [880, 176], [760, 138], [640, 184], [500, 110], [380, 182], [270, 126], [170, 192], [60, 170], [-10, 196]]), even(0.8), 14),
   ] },
-  { brush: "pencil", tab: "Sketch", strokes: [
+  { brush: "graphite", tab: "Sketch", strokes: [
     s(INK, lines([[890, 178], [250, 178], [120, 250], [72, 400], [96, 446], [890, 446]], 46), even(0.75), 12),
     ...[250, 440, 630].map((x) => s(INK, window_(x), even(0.65), 5)),
     s(INK, lines([[214, 214], [150, 262], [128, 330], [214, 330], [214, 220]], 16), even(0.65), 4),
@@ -98,7 +98,7 @@ const MORNING = [
     s(CORAL, curve([[112, 372], [400, 369], [890, 372]]), even(0.85), 9),
     s(PINK, curve([[108, 418], [400, 415], [890, 418]]), even(0.6), 8),
   ] },
-  { brush: "soft-pencil", tab: "Sketch", strokes: [
+  { brush: "soft-graphite", tab: "Sketch", strokes: [
     s(GRAPHITE, curve([[-10, 498], [300, 494], [890, 498]]), even(0.9), 6),
     s(GRAPHITE, curve([[-10, 540], [300, 544], [890, 540]]), even(0.9), 6),
     ...[210, 330, 690, 810].map((x) => s(INK, ring(x, 466, 20, 1.15), even(0.9), 3)),
@@ -130,7 +130,7 @@ const RAIN = [
     s(INK, curve([[496, 152], [444, 220], [398, 330]]), thinOut(0.25), 4), s(INK, curve([[496, 152], [548, 220], [596, 330]]), thinOut(0.25), 4),
     ...catInk(424, 536, 0.86),
   ] },
-  { brush: "dry-ink", tab: "Ink", strokes: [
+  { brush: "rough-ink", tab: "Ink", strokes: [
     s(INK, curve([[-10, 566], [300, 556], [890, 564]]), even(0.8), 7),
     s(INDIGO, curve([[60, 588], [420, 594], [840, 586]]), even(0.8), 6),
   ] },
