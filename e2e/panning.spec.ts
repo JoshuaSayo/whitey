@@ -11,7 +11,7 @@ test("panning reuses shadows and leaves unchanged labels alone, while saved pict
       { id: "note", type: "note", x: 100, y: 200, w: 200, h: 120, fontSize: 20, color: "#ffeaa8", text: "Plain", link: "https://example.com" },
       { id: "card", type: "link", x: 400, y: 200, w: 240, h: 90, url: "https://example.com", title: "A card" },
     ];
-    const json = JSON.stringify({ format: "whitey", version: 20, view: { x: 0, y: 0, zoom: 1 }, meta: { created: now, modified: now, app: "0.2.4" }, items, assets: {} });
+    const json = JSON.stringify({ format: "whitey", version: 21, view: { x: 0, y: 0, zoom: 1 }, meta: { created: now, modified: now, app: "0.2.4" }, items, assets: {} });
     app.platform.openBoardFile = async () => ({ name: "Pan.whitey", path: "pan", json });
     await app.openBoard();
     const { editor, renderer } = app;

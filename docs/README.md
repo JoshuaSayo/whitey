@@ -23,4 +23,4 @@ For a local unsigned Windows installer, run `npm run app:build -- --config src-t
 
 Whitey is [MIT licensed](../LICENSE). See the notes on [original icons](ICONS.md) and [Innerscene’s CC0 hand and body references](ARTWORK.md). The bundled Lora, Inter, JetBrains Mono and Caveat fonts use the [SIL Open Font License 1.1](../src/assets/fonts/OFL.txt), as do the website fonts.
 
-Whitey uses Tauri (MIT or Apache-2.0), perfect-freehand (MIT) and [Mediabunny](https://www.npmjs.com/package/mediabunny/v/1.66.7) (MPL 2.0). Font and video library notices are available in **About Whitey**.
+Whitey uses Tauri (MIT or Apache-2.0), perfect-freehand (MIT), [Rough.js](https://roughjs.com) (MIT) and [Mediabunny](https://www.npmjs.com/package/mediabunny/v/1.66.7) (MPL 2.0). Font, video and Rough.js notices are available in **About Whitey**.

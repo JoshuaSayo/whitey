@@ -1,3 +1,4 @@
+import { cleanSketch } from "./hand-drawn";
 import { cleanBrush } from "./brushes";
 import { isBoardId } from "./tabs";
 import { readPose } from "./pose";
@@ -96,6 +97,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   18: (doc) => ({ ...doc, version: 19 }),
   // 19 → 20 only added more settings to brushes from files. Lines without them look as before.
   19: (doc) => ({ ...doc, version: 20 }),
+  // 20 → 21 only added hand-drawn shapes. Existing shapes stay clean.
+  20: (doc) => ({ ...doc, version: 21 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -237,6 +240,7 @@ export function sanitizeItem(raw: any): Item | null {
         ...(!frame && !panel && raw.kind !== "line" && raw.kind !== "arrow" &&
           typeof raw.label === "string" && raw.label.trim()
           ? { label: Array.from(raw.label.trim()).slice(0, 240).join("") } : {}),
+        ...(!frame && !panel && cleanSketch(raw.sketch) ? { sketch: raw.sketch as number } : {}),
         ...ink(raw),
         ...link(raw),
       };

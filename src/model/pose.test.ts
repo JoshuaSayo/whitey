@@ -54,7 +54,7 @@ describe("Draw with Whitey", () => {
   it("keeps the original silhouette when reopening an existing traced board", () => {
     const legacy = { ...guide, pose: { ...guide.pose, anatomical: undefined } };
     const { doc } = parseDocument(JSON.stringify({ ...createDocument(), version: 12, items: [legacy] }));
-    expect(doc.version).toBe(20);
+    expect(doc.version).toBe(21);
     const p = (doc.items[0] as PoseItem).pose;
     expect(p.anatomical).toBeUndefined();
     expect(rig(p).skin).toBeUndefined();
@@ -92,7 +92,7 @@ describe("Draw with Whitey", () => {
   it("opens format 11 and preserves editable poses, flip, lock and camera in 13", () => {
     const old = { type: "stroke", id: "pen", points: [0, 0, 0.5, 10, 10, 0.5], width: 5, color: "#000000" };
     const { doc } = parseDocument(JSON.stringify({ ...createDocument(), version: 11, items: [old] }));
-    expect(doc.version).toBe(20);
+    expect(doc.version).toBe(21);
     expect(doc.items[0]).toMatchObject(old);
     const body = {
       ...guide,

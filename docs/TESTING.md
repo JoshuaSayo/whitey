@@ -1,5 +1,12 @@
 # Testing
 
+## Whitey 0.2.9 · Hand-drawn shapes · 2026-12-23
+
+- 726 unit tests, 38 Rust tests (1 ignored), typecheck, rustfmt and clippy passed in a Linux container. All 472 Playwright cases passed there: 470 on the full run, and two after their sample boards moved to format 21.
+- `e2e/hand-drawn.spec.ts` draws shapes with the switch on, checks each has its own seed, reloads the board, draws shapes again, goes back to clean lines, undoes and exports an SVG. It also covers the phone layout.
+- Every kind of shape, an elbow connector, dashed, see-through, tiny and thick-pen shapes and a Japanese label were looked at on the board, in SVG and in PNG, and matched. A turned shape was looked at in SVG, and straight and curved connectors on the board only.
+- Not checked: Windows and Android devices, a physical pen, PDF and video exports of hand-drawn shapes, and the speed of a board with hundreds of them.
+
 ## Whitey 0.2.7 · Brushes and complete backups · 2026-12-23
 
 - 707 unit tests, 38 Rust tests (1 ignored), typecheck, rustfmt and clippy passed in a Linux container. All 467 Playwright cases passed on GitHub with the fixes below.

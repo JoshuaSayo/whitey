@@ -1,4 +1,5 @@
-import { bboxIntersects, itemBBox } from "./geometry";
+import { bboxIntersects } from "./geometry";
+import { inkedBBox } from "./hand-drawn";
 import type { BBox, Item } from "./types";
 
 /** Buckets preserve z order and avoid scanning an entire long episode on every scroll event. */
@@ -8,7 +9,7 @@ export function readerIndex(art: readonly Item[], bounds: BBox) {
   const buckets = new Map<number, number[]>(),
     long: number[] = [];
   art.forEach((it, i) => {
-    const b = itemBBox(it),
+    const b = inkedBBox(it),
       first = bucket(b.minY),
       last = bucket(b.maxY);
     if (last - first > 12) {
@@ -39,6 +40,6 @@ export function readerIndex(art: readonly Item[], bounds: BBox) {
         .sort((a, b) => a - b)
         .map((i) => art[i]);
     }
-    return candidates.filter((i) => bboxIntersects(itemBBox(i), view));
+    return candidates.filter((i) => bboxIntersects(inkedBBox(i), view));
   };
 }

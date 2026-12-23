@@ -14,7 +14,7 @@ describe("edge notes",()=>{
   it("upgrades format 16, preserves a hidden layer and round trips both kinds",()=>{
     const old=parseDocument(JSON.stringify({format:"whitey",version:16,items:[note,{...image,hidden:true}]}));
     expect(old.migratedFrom).toBe(16);
-    expect(old.doc.version).toBe(20);
+    expect(old.doc.version).toBe(21);
     expect(old.doc.items).toEqual([note,{...image,hidden:true}]);
     const items=[tucked({...note,photo:src,sticker:"flower"},"right"),tucked(image,"left")];
     const again=parseDocument(serializeDocument({...old.doc,items}));

@@ -1,3 +1,4 @@
+import { newSketch } from "../model/hand-drawn";
 import { canLabel } from "../model/shape-label";
 import { frameItems, frameMembers, isBoardFrame, makeFrame } from "../model/board-frames";
 import { aidProjector, mirrorInk, type Ruler } from "../model/aids";
@@ -484,6 +485,7 @@ export class InputController {
           color: ed.color,
           width: ed.penWorldWidth(),
           fill: ed.shapeFill,
+          ...(ed.sketchy && ed.shapeKind !== "boardFrame" ? { sketch: newSketch() } : {}),
           ...inkStyle(ed),
         };
         return { kind: "shape", start: p, shape: ed.shapeKind === "boardFrame" ? { ...shape, frame: "Frame", fill: false, color: "#7153be", width: 2 } : captureInPanel(ed.interactionItems, shape, p) };

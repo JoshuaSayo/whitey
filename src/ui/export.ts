@@ -1,3 +1,4 @@
+import { handLabel } from "../model/hand-drawn";
 import { referencedAssets } from "../model/assets";
 import { frameMembers, isBoardFrame } from "../model/board-frames";
 import { forOutput } from "../model/types";
@@ -291,7 +292,7 @@ export function openExportDialog(d: ExportDeps, asImage = false): void {
 
     // Measure the actual font before sizing the preview or enabling export.
     const source = image?.items ?? items;
-    if (image || source.some(it => it.type === "text" && it.font && forOutput(it))) {
+    if (image || source.some(it => ((it.type === "text" && it.font) || handLabel(it)) && forOutput(it))) {
       go.disabled = save.disabled = true;
       go.textContent = asImage ? (target ? verb + " PNG" : "Save PNG") : "Export";
       previewBox.textContent = "Preparing preview…";

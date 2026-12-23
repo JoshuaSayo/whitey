@@ -1,6 +1,7 @@
 import { canvasBlob } from "./canvas-blob";
 import { builtinBrush } from "../model/brushes";
-import { measuredLabel } from "./shape-label";
+import { labelFont, measuredLabel } from "./shape-label";
+import { handDrawn, inkedBBox } from "../model/hand-drawn";
 import { visibleText } from "./text-layer";
 import {forOutput} from "../model/types";
 import { checkedSurface } from "./capacity";
@@ -26,7 +27,7 @@ import { CARD_TEXT_H, CARD_W, siteName } from "../model/links";
 /** Fonts can change the line count after a board opens. Grow the export bounds
  * without shifting the drawing, its rotation centre or the saved text box. */
 export function outputBounds(renderer: Renderer, item: Item): BBox {
-  const box = itemBBox(item);
+  const box = inkedBBox(item);
   if (item.type !== "text") return box;
   const fitted = renderer.measuredText(item);
   return fitted.h > item.h ? unionBBox(box, itemBBox(fitted)) : box;
@@ -223,8 +224,8 @@ function shapeSvg(s: ShapeItem): string {
     see;
   if (s.connector) {
     const path = connectorPath(s);
-    const parts = [`<path d="${path.d}" fill="none" ${line}/>`];
-    for (const head of path.heads) {
+    const parts = [s.sketch ? sketchSvg(s, dash, see) : `<path d="${path.d}" fill="none" ${line}/>`];
+    if (!s.sketch) for (const head of path.heads) {
       const points = head.map(p => num(p.x) + "," + num(p.y)).join(" ");
       parts.push(`<polyline points="${points}" fill="none" stroke="${esc(s.color)}" stroke-width="${num(s.width)}" stroke-linecap="round" stroke-linejoin="round"${see}/>`);
     }
@@ -232,10 +233,10 @@ function shapeSvg(s: ShapeItem): string {
     if (b && s.connector.label) {
       const w = b.maxX - b.minX, h = b.maxY - b.minY;
       const ctx = measureCtx();
-      ctx.font = "600 " + path.fontSize + "px sans-serif";
+      ctx.font = labelFont(s, path.fontSize);
       const len = Math.min(w - path.fontSize, ctx.measureText(s.connector.label).width);
       parts.push(`<g${see}><rect x="${num(b.minX)}" y="${num(b.minY)}" width="${num(w)}" height="${num(h)}" rx="${num(h/2)}" fill="#fffdf8" stroke="${esc(s.color)}" stroke-width="1.3"/>` +
-        `<text x="${num(b.minX + w/2)}" y="${num(b.minY + h/2)}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="${num(path.fontSize)}" font-weight="600" fill="#302c46" textLength="${num(len)}" lengthAdjust="spacingAndGlyphs">${esc(s.connector.label)}</text></g>`);
+        `<text x="${num(b.minX + w/2)}" y="${num(b.minY + h/2)}" text-anchor="middle" dominant-baseline="central" ${labelAttrs(s, path.fontSize)} fill="#302c46" textLength="${num(len)}" lengthAdjust="spacingAndGlyphs">${esc(s.connector.label)}</text></g>`);
     }
     return parts.join("");
   }
@@ -243,12 +244,13 @@ function shapeSvg(s: ShapeItem): string {
   if (s.label) {
     const ctx = measureCtx();
     const layout = measuredLabel(ctx,s);
-    ctx.font = "600 "+layout.size+"px sans-serif";
+    ctx.font = labelFont(s, layout.size);
     label = layout.lines.map((text,i)=>{
       const length = Math.min(layout.width,ctx.measureText(text).width);
-      return text ? `<text x="${num(layout.x)}" y="${num(layout.top+i*layout.step)}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-weight="600" font-size="${num(layout.size)}" fill="${esc(s.color)}" textLength="${num(length)}" lengthAdjust="spacingAndGlyphs"${see}>${esc(text)}</text>` : "";
+      return text ? `<text x="${num(layout.x)}" y="${num(layout.top+i*layout.step)}" text-anchor="middle" dominant-baseline="central" ${labelAttrs(s, layout.size)} fill="${esc(s.color)}" textLength="${num(length)}" lengthAdjust="spacingAndGlyphs"${see}>${esc(text)}</text>` : "";
     }).join("");
   }
+  if (s.sketch) return sketchSvg(s, dash, see) + label;
   const vertices = shapeVertices(s);
   if (vertices) return `<polygon points="${vertices.map(p=>num(p.x)+","+num(p.y)).join(" ")}" ${fill} ${line}/>` + label;
   if (s.kind === "rect") {
@@ -263,6 +265,20 @@ function shapeSvg(s: ShapeItem): string {
     for (const a of [-0.45, 0.45]) d += `M${num(s.x2)} ${num(s.y2)}L${num(s.x2 - len * Math.cos(ang + a))} ${num(s.y2 - len * Math.sin(ang + a))}`;
   }
   return `<path d="${d}" fill="none" ${line}/>`;
+}
+
+/** The same paths the canvas draws, so an SVG wobbles exactly like the board. */
+function sketchSvg(s: ShapeItem, dash: number[], see: string): string {
+  const h = handDrawn(s);
+  const dashes = dash.length ? ` stroke-dasharray="${dash.map(num).join(" ")}"` : "";
+  return `<g transform="translate(${num(h.x)} ${num(h.y)})" fill="none" stroke="${esc(s.color)}" stroke-width="${num(s.width)}" stroke-linecap="round" stroke-linejoin="round"${see}>` +
+    (h.shade ? `<path d="${h.shade}" stroke-width="${num(h.shadeWidth)}" stroke-opacity="${h.shadeAlpha}"/>` : "") +
+    `<path d="${h.line}"${dashes}/>` + (h.heads ? `<path d="${h.heads}"/>` : "") + "</g>";
+}
+
+function labelAttrs(s: ShapeItem, size: number): string {
+  const [, weight, px, family] = /^(\d+) ([\d.e-]+)px (.*)$/.exec(labelFont(s, size))!;
+  return `font-family="${esc(family)}" font-weight="${weight}" font-size="${num(Number(px))}"`;
 }
 
 let measure: CanvasRenderingContext2D | null = null;

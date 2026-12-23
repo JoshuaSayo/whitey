@@ -1,3 +1,4 @@
+import { HAND_FONT, handLabel } from "../model/hand-drawn";
 import {
   BUILTIN_FONTS,
   CLASSIC,
@@ -197,7 +198,10 @@ export class FontStore {
   /** Wait for the fonts these items show (before an export draws them). */
   async whenReady(items: readonly Item[]): Promise<void> {
     const refs = new Set<string>();
-    for (const it of items) if (it.type === "text" && it.font) refs.add(it.font);
+    for (const it of items) {
+      if (it.type === "text" && it.font) refs.add(it.font);
+      else if (handLabel(it)) refs.add(HAND_FONT);
+    }
     await Promise.all([...refs].map((r) => this.load(r)));
     // A missing file may have a stand-in of the same name: load those too.
     const more = new Set<string>();
@@ -335,7 +339,9 @@ export class FontStore {
     await this.whenReady(items);
     const refs = new Set<string>();
     for (const it of items) {
-      if (it.type !== "text" || it.hidden) continue;
+      if (it.hidden) continue;
+      if (handLabel(it) && this.state(HAND_FONT) === "ready") refs.add(HAND_FONT);
+      if (it.type !== "text") continue;
       const r = this.resolve(it);
       if (r) refs.add(r);
     }

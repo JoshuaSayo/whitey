@@ -2,6 +2,13 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.9
+
+- Shapes, arrows and connectors can look hand-drawn, with wobbly lines, pencil-style shading and handwritten labels. Turn on Hand-drawn in the Shapes menu, or in Add on a phone.
+- No two are the same. Every new shape and every copy gets its own wobble, corners and shading, and it stays that way when you move, save or export it.
+- To change shapes you already have, select them and tap Hand-drawn. Tap it again for Draw it again, which gives a new version, or Clean lines to go back.
+- Boards you save with this version need Whitey 0.2.9 or later. Update your other devices before moving boards to them.
+
 ## 0.2.8
 
 - Brushes from Procreate look much closer to the originals: the width, thin ends and texture now follow the preview saved in each brush.

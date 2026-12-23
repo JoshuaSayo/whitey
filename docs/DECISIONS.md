@@ -764,3 +764,16 @@ Josh asked for imported Procreate brushes to look closer to the originals, above
 - **Whitey's own.** Pencil, Soft pencil and Dry ink have new recipes, and Monoline, Square brush (a flat tip that turns with the stroke) and Gritty brush are new, chosen because 6B Pencil, Dry Ink, Monoline and Blackburn keep coming up in artists' lists of favorites. The old recipes stay in the app under their old ids, out of the menu, so finished boards don't change. Saved pens move to the new ones.
 - **Comic tab.** Josh asked what was still missing. Comic artists' guides and forums kept naming clouds, foliage, grass, hatching, lace and sparkles, so he chose those six in a tab of their own. Grass always stands upright and lace follows the line. Smudging is left out: lines are separate objects, so nothing mixes.
 - Format 20.
+
+## D114. Hand-drawn shapes, each one different (2026-12-23)
+
+Josh's girlfriend loves Excalidraw. He liked a mockup of Whitey's shapes in that style and asked for randomness, so it isn't always the same.
+
+- **One number per shape.** `sketch` on a shape is a random seed. It decides the wobble, one or two passes of the pen, corner roundness, and the shading's angle, spacing and kind (lines, zigzag or cross-hatching). The board stores the number, not the lines, so a shape looks the same after a move, a save or an export.
+- **New number, new drawing.** New shapes, duplicates, pastes, My Stuff placements and inserted steps each get their own. **Draw it again** picks another.
+- **One switch.** Hand-drawn sits beside Soft fill in Shapes and Add, and on the bar of a selected shape. There are no sliders for roughness or shading, to keep the app uncluttered. It is off at first and remembered.
+- **Rough.js** (MIT) makes the lines through its generator, which needs no page. Whitey draws them itself, so the board, PNG, PDF and SVG share the same paths.
+- **Ends stay exact.** Lines, arrows and connectors still touch what they join. Selecting and lining up use the clean outline. Only drawing and export allow for the wobble.
+- **Labels** use the bundled Caveat font, a little larger because its letters are small.
+- **Left clean:** pen strokes, frames, comic panels, Turn into shape and hold-to-straighten, which exist to make things neat.
+- Format 21.
