@@ -89,12 +89,12 @@ test("a backup brings every board back on a fresh install, with tabs, links, pic
   await open(b, "Restore all boards");
   await pick(b, file);
   await expect(sheet(b).locator("label strong")).toHaveText(["Story", "Characters", "Old", "Preferences"]);
-  await expect(sheet(b).locator("label").nth(2)).toContainText("1 note · was in Recently closed");
+  await expect(sheet(b).locator("label").nth(2)).toContainText("1 note · closed tab");
   // Looking inside adds nothing.
   expect(await b.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("whitey.board.")))).toEqual([]);
   await button(b, "Restore 3 boards").click();
   await expect(sheet(b)).toBeHidden();
-  await expect(b.getByText("Restored 3 boards. 1 of them is in Menu")).toBeVisible();
+  await expect(b.getByText("Restored 3 boards. 1 of them is closed. Find it in Boards.")).toBeVisible();
 
   const list = await tabs(b);
   expect(list.tabs.map((t: any) => t.name)).toEqual(["Story", "Characters"]);

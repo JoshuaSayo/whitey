@@ -15,7 +15,9 @@ import {
   type ArchiveRow,
 } from "./editor/archive";
 import { openBackupAll, openRestoreAll } from "./ui/archive";
-import { boardLabels } from "./model/library";
+import { boardLabels, type Labels } from "./model/library";
+import { changeFolder, cleanFolders, setLabel } from "./model/directory";
+import { BoardsPanel } from "./ui/boards-panel";
 import { portableItem } from "./model/portable";
 import { openIdeas } from "./ui/ideas";
 import { openPracticeCopy } from "./ui/practice-copy";
@@ -45,6 +47,7 @@ import type { HistoryState } from "./model/history";
 import {
   MAIN_BOARD,
   MAX_TABS,
+  addFound,
   addTab,
   backupBoard,
   cleanName,
@@ -54,11 +57,13 @@ import {
   neighborTab,
   newBoardId,
   parseTabs,
+  recentlyClosed,
   recoverTabs,
   renameTab,
   reopenTab,
   serializeTabs,
   setActive,
+  setAway,
   setThumb,
   tabById,
   uniqueName,
@@ -197,6 +202,7 @@ export class WhiteyApp implements AppActions {
   private tabsUnavailable = false;
   private lastUnsaved = false;
   readonly tabStrip: TabStrip;
+  readonly boardsPanel: BoardsPanel;
   private pendingUpdate: UpdateInfo | null = null;
   private checkingUpdate = false;
   private installingUpdate = false;
@@ -287,7 +293,42 @@ export class WhiteyApp implements AppActions {
       move: (id, to) => this.moveTab(id, to),
       reopen: (id) => void this.reopenTab(id),
       unsaved: (id) => this.isUnsaved(id),
-      thumb: (id) => (id === this.tabs.active ? this.boardThumb() : tabById(this.tabs, id)?.thumb),
+      toggleBoards: () => this.toggleBoards(),
+    });
+    this.boardsPanel = new BoardsPanel(this.ui, {
+      tabs: () => this.tabs,
+      labels: () => boardLabels(this.tabs, this.settings.boardLabels),
+      folders: () => cleanFolders(this.settings.boardFolders),
+      expanded: () => this.settings.boardsPanel?.expanded ?? [],
+      setExpanded: (expanded) => {
+        this.settings.boardsPanel = { ...this.settings.boardsPanel, expanded };
+        this.scheduleSettingsSave();
+      },
+      show: (id) => void (tabById(this.tabs, id) ? this.switchTab(id) : this.reopenTab(id)),
+      newBoard: () => void this.newBoard(),
+      close: (id) => void this.closeTab(id),
+      rename: (id, name) => this.renameTab(id, name),
+      star: (id, on) => this.setLabels(setLabel(this.settings.boardLabels ?? {}, id, { star: on })),
+      move: (id, folder) => this.setLabels(setLabel(this.settings.boardLabels ?? {}, id, { folder })),
+      addFolder: (name) => this.setLabels(this.settings.boardLabels ?? {}, [...cleanFolders(this.settings.boardFolders), name]),
+      changeFolder: (from, to) => {
+        const next = changeFolder(this.settings.boardLabels ?? {}, cleanFolders(this.settings.boardFolders), from, to);
+        this.setLabels(next.labels, next.folders);
+      },
+      putAway: (id, away) => {
+        this.tabs = setAway(this.tabs, id, away);
+        void this.saveTabList();
+        this.afterTabsChanged();
+      },
+      unsaved: (id) => this.isUnsaved(id),
+      thumb: (id) =>
+        id === this.tabs.active ? this.boardThumb() : (tabById(this.tabs, id) ?? this.tabs.closed.find((c) => c.id === id))?.thumb,
+      onVisibilityChange: (open) => {
+        document.documentElement.toggleAttribute("data-boards", open);
+        this.tabStrip.setBoardsOpen(open);
+        this.settings.boardsPanel = { ...this.settings.boardsPanel, open };
+        this.scheduleSettingsSave();
+      },
     });
     this.ui.boardsBtn = this.tabStrip.boardsBtn;
     this.ui.renderToolbar();
@@ -346,7 +387,14 @@ export class WhiteyApp implements AppActions {
       onVisibilityChange: (open) => this.ui.setLayersOpen(open),
       toast: (text) => this.ui.toast(text),
     });
-    this.assets.onLoaded((name) => this.layers.refreshThumbnails(name));
+    let picturesTimer: ReturnType<typeof setTimeout> | undefined;
+    this.assets.onLoaded((name) => {
+      this.layers.refreshThumbnails(name);
+      // A board's pictures load one by one; its own little picture is drawn again once they settle.
+      if (!this.boardsPanel.open) return;
+      clearTimeout(picturesTimer);
+      picturesTimer = setTimeout(() => this.boardsPanel.refresh(), 400);
+    });
     this.fonts.onChange(() => {
       this.renderer.fontsChanged();
       this.layers.refreshTextThumbnails();
@@ -454,8 +502,10 @@ export class WhiteyApp implements AppActions {
       });
 
     await this.loadTabList();
+    await this.findLostBoards();
     await this.loadBoard(this.tabs.active);
     this.afterTabsChanged();
+    if (this.settings.boardsPanel?.open && !this.ui.isPhone()) this.boardsPanel.show();
 
     this.editor.onChange((kinds) => {
       // A board coming on screen (start, another tab) is not a change she made.
@@ -541,6 +591,19 @@ export class WhiteyApp implements AppActions {
     await this.saveTabList();
   }
 
+  /** Boards that no list knows, such as tabs closed long ago in an older version, wait under Put away. */
+  private async findLostBoards(): Promise<void> {
+    if (this.tabsUnavailable) return;
+    try {
+      const next = addFound(this.tabs, await this.platform.listBoards());
+      if (next === this.tabs) return;
+      this.tabs = next;
+      await this.saveTabList();
+    } catch (err) {
+      console.warn("could not look for older boards", err);
+    }
+  }
+
   /** Write tabs.json (one write at a time, newest list last). */
   private saveTabList(): Promise<boolean> {
     if (this.tabsUnavailable) return Promise.resolve(false);
@@ -572,6 +635,7 @@ export class WhiteyApp implements AppActions {
   private afterTabsChanged(): void {
     this.connected.tabsChanged();
     this.tabStrip.render();
+    this.boardsPanel.refresh();
     this.lastUnsaved = this.isUnsaved(this.tabs.active);
     const name = tabById(this.tabs, this.tabs.active)?.name;
     const title = name && this.tabs.tabs.length > 1 ? `${name} · Whitey` : "Whitey";
@@ -742,7 +806,7 @@ export class WhiteyApp implements AppActions {
   }
 
   /**
-   * Close a tab (×, Ctrl+W, long-press on a phone). Its board goes to Recently
+   * Close a tab (×, Ctrl+W, Boards). Its board stays in Boards, and in Recently
    * closed for 30 days; the file itself is never deleted. If it has changes that
    * are not saved yet, she is asked first.
    */
@@ -766,7 +830,7 @@ export class WhiteyApp implements AppActions {
     if (this.isUnsaved(id)) {
       const choice = await this.ui.choose(
         `Save “${tab.name}” before closing it?`,
-        "It has changes that are not saved yet. You can open a closed board again from Recently closed for 30 days.",
+        "It has changes that are not saved yet. You can open it again from Boards.",
         [
           { label: "Cancel", value: "cancel", kind: "secondary" },
           { label: "Close without saving", value: "discard", kind: "secondary" },
@@ -814,7 +878,7 @@ export class WhiteyApp implements AppActions {
       }
       void this.saveTabList();
       const key = this.isMobile() ? "" : keymap.label("reopenTab");
-      this.ui.toast(`Closed “${tab.name}”. ${key ? `${key} opens it again` : "Menu > Boards & backups > Recently closed tabs opens it again"}.`, 3500);
+      this.ui.toast(`Closed “${tab.name}”. ${key ? `${key} opens it again` : "Find it in Boards"}.`, 3500);
     } catch (err) {
       if (active && this.tabs.active === id) this.editor.readOnly = wasReadOnly;
       this.ui.toast(`Couldn't close the tab. ${String(err)}`, 5000);
@@ -827,7 +891,7 @@ export class WhiteyApp implements AppActions {
   /** Ctrl+Shift+T or Recently closed: open a closed board again (the newest when no id is given). */
   async reopenTab(id?: string): Promise<void> {
     if (this.switching || this.presenter.active) return;
-    const c = id === undefined ? this.tabs.closed[0] : this.tabs.closed.find((x) => x.id === id);
+    const c = id === undefined ? recentlyClosed(this.tabs)[0] : this.tabs.closed.find((x) => x.id === id);
     if (!c) {
       this.ui.toast("There are no closed tabs to open again.");
       return;
@@ -847,7 +911,7 @@ export class WhiteyApp implements AppActions {
   }
 
   recentlyClosedCount(): number {
-    return this.tabs.closed.length;
+    return recentlyClosed(this.tabs).length;
   }
 
   showRecentlyClosed(): void {
@@ -1343,18 +1407,32 @@ export class WhiteyApp implements AppActions {
       assets: this.assets, fonts: this.fonts }, mode);
   }
 
-  organizeBoards(): void {
+  /** The Boards button, its shortcut and Menu > All boards. */
+  toggleBoards(): void {
+    if (this.presenter.active || this.tour.active) return;
+    this.ui.commitNoteEdit();
+    // On a phone the sheet closes itself when its button is tapped again.
+    if (!this.ui.isPhone()) this.ui.closePopover();
+    this.boardsPanel.toggle();
+  }
+
+  boardsOpen(): boolean {
+    return this.boardsPanel.open;
+  }
+
+  /** Stars and folders. Labels of boards that are gone are dropped here. */
+  private setLabels(labels: Labels, folders?: string[]): void {
+    this.settings.boardLabels = boardLabels(this.tabs, labels);
+    if (folders) this.settings.boardFolders = cleanFolders(folders);
+    this.scheduleSettingsSave();
+    this.boardsPanel.refresh();
+  }
+
+  backlinks(): void {
     this.input.cancel();
     this.ui.closePopover();
     this.ui.commitNoteEdit();
-    this.connected.library({
-      labels: this.settings.boardLabels,
-      thumb: () => this.boardThumb(),
-      save: labels => {
-        this.settings.boardLabels = labels;
-        this.scheduleSettingsSave();
-      },
-    });
+    this.connected.backlinks();
   }
 
   focusFrame(id: string) {
@@ -1619,7 +1697,7 @@ export class WhiteyApp implements AppActions {
     const n = plan.ids.size;
     return [
       `Restored ${n} board${n === 1 ? "" : "s"}.`,
-      plan.closed ? `${plan.closed === n ? (n === 1 ? "It is" : "They are") : `${plan.closed} of them ${plan.closed === 1 ? "is" : "are"}`} in Menu > Boards & backups > Recently closed tabs.` : "",
+      plan.closed ? `${plan.closed === n ? (n === 1 ? "It is" : "They are") : `${plan.closed} of them ${plan.closed === 1 ? "is" : "are"}`} closed. Find ${plan.closed === 1 ? "it" : "them"} in Boards.` : "",
     ].filter(Boolean).join(" ");
   }
 

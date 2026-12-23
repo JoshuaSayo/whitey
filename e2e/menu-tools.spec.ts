@@ -141,7 +141,7 @@ test("the Menu has her five groups, and Release notes shows this version first",
   expect(m.y + m.height).toBeLessThanOrEqual(800);
   expect(await menu.locator(".command-list").evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
   for (const [name, ...actions] of [
-    ["Boards & backups", "Organize boards", "Recent boards", "Save a copy", "Device handoff", "Restore a backup", "Back up all boards", "Restore all boards", "Add PDF pages", "Frames to PDF"],
+    ["Boards & backups", "All boards", "Backlinks", "Recent boards", "Save a copy", "Device handoff", "Restore a backup", "Back up all boards", "Restore all boards", "Add PDF pages", "Frames to PDF"],
     ["View & layers", "Find on board", "Mini-map", "Saved places", "View layers", "Present"],
     ["Comics & replay", "Lettering, script & My Stuff", "Panels & reader", "Time-lapse"],
     ["Workspace", "QuickMenu", "Customize toolbar", "Hide the toolbar", "Board background", "Preferences"],

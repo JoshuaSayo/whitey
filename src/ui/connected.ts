@@ -13,7 +13,7 @@ import type { Renderer } from "../render/renderer";
 import type { WhiteyUI } from "./ui";
 import { ICONS } from "./icons";
 import { ReferenceView, action } from "./reference";
-import { showLibrary, type LibraryPrefs } from "./library";
+import { showBacklinks } from "./backlinks";
 import { semanticZoom } from "./semantic";
 import "./connected.css";
 
@@ -193,9 +193,9 @@ export class Connected {
     }
   }
 
-  library(prefs: LibraryPrefs) {
+  backlinks() {
     if (this.access.busy()) return;
-    showLibrary(this.ui, this.access, prefs, ref => void this.visit(ref), refresh => {
+    showBacklinks(this.ui, this.access, ref => void this.visit(ref), refresh => {
       this.invalidate = refresh;
       return () => { if (this.invalidate === refresh) this.invalidate = undefined; };
     });

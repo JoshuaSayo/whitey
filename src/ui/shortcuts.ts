@@ -67,6 +67,7 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
     present: () => actions.togglePresent(),
     pin: () => actions.togglePin(),
     focus: () => ui.toggleFocusMode(),
+    boards: () => actions.toggleBoards(),
     newBoard: () => actions.newBlankBoard(),
     closeTab: () => actions.closeTab(),
     nextTab: () => actions.stepTab(1),

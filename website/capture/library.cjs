@@ -43,7 +43,11 @@ const board = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../boards/mood
           character: { star: true, collection: "Last train" },
           comic: { collection: "Last train" },
         };
-        save("settings", { tourDone: true, boardLabels: labels });
+        save("settings", {
+          tourDone: true,
+          boardLabels: labels,
+          boardsPanel: { open: true, expanded: ["/Last train", "/Research"] },
+        });
         doc.version = 18;
         doc.spots[0].name = "Mt. Fuji at dusk";
         doc.spots[1].name = "Morning train";
@@ -93,15 +97,20 @@ const board = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../boards/mood
       await document.fonts.ready;
     }, references);
     await page.waitForTimeout(1200);
-    await page.evaluate(() => window.whitey.organizeBoards());
+    // The sample board is in an older format, so the app says it was upgraded.
+    await page.addStyleTag({ content: "#toast { display: none !important; }" });
+    await page.evaluate(() => window.whitey.boardsPanel.refresh());
+    assert.equal(await page.locator("#boards-panel .bp-board:not(.star)").count(), 5);
     const capture = async (name) => {
       await page.waitForTimeout(320);
       await page.screenshot({ type: "jpeg", path: path.join(media, name + ".jpg"), quality: 93 });
     };
-    assert.equal(await page.locator(".lib-row").count(), 5);
     await capture("library");
-    await page.getByRole("button", { name: "Backlinks", exact: true }).click();
-    await page.waitForFunction(() => document.querySelectorAll(".library .scope-hit").length === 4);
+    await page.evaluate(() => {
+      window.whitey.toggleBoards();
+      window.whitey.backlinks();
+    });
+    await page.waitForFunction(() => document.querySelectorAll(".backlinks .scope-hit").length === 4);
     await capture("backlinks");
   } finally {
     await browser.close();

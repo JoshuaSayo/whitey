@@ -90,6 +90,6 @@ test("closing a board on a phone points to the menu, not a keyboard shortcut", a
   await call(page, "newBlankBoard()");
   await expect(page.locator("[aria-label*='(2 open)']")).toBeVisible();
   await call(page, "closeTab()");
-  await expect(page.locator(".toast-msg").last()).toContainText("Recently closed tabs opens it again");
+  await expect(page.locator(".toast-msg").last()).toContainText("Find it in Boards");
   await expect(page.locator(".toast-msg").last()).not.toContainText("Ctrl");
 });

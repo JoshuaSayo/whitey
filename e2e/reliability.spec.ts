@@ -80,8 +80,8 @@ test("lost Android access can be reconnected without replacing the current board
   await expect.poll(()=>page.evaluate(()=>(window as any).whitey.editor.items[0]?.text)).toBe("Found");
   expect(await page.evaluate(()=>(window as any).whitey.recentFiles()[0].path)).toBe("trip.whitey");
   await page.locator(".boards-btn").click();
-  await expect(page.locator(".board-card[data-tab]")).toHaveCount(2);
-  await page.locator('.board-card[data-tab="main"]').click();
+  await expect(page.locator(".boards-sheet .bp-board")).toHaveCount(2);
+  await page.locator('.boards-sheet [data-board="main"] .bp-go').click();
   await expect.poll(()=>page.evaluate(()=>(window as any).whitey.editor.items[0]?.text)).toBe("Trip");
 });
 

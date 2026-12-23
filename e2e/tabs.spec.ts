@@ -331,46 +331,44 @@ test.describe("boards on Android", () => {
     await btn.tap();
     const sheet = page.locator(".boards-sheet");
     await expect(sheet).toBeVisible();
-    await expect(sheet.locator(".board-card")).toHaveCount(2); // New board + My board
+    const boards = sheet.locator(".bp-board");
+    await expect(boards).toHaveCount(1);
     // Android's back button steps back in the WebView: the sheet closes.
     await page.goBack();
     await expect(sheet).toBeHidden();
 
     await btn.tap();
-    await sheet.locator(".board-new").tap();
+    await sheet.getByRole("button", { name: "New board" }).tap();
     await page.locator('[data-template="mood"]').tap();
     await expect(btn).toContainText("Mood board");
     await expect(btn).toHaveAttribute("data-count", "2");
     const paper = await page.evaluate(() => (window as any).whitey.editor.look.paper);
     expect(paper).toBe("blush");
 
-    // Tap a board to switch to it; its card shows a picture of it.
+    // Tap a board to switch to it; its row shows a picture of it.
     await btn.tap();
-    await expect(sheet.locator('.board-card[data-tab="main"] img')).toHaveAttribute("src", /^data:image\/jpeg/);
-    await sheet.locator('.board-card[data-tab="main"]').tap();
+    await expect(sheet.locator('[data-board="main"] img')).toHaveAttribute("src", /^data:image\/jpeg/);
+    await sheet.locator('[data-board="main"] .bp-go').tap();
     await expect(sheet).toBeHidden();
     await expect(btn).toContainText("My board");
     expect(await itemIds(page)).toEqual(["n1", "n2", "k1"]);
 
-    // Press and hold: Rename, Close.
+    // ⋯ has the actions, with their names.
     await btn.tap();
-    const card = sheet.locator(".board-card").nth(2);
-    await card.dispatchEvent("pointerdown");
-    await expect(card.locator(".card-actions")).toBeVisible();
-    await card.getByRole("button", { name: "Rename" }).tap();
-    const dlg = page.locator("dialog");
-    await expect(dlg).toContainText("Rename this board");
-    await dlg.locator("input").fill("Looks for ch. 2");
-    await dlg.getByRole("button", { name: "Rename" }).tap();
+    await sheet.getByRole("button", { name: "More for Mood board" }).tap();
+    await sheet.getByRole("button", { name: "Rename" }).tap();
+    await sheet.getByLabel("Board name").fill("Looks for ch. 2");
+    await sheet.getByRole("button", { name: "Done" }).tap();
     await expect.poll(() => tabList(page).then((l) => l.tabs.map((t: any) => t.name))).toEqual(["My board", "Looks for ch. 2"]);
 
-    await btn.tap();
-    const card2 = sheet.locator(".board-card").nth(2);
-    await card2.dispatchEvent("pointerdown");
-    await card2.getByRole("button", { name: "Close" }).tap();
+    await sheet.getByRole("button", { name: "More for Looks for ch. 2" }).tap();
+    await sheet.getByRole("button", { name: "Close tab" }).tap();
     await expect(btn).toHaveAttribute("data-count", "1");
+    // Still in the list, and a tap opens it again.
     await btn.tap();
-    await expect(sheet.locator(".boards-closed")).toContainText("Recently closed (1)");
+    await expect(boards).toHaveCount(2);
+    await boards.filter({ hasText: "Looks for ch. 2" }).locator(".bp-go").tap();
+    await expect(btn).toContainText("Looks for ch. 2");
   });
 
   test("a tablet gets the tab strip", async ({ page }) => {

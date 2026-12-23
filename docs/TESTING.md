@@ -1,5 +1,10 @@
 # Testing
 
+## Boards list · 2026-12-23
+
+- In the cloud container: typecheck, unit tests and all browser tests, with new ones for folders, dragging, search, Put away, finding forgotten boards, the four toolbar places, and phones upright and sideways at 320 to 740 px.
+- **Not tested yet:** the installed app on Windows, dragging with a pen, and Android on a real phone.
+
 ## Whitey 0.2.8 · Closer Procreate brushes and the Comic tab · 2026-12-23
 
 Whitey Test on a Windows PC and a Xiaomi (Android 16), with six public-domain Procreate brushes, build 97cd81c.

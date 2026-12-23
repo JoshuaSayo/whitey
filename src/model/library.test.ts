@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { boardLabels, boardRows, collectionName, incoming, places, filterIncoming } from "./library";
+import { boardLabels, collectionName, incoming, places, filterIncoming } from "./library";
 import type { TabList } from "./tabs";
 import type { NoteItem, ShapeItem } from "./types";
 const tabs: TabList = {
@@ -25,10 +25,6 @@ it("stars stable tab ids without moving or relabeling the document tabs", () => 
     main: { collection: "Field guide" },
     ref1: { star: true, collection: "field trip" },
   });
-  const rows = boardRows(tabs, labels, "FIELD", false, "");
-  expect(rows.map((t) => t.title)).toEqual(["Train · tab 2", "Train · tab 1"]);
-  expect(boardRows(tabs, labels, "", true, "Field guide")).toEqual([]);
-  expect(boardRows(tabs, labels, "", true, "").map((t) => t.id)).toEqual(["ref1"]);
   expect(tabs.tabs[0].id).toBe("main");
   expect(collectionName("a".repeat(50))).toHaveLength(40);
 });

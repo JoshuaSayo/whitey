@@ -82,6 +82,7 @@ export const KEY_ACTIONS: readonly KeyActionDef[] = [
   { id: "pin", label: "Keep on top (pin)", group: "view", defaults: ["Ctrl+T"] },
   { id: "focus", label: "Hide or show the toolbar", group: "view", defaults: ["Ctrl+\\"] },
 
+  { id: "boards", label: "Show or hide Boards", group: "boards", defaults: ["B"] },
   { id: "newBoard", label: "New board", group: "boards", defaults: ["Ctrl+N"] },
   { id: "closeTab", label: "Close this tab", group: "boards", defaults: ["Ctrl+W"] },
   { id: "nextTab", label: "Next tab", group: "boards", defaults: ["Ctrl+Tab", "Ctrl+PageDown"] },

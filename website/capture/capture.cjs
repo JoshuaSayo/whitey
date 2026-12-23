@@ -889,7 +889,7 @@ async function phoneShot(browser) {
       await page.waitForTimeout(400);
     }
     await page.locator(".boards-btn").click();
-    await page.locator('.boards-sheet .board-card[data-tab="main"]').click();
+    await page.locator('.boards-sheet [data-board="main"] .bp-go').click();
     await page.waitForTimeout(300);
     await page.evaluate(() => { document.querySelector("#toast").innerHTML = ""; }); // the "New board" notes
     await btn.click();

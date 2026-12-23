@@ -14,6 +14,10 @@ export interface BoardFileRef {
 
 export interface Settings {
   boardLabels?: import("../model/library").Labels;
+  /** Names of her folders in Boards, so an empty one stays (src/model/directory.ts); cleaned when read. */
+  boardFolders?: unknown;
+  /** The Boards panel: left open, and which folders are unfolded. */
+  boardsPanel?: { open?: boolean; expanded?: string[] };
   penControls?: import("../model/pen-controls").PenControls;
   alwaysOnTop: boolean;
   tool?: string;

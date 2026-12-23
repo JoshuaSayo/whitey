@@ -2,6 +2,14 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## Next
+
+- Boards, a new button beside the tabs, lists every board you have, open or closed. Click it again to hide the list. On a phone, tap your board's name.
+- Sort your boards into folders and star the ones you use most. Collections you made before are now folders.
+- A closed board stays in the list, no longer only for 30 days. Older boards that had dropped off are back under Put away, at the end of the list.
+- Put away a board you no longer need to keep the list tidy. Nothing is deleted.
+- Backlinks has its own place in Menu > Boards & backups.
+
 ## 0.2.8
 
 - Brushes from Procreate look much closer to the originals: the width, thin ends, darkness and texture now follow the preview saved in each brush. Import a file again to update brushes you already added.

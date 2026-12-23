@@ -99,7 +99,7 @@ export function openBackupAll(ui: WhiteyUI, request: BackupAll) {
     const what = document.createElement("strong");
     what.textContent = count(request.open + request.closed, "board");
     const more = document.createElement("span");
-    more.textContent = "With their pictures and fonts, My Stuff, scripts and preferences" + (request.closed ? ` · ${request.closed} from Recently closed` : "");
+    more.textContent = "With their pictures and fonts, My Stuff, scripts and preferences" + (request.closed ? ` · ${request.closed} closed` : "");
     row.append(what, more);
     d.line(
       request.mobile
@@ -230,7 +230,7 @@ export function openRestoreAll(ui: WhiteyUI, request: RestoreAll) {
           const name = document.createElement("strong");
           name.textContent = board.name;
           const info = document.createElement("small");
-          info.textContent = problem ?? [here ? "Already on this device" : "", about, board.closed ? "was in Recently closed" : ""].filter(Boolean).join(" · ");
+          info.textContent = problem ?? [here ? "Already on this device" : "", about, board.closed ? "closed tab" : ""].filter(Boolean).join(" · ");
           info.classList.toggle("problem", !!problem);
           text.append(name, info);
           label.append(box, pic, text);

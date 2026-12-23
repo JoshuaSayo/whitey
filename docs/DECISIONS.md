@@ -765,3 +765,16 @@ Josh asked for imported Procreate brushes to look closer to the originals, above
 - **Whitey's own.** Pencil, Soft pencil and Dry ink have new recipes, and Monoline, Square brush (a flat tip that turns with the stroke) and Gritty brush are new, chosen because 6B Pencil, Dry Ink, Monoline and Blackburn keep coming up in artists' lists of favorites. The old recipes stay in the app under their old ids, out of the menu, so finished boards don't change. Saved pens move to the new ones.
 - **Comic tab.** Josh asked what was still missing. Comic artists' guides and forums kept naming clouds, foliage, grass, hatching, lace and sparkles, so he chose those six in a tab of their own. Grass always stands upright and lace follows the line. Smudging is left out: lines are separate objects, so nothing mixes.
 - Format 20.
+
+## D115. A Boards list beside the canvas (2026-12-23)
+
+She asked for a side navigation like the one in her notes app, then told us what she wants from it: a directory of her boards, with no clutter. She doesn't use Spots, and dislikes that her notes app lists every picture in a document as an entry of its own.
+
+- **A panel that opens and closes**, not a fixed sidebar. In a 1280 px window a fixed one took 298 px and pushed the toolbar onto two rows. A labeled Boards button sits before the tabs, and B does the same. If the panel is left open it is open at the next start. Phones get the same list in the sheet behind the board's name.
+- **Boards only.** No Spots, no pictures, no Recent section. Starred, Folders and Put away show only when there is something in them, and the search box only from nine boards.
+- **Every board, open or closed.** `tabs.json` used to forget a closed tab after 30 days or past 20. Now it keeps up to 500, with little pictures for the 60 newest so the file stays under its 4 MB limit. Recently closed still shows 30 days.
+- **Boards that were already forgotten** are found from their files at start. Their names are gone, so they are named by date and wait under Put away instead of filling her list.
+- **Put away, not delete.** It hides a closed board and can be undone. Whitey still never deletes a board.
+- **Folders are the old collections** (D76), so stars and collections carry over. Empty folders are remembered in settings. The Boards page of Organize boards is gone, and Backlinks has its own menu entry.
+- **Actions open under the row**, with labels, on both desktop and phone. Dragging onto a folder works with a mouse or pen; fingers scroll.
+- No board format change. An older version opening this tab list drops closed boards past its own limits, and this version finds them again without their names.

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { backupReason } from "./summary";
 import {
-  CLOSED_KEEP_MS,
+  MAX_CLOSED_THUMBS,
+  RECENT_CLOSED_MS,
+  addFound,
+  recentlyClosed,
+  setAway,
   MAIN_BOARD,
   MAX_CLOSED,
   addTab,
@@ -49,21 +53,22 @@ describe("board tabs", () => {
     expect(isBoardId(MAIN_BOARD)).toBe(true);
   });
 
-  it("reads a tab list safely: drops bad and repeated tabs, keeps the active one among them, forgets old closed tabs", () => {
+  it("reads a tab list safely: drops bad and repeated tabs, keeps the active one among them, keeps every closed board", () => {
     const now = 2_000_000_000_000;
     const raw = {
       tabs: [{ id: "main", name: "  My   board " }, { id: "../evil", name: "x" }, { id: "b1111", name: "" }, { id: "main", name: "again" }, "junk"],
       active: "nope",
       closed: [
-        { id: "b3333", name: "Old", closedAt: now - CLOSED_KEEP_MS - 1 },
+        { id: "b3333", name: "Old", closedAt: now - RECENT_CLOSED_MS - 1 },
         { id: "b4444", name: "Lately", closedAt: now - 1000 },
         { id: "b1111", name: "open again", closedAt: now },
       ],
     };
-    const l = sanitizeTabs(raw, now)!;
+    const l = sanitizeTabs(raw)!;
     expect(l.tabs).toEqual([{ id: "main", name: "My board" }, { id: "b1111", name: "Board" }]);
     expect(l.active).toBe("main");
-    expect(l.closed.map((c) => c.id)).toEqual(["b4444"]);
+    expect(l.closed.map((c) => c.id)).toEqual(["b4444", "b3333"]);
+    expect(recentlyClosed(l, now).map((c) => c.id)).toEqual(["b4444"]);
     expect(sanitizeTabs({ tabs: [] })).toBeNull();
     expect(parseTabs("{broken")).toBeNull();
     expect(parseTabs(serializeTabs(three()))).toEqual(three());
@@ -96,7 +101,7 @@ describe("board tabs", () => {
     expect(l.active).toBe("main");
     expect(closeTab(l, "main")).toBe(l);
     // Ctrl+Shift+T brings back the newest, right after the one on screen
-    l = reopenTab(l);
+    l = reopenTab({ ...l, closed: l.closed.map((c, i) => ({ ...c, closedAt: Date.now() - i })) });
     expect(ids(l)).toEqual(["main", "b2222"]);
     expect(l.active).toBe("b2222");
     expect(l.closed.map((c) => c.id)).toEqual(["b1111"]);
@@ -107,6 +112,33 @@ describe("board tabs", () => {
     let many = defaultTabs();
     for (let i = 0; i < MAX_CLOSED + 5; i++) many = closeTab(addTab(many, { id: `b${1000 + i}`, name: "x" }), `b${1000 + i}`, i);
     expect(many.closed).toHaveLength(MAX_CLOSED);
+  });
+
+  it("keeps pictures for the newest closed boards only", () => {
+    const thumb = "data:image/jpeg;base64,AA";
+    const closed = Array.from({ length: MAX_CLOSED_THUMBS + 2 }, (_, i) => ({ id: `b${1000 + i}`, name: "x", thumb, closedAt: i }));
+    const l = sanitizeTabs({ ...defaultTabs(), closed })!;
+    expect(l.closed).toHaveLength(MAX_CLOSED_THUMBS + 2);
+    expect(l.closed.filter((c) => c.thumb)).toHaveLength(MAX_CLOSED_THUMBS);
+    expect(l.closed.at(-1)).toEqual({ id: "b1000", name: "x", closedAt: 0 });
+  });
+
+  it("puts a closed board away and back, renames it, and finds board files no list knows", () => {
+    const now = Date.now();
+    let l = closeTab(addTab(defaultTabs(), { id: "b1111", name: "Draft" }), "b1111", now);
+    l = renameTab(setAway(l, "b1111", true), "b1111", "Old draft");
+    expect(l.closed).toEqual([{ id: "b1111", name: "Old draft", closedAt: now, away: true }]);
+    expect(parseTabs(serializeTabs(l))).toEqual(l);
+    expect(recentlyClosed(l)).toEqual([]);
+    expect(reopenTab(l)).toBe(l);
+    expect(reopenTab(l, "b1111").tabs[1]).toEqual({ id: "b1111", name: "Old draft" });
+    expect(setAway(l, "b1111", false).closed[0].away).toBeUndefined();
+
+    expect(addFound(l, [{ id: "main", modified: 1 }, { id: "b1111", modified: 1 }, { id: "../x", modified: 1 }])).toBe(l);
+    const found = addFound(l, [{ id: "b2222", modified: Date.UTC(2026, 10, 3, 12) }, { id: "b3333", modified: 0 }]);
+    expect(found.closed.map((c) => [c.id, c.away])).toEqual([["b1111", true], ["b2222", true], ["b3333", true]]);
+    expect(found.closed[1].name).toMatch(/^Board from .*2026/);
+    expect(found.closed[2].name).toBe("Older board");
   });
 
   it("renames, reorders and goes round the tabs", () => {

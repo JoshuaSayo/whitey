@@ -28,7 +28,7 @@ export interface ArchiveExtras {
 }
 
 /** Settings about this device or this moment, which mean nothing on another one. */
-const STAYS_HERE = ["recent", "boardLabels", "alwaysOnTop", "tourDone", "fingerDraws", "tool", "lastBackup", "askBackup"];
+const STAYS_HERE = ["recent", "boardLabels", "boardFolders", "boardsPanel", "alwaysOnTop", "tourDone", "fingerDraws", "tool", "lastBackup", "askBackup"];
 
 const FILE = /\b[0-9a-f]{16,64}\.[a-z0-9]{2,5}\b/g;
 

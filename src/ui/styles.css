@@ -2003,67 +2003,6 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
   .appbar .boards-btn:active { transform: translateX(-50%) scale(0.96); }
   #banner { top: 104px; }
 }
-.boards-sheet .board-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.board-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-  -webkit-touch-callout: none;
-}
-.board-card[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.board-thumb {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 3 / 2;
-  border-radius: 9px;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line);
-  overflow: hidden;
-}
-.board-thumb img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.board-new .board-thumb { background: var(--surface-2); }
-.board-new .board-thumb svg { width: 34px; height: 34px; }
-.board-name { padding: 0 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.board-card[data-unsaved="true"] .board-name::after { content: " •"; color: var(--accent); }
-.card-actions {
-  position: absolute;
-  inset: 6px 6px auto 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px;
-  border-radius: 10px;
-  background: rgba(255, 253, 249, 0.96);
-  box-shadow: var(--shadow);
-}
-.card-actions button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  font: inherit;
-  font-weight: 600;
-  color: var(--text);
-}
-.card-actions svg { width: 20px; height: 20px; }
-.sheet-hint { margin: 10px 4px 0; font-size: 12.5px; color: var(--muted); }
-.boards-closed { margin-top: 8px; }
-
 /* New board: a blank board or a template. */
 dialog:has(.template-dlg) { width: min(720px, calc(100vw - 24px)); }
 .template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 40vw), 1fr)); gap: 10px; max-height: min(520px, 62vh); overflow: auto; padding: 2px; }

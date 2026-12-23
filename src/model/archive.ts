@@ -24,8 +24,10 @@ export const ARCHIVE_VERSION = 1;
 export const ARCHIVE_EXT = "whiteybackup";
 
 export interface ArchivedBoard extends TabInfo, BoardLabel {
-  /** It was in Recently closed. */
+  /** Its tab was closed. */
   closed?: true;
+  /** It was put away. */
+  away?: true;
 }
 
 export interface ArchiveManifest {
@@ -44,7 +46,7 @@ export const archiveName = (now = new Date()) => {
 };
 export const isArchiveName = (name: string) => name.toLowerCase().endsWith("." + ARCHIVE_EXT);
 
-/** Open tabs in her order, then Recently closed. `ids` are the boards that have a file. */
+/** Open tabs in her order, then closed boards. `ids` are the boards that have a file. */
 export function archiveManifest(tabs: TabList, labels: unknown, ids: ReadonlySet<string>, now = new Date()): ArchiveManifest {
   const kept = boardLabels(tabs, labels);
   const entry = ({ id, name, thumb }: TabInfo): ArchivedBoard => ({ id, name, ...(thumb ? { thumb } : {}), ...kept[id] });
@@ -56,7 +58,7 @@ export function archiveManifest(tabs: TabList, labels: unknown, ids: ReadonlySet
     active: tabs.active,
     boards: [
       ...tabs.tabs.map(entry),
-      ...tabs.closed.map((t) => ({ ...entry(t), closed: true as const })),
+      ...tabs.closed.map((t) => ({ ...entry(t), closed: true as const, ...(t.away ? { away: true as const } : {}) })),
     ].filter((b) => ids.has(b.id)),
   };
 }
@@ -79,7 +81,7 @@ export function parseArchiveManifest(json: string): ArchiveManifest {
     const collection = collectionName(b.collection);
     boards.push({
       ...tab,
-      ...(b.closed === true ? { closed: true as const } : {}),
+      ...(b.closed === true ? { closed: true as const, ...(b.away === true ? { away: true as const } : {}) } : {}),
       ...(b.star === true ? { star: true as const } : {}),
       ...(collection ? { collection } : {}),
     });
@@ -100,7 +102,7 @@ export function boardContent(doc: WhiteyDocument): string {
   return JSON.stringify([items, doc.look ?? null, doc.spots ?? []]);
 }
 
-/** Boards that still fit in tabs and Recently closed. */
+/** Boards that still fit in tabs and the list of closed boards. */
 export function restoreRoom(tabs: TabList, replaceBlank: boolean): number {
   return MAX_TABS - tabs.tabs.length + (replaceBlank ? 1 : 0) + MAX_CLOSED - tabs.closed.length;
 }
@@ -110,7 +112,7 @@ export interface RestorePlan {
   labels: Labels;
   /** Each chosen board's id in the backup and the one it gets here. */
   ids: Map<string, string>;
-  /** How many went to Recently closed. */
+  /** How many came back closed. */
   closed: number;
 }
 
@@ -144,16 +146,15 @@ export function planRestore(
   const tabs: TabList = { ...now, tabs: blank ? [] : [...now.tabs], closed: [...now.closed] };
   const open = [...boards.filter((b) => !b.closed), ...boards.filter((b) => b.closed)];
   const wanted = boards.filter((b) => !b.closed).length;
-  // Open boards that no longer fit in tabs wait in Recently closed, and the other way round.
+  // Open boards that no longer fit in tabs come back closed, and the other way round.
   const toTabs = Math.min(Math.max(wanted, boards.length - (MAX_CLOSED - tabs.closed.length)), MAX_TABS - tabs.tabs.length);
   const closed: ClosedTab[] = [];
   const marks: Record<string, BoardLabel> = {};
   open.forEach((b, i) => {
     const id = ids.get(b.id)!;
     const tab: TabInfo = { id, name: uniqueName(tabs, cleanName(b.name) || "Board"), ...(b.thumb ? { thumb: b.thumb } : {}) };
-    // Its 30 days start again now.
     if (i < toTabs) tabs.tabs.push(tab);
-    else closed.push({ ...tab, name: b.name, closedAt: time });
+    else closed.push({ ...tab, name: b.name, closedAt: time, ...(b.away ? { away: true } : {}) });
     if (b.star || b.collection) marks[id] = { ...(b.star ? { star: true } : {}), ...(b.collection ? { collection: b.collection } : {}) };
   });
   tabs.closed = [...closed, ...tabs.closed];

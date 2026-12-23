@@ -5,9 +5,12 @@
 /** Tab 1 from before tabs: the board in workspace.whitey. */
 export const MAIN_BOARD = "main";
 export const TABS_VERSION = 1;
-/** A closed tab can be reopened from "Recently closed" for this long. */
-export const CLOSED_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
-export const MAX_CLOSED = 20;
+/** "Recently closed" shows the tabs closed in the last 30 days, 20 at most. The Boards list keeps them all. */
+export const RECENT_CLOSED_MS = 30 * 24 * 60 * 60 * 1000;
+export const MAX_RECENT_CLOSED = 20;
+/** Closed boards the list can hold, and how many of the newest keep their picture (tabs.json stays small). */
+export const MAX_CLOSED = 500;
+export const MAX_CLOSED_THUMBS = 60;
 export const MAX_TABS = 30;
 export const MAX_NAME = 60;
 /** Name of her board from before tabs. */
@@ -23,6 +26,8 @@ export interface TabInfo {
 export interface ClosedTab extends TabInfo {
   /** When she closed it (ms since epoch). */
   closedAt: number;
+  /** She put it away: out of the Boards list, kept under Put away at the end of it. */
+  away?: true;
 }
 
 export interface TabList {
@@ -73,10 +78,10 @@ export function tabOf(raw: unknown): TabInfo | null {
 
 /**
  * A tab list read from disk (or written by hand): bad entries dropped, ids
- * unique, at least one tab, the active one among them, and closed tabs older
- * than 30 days (or open again) forgotten. Null when nothing usable is left.
+ * unique, at least one tab, the active one among them, and closed boards that
+ * are open again left out. Null when nothing usable is left.
  */
-export function sanitizeTabs(raw: unknown, now = Date.now()): TabList | null {
+export function sanitizeTabs(raw: unknown): TabList | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   const seen = new Set<string>();
@@ -91,20 +96,62 @@ export function sanitizeTabs(raw: unknown, now = Date.now()): TabList | null {
   const closed: ClosedTab[] = [];
   for (const c of Array.isArray(r.closed) ? r.closed : []) {
     const tab = tabOf(c);
-    const closedAt = (c as Record<string, unknown>)?.closedAt;
-    if (!tab || seen.has(tab.id) || typeof closedAt !== "number" || now - closedAt > CLOSED_KEEP_MS) continue;
+    const { closedAt, away } = (c ?? {}) as Record<string, unknown>;
+    if (!tab || seen.has(tab.id) || typeof closedAt !== "number") continue;
     seen.add(tab.id);
-    closed.push({ ...tab, closedAt });
+    closed.push({ ...tab, closedAt, ...(away === true ? { away: true as const } : {}) });
   }
   closed.sort((a, b) => b.closedAt - a.closedAt);
   const active = typeof r.active === "string" && tabs.some((t) => t.id === r.active) ? r.active : tabs[0].id;
-  return { version: TABS_VERSION, tabs, active, closed: closed.slice(0, MAX_CLOSED) };
+  return { version: TABS_VERSION, tabs, active, closed: trimClosed(closed) };
 }
 
-export function parseTabs(json: string | null, now = Date.now()): TabList | null {
+/** Newest first, within the limits. A board that no longer fits is found again from its file (addFound). */
+function trimClosed(closed: ClosedTab[]): ClosedTab[] {
+  return closed.slice(0, MAX_CLOSED).map((c, i) => {
+    if (i < MAX_CLOSED_THUMBS || !c.thumb) return c;
+    const { thumb: _thumb, ...rest } = c;
+    return rest;
+  });
+}
+
+/** What Recently closed and Ctrl+Shift+T offer. */
+export function recentlyClosed(list: TabList, now = Date.now()): ClosedTab[] {
+  return list.closed.filter((c) => !c.away && now - c.closedAt <= RECENT_CLOSED_MS).slice(0, MAX_RECENT_CLOSED);
+}
+
+/**
+ * Board files that are in no list, such as tabs closed over 30 days ago in a
+ * version before 0.2.10. Their names are gone, so they are named by date and wait under
+ * Put away, where they are findable but don't fill her list.
+ */
+export function addFound(list: TabList, files: readonly { id: string; modified: number }[]): TabList {
+  const known = new Set([...list.tabs, ...list.closed].map((t) => t.id));
+  const found = files.filter((f) => isBoardId(f.id) && !known.has(f.id));
+  if (!found.length) return list;
+  const closed = found.map((f): ClosedTab => {
+    const day = f.modified > 0 ? new Date(f.modified).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
+    return { id: f.id, name: day ? `Board from ${day}` : "Older board", closedAt: f.modified, away: true };
+  });
+  return { ...list, closed: trimClosed([...list.closed, ...closed].sort((a, b) => b.closedAt - a.closedAt)) };
+}
+
+/** Put a closed board away, or back in the list. */
+export function setAway(list: TabList, id: string, away: boolean): TabList {
+  return {
+    ...list,
+    closed: list.closed.map((c) => {
+      if (c.id !== id) return c;
+      const { away: _away, ...rest } = c;
+      return away ? { ...rest, away: true } : rest;
+    }),
+  };
+}
+
+export function parseTabs(json: string | null): TabList | null {
   if (json === null) return null;
   try {
-    return sanitizeTabs(JSON.parse(json), now);
+    return sanitizeTabs(JSON.parse(json));
   } catch {
     return null;
   }
@@ -159,23 +206,24 @@ export function closeTab(list: TabList, id: string, now = Date.now()): TabList {
   if (i < 0 || list.tabs.length <= 1) return list;
   const tabs = list.tabs.filter((t) => t.id !== id);
   const active = list.active === id ? tabs[Math.min(i, tabs.length - 1)].id : list.active;
-  const closed = [{ ...list.tabs[i], closedAt: now }, ...list.closed.filter((c) => c.id !== id)].slice(0, MAX_CLOSED);
+  const closed = trimClosed([{ ...list.tabs[i], closedAt: now }, ...list.closed.filter((c) => c.id !== id)]);
   return { ...list, tabs, active, closed };
 }
 
 /** Bring a closed tab back (the newest one when no id is given), right after the one on screen. */
 export function reopenTab(list: TabList, id?: string): TabList {
-  const c = id === undefined ? list.closed[0] : list.closed.find((x) => x.id === id);
+  const c = id === undefined ? recentlyClosed(list)[0] : list.closed.find((x) => x.id === id);
   if (!c || list.tabs.length >= MAX_TABS) return list;
-  const { closedAt: _closedAt, ...tab } = c;
+  const { closedAt: _closedAt, away: _away, ...tab } = c;
   return addTab({ ...list, closed: list.closed.filter((x) => x.id !== c.id) }, tab);
 }
 
-/** Rename a tab; an empty name keeps the old one. */
+/** Rename a board, open or closed; an empty name keeps the old one. */
 export function renameTab(list: TabList, id: string, name: string): TabList {
   const clean = cleanName(name);
   if (!clean) return list;
-  return { ...list, tabs: list.tabs.map((t) => (t.id === id ? { ...t, name: clean } : t)) };
+  const named = <T extends TabInfo>(t: T): T => (t.id === id ? { ...t, name: clean } : t);
+  return { ...list, tabs: list.tabs.map(named), closed: list.closed.map(named) };
 }
 
 /** Move a tab to `to` (an index among the tabs, clamped). */

@@ -394,47 +394,12 @@ test.describe("Phone reference controls", () => {
   });
 });
 
-async function library(p: Page) {
+async function backlinks(p: Page) {
   await p.getByRole("button", { name: "Menu", exact: true }).click();
   await p.locator(".main-menu").getByText("Boards & backups", { exact: true }).click();
-  await p.locator(".main-menu").getByText("Organize boards", { exact: true }).click();
-  await expect(p.locator(".library")).toBeVisible();
+  await p.locator(".main-menu").getByText("Backlinks", { exact: true }).click();
+  await expect(p.locator("dialog .backlinks")).toBeVisible();
 }
-test("collections and stars stay on this device through rename, close and reopen", async ({ page: p }) => {
-  await setup(p);
-  const original = await read(p);
-  await library(p);
-  await btn(p, "Star Colour study").click();
-  await expect(p.locator(".lib-go strong").first()).toHaveText("Colour study");
-  await btn(p, "Set collection for Colour study").click();
-  await p.getByLabel("Collection name").fill("Field   guide");
-  await btn(p, "Done").click();
-  await p.getByLabel("Collection filter").selectOption("Field guide");
-  await expect(p.locator(".lib-go")).toHaveCount(1);
-  await btn(p, "Close").click();
-  expect(await read(p)).toEqual(original);
-  await expect
-    .poll(() => p.evaluate(() => JSON.parse(localStorage.getItem("whitey.settings")!).boardLabels?.ref2?.collection))
-    .toBe("Field guide");
-  await p.evaluate(async () => {
-    const a = (window as any).whitey;
-    a.renameTab("ref2", "Station study");
-    await a.closeTab("ref2");
-    await a.reopenTab("ref2");
-  });
-  await p.reload();
-  await p.waitForFunction(() => !!(window as any).whitey?.editor);
-  await library(p);
-  await btn(p, "Starred").click();
-  await expect(p.locator(".lib-go")).toHaveCount(1);
-  await expect(p.locator(".lib-go strong")).toHaveText("Station study");
-  await expect(p.locator(".lib-go small")).toContainText("Field guide");
-  await btn(p, "Set collection for Station study").click();
-  await btn(p, "Remove from collection").click();
-  await expect(p.getByLabel("Collection filter")).toBeHidden();
-  await btn(p, "Star Station study").click();
-  await expect(p.locator(".lib-go")).toHaveCount(0);
-});
 test("backlinks find real visible sources, jump and return, and disappear on close", async ({ page: p }) => {
   await setup(p);
   await p.evaluate(async () => {
@@ -453,11 +418,10 @@ test("backlinks find real visible sources, jump and return, and disappear on clo
     ed.setView({ x: 32, y: 61, zoom: 0.82 });
   });
   const before = await read(p);
-  await library(p);
-  await btn(p, "Backlinks").click();
-  const hits = p.locator(".library .scope-hit");
+  await backlinks(p);
+  const hits = p.locator(".backlinks .scope-hit");
   await expect(hits).toHaveCount(2);
-  await expect(p.locator(".library")).not.toContainText("Private address");
+  await expect(p.locator(".backlinks")).not.toContainText("Private address");
   await p.getByLabel("Filter backlinks").fill("Lakeside");
   await expect(hits).toHaveCount(1);
   await expect(hits).toContainText("Study");
@@ -466,14 +430,11 @@ test("backlinks find real visible sources, jump and return, and disappear on clo
   await p.locator(".board-back").click();
   await expect.poll(() => read(p)).toEqual(before);
   await p.evaluate(async () => await (window as any).whitey.closeTab("main"));
-  await library(p);
-  await btn(p, "Backlinks").click();
-  await expect(p.locator(".library .scope-status")).toContainText("No links");
+  await backlinks(p);
+  await expect(p.locator(".backlinks .scope-status")).toContainText("No links");
   await expect(hits).toHaveCount(0);
 });
-test("board filters stay reachable on a small phone and a stale backlink read cannot repaint the list", async ({
-  page: p,
-}) => {
+test("backlinks fit a small phone and a stale read cannot repaint the list", async ({ page: p }) => {
   await p.setViewportSize({ width: 320, height: 600 });
   await setup(p, true);
   await p.evaluate(() => {
@@ -482,23 +443,18 @@ test("board filters stay reachable on a small phone and a stale backlink read ca
     a.platform.loadWorkspace = async () =>
       new Promise((resolve) => ((window as any).ready = () => resolve({ main: null })));
   });
-  await library(p);
-  await btn(p, "Backlinks").click();
+  await backlinks(p);
   await p.waitForFunction(() => typeof (window as any).ready === "function");
-  await btn(p, "Boards").click();
-  await p.evaluate(() => (window as any).ready());
-  await expect(p.locator(".lib-go")).toHaveCount(2);
-  await btn(p, "Set collection for Sketchbook").click();
-  await p.getByLabel("Collection name").fill("Early morning at the mountain station");
-  await btn(p, "Done").click();
+  await expect(p.locator(".backlinks .scope-status")).toContainText("Checking open boards");
   for (const [width, height] of [
     [320, 600],
     [640, 320],
   ]) {
     await p.setViewportSize({ width, height });
-    await expect(p.locator(".library")).toBeVisible();
-    expect(await p.locator(".library").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect(await p.locator(".backlinks").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await expect(btn(p, "Close")).toBeInViewport();
   }
   await btn(p, "Close").click();
+  await p.evaluate(() => (window as any).ready());
+  await expect(p.locator("dialog")).toBeHidden();
 });

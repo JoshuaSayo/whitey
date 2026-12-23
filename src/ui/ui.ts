@@ -111,7 +111,10 @@ export interface AppActions {
   backupAll(): void;
   restoreAll(): void;
   copySection(): void;
-  organizeBoards(): void;
+  toggleBoards(): void;
+  /** The Boards panel on wide screens. */
+  boardsOpen(): boolean;
+  backlinks(): void;
   reviewPages(): void;
   exportBoard(asImage?: boolean): void;
   /** Hide everything but the board (and step through Spots, if there are any). */
@@ -158,6 +161,8 @@ type DrawingTool = ShapeKind | "connector" | "boardFrame";
 const SHAPE_LABEL: Record<DrawingTool, string> = { boardFrame: "Board frame", connector: "Connector", rect: "Rectangle", ellipse: "Ellipse", diamond:"Diamond", triangle:"Triangle", line: "Line", arrow: "Arrow" };
 /** A new text box starts at this on-screen size, like pasted text. */
 const NEW_TEXT_PX = 24;
+/** The Boards panel and the gap beside it (boards-panel.css). */
+const BOARDS_PANEL_W = 280;
 const ALIGN_ICON: Record<TextAlign, IconName> = { left: "alignLeft", center: "alignCenter", right: "alignRight" };
 const ALIGN_WORD: Record<TextAlign, string> = { left: "left", center: "centered", right: "right" };
 const SHAPE_KEY: Record<DrawingTool, string> = { boardFrame: "", connector: "kb:connector", rect: "kb:rect", ellipse: "kb:ellipse", diamond:"", triangle:"", line: "kb:line", arrow: "kb:arrow" };
@@ -2253,6 +2258,7 @@ export class WhiteyUI {
     let top = (pos === "top" ? 70 : 12) + tabs;
     let bottom = pos === "bottom" ? 120 : 56;
     let left = pos === "left" ? 76 : 8;
+    if (!this.isPhone() && this.actions.boardsOpen()) left += BOARDS_PANEL_W;
     let right = pos === "right" ? 76 : 8;
     const dock = this.toolbar.querySelector<HTMLElement>(".dock");
     if (dock && getComputedStyle(dock).position === "fixed") {

@@ -13,7 +13,7 @@ export function collectionName(input: unknown) {
   return typeof input === "string" ? Array.from(input.replace(/\s+/g, " ").trim()).slice(0, 40).join("").trim() : "";
 }
 
-// Local preferences follow tab ids across renames, reordering and reopening.
+// "collection" is what the Boards list calls a folder. Local preferences follow tab ids across renames, reordering and reopening.
 // Never carry a board name, file path or a copy of its contents.
 export function boardLabels(tabs: TabList, raw: unknown): Labels {
   const labels: Labels = {};
@@ -27,29 +27,6 @@ export function boardLabels(tabs: TabList, raw: unknown): Labels {
       labels[id] = { ...(v.star === true ? { star: true as const } : {}), ...(collection ? { collection } : {}) };
   }
   return labels;
-}
-
-export function boardRows(tabs: TabList, labels: Labels, query: string, starred: boolean, collection: string) {
-  const q = normalizeForFind(query.trim());
-  const seen = new Set<string>(),
-    dupes = new Set<string>();
-  for (const t of tabs.tabs) {
-    if (seen.has(t.name)) dupes.add(t.name);
-    seen.add(t.name);
-  }
-  return tabs.tabs
-    .map((t, i) => ({
-      ...t,
-      ...(Object.hasOwn(labels, t.id) ? labels[t.id] : {}),
-      title: t.name + (dupes.has(t.name) ? " · tab " + (i + 1) : ""),
-    }))
-    .filter(
-      (t) =>
-        (!starred || t.star) &&
-        (!collection || t.collection === collection) &&
-        (!q || normalizeForFind(t.title + " " + (t.collection ?? "")).includes(q)),
-    )
-    .sort((a, b) => Number(!!b.star) - Number(!!a.star));
 }
 
 export type Incoming = {

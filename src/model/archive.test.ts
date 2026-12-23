@@ -53,7 +53,7 @@ describe("restore plan", () => {
     expect(p.tabs.active).toBe("b111");
     expect(p.tabs.closed).toEqual([{ id: "b222", name: "Name b222", closedAt: 1000 }]);
     expect(p.labels).toEqual({ [main]: { star: true } });
-    expect(sanitizeTabs(p.tabs, 1000)).toEqual(p.tabs);
+    expect(sanitizeTabs(p.tabs)).toEqual(p.tabs);
   });
   it("never replaces a board that is here, and names the copy apart", () => {
     const now = list(["main", "b111"]);
@@ -80,11 +80,11 @@ describe("restore plan", () => {
     const full = planRestore(defaultTabs(), {}, m, every, new Set(), true);
     expect([full.tabs.tabs.length, full.tabs.closed.length]).toEqual([MAX_TABS, MAX_CLOSED]);
     expect(restoreRoom(defaultTabs(), false)).toBe(MAX_TABS + MAX_CLOSED - 1);
-    expect(() => planRestore(defaultTabs(), {}, m, every, new Set(), false)).toThrow("room for 49");
-    // 29 open tabs here: one more fits, the rest wait in Recently closed.
+    expect(() => planRestore(defaultTabs(), {}, m, every, new Set(), false)).toThrow(`room for ${MAX_TABS + MAX_CLOSED - 1} more`);
+    // 29 open tabs here: one more fits, the rest come back closed.
     const some = planRestore(list(ids(MAX_TABS - 1, "h")), {}, m, new Set(ids(3, "o")), new Set(), false);
     expect([some.tabs.tabs.length, some.closed]).toEqual([MAX_TABS, 2]);
-    // Recently closed is full: a closed board opens in a tab.
+    // The list of closed boards is full: a closed board opens in a tab.
     const other = planRestore(list(["main"], ids(MAX_CLOSED, "x")), {}, m, new Set(ids(2, "c")), new Set(), false);
     expect([other.tabs.tabs.length, other.tabs.closed.length]).toEqual([3, MAX_CLOSED]);
   });

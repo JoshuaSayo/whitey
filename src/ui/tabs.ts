@@ -1,10 +1,10 @@
 // Boards in tabs (v0.1.16). Wide screens get a slim strip along the top, like a
 // browser: tap a tab to switch, double-click to rename, drag to reorder, × to
-// close, + for a new board. Phones get a Boards button with the board's name
-// that opens a sheet of thumbnails instead. Also: the "New board" picker with
-// templates, and Recently closed.
+// close, + for a new board. Phones get a button with the board's name instead.
+// Both have a Boards button for the list of all boards (boards-panel.ts). Also:
+// the "New board" picker with templates, and Recently closed.
 
-import type { TabList } from "../model/tabs";
+import { recentlyClosed, type TabList } from "../model/tabs";
 import { TEMPLATES, type TemplateId } from "../model/templates";
 import { timeAgo } from "../model/recent";
 import { ICONS, type IconName } from "./icons";
@@ -13,6 +13,8 @@ import type { WhiteyUI } from "./ui";
 export interface TabHooks {
   tabs(): TabList;
   switchTo(id: string): void;
+  /** Show or hide the list of all boards. */
+  toggleBoards(): void;
   /** The + button and "New board…": the template picker. */
   newBoard(): void;
   close(id: string): void;
@@ -21,13 +23,10 @@ export interface TabHooks {
   reopen(id?: string): void;
   /** Has changes that are not saved yet (she saves only when asked). */
   unsaved(id: string): boolean;
-  /** A small picture of the board: fresh for the one on screen, the stored one for the others. */
-  thumb(id: string): string | undefined;
 }
 
 /** Below this width per tab, the strip shows only a letter for each board. */
 const COMPACT_TAB_PX = 100;
-const LONG_PRESS_MS = 550;
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -50,6 +49,8 @@ export class TabStrip {
   readonly el: HTMLElement;
   /** Phones: the Boards button in the bar at the top. */
   readonly boardsBtn: HTMLButtonElement;
+  /** Wide screens: opens the Boards panel. */
+  private openBtn: HTMLButtonElement;
   private scroll: HTMLElement;
   private addBtn: HTMLButtonElement;
   private renaming: string | null = null;
@@ -75,7 +76,18 @@ export class TabStrip {
     this.addBtn.dataset.kb = "newBoard";
     this.addBtn.dataset.tour = "new-board";
     this.addBtn.addEventListener("click", () => this.hooks.newBoard());
-    this.el.append(this.scroll, this.addBtn);
+    this.openBtn = document.createElement("button");
+    this.openBtn.type = "button";
+    this.openBtn.className = "boards-open";
+    this.openBtn.innerHTML = `${ICONS.boards}<span>Boards</span>`;
+    this.openBtn.setAttribute("aria-label", "Boards");
+    this.openBtn.setAttribute("aria-expanded", "false");
+    this.openBtn.setAttribute("aria-controls", "boards-panel");
+    this.openBtn.dataset.tip = "All your boards";
+    this.openBtn.dataset.kb = "boards";
+    this.openBtn.dataset.tour = "boards-panel";
+    this.openBtn.addEventListener("click", () => this.hooks.toggleBoards());
+    this.el.append(this.openBtn, this.scroll, this.addBtn);
     document.getElementById("app")!.append(this.el);
 
     this.boardsBtn = document.createElement("button");
@@ -84,10 +96,15 @@ export class TabStrip {
     this.boardsBtn.dataset.tour = "boards";
     this.boardsBtn.dataset.popoverOwner = "boards";
     this.boardsBtn.innerHTML = `${ICONS.boards}<span class="boards-name"></span>`;
-    this.boardsBtn.addEventListener("click", () => this.showSheet());
+    this.boardsBtn.addEventListener("click", () => this.hooks.toggleBoards());
 
     this.setupDrag();
     new ResizeObserver(() => this.fit()).observe(this.el);
+  }
+
+  /** The Boards panel opened or closed. */
+  setBoardsOpen(open: boolean): void {
+    this.openBtn.setAttribute("aria-expanded", String(open));
   }
 
   /** Draw the tabs again (after any change to the list, a rename or a save). */
@@ -162,7 +179,7 @@ export class TabStrip {
   /** Narrow windows (a pinned Whitey): each tab shrinks to the board's first letter. */
   private fit(): void {
     const n = Math.max(1, this.hooks.tabs().tabs.length);
-    const room = this.el.clientWidth - 48;
+    const room = this.el.clientWidth - 48 - this.openBtn.offsetWidth;
     this.el.classList.toggle("compact", room > 0 && room / n < COMPACT_TAB_PX);
   }
 
@@ -192,7 +209,7 @@ export class TabStrip {
       { icon: "newBoard", label: "New board…", run: () => this.hooks.newBoard(), key: "kb:newBoard" },
     ];
     if (list.tabs.length > 1) items.push({ icon: "close", label: "Close tab", run: () => this.hooks.close(id), key: "kb:closeTab" });
-    if (list.closed.length) items.push({ icon: "recent", label: "Recently closed…", run: () => this.showClosed() });
+    if (recentlyClosed(list).length) items.push({ icon: "recent", label: "Recently closed…", run: () => this.showClosed() });
     this.ui.showMenu(anchor, items);
   }
 
@@ -291,124 +308,18 @@ export class TabStrip {
     window.addEventListener("pointercancel", end);
   }
 
-  // ------------------------------------------------------------------ phones
-
-  /** Phones: every open board as a thumbnail, two to a row, and + New board. Long-press one to rename or close it. */
-  showSheet(): void {
-    const list = this.hooks.tabs();
-    this.ui.sheet("boards", "Your boards", (p) => {
-      p.classList.add("boards-sheet");
-      const grid = document.createElement("div");
-      grid.className = "board-cards";
-      const add = document.createElement("button");
-      add.type = "button";
-      add.className = "board-card board-new";
-      add.innerHTML = `<span class="board-thumb">${ICONS.newBoard}</span><span class="board-name">New board</span>`;
-      add.addEventListener("click", () => {
-        this.ui.closePopover();
-        this.hooks.newBoard();
-      });
-      grid.append(add);
-      for (const t of list.tabs) {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "board-card";
-        card.dataset.tab = t.id;
-        card.setAttribute("aria-pressed", String(t.id === list.active));
-        const thumb = this.hooks.thumb(t.id);
-        card.innerHTML = `<span class="board-thumb">${thumb ? `<img alt="" src="${thumb}">` : ""}</span><span class="board-name"></span>`;
-        card.querySelector(".board-name")!.textContent = t.name;
-        if (this.hooks.unsaved(t.id)) card.dataset.unsaved = "true";
-        let timer: ReturnType<typeof setTimeout> | null = null;
-        let long = false;
-        card.addEventListener("pointerdown", () => {
-          long = false;
-          timer = setTimeout(() => {
-            long = true;
-            this.cardMenu(t.id, card);
-          }, LONG_PRESS_MS);
-        });
-        const cancel = () => {
-          if (timer) clearTimeout(timer);
-          timer = null;
-        };
-        card.addEventListener("pointerup", cancel);
-        card.addEventListener("pointerleave", cancel);
-        card.addEventListener("pointercancel", cancel);
-        card.addEventListener("contextmenu", (e) => {
-          e.preventDefault();
-          if (!long) {
-            cancel();
-            long = true;
-            this.cardMenu(t.id, card);
-          }
-        });
-        card.addEventListener("click", () => {
-          if (long) return;
-          this.ui.closePopover();
-          this.hooks.switchTo(t.id);
-        });
-        grid.append(card);
-      }
-      const hint = document.createElement("p");
-      hint.className = "sheet-hint";
-      hint.textContent = "Press and hold a board to rename or close it.";
-      p.append(grid, hint);
-      if (list.closed.length) {
-        const closed = document.createElement("button");
-        closed.type = "button";
-        closed.className = "pref-ghost boards-closed";
-        closed.innerHTML = `${ICONS.recent}<span>Recently closed (${list.closed.length})</span>`;
-        closed.addEventListener("click", () => {
-          this.ui.closePopover();
-          this.showClosed();
-        });
-        p.append(closed);
-      }
-    });
-  }
-
-  /** Long-press on a board card: rename or close it, in a row of big buttons on the card. */
-  private cardMenu(id: string, card: HTMLElement): void {
-    card.parentElement?.querySelector(".card-actions")?.remove();
-    const row = document.createElement("div");
-    row.className = "card-actions";
-    const rename = document.createElement("button");
-    rename.type = "button";
-    rename.innerHTML = `${ICONS.rename}<span>Rename</span>`;
-    rename.addEventListener("click", (e) => {
-      e.stopPropagation();
-      this.ui.closePopover();
-      void this.renameDialog(id);
-    });
-    row.append(rename);
-    if (this.hooks.tabs().tabs.length > 1) {
-      const close = document.createElement("button");
-      close.type = "button";
-      close.innerHTML = `${ICONS.close}<span>Close</span>`;
-      close.addEventListener("click", (e) => {
-        e.stopPropagation();
-        this.ui.closePopover();
-        this.hooks.close(id);
-      });
-      row.append(close);
-    }
-    card.append(row);
-    navigator.vibrate?.(12);
-  }
-
   // ---------------------------------------------------- recently closed tabs
 
   /** Boards whose tab she closed in the last 30 days: open one again. */
   showClosed(): void {
     this.ui.openDialog((root, close) => {
       root.classList.add("recent-dlg", "closed-dlg");
-      root.innerHTML = `<h2>${ICONS.recent} Recently closed</h2><p class="dlg-sub">Boards whose tab you closed. They stay here for 30 days; the board itself is never deleted.</p>`;
+      root.innerHTML = `<h2>${ICONS.recent} Recently closed</h2><p class="dlg-sub">Boards whose tab you closed. They stay here for 30 days. Boards always has every board.</p>`;
       const box = document.createElement("div");
       box.className = "recent-list";
       const fill = () => {
         box.replaceChildren();
-        const closed = this.hooks.tabs().closed;
+        const closed = recentlyClosed(this.hooks.tabs());
         if (closed.length === 0) {
           const empty = document.createElement("p");
           empty.className = "empty";
