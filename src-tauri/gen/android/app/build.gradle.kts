@@ -24,12 +24,19 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+// WHITEY_TEST_APP=1 builds "Whitey Test", a separate app with its own boards. It installs
+// beside the real one, so trying a change never touches anyone's boards.
+val testApp = System.getenv("WHITEY_TEST_APP") == "1"
+
 android {
     compileSdk = 37
     namespace = "io.github.joshuasayo.whitey"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "io.github.joshuasayo.whitey"
+        if (testApp) applicationIdSuffix = ".test"
+        manifestPlaceholders["appLabel"] = if (testApp) "Whitey Test" else "@string/app_name"
+        buildConfigField("boolean", "TEST_APP", testApp.toString())
         minSdk = 24
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()

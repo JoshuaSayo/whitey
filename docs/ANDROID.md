@@ -35,7 +35,7 @@ UI tests (`e2e/android.spec.ts`) check seven screen sizes for on-screen, non-ove
 
 ## Building
 
-CI builds the two release APKs on every pull request, one for 64-bit phones (arm64-v8a) and one for 32-bit phones (armeabi-v7a), with `scripts/android-build.sh`: download `whitey-android-apk` from the run's artifacts. Intel (x86) builds are left out since 0.1.11 ([DECISIONS D24](DECISIONS.md)). Locally you need Android Studio (SDK + NDK), JDK 17+ and the Rust Android targets, then:
+CI builds the two release APKs on every pull request, one for 64-bit phones (arm64-v8a) and one for 32-bit phones (armeabi-v7a), with `scripts/android-build.sh`: download `whitey-android-apk` from the run's artifacts. Intel (x86) builds are left out since 0.1.11 ([DECISIONS D24](DECISIONS.md)). CI also builds `whitey-test-android`: **Whitey Test**, a separate app (`WHITEY_TEST_APP=1`, id ending in `.test`) that installs beside the real one with its own boards and can be inspected over USB. Try changes there, never over an app with real boards. `whitey-test-windows` is the same idea for Windows: one program file that keeps its boards in `Documents\Whitey Test`. Locally you need Android Studio (SDK + NDK), JDK 17+ and the Rust Android targets, then:
 
 ```bash
 export ANDROID_HOME=… NDK_HOME=$ANDROID_HOME/ndk/<version>

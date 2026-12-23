@@ -454,9 +454,15 @@ fn data_dir(app: &tauri::App) -> PathBuf {
             return dir.join("boards");
         }
     }
+    // "Whitey Test" (tauri.test.conf.json) must never open the real boards.
+    let folder = if app.config().identifier.ends_with(".test") {
+        "Whitey Test"
+    } else {
+        "Whitey"
+    };
     app.path()
         .document_dir()
-        .map(|d| d.join("Whitey"))
+        .map(|d| d.join(folder))
         .or_else(|_| app.path().app_data_dir().map(|d| d.join("boards")))
         .unwrap_or_else(|_| PathBuf::from("Whitey"))
 }
