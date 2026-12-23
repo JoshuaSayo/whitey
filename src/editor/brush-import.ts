@@ -132,21 +132,32 @@ async function likePreview(
 
 /** The paper texture made fainter or stronger, which does the same to the line. Without one, a plain sheet.
  * A line of separate marks gets wider gaps instead of a paler gray. */
-function shaded(texture: HTMLCanvasElement | undefined, dark: number, crisp = 0): HTMLCanvasElement | undefined {
+function shaded(texture: HTMLCanvasElement | undefined, dark: number, crisp = 0, grainSize = 2.5): HTMLCanvasElement | undefined {
   // Small differences in a brush without texture are gaps between its marks, not see-through paint.
   if (texture ? Math.abs(dark - 1) < 0.05 : dark > 0.8) return texture;
   const k = Math.min(1.6, Math.max(0.2, dark));
   if (!texture) return toCanvas({ w: 8, h: 8, data: new Uint8Array(64).fill(255 * k) });
   const image = texture.getContext("2d")!.getImageData(0, 0, texture.width, texture.height);
   const data = new Uint8Array(texture.width * texture.height);
-  if (crisp > 0.4) {
-    const counts = new Uint32Array(256);
-    let sum = 0;
-    for (let i = 0; i < data.length; i++) { counts[image.data[i * 4 + 3]]++; sum += image.data[i * 4 + 3]; }
-    // The brightest part of the texture that adds up to the wanted ink.
-    let left = Math.min(0.98, ((sum / 255 / data.length) * k)) * data.length, cut = 255;
-    while (cut > 0 && (left -= counts[cut]) > 0) cut--;
-    for (let i = 0; i < data.length; i++) data[i] = Math.min(255, Math.max(0, (image.data[i * 4 + 3] - cut) * 6 + 128));
+  // Only when a lot has to go: a line that is about right, or too pale, has its gaps from the tip already.
+  if (crisp > 0.4 && k < 0.7) {
+    // Marks a tenth of the line wide, or they blur into gray at the size a line is drawn.
+    const { width: w, height: h } = texture, reach = Math.max(1, Math.round(w / (grainSize * 12)));
+    let marks = Float32Array.from(data, (_, i) => image.data[i * 4 + 3]);
+    const ink = marks.reduce((sum, v) => sum + v, 0) / 255;
+    for (const step of [1, w]) {
+      const from = marks;
+      marks = from.map((_, i) => {
+        const x = i % w, y = (i - x) / w;
+        let sum = 0;
+        for (let j = -reach; j <= reach; j++) sum += step === 1 ? from[y * w + ((x + j + w) % w)] : from[((y + j + h) % h) * w + x];
+        return sum / (reach * 2 + 1);
+      });
+    }
+    // The strongest marks that add up to the wanted ink stay, the rest is gap.
+    const order = marks.slice().sort(), cut = order[Math.max(0, Math.floor(order.length - ink * k))];
+    const spread = order[Math.floor(order.length * 0.84)] - order[Math.floor(order.length * 0.16)] || 1;
+    for (let i = 0; i < data.length; i++) data[i] = Math.min(255, Math.max(0, ((marks[i] - cut) / spread) * 1000 + 128));
   } else for (let i = 0; i < data.length; i++) data[i] = Math.min(255, image.data[i * 4 + 3] * k);
   return toCanvas({ w: texture.width, h: texture.height, data });
 }
@@ -188,7 +199,7 @@ async function ready(b: FoundBrush): Promise<ReadyBrush | null> {
   if (preview) try {
     const like = await likePreview(tip, texture, look, preview);
     look = clean({ ...look, ...like.look });
-    texture = shaded(texture, like.dark, like.crisp);
+    texture = shaded(texture, like.dark, like.crisp, look.grainSize);
   } catch { /* unreadable preview */ }
   return { name, tip, ...(plain !== tip ? { plain } : {}), ...(standIn ? { standIn } : {}), ...(texture ? { grain: texture } : {}), look };
 }
