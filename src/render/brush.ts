@@ -497,7 +497,8 @@ function lookOf(s: StrokeItem): string {
 }
 
 let keptBytes = 0;
-const MAX_KEPT = (/Android/.test(navigator.userAgent) ? 64 : 128) * 1024 * 1024;
+const ANDROID = /Android/.test(navigator.userAgent);
+const MAX_KEPT = (ANDROID ? 64 : 128) * 1024 * 1024;
 const MAX_SIDE = 4096;
 
 /** Time one frame may spend sharpening strokes that already have a picture. */
@@ -546,9 +547,12 @@ function drop(key: string) {
   kept.delete(key);
 }
 
-/** A finished bitmap draws faster than a canvas, which may keep its drawing steps and repeat them. */
+/**
+ * A finished bitmap draws faster than a canvas, which may keep its drawing steps and repeat them.
+ * Not on Android: 300 bitmaps ran at 5 frames per second on a Xiaomi, and 300 canvases at 60.
+ */
 function offSurface(w: number, h: number): { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: CanvasRenderingContext2D } {
-  const canvas = typeof OffscreenCanvas === "undefined" ? null : new OffscreenCanvas(w, h);
+  const canvas = ANDROID || typeof OffscreenCanvas === "undefined" ? null : new OffscreenCanvas(w, h);
   const ctx = canvas?.getContext("2d");
   return canvas && ctx ? { canvas, ctx: ctx as unknown as CanvasRenderingContext2D } : surface(w, h);
 }
