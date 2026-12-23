@@ -311,6 +311,25 @@ test("importing a brush again updates hers instead of adding a double", async ({
   expect(await page.evaluate(() => (window as any).whitey.editor.brushes.map((b: any) => b.brush.spacing))).toEqual([now]);
 });
 
+test("closing the import window while it works adds nothing", async ({ page }) => {
+  await open(page);
+  await picker(page);
+  await page.getByRole("tab", { name: "Mine" }).click();
+  await add(page, [{ name: "Set.brushset", buffer: zip({ "A/Shape.png": ring(true), "B/Shape.png": png(32, (x) => (x > 8 ? 255 : 0)) }) }]);
+  const dialog = page.locator(".brush-import-dialog");
+  await expect(dialog.getByRole("button", { name: "Add 2" })).toBeEnabled();
+  const label = await dialog.evaluate((d) => {
+    const [, cancel, go] = d.querySelectorAll<HTMLButtonElement>(".actions button");
+    go.click();
+    const label = go.textContent;
+    cancel.click();
+    return label;
+  });
+  expect(label).toBe("Adding 1 of 2…");
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as any).whitey.editor.brushes.length)).toBe(0);
+});
+
 test("on a phone, a tap on the toolbar right after a line reaches the button", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true });
   await page.addInitScript(() => localStorage.setItem("whitey.e2e.mobile", "1"));

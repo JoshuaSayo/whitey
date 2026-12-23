@@ -157,6 +157,11 @@ describe("lines from other apps' brushes", () => {
     const longer = stampsAlong([...line, 700, 0, 0.5], 10, false, { spacing: 0.1, ends: [4, 8] }, false);
     expect(longer.slice(0, live.length)).toEqual(live);
   });
+  it("keeps long thin ends, up to a limit", () => {
+    const ends = (v: number[]) => (cleanBrush({ tip: `${"a".repeat(64)}.png`, spacing: 0.1, ends: v }) as { ends?: readonly number[] }).ends;
+    expect(ends([30, 2])).toEqual([30, 2]);
+    expect(ends([99, 2])).toEqual([40, 2]);
+  });
   it("leaves the ends to a real pen, as strongly as the brush says", () => {
     const pen = (thin?: number) => stampsAlong([0, 0, 0.5, 400, 0, 0.5], 10, true, { spacing: 0.1, ends: [4, 8], thin })[0].size;
     expect(pen()).toBeCloseTo(7);

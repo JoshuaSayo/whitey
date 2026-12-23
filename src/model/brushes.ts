@@ -126,8 +126,8 @@ export type StrokeBrush = string | TipBrush;
 /** Stamps closer than this look the same and only cost time. */
 export const MIN_SPACING = 0.05;
 export const TIP_SIZE = 9;
-/** Longest thinning end, in widths. */
-export const MAX_ENDS = 16;
+/** Longest thinning end, in widths. 0.2.8 allows 16 and shortens longer ones. */
+export const MAX_ENDS = 40;
 export const MAX_BRUSHES = 60;
 export const BRUSH_SIZES = { min: 0.5, max: 4, step: 0.25 } as const;
 

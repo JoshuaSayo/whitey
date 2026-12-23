@@ -249,7 +249,7 @@ async function ownedAlready(m: BrushMenu, found: readonly ReadyBrush[]): Promise
   return found.map((f) => {
     const old = mine.find((b) => {
       const tip = b.name === f.name && !taken.has(b) ? m.assets.bitmap(b.brush.tip) : null;
-      return !!tip && (sameTip(tip, f.tip) || (!!f.plain && sameTip(tip, f.plain)));
+      return !!tip && f.tips().some((t) => sameTip(tip, t));
     });
     if (old) taken.add(old);
     return old;
@@ -299,10 +299,15 @@ function chooseBrushes(m: BrushMenu, found: ReadyBrush[], olds: (MyBrush | undef
     cancel.onclick = close;
     add.onclick = async () => {
       add.disabled = true;
-      add.textContent = "Adding…";
+      for (const b of [all, ...boxes]) b.disabled = true;
       try {
         const picked = found.flatMap((b, i) => (boxes[i].checked ? [{ b, old: olds[i] }] : []));
-        const saved = await saveBrushes(picked.map((p) => p.b), m.assets);
+        const saved = await saveBrushes(picked.map((p) => p.b), m.assets, (n) => {
+          add.textContent = picked.length > 1 ? `Adding ${n + 1} of ${picked.length}…` : "Adding…";
+          return root.isConnected && !!root.closest("dialog")?.open;
+        });
+        // She closed this while it was working.
+        if (!saved) return;
         const ed = m.editor;
         // Lines already drawn carry their own brush, so they keep their look.
         const updated = saved.filter((b, i) => picked[i].old && !ed.brushes.some((o) => sameBrush(o.brush, b.brush)));
@@ -320,6 +325,7 @@ function chooseBrushes(m: BrushMenu, found: ReadyBrush[], olds: (MyBrush | undef
       } catch (err) {
         console.warn("brushes not saved", err);
         m.ui.toast("The brushes could not be saved.", 5000);
+        for (const b of [all, ...boxes]) b.disabled = false;
         sync();
       }
     };
