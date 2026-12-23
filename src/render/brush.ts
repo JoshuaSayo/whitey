@@ -2,8 +2,9 @@
 // thumbnails and in exports. Textures are made here from noise; only her own brushes use pictures.
 
 import { getStroke } from "perfect-freehand";
-import { builtinBrush, nibPieces, rng, stampsAlong, STRIPS, stripsAlong, strokeSeed, writingOnTop, type Grain, type Layer, type Stamp } from "../model/brushes";
+import { builtinBrush, nibPieces, rng, stampsAlong, STRIPS, stripsAlong, strokeSeed, type Grain, type Layer, type Stamp } from "../model/brushes";
 import { itemBBox } from "../model/geometry";
+import { writingOnTop } from "../model/paint-order";
 import type { BBox, Item, StrokeItem } from "../model/types";
 import { outlineToPath, toInput } from "./renderer";
 

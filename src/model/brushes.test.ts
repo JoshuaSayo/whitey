@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { createDocument, parseDocument, serializeDocument } from "./document";
 import { itemBBox } from "./geometry";
 import { referencedAssets } from "./assets";
-import { BRUSHES, BRUSH_GROUPS, brushReach, cleanBrush, cleanBrushSizes, cleanMyBrushes, currentBrush, isWriting, nibPieces, stampsAlong, STRIPS, stripsAlong, strokeSeed, writingOnTop } from "./brushes";
+import { BRUSHES, BRUSH_GROUPS, brushReach, cleanBrush, cleanBrushSizes, cleanMyBrushes, currentBrush, isWriting, nibPieces, stampsAlong, STRIPS, stripsAlong, strokeSeed } from "./brushes";
 import { sanitizeFavorites, samePreset } from "./pens";
 import { straightenedItem } from "./straighten";
-import type { Item, StrokeItem } from "./types";
+import type { StrokeItem } from "./types";
 
 const tip = `${"a".repeat(64)}.png`, grain = `${"b".repeat(64)}.png`;
 const stroke = (more: Partial<StrokeItem> = {}): StrokeItem => ({ id: "s", type: "stroke", color: "#26262e", width: 10, pressure: false, points: [0, 0, 0.5, 100, 0, 0.5], ...more });
@@ -204,24 +204,5 @@ describe("a tip that bends with the line", () => {
   it("keeps what is painted while the line grows", () => {
     const short = stripsAlong([0, 0, 0.5, 60, 0, 0.5], 10, false, { spacing: 0.875 }), longer = stripsAlong([0, 0, 0.5, 60, 0, 0.5, 90, 0, 0.5], 10, false, { spacing: 0.875 });
     expect(longer.slice(0, short.length - STRIPS)).toEqual(short.slice(0, -STRIPS));
-  });
-});
-
-describe("see-through paint without multiply", () => {
-  const line = (id: string, o: object = {}) => ({ id, type: "stroke", color: "#26262e", width: 4, pressure: false, points: [0, 0, 0.5, 50, 0, 0.5], ...o }) as Item;
-  const order = (...items: Item[]) => writingOnTop(items).map((i) => i.id).join(" ");
-  const mark = (id: string) => line(id, { width: 28, highlight: true });
-  it("goes under the thin lines and text just before it", () => {
-    const text = { id: "t", type: "text", x: 0, y: 0, w: 50, h: 20, text: "a", color: "#000", fontSize: 16 } as Item;
-    expect(order(line("a"), text, mark("h"), line("b"), line("w", { width: 30, brush: "watercolor" }))).toBe("h w a t b");
-  });
-  it("stays above thick or see-through lines, pictures and notes", () => {
-    expect(order(line("thick", { width: 20 }), mark("h"))).toBe("thick h");
-    expect(order(line("pale", { opacity: 0.5 }), mark("h"))).toBe("pale h");
-    expect(order(line("a"), { id: "n", type: "note" } as Item, line("b"), mark("h"))).toBe("a n h b");
-  });
-  it("leaves a board without it alone", () => {
-    const items = [line("a"), line("b")];
-    expect(writingOnTop(items)).toBe(items);
   });
 });

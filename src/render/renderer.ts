@@ -361,7 +361,7 @@ export class Renderer {
     this.applyView(ctx, v);
     const visible = inflate(visibleWorldRect(v, w, h), 4 / v.zoom);
     const badges: Vec[] = [];
-    const onscreen = paintOrder(this.viewport.visible(this.screenItems(e.items), visible));
+    const onscreen = this.viewport.visible(paintOrder(this.screenItems(e.items)), visible);
     const used = new Set(referencedAssets(onscreen));
     if (typeof e.brush === "object") for (const name of [e.brush.tip, e.brush.grain]) if (name) used.add(name);
     this.assets.trim(used);
