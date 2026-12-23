@@ -5,6 +5,7 @@
 - **Lace** shows small gaps on tight bends, because each piece is straight.
 - Boards saved by 0.2.7 or later can't be opened by older versions. Boards saved by 0.2.8 need 0.2.8 or later. Boards saved by 0.2.9 need 0.2.9 or later.
 - **Hand-drawn shapes** change their wobble a little when you resize them, because the lines are drawn again for the new size. Labels are always in the Caveat font. Letters it lacks, such as Japanese, use the device's own font.
+- **Connector labels on a sideways phone:** the on-screen keyboard can cover the label box and its Apply button. Press the keyboard's enter key to save, or hide the keyboard and tap Apply.
 
 - **Android Back** closes the frontmost panel, then frame focus, then a selection. On a bare board it sends Whitey to the background. If the on-screen keyboard is open, Android may hide it first. Tap **Done** beside the frame name to return to the previous view.
 

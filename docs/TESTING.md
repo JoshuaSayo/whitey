@@ -9,7 +9,9 @@
 - **Speed on that PC, 300 filled shapes:** panning ran at 19 to 36 frames per second against 60 for clean shapes, zooming at 27 to 49 and dragging one shape at 26 to 33.
 - **Keeping only the shading as a picture** (build d040bea, same PC): panning 25 to 60, zooming 33 to 51, but dragging one shape stayed at 19 to 36. The outlines cost as much as the shading.
 - **Keeping closed shapes whole as pictures:** in the Linux container, painting a frame of the same kind of board in software fell from 20 ms to about 11 ms (9 ms for clean shapes). At 200%, 100%, 55% and 25% zoom, fewer than 0.1% of pixels differed by more than 40 levels of 255. The PC has not measured this build yet.
-- Not checked: Android devices, a physical pen, and the Windows save window for exports.
+- **Whitey Test on a Xiaomi**, build d040bea, with simulated touches: old boards were unchanged and all six imported brushes stayed. Drawing every shape, holding a rough box, Draw it again, Clean lines, Undo, moving, reopening, and PNG, PDF and time-lapse exports passed.
+- **Speed on the Xiaomi with only the shading kept** (clean shapes about 60 in every case): with 300 shapes, panning 28 to 52, zooming 18 to 32 with freezes of up to 0.4 s, dragging 36 to 41. With 100 shapes, panning 31 to 56, zooming 27 to 46, dragging 42.
+- Not checked: a physical pen or finger, the phone held upright on a real device, and the save windows of Windows and Android.
 
 ## Whitey 0.2.8 · Closer Procreate brushes and the Comic tab · 2026-12-23
 
