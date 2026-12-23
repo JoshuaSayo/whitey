@@ -49,7 +49,7 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 **Brushes** · Tap the pen again to pick from 20 brushes, from pencil and charcoal to watercolor and oil. Import tips from Photoshop (`.abr`), Procreate (`.brush`, `.brushset`) or a picture.
 
 <p align="center">
-  <a href="https://whitey-app.vercel.app/#draw"><img src="website/media/brushes.jpg" width="720" alt="A white cat watching the sun set behind Mt. Fuji, painted in Whitey with pencil, watercolor and ink brushes, with the brush picker open."></a>
+  <a href="https://whitey-app.vercel.app/#draw"><img src="website/media/brushes.jpg" width="720" alt="A four-frame storyboard made in Whitey with all 20 brushes: a cat on a train, under an umbrella, at sunset by Mt. Fuji and under the stars, with the brush picker open."></a>
   <br><sub><a href="https://whitey-app.vercel.app/#draw">Watch it being painted</a></sub>
 </p>
 
