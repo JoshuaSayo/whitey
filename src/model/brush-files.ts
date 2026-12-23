@@ -445,11 +445,12 @@ export function standInGrain(): Coverage {
   return { w: side, h: side, data };
 }
 
-/** The same texture without its slow changes from light to dark: repeated along a line, those show as bands. */
-function evened({ w, h, data }: Coverage): Coverage {
+/** The same texture without its slow changes from light to dark, slower than a `span`th of it either way:
+ * repeated along a line, those show as bands. */
+export function evened({ w, h, data }: Coverage, span = 12): Coverage {
   // Two running averages in each direction, going around the edges as the texture does when it repeats.
   const smooth = (from: Float32Array, n: number, rows: number, at: (i: number, row: number) => number) => {
-    const reach = Math.max(1, Math.round(n / 12)), to = new Float32Array(from.length);
+    const reach = Math.max(1, Math.round(n / span)), to = new Float32Array(from.length);
     for (let row = 0; row < rows; row++) {
       let sum = 0;
       for (let i = -reach; i <= reach; i++) sum += from[at((i + n * 2) % n, row)];
@@ -543,6 +544,58 @@ export function measureLine({ w, h, data }: Coverage): LineShape | null {
   let ink = 0, area = 0;
   for (let i = 0; i < line.length; i++) if (line[i] >= widest * 0.7) { ink += inks[first + i]; area += line[i]; }
   return { widest, ends: [start, smooth.length - 1 - end], long: line.length, dark: area ? Math.min(1, ink / area) : 1 };
+}
+
+/** How much paint each spot in the middle of a line has, from least to most: scratches and bare paper
+ * show here where the average only says gray. The rim and the thin ends are left out. */
+export function lineTones({ w, h, data }: Coverage, { widest, long }: LineShape): Uint8Array {
+  const edges: [number, number, number][] = [];
+  for (let x = 0; x < w; x++) {
+    let top = -1, low = -1;
+    for (let y = 0; y < h; y++) if (data[y * w + x] > 60) { if (top < 0) top = y; low = y; }
+    if (top >= 0) edges.push([x, top, low]);
+  }
+  // Where the line runs, looking a little either side: a pale stretch is part of it too.
+  const reach = Math.max(2, Math.round(long / 20)), out: number[] = [];
+  const middle = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1];
+  for (let x = edges[0]?.[0] ?? w, i = 0; x <= (edges.at(-1)?.[0] ?? 0); x++) {
+    while (edges[i][0] < x - reach) i++;
+    const near: [number, number, number][] = [];
+    for (let k = i; k < edges.length && edges[k][0] <= x + reach; k++) near.push(edges[k]);
+    if (!near.length) continue;
+    const tall = middle(near.map(([, top, low]) => low - top + 1)), mid = middle(near.map(([, top, low]) => (top + low) / 2));
+    if (tall < widest * 0.6) continue;
+    for (let y = Math.max(0, Math.round(mid - tall * 0.3)); y <= Math.min(h - 1, mid + tall * 0.3); y++) out.push(data[y * w + x]);
+  }
+  return Uint8Array.from(out).sort();
+}
+
+/** The curve that gives a texture the same mix of light and dark as `wanted`. `shown` says what comes out
+ * once the texture is drawn small, which blurs it: the curve is made steeper until that matches too. */
+export function matchTones(texture: Uint8Array, wanted: Uint8Array, shown: (curve: Uint8Array) => Uint8Array): Uint8Array {
+  const at = (sorted: ArrayLike<number>, share: number) => sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))];
+  const count = new Float64Array(257);
+  for (const v of texture) count[v + 1]++;
+  for (let i = 1; i < 257; i++) count[i] += count[i - 1];
+  // Which share of the texture is lighter than each level.
+  const share = Array.from({ length: 256 }, (_, i) => (count[i] + count[i + 1]) / 2 / texture.length);
+  const aim = share.map((s) => at(wanted, s));
+  let level = [...aim];
+  const curve = () => {
+    let most = 0;
+    return Uint8Array.from(level, (v) => (most = Math.max(most, Math.min(255, Math.max(0, Math.round(v))))));
+  };
+  let best = curve(), least = Infinity;
+  for (let i = 0; i < 8; i++) {
+    const now = curve(), got = shown(now).slice().sort();
+    const off = share.map((s, k) => aim[k] - at(got, s));
+    // Every part of the texture counts the same, however few levels it uses.
+    let far = 0;
+    for (let k = 0; k < 40; k++) far += Math.abs(at(wanted, (k + 0.5) / 40) - at(got, (k + 0.5) / 40));
+    if (far < least) { least = far; best = now; }
+    level = level.map((v, k) => Math.min(400, Math.max(-150, v + off[k])));
+  }
+  return best;
 }
 
 // ----- tips ---------------------------------------------------------------------
