@@ -18,7 +18,8 @@ const last = { id: "qa-win-locked", frameId: "plan", type: "note", x: 80, y: 160
   text: "The last edit survives", color: "#fff1a6", fontSize: 19 };
 const date = new Date("2026-12-20T17:43:12.346Z");
 const copy = JSON.parse(serializeDocument({ ...board, items: [...board.items, last] }, date, assets, fonts));
-const data = JSON.stringify({ ...copy, meta: { ...copy.meta, app: "0.1.48" } });
+// That version saved format 18, whatever this one saves.
+const data = JSON.stringify({ ...copy, version: 18, meta: { ...copy.meta, app: "0.1.48" } });
 assert.equal(createHash("sha256").update(data).digest("hex"),
   "408b4988e0cf3f36349f052b29872dbe5516cbe6f4bfef5734d576a9509b7dc8");
 writeFileSync(process.argv[2], data);
