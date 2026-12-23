@@ -127,7 +127,7 @@ export type StrokeBrush = string | TipBrush;
 export const MIN_SPACING = 0.05;
 export const TIP_SIZE = 9;
 /** Longest thinning end, in widths. */
-export const MAX_ENDS = 12;
+export const MAX_ENDS = 16;
 export const MAX_BRUSHES = 60;
 export const BRUSH_SIZES = { min: 0.5, max: 4, step: 0.25 } as const;
 
@@ -280,7 +280,9 @@ export function stampsAlong(
   if (last && start + end > long) [start, end] = [(start * long) / (start + end), (end * long) / (start + end)];
   const swell = (at: number) => {
     const k = Math.min(1, start ? at / start : 1, end ? (long - at) / end : 1);
-    return 0.06 + 0.94 * Math.max(0, k);
+    // Between a straight taper and one that eases in and out, as in Procreate's previews.
+    const t = Math.max(0, k);
+    return 0.06 + 0.94 * (t + t * t * (3 - 2 * t)) * 0.5;
   };
   const put = (x: number, y: number, p: number, dir: number, along: number) => {
     const force = pressure ? Math.max(0.05, Math.min(1, p)) : 1;

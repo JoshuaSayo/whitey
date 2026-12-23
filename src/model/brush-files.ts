@@ -27,7 +27,7 @@ export interface FoundBrush {
   thin?: number;
   grainSize?: number;
   /** How the texture is lightened, sharpened and faded before use. */
-  tone?: { brightness: number; contrast: number; depth: number };
+  tone?: { brightness: number; contrast: number; depth: number; shuffle?: boolean };
   /** Turned copies of the tip in every stamp. */
   copies?: number;
   /** The file's own picture of a line, to match width and ends to. */
@@ -377,7 +377,7 @@ export async function readProcreate(bytes: Uint8Array): Promise<BrushFile> {
         ...(thin !== undefined ? { thin: Math.min(1, Math.max(0, thin)) } : {}),
         ends: [endLength(s.pencilTaperStartLength), endLength(s.pencilTaperEndLength)] as [number, number],
         ...(textured ? {
-          tone: { brightness: num(s.textureBrightness) ?? 0, contrast: num(s.textureContrast) ?? 0, depth: num(s.grainDepth) ?? 1 },
+          tone: { brightness: num(s.textureBrightness) ?? 0, contrast: num(s.textureContrast) ?? 0, depth: num(s.grainDepth) ?? 1, shuffle: !!s.textureOffsetJitter },
           // Paper that stays still under the line is as big on a thin brush as on a wide one.
           ...((num(s.textureApplication) ?? 0) > 0.5 ? { grainSize: Math.min(16, Math.max(1, ((num(s.textureScale) ?? 0.5) * 1.2) / Math.max(0.02, size ?? 0.1))) } : {}),
         } : {}),
@@ -469,9 +469,28 @@ function evened({ w, h, data }: Coverage): Coverage {
   return { w, h, data: data.map((v, i) => Math.min(255, Math.max(0, Math.round(v - slow[i] + mean)))) };
 }
 
+/** Small pieces of the texture in a new order. For brushes that take a random part of it for each stamp:
+ * laid out whole, a mark in it would come back along the line. */
+function shuffled({ w, h, data }: Coverage): Coverage {
+  const rand = rng(w * 7 + h), out = data.slice();
+  const size = Math.max(4, Math.round(Math.min(w, h) / 12)), rim = Math.max(1, size / 6);
+  for (let n = Math.ceil((w * h * 4) / (size * size)); n > 0; n--) {
+    const [fx, fy, tx, ty] = [w, h, w, h].map((side) => Math.floor(rand() * side));
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const far = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2);
+        const k = Math.min(1, Math.max(0, (size / 2 - far) / rim));
+        if (!k) continue;
+        const to = ((ty + y) % h) * w + ((tx + x) % w);
+        out[to] = Math.round(out[to] * (1 - k) + data[((fy + y) % h) * w + ((fx + x) % w)] * k);
+      }
+  }
+  return { w, h, data: out };
+}
+
 /** The texture as the brush uses it: brighter paints more, depth 0 leaves no texture. */
-export function toneGrain(raw: Coverage, { brightness, contrast, depth }: NonNullable<FoundBrush["tone"]>): Coverage {
-  const c = evened(raw);
+export function toneGrain(raw: Coverage, { brightness, contrast, depth, shuffle }: NonNullable<FoundBrush["tone"]>): Coverage {
+  const c = shuffle ? shuffled(evened(raw)) : evened(raw);
   const steep = 1 + Math.max(-0.9, contrast) * 1.5;
   const table = Uint8Array.from({ length: 256 }, (_, i) => {
     const v = Math.min(1, Math.max(0, (i / 255 - 0.5) * steep + 0.5 + brightness));
@@ -489,18 +508,22 @@ export interface LineShape {
   long: number;
   /** How much of the wide part is covered, 0 to 1. */
   dark: number;
+  /** 1 when that part is all full ink and gaps, 0 when it is an even gray. */
+  crisp: number;
 }
 
 /** How wide a line running from left to right is, and how it thins at its ends. Null when there is none. */
 export function measureLine({ w, h, data }: Coverage): LineShape | null {
-  const heights: number[] = [], inks: number[] = [];
+  const heights: number[] = [], inks: number[] = [], squares: number[] = [];
   for (let x = 0; x < w; x++) {
-    let top = -1, low = -1, ink = 0;
+    let top = -1, low = -1, ink = 0, square = 0;
     for (let y = 0; y < h; y++) {
       if (data[y * w + x] > 60) { if (top < 0) top = y; low = y; }
       ink += data[y * w + x];
+      square += data[y * w + x] ** 2;
     }
     inks.push(ink / 255);
+    squares.push(square / 65025);
     heights.push(top < 0 ? 0 : low - top + 1);
   }
   const first = heights.findIndex((v) => v > 0);
@@ -521,9 +544,10 @@ export function measureLine({ w, h, data }: Coverage): LineShape | null {
   const start = smooth.findIndex((v) => v >= full);
   let end = smooth.length - 1;
   while (smooth[end] < full) end--;
-  let ink = 0, area = 0;
-  for (let i = 0; i < line.length; i++) if (line[i] >= widest * 0.7) { ink += inks[first + i]; area += line[i]; }
-  return { widest, ends: [start, smooth.length - 1 - end], long: line.length, dark: area ? Math.min(1, ink / area) : 1 };
+  let ink = 0, square = 0, area = 0;
+  for (let i = 0; i < line.length; i++) if (line[i] >= widest * 0.7) { ink += inks[first + i]; square += squares[first + i]; area += line[i]; }
+  const dark = area ? Math.min(1, ink / area) : 1, most = dark * (1 - dark);
+  return { widest, ends: [start, smooth.length - 1 - end], long: line.length, dark, crisp: most > 0.02 ? Math.min(1, Math.max(0, square / area - dark * dark) / most) : 0 };
 }
 
 // ----- tips ---------------------------------------------------------------------

@@ -131,7 +131,7 @@ describe("Procreate brushes", () => {
     expect((await readProcreate(zip({ "Shape.png": PNG, "Brush.archive": archive({ name: "Fine", maxSize: 0.03 }) }))).brushes[0].size).toBeCloseTo(0.66);
     for (const packed of [true, false]) {
       const { brushes, skipped } = await readProcreate(zip({ "Shape.png": PNG, "Grain.png": PNG, "Brush.archive": settings, "QuickLook/Thumbnail.png": PNG }, packed));
-      expect(brushes).toEqual([{ name: "Søft Ink", tip: Uint8Array.from(PNG), grain: Uint8Array.from(PNG), spacing: 0.08, scatter: 0.12, size: 8.8, follow: true, ends: [0, 0], tone: { brightness: 0, contrast: 0, depth: 1 }, preview: Uint8Array.from(PNG) }]);
+      expect(brushes).toEqual([{ name: "Søft Ink", tip: Uint8Array.from(PNG), grain: Uint8Array.from(PNG), spacing: 0.08, scatter: 0.12, size: 8.8, follow: true, ends: [0, 0], tone: { brightness: 0, contrast: 0, depth: 1, shuffle: false }, preview: Uint8Array.from(PNG) }]);
       expect(skipped).toBe(0);
     }
   });
@@ -196,6 +196,7 @@ describe("matching a brush to its own preview", () => {
     expect(line.ends[1]).toBeLessThan(25);
     expect(line.long).toBe(300);
     expect(line.dark).toBeGreaterThan(0.95);
+    expect(line.crisp).toBe(0);
     expect(measureLine({ w, h, data: new Uint8Array(w * h) })).toBeNull();
   });
 
