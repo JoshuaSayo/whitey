@@ -12,7 +12,24 @@ Whitey Test on a Windows PC and a Xiaomi (Android 16), with six public-domain Pr
 - **Speed on the Xiaomi:** 4 frames over 50 ms in 18 lines (worst 110 ms), and 19 of 706 while zooming on 70 lines.
 - **PNG and PDF exports from the PC** cut nothing off.
 
-The problems above were fixed after this round. Not tested: pen pressure, exports from the phone, and real brushes whose shape stays inside Procreate.
+A second round on the same devices, build 02955e4, checked the fixes:
+
+| Brush, preview to Whitey (px) | Widest | Thin start | Thin end | Darkness |
+|---|---|---|---|---|
+| Teardrop Ink | 10 to 13 | 118 to 133 | 5 to 8 | 0.93 to 0.89 |
+| Velvet int | 119 to 117 | 327 to 329 | 348 to 358 | 0.87 to 0.97 |
+| Fuzzy ink | 26 to 25 | 291 to 192 | 155 to 103 | 0.79 to 0.90 |
+| Basic 01 | 52 to 58 | 306 to 201 | 20 to 22 | 0.91 to 0.96 |
+| Barely There | 21 to 26 | 179 to 131 | 32 to 23 | 0.35 to 0.35 |
+| Graphite ink | 123 to 124 | 277 to 277 | 390 to 354 | 0.66 to 0.56 |
+
+- **Importing again** updated all six brushes on both devices, including ones added by 0.2.7, with no doubles. Old lines kept their look.
+- **Hatching** has no specks. **Lace** has no gaps on gentle curves, only small ones on tight bends.
+- **Speed on the Xiaomi:** 7 of 2,894 frames over 50 ms while drawing with long thin ends (worst 102 ms).
+- **PNG and PDF exports from the phone** cut nothing off.
+- **The gray square** above the board name was gone in 4 of 4 starts. Android's web view left it behind when drawing the button's shadow.
+
+Not tested: a real pen, and real brushes whose shape stays inside Procreate. An import step that none of these brushes used was removed after this round.
 
 ## Whitey 0.2.7 · Brushes and complete backups · 2026-12-23
 
