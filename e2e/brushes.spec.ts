@@ -565,3 +565,31 @@ test("brush lines get sharper during a long zoom in, not only after it", async (
   // About as many pixels as the line covers on the screen. Stretched from the start it would be 0.4.
   expect(widest).toBeGreaterThan(0.7);
 });
+
+test("on Android the board is never multiplied, and writing under a highlighter stays dark", async ({ browser }) => {
+  const context = await browser.newContext({ userAgent: "Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36 Chrome/159.0 Mobile Safari/537.36" });
+  const page = await context.newPage();
+  await open(page);
+  const [multiplied, ink, marked] = await page.evaluate(async () => {
+    const { editor: ed } = (window as any).whitey;
+    let multiplied = 0;
+    const own = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "globalCompositeOperation")!;
+    Object.defineProperty(CanvasRenderingContext2D.prototype, "globalCompositeOperation", { ...own, set(v) { if (v === "multiply") multiplied++; own.set!.call(this, v); } });
+    ed.setLook({ pattern: "none" });
+    ed.setView({ x: 0, y: 0, zoom: 1 });
+    const line = (id: string, y: number, o: object) => ({ id, type: "stroke", color: "#ffe066", width: 30, pressure: false, points: [100, y, 0.5, 400, y, 0.5], ...o });
+    ed.commit([100, 200, 300, 400].flatMap((y, i) => [
+      line("ink" + i, y, { color: "#26262e", width: 8 }),
+      line("over" + i, y, i ? { brush: ["marker", "watercolor", "wash"][i - 1] } : { highlight: true }),
+    ]), "Test");
+    ed.selection = new Set();
+    await new Promise((r) => setTimeout(r, 500));
+    const c = document.querySelector("canvas")!, k = c.width / innerWidth, ctx = c.getContext("2d")!;
+    const at = (y: number) => [...ctx.getImageData(250 * k, y * k, 1, 1).data];
+    return [multiplied, Math.max(...[100, 200, 300, 400].map((y) => at(y)[0])), at(110)[2]];
+  });
+  expect(multiplied).toBe(0);
+  expect(ink).toBeLessThan(50);
+  expect(marked).toBeLessThan(215);
+  await context.close();
+});

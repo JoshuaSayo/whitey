@@ -3,6 +3,7 @@
 // A stroke carries its own look, so a board never depends on her brush list. Pure.
 
 import { isAssetName } from "./assets";
+import type { Item } from "./types";
 
 export type Grain = "paper" | "tooth" | "chalk" | "blotch" | "dots" | "lead" | "specks" | "hatch";
 
@@ -228,6 +229,30 @@ export function cleanBrushSizes(raw: unknown): Record<string, number> {
       const size = share(v, BRUSH_SIZES.min, BRUSH_SIZES.max);
       if (size && size !== 1 && (BY_ID.has(k) || (k.length < 200 && isAssetName(k.split("~")[0])))) out[k] = size;
     }
+  return out;
+}
+
+/** Highlighter, watercolor and the like: what is under it shows through. */
+const showsThrough = (it: Item): boolean => it.type === "stroke" && (!!it.highlight || !!builtinBrush(it.brush)?.multiply);
+
+/**
+ * The order to paint in where paint can't be multiplied: see-through paint goes under the writing
+ * it covers, so thin lines and text stay as dark as they were. Anything else keeps its place.
+ */
+export function writingOnTop(items: readonly Item[]): readonly Item[] {
+  if (!items.some(showsThrough)) return items;
+  const out: Item[] = [];
+  for (const it of items) {
+    let at = out.length;
+    if (it.type === "stroke" && showsThrough(it))
+      while (at > 0) {
+        const under = out[at - 1];
+        const writing = under.type === "text" || (under.type === "stroke" && !showsThrough(under) && under.width <= it.width / 2 && (under.opacity ?? 1) === 1);
+        if (!writing) break;
+        at--;
+      }
+    out.splice(at, 0, it);
+  }
   return out;
 }
 
