@@ -149,7 +149,41 @@ test("shapes and connectors I draw myself are hand-drawn while the switch is on"
   expect((await last()).sketch).toBeUndefined();
 });
 
-test("shading is kept as a picture while she moves around, follows a new color, and stays put", async ({ page }) => {
+test("a kept picture never cuts an outline off at its edge", async ({ page }) => {
+  // Barely see-through shapes draw their outline directly, so they show how far the ink should go.
+  const round = (opacity?: number) => [11, 22, 33, 44].map((sketch, i) =>
+    shape("o" + i, 150 + i * 240, { kind: i % 2 ? "diamond" : "ellipse", label: "", fill: false, width: 6, sketch, ...(opacity ? { opacity } : {}) }));
+  await open(page, round());
+  const ink = async (items: object[]) => {
+    await page.evaluate((items) => { const ed = (window as any).whitey.editor; ed.commit(items, "Test"); }, items);
+    for (const x of [30, 0]) {
+      await page.evaluate((x) => (window as any).whitey.editor.setView({ x, y: 0, zoom: 1 }), x);
+      await page.waitForTimeout(80);
+    }
+    return page.evaluate(() => {
+      const c = document.querySelector("canvas") as HTMLCanvasElement;
+      const k = c.width / c.clientWidth;
+      return [0, 1, 2, 3].map((n) => {
+        const w = Math.round(236 * k), h = Math.round(160 * k);
+        const d = c.getContext("2d")!.getImageData((132 + n * 240) * k, 235 * k, w, h).data;
+        const box = [w, h, 0, 0];
+        for (let i = 0; i < d.length; i += 4) if (d[i + 2] - d[i] > 90) {
+          const x = (i / 4) % w, y = Math.floor(i / 4 / w);
+          box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+        }
+        return box;
+      });
+    });
+  };
+  const direct = await ink(round(0.999));
+  const kept = await ink(round());
+  for (const [n, box] of direct.entries()) {
+    expect(box[2] - box[0]).toBeGreaterThan(190);
+    for (let i = 0; i < 4; i++) expect(Math.abs(kept[n][i] - box[i])).toBeLessThanOrEqual(1);
+  }
+});
+
+test("shapes are kept as pictures while she moves around, follows a new color, and stays put", async ({ page }) => {
   const at = (id: string, x: number, sketch: number) => shape(id, x, { label: "", sketch });
   await open(page, [at("a", 200, 11), at("b", 500, 22)]);
   const area = { x: 190, y: 250, width: 520, height: 130 };

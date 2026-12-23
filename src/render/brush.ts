@@ -555,9 +555,9 @@ function offSurface(w: number, h: number): { canvas: HTMLCanvasElement | Offscre
 
 /**
  * A picture of `b` for `scale`, null to paint it directly, or "wait" when this frame has done enough.
- * `key` is the same for everything that looks the same.
+ * `key` is the same for everything that looks the same. A picture more than `most` times too big is made again.
  */
-function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => boolean, first = FIRST_MS): Kept | null | "wait" {
+function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => boolean, first = FIRST_MS, most = 4): Kept | null | "wait" {
   const now = performance.now();
   const had = kept.get(key);
   const onScreen = canvas.isConnected;
@@ -570,7 +570,11 @@ function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElem
   const still = !onScreen || settled(canvas, scale, now);
   // Zooming out reuses the bigger one. Only the canvas that made it asks for a smaller one, or
   // the board and its mini-map would take turns.
-  if (had && had.scale >= scale * 0.999 && (had.scale <= scale * 4 || had.by !== canvas || !still)) return use(had);
+  if (had && had.scale >= scale * 0.999) {
+    const fits = had.scale <= scale * most || had.by !== canvas;
+    if (!fits && !still) drawAgain(SETTLE_MS + 10);
+    if (fits || !still) return use(had);
+  }
   // While she zooms, a softer picture now beats a sharp one after a pause. Exports always get sharp ones.
   if (onScreen && (had ? !still || spent > SHARPEN_MS : spent > first)) {
     drawAgain(still ? 0 : SETTLE_MS + 10);
@@ -623,7 +627,7 @@ export function drawKept(ctx: CanvasRenderingContext2D, key: string, b: BBox, dr
   }
   const m = ctx.getTransform();
   const picture = again && ctx.canvas.isConnected
-    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, (to) => { draw(to); return true; }, SHARPEN_MS)
+    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, (to) => { draw(to); return true; }, SHARPEN_MS, 1.6)
     : null;
   if (picture && picture !== "wait")
     ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);

@@ -1282,21 +1282,43 @@ function partsOfSketch(h: HandDrawn) {
 function drawSketch(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   const h = handDrawn(s);
   const { line, heads } = partsOfSketch(h);
+  const shade = (to: CanvasRenderingContext2D) => {
+    to.lineJoin = to.lineCap = "round";
+    to.strokeStyle = s.color;
+    to.lineWidth = h.shadeWidth;
+    to.setLineDash([]);
+    to.stroke(sketchPath(h.shade));
+  };
   ctx.save();
   ctx.translate(h.x, h.y);
-  if (h.shade) {
-    ctx.save();
-    ctx.globalAlpha *= h.shadeAlpha;
-    // Up to a hundred or more pencil lines: far too slow to draw again in every frame while she
-    // moves around a full board. The outline and label stay sharp paths.
-    const area = inflate({ minX: 0, minY: 0, maxX: Math.abs(s.x2 - s.x1), maxY: Math.abs(s.y2 - s.y1) }, h.reach);
+  // Wobbly outlines and up to a hundred or more pencil lines are far too slow to draw again in
+  // every frame while she moves around or drags something on a full board. Labels stay sharp text.
+  // Lines and connectors stay paths: they are quick, and their box is mostly empty.
+  const straight = s.kind === "line" || s.kind === "arrow";
+  // `reach` counts from the clean shape's box, which already has room for half its line.
+  const area = inflate({ minX: 0, minY: 0, maxX: Math.abs(s.x2 - s.x1), maxY: Math.abs(s.y2 - s.y1) }, h.reach + s.width / 2 + 1);
+  if (!straight && ctx.globalAlpha === 1) {
     drawKept(ctx, `${h.look}|${s.color}`, area, (to) => {
-      to.setLineDash([]);
+      if (h.shade) {
+        to.save();
+        to.globalAlpha = h.shadeAlpha;
+        shade(to);
+        to.restore();
+      }
       to.lineJoin = to.lineCap = "round";
       to.strokeStyle = s.color;
-      to.lineWidth = h.shadeWidth;
-      to.stroke(sketchPath(h.shade));
+      to.lineWidth = s.width;
+      to.setLineDash(shapeDash(s));
+      to.stroke(line);
     });
+    ctx.restore();
+    return;
+  }
+  if (h.shade) {
+    // See-through: the shading shows through the outline, so it needs a picture of its own.
+    ctx.save();
+    ctx.globalAlpha *= h.shadeAlpha;
+    drawKept(ctx, `${h.look}|${s.color}|shade`, area, shade);
     ctx.restore();
   }
   ctx.stroke(line);
