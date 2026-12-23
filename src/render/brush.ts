@@ -53,7 +53,7 @@ function tinted(src: Picture, color: string, w: number, h: number) {
 
 const TILE = 256;
 /** How many stroke widths one tile covers. */
-const TILE_WIDTHS: Record<Grain, number> = { paper: 32, tooth: 12, chalk: 8, blotch: 3, dots: 1.1, lead: 20, specks: 9 };
+const TILE_WIDTHS: Record<Grain, number> = { paper: 32, tooth: 12, chalk: 8, blotch: 3, dots: 1.1, lead: 20, specks: 9, hatch: 0.8 };
 
 /** Smooth noise that repeats every TILE pixels. */
 function noise(cells: number, rand: () => number): (x: number, y: number) => number {
@@ -83,6 +83,15 @@ function grainTile(kind: Grain): HTMLCanvasElement {
         ctx.arc(x * 32 + (y % 2 ? 16 : 0) + TILE, y * 32 + 16, 10, 0, 7);
         ctx.fill();
       }
+  } else if (kind === "hatch") {
+    // Slanted lines that meet themselves at the tile's edges.
+    ctx.lineWidth = 11;
+    for (let i = -8; i < 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 32 - 8, TILE + 8);
+      ctx.lineTo(i * 32 + TILE + 8, -8);
+      ctx.stroke();
+    }
   } else {
     const rand = rng(kind.length * 977 + kind.charCodeAt(0));
     const [fine, mid, wide] = [noise(128, rand), noise(48, rand), noise(6, rand)];
@@ -139,6 +148,84 @@ function drawnTip(kind: Tip): HTMLCanvasElement {
       ctx.lineTo(mid + Math.sin(a) * r, mid - Math.cos(a) * r);
     }
     ctx.fill();
+  } else if (kind === "cloud") {
+    // Small puffs around a full middle, each soft at its rim.
+    for (let i = 0; i < 11; i++) {
+      const a = i * 2.4, far = i ? mid * 0.52 * Math.sqrt(0.35 + 0.65 * rand()) : 0, r = mid * (i ? 0.26 + rand() * 0.2 : 0.55);
+      const x = mid + Math.cos(a) * far, y = mid + Math.sin(a) * far;
+      const g = ctx.createRadialGradient(x, y, r * 0.45, x, y, r);
+      g.addColorStop(0, "rgba(0,0,0,0.85)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+  } else if (kind === "leaves") {
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4, far = i ? mid * (0.25 + 0.42 * rand()) : 0, long = mid * (0.3 + 0.16 * rand());
+      ctx.save();
+      ctx.translate(mid + Math.cos(a) * far, mid + Math.sin(a) * far);
+      ctx.rotate(rand() * 7);
+      ctx.globalAlpha = 0.55 + 0.45 * rand();
+      ctx.beginPath();
+      ctx.moveTo(-long, 0);
+      ctx.quadraticCurveTo(-long * 0.1, -long * 0.62, long, 0);
+      ctx.quadraticCurveTo(-long * 0.1, long * 0.62, -long, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (kind === "grass") {
+    // Blades stand on the line she draws, which is the middle of the tip.
+    for (let i = 0; i < 9; i++) {
+      const x = TILE * (0.3 + 0.05 * i), tall = mid * (0.45 + 0.5 * rand()), lean = (rand() - 0.5) * TILE * 0.28, w = 3 + rand() * 3, foot = mid + rand() * mid * 0.16;
+      ctx.globalAlpha = 0.65 + 0.35 * rand();
+      ctx.beginPath();
+      ctx.moveTo(x, foot);
+      ctx.quadraticCurveTo(x - w * 1.6, mid - tall * 0.5, x + lean, mid - tall);
+      ctx.quadraticCurveTo(x + w * 1.6, mid - tall * 0.4, x, foot);
+      ctx.fill();
+    }
+  } else if (kind === "lace") {
+    // A band along the top, then a scallop with holes. The sides meet the next stamp.
+    ctx.fillRect(0, TILE * 0.14, TILE, TILE * 0.07);
+    ctx.fillRect(0, TILE * 0.3, TILE, TILE * 0.05);
+    ctx.lineWidth = TILE * 0.045;
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo((i * TILE) / 8, TILE * 0.2);
+      ctx.lineTo(((i + 1) * TILE) / 8, TILE * 0.31);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(mid, TILE * 0.34, mid * 0.96, 0, Math.PI);
+    ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+    for (let i = 0; i < 7; i++) {
+      const a = (Math.PI * (i + 0.5)) / 7;
+      ctx.beginPath();
+      ctx.arc(mid + Math.cos(a) * mid * 0.76, TILE * 0.35 + Math.sin(a) * mid * 0.76, TILE * 0.045, 0, 7);
+      ctx.fill();
+    }
+    for (let i = 0; i < 5; i++) {
+      const a = Math.PI * (0.1 + 0.2 * i);
+      ctx.beginPath();
+      ctx.ellipse(mid + Math.cos(a) * mid * 0.38, TILE * 0.36 + Math.sin(a) * mid * 0.38, TILE * 0.085, TILE * 0.04, a, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = "source-over";
+  } else if (kind === "dust") {
+    for (let i = 0; i < 16; i++) {
+      const a = i * 2.4, far = mid * 0.8 * Math.sqrt(i / 16), x = mid + Math.cos(a) * far, y = mid + Math.sin(a) * far;
+      const r = i % 4 === 1 ? 20 + rand() * 22 : 2 + rand() * 4;
+      ctx.beginPath();
+      if (i % 4 === 1)
+        for (let k = 0; k < 4; k++) {
+          const t = (k * Math.PI) / 2;
+          if (!k) ctx.moveTo(x, y - r);
+          ctx.quadraticCurveTo(x, y, x + Math.sin(t + Math.PI / 2) * r, y - Math.cos(t + Math.PI / 2) * r);
+        }
+      else ctx.arc(x, y, r, 0, 7);
+      ctx.fill();
+    }
   } else {
     const dots = kind === "speckle" ? 420 : 26;
     for (let i = 0; i < dots; i++) {
@@ -311,7 +398,7 @@ function partsOf(s: StrokeItem, layers: readonly Layer[], last: boolean): Part[]
   const had = last ? partCache.get(s) : undefined;
   if (had) return had;
   const parts = layers.map((l): Part => l.kind === "stamp"
-    ? { stamps: stampsAlong(s.points, s.width, s.pressure, { ...l, spin: l.tip !== "soft" }), tip: l.tip, alpha: l.a }
+    ? { stamps: stampsAlong(s.points, s.width, s.pressure, { ...l, follow: l.turn === "follow", spin: l.tip !== "soft" && !l.turn }), tip: l.tip, alpha: l.a }
     : passesOf(s, l, last));
   if (last) partCache.set(s, parts);
   return parts;

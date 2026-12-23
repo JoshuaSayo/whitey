@@ -762,4 +762,5 @@ Josh asked for imported Procreate brushes to look closer to the originals, above
 - **Shapes kept inside Procreate** belong to Procreate. Those brushes get a tip or paper of Whitey's own, picked by name, and the import window says so.
 - **Not carried over:** wet mixing, dual brushes, tilt and color changes.
 - **Whitey's own.** Pencil, Soft pencil and Dry ink have new recipes, and Monoline, Square brush (a flat tip that turns with the stroke) and Gritty brush are new, chosen because 6B Pencil, Dry Ink, Monoline and Blackburn keep coming up in artists' lists of favorites. The old recipes stay in the app under their old ids, out of the menu, so finished boards don't change. Saved pens move to the new ones.
+- **Comic tab.** Josh asked what was still missing. Comic artists' guides and forums kept naming clouds, foliage, grass, hatching, lace and sparkles, so he chose those six in a tab of their own. Grass always stands upright and lace follows the line. Smudging is left out: lines are separate objects, so nothing mixes.
 - Format 20.

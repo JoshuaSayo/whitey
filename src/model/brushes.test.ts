@@ -112,6 +112,18 @@ describe("brushes", () => {
   });
 });
 
+describe("the comic brushes", () => {
+  it("stay inside the room a stroke is given, or exports would cut them off", () => {
+    const line = Array.from({ length: 41 }, (_, i) => [i * 10, 0, 0.5]).flat();
+    for (const b of BRUSHES.filter((b) => b.group === "comic"))
+      for (const l of b.layers) {
+        if (l.kind !== "stamp") continue;
+        const room = 20 * (0.5 + brushReach(b.id));
+        for (const s of stampsAlong(line, 20, false, l)) expect(Math.abs(s.y) + (s.size * Math.SQRT2) / 2).toBeLessThanOrEqual(room + 0.2);
+      }
+  });
+});
+
 describe("the square brush", () => {
   const box = (pieces: number[][]) => {
     const xs = pieces.flatMap((p) => p.filter((_, i) => i % 2 === 0)), ys = pieces.flatMap((p) => p.filter((_, i) => i % 2));

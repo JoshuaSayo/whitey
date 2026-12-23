@@ -145,9 +145,9 @@ const desktopTopics = (linux: boolean): Topic[] => [
     id: "brushes",
     icon: "pen",
     title: "Brushes: pencil, watercolor, paint and your own",
-    keywords: "brush brushes pencil charcoal pastel crayon ink calligraphy marker watercolor watercolour paint gouache oil airbrush spray splatter halftone glow import photoshop abr procreate brushset clip studio texture tip",
+    keywords: "brush brushes pencil charcoal pastel crayon ink calligraphy marker watercolor watercolour paint gouache oil airbrush spray splatter halftone comic manga clouds leaves foliage grass hatching lace sparkle glow import photoshop abr procreate brushset clip studio texture tip",
     steps: [
-      "Tap the pen again to open My pens, then tap Brush. The tabs are Sketch, Ink, Paint, Effects and Mine.",
+      "Tap the pen again to open My pens, then tap Brush. The tabs are Sketch, Ink, Paint, Comic, Effects and Mine. Comic has clouds, leaves, grass, hatching, lace and sparkle dust.",
       "Tap a brush and draw. Size makes that brush bigger or smaller, and Whitey remembers it for each brush. The fine, medium and bold dots still work.",
       "Watercolor, Wet wash and Marker get darker where strokes cross, like real paint.",
       "Save here in My pens keeps the brush with the color and size, so you can switch with 1, 2 or 3.",

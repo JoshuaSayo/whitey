@@ -4,16 +4,16 @@
 
 import { isAssetName } from "./assets";
 
-export type Grain = "paper" | "tooth" | "chalk" | "blotch" | "dots" | "lead" | "specks";
+export type Grain = "paper" | "tooth" | "chalk" | "blotch" | "dots" | "lead" | "specks" | "hatch";
 
 /** One pass over the stroke. Widths and offsets are fractions of the stroke's width, `tile` is how many
  * widths the texture spans when not its usual number. A `lift` pass takes paint away. A nib without
- * an angle turns with the stroke. */
+ * an angle turns with the stroke. Stamps turn at random unless `turn` says otherwise. */
 export type Layer =
   | { kind: "fill"; w?: number; a: number; grain?: Grain; tile?: number; thin?: number; taper?: number; color?: "white"; lift?: true }
   | { kind: "nib"; angle?: number; flat: number; a: number }
   | { kind: "bristles"; n: number; a: number; gaps?: number }
-  | { kind: "stamp"; tip: "soft" | "speckle" | "splat" | "star"; a: number; spacing: number; size?: number; scatter?: number; vary?: number };
+  | { kind: "stamp"; tip: "soft" | "speckle" | "splat" | "star" | "cloud" | "leaves" | "grass" | "lace" | "dust"; a: number; spacing: number; size?: number; scatter?: number; vary?: number; turn?: "follow" | "never" };
 
 export interface Brush {
   id: string;
@@ -30,11 +30,12 @@ export interface Brush {
   layers: readonly Layer[];
 }
 
-export type BrushGroup = "sketch" | "ink" | "paint" | "effects";
+export type BrushGroup = "sketch" | "ink" | "paint" | "comic" | "effects";
 export const BRUSH_GROUPS: readonly { id: BrushGroup; name: string }[] = [
   { id: "sketch", name: "Sketch" },
   { id: "ink", name: "Ink" },
   { id: "paint", name: "Paint" },
+  { id: "comic", name: "Comic" },
   { id: "effects", name: "Effects" },
 ];
 
@@ -77,6 +78,13 @@ export const BRUSHES: readonly Brush[] = [
     { kind: "bristles", n: 26, a: 0.75, gaps: 0.5 }, { kind: "fill", w: 0.9, a: 0.85, grain: "tooth", thin: 0.3 }, { kind: "fill", w: 0.6, a: 0.7, grain: "chalk", thin: 0.3 },
   ] },
   { id: "oil", name: "Oil paint", group: "paint", size: 9, layers: [{ kind: "fill", w: 0.94, a: 0.9, thin: 0.2 }, { kind: "bristles", n: 18, a: 0.75 }, { kind: "fill", w: 0.55, a: 0.14, grain: "chalk", color: "white" }] },
+
+  { id: "clouds", name: "Clouds", group: "comic", size: 22, layers: [{ kind: "stamp", tip: "cloud", a: 0.6, spacing: 0.22, size: 0.8, scatter: 0.22, vary: 0.4 }] },
+  { id: "leaves", name: "Leaves", group: "comic", size: 18, layers: [{ kind: "stamp", tip: "leaves", a: 0.95, spacing: 0.2, size: 0.8, scatter: 0.3, vary: 0.35 }] },
+  { id: "grass", name: "Grass", group: "comic", size: 16, layers: [{ kind: "stamp", tip: "grass", a: 1, spacing: 0.3, size: 1.5, vary: 0.35, turn: "never" }] },
+  { id: "hatching", name: "Hatching", group: "comic", size: 14, layers: [{ kind: "fill", a: 1, grain: "hatch" }] },
+  { id: "lace", name: "Lace", group: "comic", size: 10, layers: [{ kind: "stamp", tip: "lace", a: 1, spacing: 0.98, turn: "follow" }] },
+  { id: "dust", name: "Sparkle dust", group: "comic", size: 16, layers: [{ kind: "stamp", tip: "dust", a: 1, spacing: 0.5, size: 0.9, scatter: 0.45, vary: 0.5, turn: "never" }] },
 
   { id: "airbrush", name: "Airbrush", group: "effects", size: 16, layers: [{ kind: "stamp", tip: "soft", a: 0.09, spacing: 0.08 }] },
   { id: "spray", name: "Spray paint", group: "effects", size: 15, layers: [{ kind: "stamp", tip: "speckle", a: 0.5, spacing: 0.22 }] },
