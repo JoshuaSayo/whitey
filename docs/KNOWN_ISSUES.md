@@ -1,7 +1,8 @@
 # Known issues and limitations
 
 - **Brushes** paint whole strokes, not pixels: colors don't blend or smudge. The texture of the pieces can shift when you erase part of a stroke. While you draw, Watercolor, Wet wash and Marker darken what is under them only after you lift the pen. SVG exports include each brushed stroke as a picture.
-- **Imported brushes** keep the tip, spacing, scatter, turning and (from Procreate) the grain. Wet mixing, dual brushes, tilt and color changes don't carry over. A shape or grain that lives inside Procreate isn't in the file, so Whitey uses a similar one of its own and says so. Neither format is documented by its maker. Clip Studio's `.sut` files aren't supported. Width and thin ends are matched to the preview inside a Procreate brush, so they are close, not exact. A brush without a preview gets an estimate.
+- **Imported brushes** keep the tip, spacing, scatter, turning and (from Procreate) the grain. Wet mixing, dual brushes, tilt and color changes don't carry over. A shape or grain that lives inside Procreate isn't in the file, so Whitey uses a similar one of its own and says so. Neither format is documented by its maker. Clip Studio's `.sut` files aren't supported. Width and thin ends are matched to the preview inside a Procreate brush, so they are close, not exact. A very scratchy brush comes out as a soft, even gray. A brush without a preview gets an estimate.
+- **Lace** shows small gaps on tight bends, because each piece is straight.
 - Boards saved by 0.2.7 or later can't be opened by older versions. Boards saved by 0.2.8 need 0.2.8 or later. Boards saved by 0.2.9 need 0.2.9 or later.
 - **Hand-drawn shapes** change their wobble a little when you resize them, because the lines are drawn again for the new size. Labels are always in the Caveat font. Letters it lacks, such as Japanese, use the device's own font.
 

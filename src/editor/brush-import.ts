@@ -73,7 +73,7 @@ const PREVIEW_WIDTH = 15;
 /** Width, thinning ends and darkness that make our line look like the one in the file's own preview. */
 async function likePreview(
   tip: HTMLCanvasElement, texture: HTMLCanvasElement | undefined, look: Omit<TipBrush, "tip" | "grain">, preview: Uint8Array,
-): Promise<{ look: Partial<TipBrush>; dark: number; crisp?: number }> {
+): Promise<{ look: Partial<TipBrush>; dark: number }> {
   const picture = await decode(preview, false, 2048);
   const wanted = measureLine(picture);
   // A preview with a filled background says nothing about the line.
@@ -126,28 +126,18 @@ async function likePreview(
   return {
     look: { ends, size: Math.min(18, Math.max(0.6, (wanted.widest * 324) / picture.h / PREVIEW_WIDTH / (ours.widest / width))) },
     dark: wanted.dark / Math.max(0.05, ours.dark),
-    crisp: wanted.crisp,
   };
 }
 
-/** The paper texture made fainter or stronger, which does the same to the line. Without one, a plain sheet.
- * A line of separate marks gets wider gaps instead of a paler gray. */
-function shaded(texture: HTMLCanvasElement | undefined, dark: number, crisp = 0): HTMLCanvasElement | undefined {
+/** The paper texture made fainter or stronger, which does the same to the line. Without one, a plain sheet. */
+function shaded(texture: HTMLCanvasElement | undefined, dark: number): HTMLCanvasElement | undefined {
   // Small differences in a brush without texture are gaps between its marks, not see-through paint.
   if (texture ? Math.abs(dark - 1) < 0.05 : dark > 0.8) return texture;
   const k = Math.min(1.6, Math.max(0.2, dark));
   if (!texture) return toCanvas({ w: 8, h: 8, data: new Uint8Array(64).fill(255 * k) });
   const image = texture.getContext("2d")!.getImageData(0, 0, texture.width, texture.height);
   const data = new Uint8Array(texture.width * texture.height);
-  if (crisp > 0.4) {
-    const counts = new Uint32Array(256);
-    let sum = 0;
-    for (let i = 0; i < data.length; i++) { counts[image.data[i * 4 + 3]]++; sum += image.data[i * 4 + 3]; }
-    // The brightest part of the texture that adds up to the wanted ink.
-    let left = Math.min(0.98, ((sum / 255 / data.length) * k)) * data.length, cut = 255;
-    while (cut > 0 && (left -= counts[cut]) > 0) cut--;
-    for (let i = 0; i < data.length; i++) data[i] = Math.min(255, Math.max(0, (image.data[i * 4 + 3] - cut) * 6 + 128));
-  } else for (let i = 0; i < data.length; i++) data[i] = Math.min(255, image.data[i * 4 + 3] * k);
+  for (let i = 0; i < data.length; i++) data[i] = Math.min(255, image.data[i * 4 + 3] * k);
   return toCanvas({ w: texture.width, h: texture.height, data });
 }
 
@@ -188,7 +178,7 @@ async function ready(b: FoundBrush): Promise<ReadyBrush | null> {
   if (preview) try {
     const like = await likePreview(tip, texture, look, preview);
     look = clean({ ...look, ...like.look });
-    texture = shaded(texture, like.dark, like.crisp);
+    texture = shaded(texture, like.dark);
   } catch { /* unreadable preview */ }
   return { name, tip, ...(plain !== tip ? { plain } : {}), ...(standIn ? { standIn } : {}), ...(texture ? { grain: texture } : {}), look };
 }

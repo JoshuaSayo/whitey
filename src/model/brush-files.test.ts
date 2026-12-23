@@ -196,7 +196,6 @@ describe("matching a brush to its own preview", () => {
     expect(line.ends[1]).toBeLessThan(25);
     expect(line.long).toBe(300);
     expect(line.dark).toBeGreaterThan(0.95);
-    expect(line.crisp).toBe(0);
     expect(measureLine({ w, h, data: new Uint8Array(w * h) })).toBeNull();
   });
 

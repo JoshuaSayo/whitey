@@ -1,5 +1,5 @@
 // After npm run build, run node website/capture/brushes.cjs with FFmpeg on PATH.
-// All 20 of Whitey's brushes paint a four-frame storyboard in the real app, on a disposable board.
+// 23 of Whitey's brushes paint a four-frame storyboard in the real app, on a disposable board.
 // STILL=1 writes only the finished picture.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -177,7 +177,7 @@ const media = path.resolve(__dirname, "../media");
       await frame(26 + 66);
       const made = await page.evaluate(() => window.whitey.editor.items.filter((i) => i.type === "stroke").map((i) => [i.panelId, i.brush, i.color, i.pressure]));
       assert.deepEqual(made, SCENES.flatMap((scene, n) => scene.flatMap((s) => s.strokes.map((k) => ["frame" + n, s.brush, k.color, true]))), "Every stroke is in its frame, with its own brush and color");
-      assert.equal(new Set(made.map((m) => m[1])).size, 20, "All 20 brushes were used");
+      assert.equal(new Set(made.map((m) => m[1])).size, 23, "All the scene's brushes were used");
     } else {
       const widths = Object.fromEntries([...fs.readFileSync(path.resolve("src/model/brushes.ts"), "utf8").matchAll(/id: "([\w-]+)", name: "[^"]+", group: "\w+", size: ([\d.]+)/g)].map((m) => [m[1], Number(m[2])]));
       await page.evaluate((strokes) => window.whitey.editor.commit([...window.whitey.editor.items, ...strokes], "Paint"), SCENES.flatMap((scene, n) => scene.flatMap((s, m) => s.strokes.map((k, i) => ({
