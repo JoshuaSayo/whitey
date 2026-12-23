@@ -49,7 +49,8 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 **Brushes** · Tap the pen again to pick from 20 brushes, from pencil and charcoal to watercolor and oil. Import tips from Photoshop (`.abr`), Procreate (`.brush`, `.brushset`) or a picture.
 
 <p align="center">
-  <img src="website/media/brushes.jpg" width="720" alt="A mountain lake painted in Whitey with watercolor, wash and ink brushes, with the brush picker open.">
+  <a href="https://whitey-app.vercel.app/#draw"><img src="website/media/brushes.jpg" width="720" alt="A white cat watching the sun set behind Mt. Fuji, painted in Whitey with pencil, watercolor and ink brushes, with the brush picker open."></a>
+  <br><sub><a href="https://whitey-app.vercel.app/#draw">Watch it being painted</a></sub>
 </p>
 
 **Handwriting** · Find searches your pen writing on Windows, Android and Linux, on your own device. Windows uses its installed Handwriting feature (English). Android asks before a one-time download. The Linux app includes its reader. Clear writing works best.
