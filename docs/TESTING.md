@@ -1,5 +1,19 @@
 # Testing
 
+## Whitey 0.2.8 · Closer Procreate brushes and the Comic tab · 2026-12-23
+
+Whitey Test on a Windows PC and a Xiaomi (Android 16), with six public-domain Procreate brushes, build 97cd81c.
+
+- **Import:** the list opens in about 1.5 s on the PC and 2.9 s on the Xiaomi. Adding six takes another 1.1 s and 2.7 s.
+- **Against each brush's own preview:** four of six widths were within 12%. Barely There came out too dark (0.81 for 0.35) with bands along the line, and five of six had thin ends that were too short.
+- **Also found:** specks in Hatching, small gaps in Lace on curves, and importing the same file again added doubles.
+- **Lines from 0.2.7** looked the same on both devices.
+- **Taps on the toolbar right after a quick line** (Xiaomi): 20 of 20 worked, the first check in an installed build.
+- **Speed on the Xiaomi:** 4 frames over 50 ms in 18 lines (worst 110 ms), and 19 of 706 while zooming on 70 lines.
+- **PNG and PDF exports from the PC** cut nothing off.
+
+The problems above were fixed after this round. Not tested: pen pressure, exports from the phone, and real brushes whose shape stays inside Procreate.
+
 ## Whitey 0.2.7 · Brushes and complete backups · 2026-12-23
 
 - 707 unit tests, 38 Rust tests (1 ignored), typecheck, rustfmt and clippy passed in a Linux container. All 467 Playwright cases passed on GitHub with the fixes below.

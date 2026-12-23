@@ -86,7 +86,7 @@ function grainTile(kind: Grain): HTMLCanvasElement {
   } else if (kind === "hatch") {
     // Slanted lines that meet themselves at the tile's edges.
     ctx.lineWidth = 11;
-    for (let i = -8; i < 8; i++) {
+    for (let i = -9; i <= 9; i++) {
       ctx.beginPath();
       ctx.moveTo(i * 32 - 8, TILE + 8);
       ctx.lineTo(i * 32 + TILE + 8, -8);
@@ -185,7 +185,8 @@ function drawnTip(kind: Tip): HTMLCanvasElement {
       ctx.fill();
     }
   } else if (kind === "lace") {
-    // A band along the top, then a scallop with holes. The sides meet the next stamp.
+    // A band along the top, then a scallop with holes. Stamps share an eighth, one step of the lattice,
+    // so the band stays whole on a bend.
     ctx.fillRect(0, TILE * 0.14, TILE, TILE * 0.07);
     ctx.fillRect(0, TILE * 0.3, TILE, TILE * 0.05);
     ctx.lineWidth = TILE * 0.045;
@@ -196,19 +197,19 @@ function drawnTip(kind: Tip): HTMLCanvasElement {
       ctx.stroke();
     }
     ctx.beginPath();
-    ctx.arc(mid, TILE * 0.34, mid * 0.96, 0, Math.PI);
+    ctx.arc(mid, TILE * 0.34, mid * 0.875, 0, Math.PI);
     ctx.fill();
     ctx.globalCompositeOperation = "destination-out";
     for (let i = 0; i < 7; i++) {
       const a = (Math.PI * (i + 0.5)) / 7;
       ctx.beginPath();
-      ctx.arc(mid + Math.cos(a) * mid * 0.76, TILE * 0.35 + Math.sin(a) * mid * 0.76, TILE * 0.045, 0, 7);
+      ctx.arc(mid + Math.cos(a) * mid * 0.69, TILE * 0.35 + Math.sin(a) * mid * 0.69, TILE * 0.041, 0, 7);
       ctx.fill();
     }
     for (let i = 0; i < 5; i++) {
       const a = Math.PI * (0.1 + 0.2 * i);
       ctx.beginPath();
-      ctx.ellipse(mid + Math.cos(a) * mid * 0.38, TILE * 0.36 + Math.sin(a) * mid * 0.38, TILE * 0.085, TILE * 0.04, a, 0, 7);
+      ctx.ellipse(mid + Math.cos(a) * mid * 0.35, TILE * 0.36 + Math.sin(a) * mid * 0.35, TILE * 0.077, TILE * 0.036, a, 0, 7);
       ctx.fill();
     }
     ctx.globalCompositeOperation = "source-over";

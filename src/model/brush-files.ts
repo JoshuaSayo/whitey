@@ -445,8 +445,33 @@ export function standInGrain(): Coverage {
   return { w: side, h: side, data };
 }
 
+/** The same texture without its slow changes from light to dark: repeated along a line, those show as bands. */
+function evened({ w, h, data }: Coverage): Coverage {
+  // Two running averages in each direction, going around the edges as the texture does when it repeats.
+  const smooth = (from: Float32Array, n: number, rows: number, at: (i: number, row: number) => number) => {
+    const reach = Math.max(1, Math.round(n / 12)), to = new Float32Array(from.length);
+    for (let row = 0; row < rows; row++) {
+      let sum = 0;
+      for (let i = -reach; i <= reach; i++) sum += from[at((i + n * 2) % n, row)];
+      for (let i = 0; i < n; i++) {
+        to[at(i, row)] = sum / (reach * 2 + 1);
+        sum += from[at((i + reach + 1) % n, row)] - from[at((i - reach + n) % n, row)];
+      }
+    }
+    return to;
+  };
+  let slow = Float32Array.from(data);
+  for (let pass = 0; pass < 2; pass++) {
+    slow = smooth(slow, w, h, (i, row) => row * w + i);
+    slow = smooth(slow, h, w, (i, row) => i * w + row);
+  }
+  const mean = slow.reduce((a, b) => a + b, 0) / slow.length;
+  return { w, h, data: data.map((v, i) => Math.min(255, Math.max(0, Math.round(v - slow[i] + mean)))) };
+}
+
 /** The texture as the brush uses it: brighter paints more, depth 0 leaves no texture. */
-export function toneGrain(c: Coverage, { brightness, contrast, depth }: NonNullable<FoundBrush["tone"]>): Coverage {
+export function toneGrain(raw: Coverage, { brightness, contrast, depth }: NonNullable<FoundBrush["tone"]>): Coverage {
+  const c = evened(raw);
   const steep = 1 + Math.max(-0.9, contrast) * 1.5;
   const table = Uint8Array.from({ length: 256 }, (_, i) => {
     const v = Math.min(1, Math.max(0, (i / 255 - 0.5) * steep + 0.5 + brightness));
@@ -460,14 +485,22 @@ export interface LineShape {
   widest: number;
   /** From each end until the line is almost that wide, in pixels. */
   ends: [number, number];
+  /** From one end to the other, in pixels. */
+  long: number;
+  /** How much of the wide part is covered, 0 to 1. */
+  dark: number;
 }
 
 /** How wide a line running from left to right is, and how it thins at its ends. Null when there is none. */
 export function measureLine({ w, h, data }: Coverage): LineShape | null {
-  const heights: number[] = [];
+  const heights: number[] = [], inks: number[] = [];
   for (let x = 0; x < w; x++) {
-    let top = -1, low = -1;
-    for (let y = 0; y < h; y++) if (data[y * w + x] > 60) { if (top < 0) top = y; low = y; }
+    let top = -1, low = -1, ink = 0;
+    for (let y = 0; y < h; y++) {
+      if (data[y * w + x] > 60) { if (top < 0) top = y; low = y; }
+      ink += data[y * w + x];
+    }
+    inks.push(ink / 255);
     heights.push(top < 0 ? 0 : low - top + 1);
   }
   const first = heights.findIndex((v) => v > 0);
@@ -488,7 +521,9 @@ export function measureLine({ w, h, data }: Coverage): LineShape | null {
   const start = smooth.findIndex((v) => v >= full);
   let end = smooth.length - 1;
   while (smooth[end] < full) end--;
-  return { widest, ends: [start, smooth.length - 1 - end] };
+  let ink = 0, area = 0;
+  for (let i = 0; i < line.length; i++) if (line[i] >= widest * 0.7) { ink += inks[first + i]; area += line[i]; }
+  return { widest, ends: [start, smooth.length - 1 - end], long: line.length, dark: area ? Math.min(1, ink / area) : 1 };
 }
 
 // ----- tips ---------------------------------------------------------------------
