@@ -1,3 +1,4 @@
+import { rescueTaps } from "./lost-taps";
 import { isWriting, sameBrush, type StrokeBrush } from "../model/brushes";
 import { brushName, buildBrushMenu, paintSample, type BrushTab } from "./brushes";
 import { cleanOutline, editShapeLabel } from "./diagram";
@@ -333,6 +334,7 @@ export class WhiteyUI {
     }).observe(this.toolbar);
     this.buildFocusExit();
     this.setupFade();
+    rescueTaps(this.stage);
     this.buildStatusbar();
     this.setupTooltips();
     this.setupNoteEditor();

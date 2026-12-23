@@ -747,3 +747,7 @@ D102 left these out, so a reinstall still lost them. They are one more entry in 
 ## D111. A failed update check is tried again soon (2026-12-23)
 
 The first check runs 20 seconds after start, when a laptop is often still connecting. A failure there waited six hours without a word, longer than most sessions. Now it is tried again after 1, 5, 15, 30 and then every 60 minutes, and when the connection returns. This is a likely reason for a missed update message on Josh's PC, but it was not confirmed there.
+
+## D112. Taps that Android swallows after a quick line (2026-12-23)
+
+On a Xiaomi, a toolbar tap within about 550 ms of a line that ended with the finger still moving got its down and up events but no click, most likely because Android spends that tap on stopping a fling. Preventing the touch events did not help. So for a second after a line, a short still touch on a button that gets no click within 60 ms is clicked by Whitey (`src/ui/lost-taps.ts`), and a late real click on the same button is dropped.

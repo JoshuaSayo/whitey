@@ -347,3 +347,40 @@ test("a long line with a big soft brush keeps up, and looks the same once finish
   expect(Math.max(...live)).toBeLessThan(200);
   expect(Math.max(...live.map((v, i) => Math.abs(v - done[i])))).toBeLessThanOrEqual(12);
 });
+
+test("on a phone, a tap Android swallows after a quick line still works, once", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true });
+  await page.addInitScript(() => localStorage.setItem("whitey.e2e.mobile", "1"));
+  await open(page);
+  const clicks = await page.evaluate(async () => {
+    const button = document.querySelector<HTMLElement>('[data-tour="eraser"], .btn[aria-label^="Eraser"]')!;
+    let n = 0;
+    button.addEventListener("click", () => n++);
+    const at = button.getBoundingClientRect();
+    const send = (el: Element, type: string, x: number, y: number, pointerId: number) =>
+      el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: "touch", pointerId, clientX: x, clientY: y, isPrimary: true }));
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const tap = async (move = 0) => {
+      send(button, "pointerdown", at.x + 10, at.y + 10, 8);
+      send(button, "pointerup", at.x + 10 + move, at.y + 10, 8);
+      await wait(150);
+      return n;
+    };
+    const out = [await tap()]; // No line before it: left alone.
+    const board = document.elementFromPoint(200, 400)!;
+    send(board, "pointerdown", 200, 400, 7);
+    send(board, "pointerup", 200, 400, 7);
+    out.push(await tap(30)); // A drag, not a tap.
+    out.push(await tap());
+    return out;
+  });
+  expect(clicks).toEqual([0, 0, 1]);
+  expect(await page.evaluate(() => (window as any).whitey.editor.tool)).toBe("eraser");
+  // A real tap right after a line is still one click.
+  await page.evaluate(() => { const b = document.querySelector('[data-tour="pen"]')!; (window as any).pens = 0; b.addEventListener("click", () => (window as any).pens++); });
+  await page.touchscreen.tap(200, 400);
+  await page.locator('[data-tour="pen"]').tap();
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => [(window as any).pens, (window as any).whitey.editor.tool])).toEqual([1, "pen"]);
+  await page.close();
+});
