@@ -3,6 +3,7 @@
 
 import { BrushFileError, coverageOf, readBrushFile, squareTip, type Coverage, type FoundBrush } from "../model/brush-files";
 import { cleanBrush, cleanBrushName, type MyBrush, type TipBrush } from "../model/brushes";
+import { canvasBlob } from "../render/canvas-blob";
 import type { AssetStore } from "./assets";
 
 const TIP_PX = 512;
@@ -89,7 +90,7 @@ export async function openBrushFiles(files: readonly File[]): Promise<{ brushes:
 }
 
 async function store(canvas: HTMLCanvasElement, assets: AssetStore): Promise<string> {
-  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
+  const blob = await canvasBlob(canvas, "image/png");
   if (!blob) throw new Error("The brush tip could not be saved.");
   return (await assets.add(blob)).name;
 }

@@ -725,14 +725,14 @@ Josh asked for watercolor and other brushes, and all of Procreate's, without clu
 
 - **Recipes, not pictures.** Each brush is a short list of passes: an outline, a flat nib, bristles, stamps, or lifting paint away. Paper grain comes from noise made in the app. Nothing is downloaded and the installer doesn't grow.
 - **Still vector strokes.** A stroke stores points, color, width and `brush`, so selecting, erasing, recoloring and undo work as before. Each look depends only on the stroke's shape and stays the same after a move. A stroke without `brush` is drawn by the old code.
-- **Speed.** Strokes that need many passes are drawn once into a picture and reused, up to 128 MB (40 MB on Android). Moved copies share it. While zooming, a softer picture is shown for a moment instead of a pause. Exports are always drawn sharp.
+- **Speed.** Strokes that need many passes are drawn once into a picture and reused, up to about 128 MB (64 MB on Android). Moved copies share it. While zooming, the picture there is stretches and is sharpened when the zoom ends, a few per frame. On a very full screen some strokes stay at half sharpness, and a board opening with lots of paint shows simple lines for a moment. Exports are always drawn sharp.
 - **No new toolbar button.** The pen's own menu has one Brush row that opens a small picker with tabs. Saved pens remember their brush.
 - **Held to straighten**, a brushed line, box or circle stays paint. Find and Make it text read pencils and pens but not paint.
 - Format 19.
 
 ## D109. Brush files give a tip, not an engine (2026-12-23)
 
-Whitey takes the tip, grain and a few settings from `.abr`, `.brush` and `.brushset` files. A review step asks which brushes to keep, because one file can hold hundreds. Up to 60 are kept, in their own tab. A stroke carries its tip, so a board looks the same on a device without the brush, and copies and backups include the picture. The readers are Whitey's own code. The ABR layout follows what ag-psd's reader documents.
+Whitey takes the tip, grain and a few settings from `.abr`, `.brush` and `.brushset` files. A review step asks which brushes to keep, because one file can hold hundreds. Up to 60 are kept, in their own tab. Two brushes of a set can share a tip, so a brush counts as a duplicate only when its settings match too. A faint even background in a tip is removed. Procreate's largest size and jitter are scaled to match the lines in its own previews, measured on one public-domain set. A stroke carries its tip, so a board looks the same on a device without the brush, and copies and backups include the picture. The readers are Whitey's own code. The ABR layout follows what ag-psd's reader documents.
 
 - **Rejected:** Clip Studio's `.sut`, an undocumented database. A tip saved there as PNG works.
 

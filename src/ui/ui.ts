@@ -1008,6 +1008,7 @@ export class WhiteyUI {
     const up = () => {
       if (root.dataset.drawing !== "true") return;
       if (timer) clearTimeout(timer);
+      root.dataset.drawing = "done";
       timer = setTimeout(() => delete root.dataset.drawing, 450);
     };
     window.addEventListener("pointerup", up);

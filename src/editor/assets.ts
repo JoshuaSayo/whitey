@@ -1,3 +1,4 @@
+import { canvasBlob } from "../render/canvas-blob";
 import {
   assetExt,
   assetMime,
@@ -351,7 +352,7 @@ async function encode(bitmap: ImageBitmap, w: number, h: number, mime: AssetMime
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(bitmap, 0, 0, w, h);
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, 0.92));
+  const blob = await canvasBlob(canvas, mime, 0.92);
   if (!blob) throw new AssetError("That picture could not be converted.");
   return blob;
 }

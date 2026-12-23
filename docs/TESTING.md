@@ -2,12 +2,13 @@
 
 ## Whitey 0.2.7 · Brushes and complete backups · 2026-12-23
 
-- 706 unit tests, 38 Rust tests (1 ignored), typecheck, rustfmt and clippy passed in a Linux container. All 462 Playwright cases passed. One help-topic count was updated and run again on its own.
+- 707 unit tests, 38 Rust tests (1 ignored), typecheck, rustfmt and clippy passed in a Linux container. All 465 Playwright cases passed on the build with the fixes below.
 - New browser cases paint, save, reopen, straighten and import, compare the board pixel by pixel before and after a move, and export every brush to PNG and SVG.
-- Moving, panning and zooming a board with 300 brushed strokes, drawn by the processor alone, took 9 to 49 ms for a typical frame. The slowest zoom frames took up to 145 ms, down from about 550 ms before sharpening was spread over frames.
-- `.abr` and `.brushset` readers were tested with files made for the tests. ag-psd's reader also got through the test `.abr` tips and settings structure, then stopped at fields the small test files leave out. No brush file saved by Photoshop or Procreate was available, so try real ones before relying on them.
+- With 150 watercolor strokes on a phone-sized screen, drawn by a slowed processor alone, the slowest zoom frames went from 724 and 913 ms to about 118 and 178 ms, and a typical slow pan frame from 671 to 112 ms.
+- `.abr` and `.brushset` readers were tested with files made for the tests. ag-psd's reader also got through the test `.abr` tips and settings structure, then stopped at fields the small test files leave out. Then two real files were imported on Windows and a Xiaomi: a public-domain Procreate set (6 brushes) and a CC0 Photoshop set (12 brushes). All 12 Photoshop tips and names were right.
 - Backup and restore of My Stuff, scripts and preferences ran in the browser stand-in, and the ZIP itself in Rust. A backup without the new entry still opens.
-- Not checked: pen pressure and tilt on an XP-Pen or stylus, brushes and imports on a phone, installed Windows or Android builds, and the update retry on a real connection.
+- **Whitey Test at 1d7c147 on Windows and a Xiaomi (Android 16, WebView 159).** All 20 brushes painted. Nine older sample boards opened and kept a copy from before the upgrade. Backups with My Stuff came back. Real boards and the installed 0.2.6 were unchanged. It found five problems, since fixed: adding 12 brushes took 75 s on the phone (each picture waited 4 s for the WebView to be idle), one of two brushes sharing a tip was dropped, 4 of 6 Procreate tips painted faint squares, zooming 150 watercolor strokes had frames up to 682 ms, and a tap on the phone's toolbar within 0.45 s of a line drew a dot.
+- Not checked: pen pressure and tilt on an XP-Pen or stylus, the reminder message on a device, restoring preferences on a new installation, and the update retry on a real connection. A few stray 4-pixel squares appeared beside the board name on the Xiaomi until a restart. The cause isn't known.
 
 ## Whitey 0.2.6 · Saving to Google Drive on Android · 2026-12-22
 

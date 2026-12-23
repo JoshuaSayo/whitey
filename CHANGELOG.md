@@ -9,6 +9,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 - Back up all boards now includes My Stuff, scripts and your preferences. Restore lets you choose what to bring back.
 - Whitey reminds you every two weeks to back up, only if something changed. You can turn this off in Preferences > Saving.
 - If Whitey can't check for updates, for example because the internet isn't ready yet, it tries again within minutes instead of hours.
+- On a phone, tapping a tool right after drawing no longer leaves a dot on the board.
 - Boards you save with this version need Whitey 0.2.7 or later. Update your other devices before moving boards to them.
 
 ## 0.2.6

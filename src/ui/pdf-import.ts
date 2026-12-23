@@ -1,3 +1,4 @@
+import { canvasBlob } from "../render/canvas-blob";
 import type { AssetStore } from "../editor/assets";
 import type { Editor } from "../editor/editor";
 import {
@@ -103,9 +104,9 @@ async function snapshot(canvas: HTMLCanvasElement, signal: AbortSignal): Promise
     } catch { /* Older WebViews may not allow transferable bitmaps or module workers. */ }
   }
   signal.throwIfAborted();
-  return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("No page image"))), "image/jpeg", 0.94),
-  );
+  const blob = await canvasBlob(canvas, "image/jpeg", 0.94);
+  if (!blob) throw new Error("No page image");
+  return blob;
 }
 
 export function importPdf({ ui, editor, assets, current, fit }: ImportContext, file: File, at: Vec | null) {

@@ -1774,8 +1774,11 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
 }
 [data-selecting="true"] .dock { visibility: hidden; }
 /* While she draws on a phone, the tools step back. */
+[data-fade="true"][data-drawing] .dock,
+[data-fade="true"][data-drawing] .appbar { opacity: 0.12; }
+/* Only until the pen lifts: a tap right after a line must reach the button, not the board under it. */
 [data-fade="true"][data-drawing="true"] .dock,
-[data-fade="true"][data-drawing="true"] .appbar { opacity: 0.12; pointer-events: none; }
+[data-fade="true"][data-drawing="true"] .appbar { pointer-events: none; }
 .dock, .appbar { transition: opacity 0.25s; }
 
 /* ---------- Hide the tools (focus mode) ---------- */

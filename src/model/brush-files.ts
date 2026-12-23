@@ -22,6 +22,7 @@ export interface FoundBrush {
   follow?: true;
   scatter?: number;
   spin?: true;
+  size?: number;
 }
 
 export interface BrushFile {
@@ -348,13 +349,16 @@ export async function readProcreate(bytes: Uint8Array): Promise<BrushFile> {
       } catch (err) {
         console.warn("Procreate brush settings not read", err);
       }
-      const spacing = num(s.plotSpacing), jitter = num(s.plotJitter);
+      const spacing = num(s.plotSpacing), jitter = num(s.plotJitter), size = num(s.maxSize);
       out.push({
         name: cleanBrushName(s.name) || `Brush ${out.length + 1}`,
         tip: await shape.read(),
         ...(files.has("grain.png") ? { grain: await files.get("grain.png")!.read() } : {}),
         ...(spacing ? { spacing } : {}),
-        ...(jitter ? { scatter: Math.min(1, jitter) } : {}),
+        // Compared with the lines in Procreate's own previews: jitter reaches a bit over half as far
+        // as its number says, and the largest size (0 to 1) is about 22 of our pen widths.
+        ...(jitter ? { scatter: Math.min(1, jitter * 0.6) } : {}),
+        ...(size ? { size: Math.min(18, Math.max(1.5, size * 22)) } : {}),
         ...((num(s.shapeRotation) ?? 0) > 0.5 ? { follow: true as const } : {}),
         // Procreate's "Scatter" turns each stamp; it doesn't move it.
         ...((num(s.shapeScatter) ?? 0) > 0.25 ? { spin: true as const } : {}),
@@ -378,8 +382,22 @@ export async function readBrushFile(bytes: Uint8Array, fileName: string): Promis
 
 // ----- tips ---------------------------------------------------------------------
 
+/** Many tips sit on nearly black or off-white paper. Stamped over and over it would show as gray squares. */
+function withoutBackground({ w, h, data }: Coverage): Coverage {
+  const edge: number[] = [];
+  for (let x = 0; x < w; x++) edge.push(data[x], data[(h - 1) * w + x]);
+  for (let y = 0; y < h; y++) edge.push(data[y * w], data[y * w + w - 1]);
+  edge.sort((a, b) => a - b);
+  // Only an even, faint edge is a background. A tip that runs off its picture is left alone.
+  const level = edge[Math.floor(edge.length * 0.95)];
+  if (!level || level > 80 || level - edge[Math.floor(edge.length * 0.05)] > 16) return { w, h, data };
+  const zero = level + 3;
+  return { w, h, data: data.map((v) => (v <= zero ? 0 : Math.round(((v - zero) * 255) / (255 - zero)))) };
+}
+
 /** Cut away the empty edges and center the tip in a square, so spacing and size mean the same for every brush. Null when nothing paints. */
-export function squareTip({ w, h, data }: Coverage): Coverage | null {
+export function squareTip(picture: Coverage): Coverage | null {
+  const { w, h, data } = withoutBackground(picture);
   let [x0, y0, x1, y1] = [w, h, -1, -1];
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++)

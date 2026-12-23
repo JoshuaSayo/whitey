@@ -38,7 +38,11 @@ describe("brushes", () => {
   it("cleans settings", () => {
     expect(cleanBrush({ tip, spacing: 0, scatter: 9, evil: 1 })).toEqual({ tip, spacing: 0.05, scatter: 1 });
     expect(cleanBrushSizes({ pencil: 2, marker: 1, nope: 3, spray: 99 })).toEqual({ pencil: 2, spray: 4 });
-    expect(cleanMyBrushes([{ name: " A\n b ", brush: { tip } }, { name: "same", brush: { tip } }, 4])).toEqual([{ name: "A b", brush: { tip, spacing: 0.15 } }]);
+    expect(cleanMyBrushes([{ name: " A\n b ", brush: { tip } }, { name: "same", brush: { tip } }, { name: "wider gaps", brush: { tip, spacing: 0.5, size: 99 } }, 4])).toEqual([
+      { name: "A b", brush: { tip, spacing: 0.15 } },
+      // Two brushes of a set can share a tip.
+      { name: "wider gaps", brush: { tip, spacing: 0.5, size: 20 } },
+    ]);
   });
 
   it("spaces stamps evenly however many points the pen sent", () => {

@@ -19,7 +19,7 @@ export type BrushTab = BrushGroup | "mine";
 
 export function brushName(b: StrokeBrush | undefined, mine: readonly MyBrush[] = []): string {
   if (!b) return "Pen";
-  return builtinBrush(b)?.name ?? mine.find((m) => typeof b === "object" && m.brush.tip === b.tip)?.name ?? "My brush";
+  return builtinBrush(b)?.name ?? mine.find((m) => sameBrush(m.brush, b))?.name ?? "My brush";
 }
 
 /** White and near-white can't be seen on the menu. */
@@ -137,21 +137,21 @@ export function buildBrushMenu(p: HTMLElement, m: BrushMenu): void {
     add.onclick = () => void importBrushes(m);
     foot.append(add);
     const held = ed.brush;
-    const mine = typeof held === "object" ? ed.brushes.find((b) => b.brush.tip === held.tip) : undefined;
+    const mine = typeof held === "object" ? ed.brushes.find((b) => sameBrush(b.brush, held)) : undefined;
     if (!mine) return;
     const rename = el("button", "btn", "Rename");
     rename.onclick = async () => {
       m.close();
       const name = cleanBrushName(await m.ui.askText("Rename brush", "Name", mine.name, "Rename", 40));
       if (name) {
-        ed.brushes = ed.brushes.map((b) => (b.brush.tip === mine.brush.tip ? { ...b, name } : b));
+        ed.brushes = ed.brushes.map((b) => (sameBrush(b.brush, mine.brush) ? { ...b, name } : b));
         m.changed();
       }
       m.reopen("mine");
     };
     const remove = el("button", "btn danger", "Remove");
     remove.onclick = () => {
-      ed.brushes = ed.brushes.filter((b) => b.brush.tip !== mine.brush.tip);
+      ed.brushes = ed.brushes.filter((b) => !sameBrush(b.brush, mine.brush));
       ed.setBrush(undefined);
       m.changed();
       m.ui.toast(`Removed ${mine.name}. Drawings made with it stay as they are.`);
@@ -264,22 +264,23 @@ function chooseBrushes(m: BrushMenu, found: ReadyBrush[], room: number, notes: s
       const n = boxes.filter((b) => b.checked).length;
       add.textContent = n ? `Add ${n}` : "Add";
       add.disabled = !n || n > room;
+      all.textContent = n === boxes.length ? "Untick all" : "Tick all";
       count.textContent = [n > room ? `There is room for ${room} more.` : "", ...notes].filter(Boolean).join(" ");
     };
     list.onchange = sync;
     all.onclick = () => {
       const on = boxes.some((b) => !b.checked);
       boxes.forEach((b) => (b.checked = on));
-      all.textContent = on ? "Untick all" : "Tick all";
       sync();
     };
     cancel.onclick = close;
     add.onclick = async () => {
       add.disabled = true;
+      add.textContent = "Adding…";
       try {
         const saved = await saveBrushes(found.filter((_, i) => boxes[i].checked), m.assets);
         const ed = m.editor;
-        const fresh = saved.filter((b, i) => !ed.brushes.some((o) => o.brush.tip === b.brush.tip) && saved.findIndex((o) => o.brush.tip === b.brush.tip) === i);
+        const fresh = saved.filter((b, i) => !ed.brushes.some((o) => sameBrush(o.brush, b.brush)) && saved.findIndex((o) => sameBrush(o.brush, b.brush)) === i);
         ed.brushes = [...ed.brushes, ...fresh].slice(0, MAX_BRUSHES);
         close();
         ed.setBrush(saved[0].brush);
@@ -289,7 +290,7 @@ function chooseBrushes(m: BrushMenu, found: ReadyBrush[], room: number, notes: s
       } catch (err) {
         console.warn("brushes not saved", err);
         m.ui.toast("The brushes could not be saved.", 5000);
-        add.disabled = false;
+        sync();
       }
     };
     if (found.length > 1) actions.append(all);
