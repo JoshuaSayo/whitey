@@ -107,7 +107,7 @@ export function cleanBrush(raw: any): StrokeBrush | undefined {
   if (typeof raw === "string") return BY_ID.has(raw) ? raw : undefined;
   if (!raw || typeof raw !== "object" || !isAssetName(raw.tip)) return undefined;
   const scatter = share(raw.scatter, 0, 1);
-  const size = share(raw.size, 1, 20);
+  const size = share(raw.size, 0.5, 20);
   return {
     tip: raw.tip,
     ...(isAssetName(raw.grain) ? { grain: raw.grain } : {}),

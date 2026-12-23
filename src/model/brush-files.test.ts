@@ -127,6 +127,8 @@ describe("Procreate brushes", () => {
   const settings = archive({ name: "Søft Ink", plotSpacing: 0.08, plotJitter: 0.2, maxSize: 0.4, shapeRotation: 1, shapeScatter: 0 });
 
   it("reads one brush with its settings and texture", async () => {
+    // A fine liner stays finer than most brushes.
+    expect((await readProcreate(zip({ "Shape.png": PNG, "Brush.archive": archive({ name: "Fine", maxSize: 0.03 }) }))).brushes[0].size).toBeCloseTo(0.66);
     for (const packed of [true, false]) {
       const { brushes, skipped } = await readProcreate(zip({ "Shape.png": PNG, "Grain.png": PNG, "Brush.archive": settings, "QuickLook/Thumbnail.png": PNG }, packed));
       expect(brushes).toEqual([{ name: "Søft Ink", tip: Uint8Array.from(PNG), grain: Uint8Array.from(PNG), spacing: 0.08, scatter: 0.12, size: 8.8, follow: true }]);

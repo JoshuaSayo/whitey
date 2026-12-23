@@ -358,7 +358,7 @@ export async function readProcreate(bytes: Uint8Array): Promise<BrushFile> {
         // Compared with the lines in Procreate's own previews: jitter reaches a bit over half as far
         // as its number says, and the largest size (0 to 1) is about 22 of our pen widths.
         ...(jitter ? { scatter: Math.min(1, jitter * 0.6) } : {}),
-        ...(size ? { size: Math.min(18, Math.max(1.5, size * 22)) } : {}),
+        ...(size ? { size: Math.min(18, Math.max(0.6, size * 22)) } : {}),
         ...((num(s.shapeRotation) ?? 0) > 0.5 ? { follow: true as const } : {}),
         // Procreate's "Scatter" turns each stamp; it doesn't move it.
         ...((num(s.shapeScatter) ?? 0) > 0.25 ? { spin: true as const } : {}),
