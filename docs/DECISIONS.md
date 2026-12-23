@@ -761,5 +761,5 @@ Josh asked for imported Procreate brushes to look closer to the originals, above
 - **Pressure.** `thin` says how much a pen changes the width. The thin ends are only added when there is no pen pressure, or a pen would thin them twice.
 - **Shapes kept inside Procreate** belong to Procreate. Those brushes get a tip or paper of Whitey's own, picked by name, and the import window says so.
 - **Not carried over:** wet mixing, dual brushes, tilt and color changes.
-- **Whitey's own.** Pencil, Soft pencil and Dry ink have new recipes, and Monoline and Gritty brush are new, chosen because 6B Pencil, Dry Ink, Monoline and Blackburn keep coming up in artists' lists of favorites. The old recipes stay in the app under their old ids, out of the menu, so finished boards don't change. Saved pens move to the new ones.
+- **Whitey's own.** Pencil, Soft pencil and Dry ink have new recipes, and Monoline, Square brush (a flat tip that turns with the stroke) and Gritty brush are new, chosen because 6B Pencil, Dry Ink, Monoline and Blackburn keep coming up in artists' lists of favorites. The old recipes stay in the app under their old ids, out of the menu, so finished boards don't change. Saved pens move to the new ones.
 - Format 20.

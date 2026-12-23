@@ -112,6 +112,26 @@ describe("brushes", () => {
   });
 });
 
+describe("the square brush", () => {
+  const box = (pieces: number[][]) => {
+    const xs = pieces.flatMap((p) => p.filter((_, i) => i % 2 === 0)), ys = pieces.flatMap((p) => p.filter((_, i) => i % 2));
+    return { w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+  };
+  const across = Array.from({ length: 11 }, (_, i) => [i * 10, 0, 0.5]).flat();
+  const down = Array.from({ length: 11 }, (_, i) => [0, i * 10, 0.5]).flat();
+
+  it("is as wide going down as going across, unlike a nib held at one angle", () => {
+    expect(box(nibPieces(across, 20, false, undefined, 0.1)).h).toBeCloseTo(20);
+    expect(box(nibPieces(down, 20, false, undefined, 0.1)).w).toBeCloseTo(20);
+    expect(box(nibPieces(down, 20, false, Math.PI / 2, 0.1)).w).toBeCloseTo(2);
+  });
+
+  it("leaves a square when tapped", () => {
+    const b = box(nibPieces([5, 5, 0.5], 20, false, undefined, 0.1));
+    expect([b.w, b.h].map(Math.round)).toEqual([20, 20]);
+  });
+});
+
 describe("lines from other apps' brushes", () => {
   const line = [0, 0, 0.5, 50, 0, 0.5, 400, 0, 0.5];
   it("thins at both ends without pen pressure, and keeps its full width in the middle", () => {

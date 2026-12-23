@@ -7,10 +7,11 @@ import { isAssetName } from "./assets";
 export type Grain = "paper" | "tooth" | "chalk" | "blotch" | "dots" | "lead" | "specks";
 
 /** One pass over the stroke. Widths and offsets are fractions of the stroke's width, `tile` is how many
- * widths the texture spans when not its usual number. A `lift` pass takes paint away. */
+ * widths the texture spans when not its usual number. A `lift` pass takes paint away. A nib without
+ * an angle turns with the stroke. */
 export type Layer =
   | { kind: "fill"; w?: number; a: number; grain?: Grain; tile?: number; thin?: number; taper?: number; color?: "white"; lift?: true }
-  | { kind: "nib"; angle: number; flat: number; a: number }
+  | { kind: "nib"; angle?: number; flat: number; a: number }
   | { kind: "bristles"; n: number; a: number; gaps?: number }
   | { kind: "stamp"; tip: "soft" | "speckle" | "splat" | "star"; a: number; spacing: number; size?: number; scatter?: number; vary?: number };
 
@@ -71,6 +72,7 @@ export const BRUSHES: readonly Brush[] = [
   ] },
   { id: "wash", name: "Wet wash", group: "paint", size: 18, multiply: true, layers: [{ kind: "stamp", tip: "soft", a: 0.09, spacing: 0.08 }, { kind: "fill", w: 1.1, a: 0.6, grain: "blotch", lift: true }] },
   { id: "gouache", name: "Gouache", group: "paint", size: 8, layers: [{ kind: "fill", a: 0.88, thin: 0.25 }, { kind: "bristles", n: 9, a: 0.3 }] },
+  { id: "square", name: "Square brush", group: "paint", size: 9, layers: [{ kind: "nib", flat: 0.08, a: 0.8 }, { kind: "bristles", n: 22, a: 0.6 }] },
   { id: "gritty", name: "Gritty brush", group: "paint", size: 9, layers: [
     { kind: "bristles", n: 26, a: 0.75, gaps: 0.5 }, { kind: "fill", w: 0.9, a: 0.85, grain: "tooth", thin: 0.3 }, { kind: "fill", w: 0.6, a: 0.7, grain: "chalk", thin: 0.3 },
   ] },
@@ -182,7 +184,7 @@ export function brushReach(b: StrokeBrush | undefined): number {
   for (const l of builtinBrush(b)?.layers ?? [])
     // A pen pressed all the way swells a line past its width.
     if (l.kind === "fill") reach = Math.max(reach, ((l.w ?? 1) * (1 + (l.thin ?? 0))) / 2 - 0.5);
-    else if (l.kind === "nib") reach = Math.max(reach, Math.hypot(1, l.flat) / 2 - 0.5);
+    else if (l.kind === "nib") reach = Math.max(reach, Math.hypot(1, l.angle === undefined ? 1 : l.flat) / 2 - 0.5);
     else if (l.kind === "bristles") reach = Math.max(reach, 0.47 + 0.8 / l.n - 0.5);
     else if (l.kind === "stamp") reach = Math.max(reach, (l.size ?? 1) * 0.71 * (1 + (l.vary ?? 0)) - 0.5 + (l.scatter ?? 0));
   return reach;
@@ -305,22 +307,42 @@ export function stampsAlong(
   return out;
 }
 
-/** The area a flat nib held at one angle covers: one four-sided piece per step, all wound the same way. */
-export function nibPieces(points: readonly number[], width: number, pressure: boolean, angle: number, flat: number): number[][] {
+/** Which way a stroke runs at each point, looking `reach` either side so a shaky hand doesn't spin the brush. */
+function headings(points: readonly number[], reach: number): number[] {
+  const n = points.length / 3;
+  const far = (i: number, step: 1 | -1) => {
+    let j = i;
+    while (points[(j + step) * 3] !== undefined && Math.hypot(points[j * 3] - points[i * 3], points[j * 3 + 1] - points[i * 3 + 1]) < reach) j += step;
+    return j * 3;
+  };
+  return Array.from({ length: n }, (_, i) => {
+    const a = far(i, -1), b = far(i, 1);
+    return Math.atan2(points[b + 1] - points[a + 1], points[b] - points[a]);
+  });
+}
+
+/** The area a flat nib covers, held at one angle or, without one, square to the stroke: one piece per
+ * step, all wound the same way. */
+export function nibPieces(points: readonly number[], width: number, pressure: boolean, angle: number | undefined, flat: number): number[][] {
   const out: number[][] = [];
-  const ux = Math.cos(angle), uy = Math.sin(angle);
+  const turns = angle === undefined ? headings(points, width * 0.25) : null;
+  // A tap with a brush that turns leaves a square.
+  if (turns && points.length === 3) flat = 1;
   const half = (p: number) => (width / 2) * (pressure ? 0.45 + 0.55 * Math.min(1, p) : 1);
   const thick = (width * flat) / 2;
   // The nib is a thin box: sweep each of its two diagonals' ends as a hexagon hull.
-  const corners = (x: number, y: number, p: number) => {
+  const corners = (i: number) => {
+    const [x, y, p] = points.slice(i * 3, i * 3 + 3);
+    const held = turns ? turns[i] + Math.PI / 2 : angle!;
+    const ux = Math.cos(held), uy = Math.sin(held);
     const h = half(p);
     return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([s, t]) => [x + ux * h * s - uy * thick * t, y + uy * h * s + ux * thick * t]);
   };
   const n = points.length / 3;
   for (let i = 0; i < Math.max(1, n - 1); i++) {
-    const a = corners(points[i * 3], points[i * 3 + 1], points[i * 3 + 2]);
+    const a = corners(i);
     const j = Math.min(n - 1, i + 1);
-    out.push(hull([...a, ...corners(points[j * 3], points[j * 3 + 1], points[j * 3 + 2])]).flat());
+    out.push(hull([...a, ...corners(j)]).flat());
   }
   return out;
 }

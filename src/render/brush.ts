@@ -262,6 +262,8 @@ function outline(s: StrokeItem, l: Extract<Layer, { kind: "fill" }>, last: boole
 function bristles(s: StrokeItem, l: Extract<Layer, { kind: "bristles" }>): Pass[] {
   const p = s.points;
   const n = p.length / 3;
+  // A tap with the square brush is a plain square: there is no direction for hairs to run in.
+  if (n === 1 && s.brush === "square") return [];
   const rand = rng(strokeSeed(p, s.width));
   const out: Pass[] = [];
   const normals: [number, number][] = [];
