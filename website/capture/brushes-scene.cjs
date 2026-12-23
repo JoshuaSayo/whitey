@@ -1,4 +1,4 @@
-// The storyboard in the Brushes video: a day out with Whitey, in four frames, using all 20 brushes.
+// The storyboard in the Brushes video: a day out with Whitey, in four frames, using 23 of the brushes.
 // Every mark is an ordinary pen stroke. Points are in the frame's own 870 x 600 space.
 // A step is one brush: `press` is the pen pressure from 0 to 1 along the stroke, and `frames` how long
 // the stroke takes in the video at 30 fps. SIZES are the picker's Size slider for each brush.
@@ -10,6 +10,7 @@ const SIZES = {
   "brush-pen": 1.25, calligraphy: 0.75, "rough-ink": 1.5, "comic-ink": 0.75, halftone: 2.5,
   marker: 2, watercolor: 1.25, wash: 2, gouache: 1, oil: 1.25,
   airbrush: 4, spray: 2.5, splatter: 1.25, glow: 0.75, stars: 1,
+  clouds: 1, leaves: 1.25, grass: 1.25,
 };
 
 /** A smooth line through the points, as [x, y] every few pixels. */
@@ -157,12 +158,20 @@ const SUNSET = [
   ] },
   { brush: "oil", tab: "Paint", strokes: [s(CORAL, [...ring(610, 140, 38, 1.1), ...spiral(610, 140, 26, 2)], even(0.8), 11)] },
   { brush: "watercolor", tab: "Paint", strokes: [s(INDIGO, FUJI, even(0.75), 24)] },
+  { brush: "clouds", tab: "Comic", strokes: [
+    s(WHITE, curve([[40, 250], [130, 236], [230, 252]]), even(0.8), 7),
+    s(WHITE, curve([[660, 286], [750, 270], [850, 284]]), even(0.7), 6),
+  ] },
   { brush: "marker", tab: "Paint", strokes: [s(TEAL, fill(() => -20, () => 890, 462, 600, 34), even(0.9), 14)] },
   { brush: "gouache", tab: "Paint", strokes: [
     s(WHITE, curve([[346, 236], [378, 178], [402, 146], [436, 146], [464, 180], [492, 234], [466, 220], [444, 238], [418, 216], [392, 238], [374, 216], [400, 182], [440, 182], [420, 200], [420, 168]]), even(0.6), 8),
     ...catCoat(185, 560, 1),
   ] },
   { brush: "brush-pen", tab: "Ink", strokes: catInk(185, 560, 1) },
+  { brush: "leaves", tab: "Comic", strokes: [
+    s(TEAL, curve([[10, 20], [130, 36], [260, 24], [350, 44]]), even(0.9), 8),
+    s(TEAL, curve([[10, 60], [70, 84], [130, 78]]), even(0.8), 4),
+  ] },
 ];
 
 // ----- 4. Under the stars, with the Effects brushes -----
@@ -192,6 +201,7 @@ const NIGHT = [
     ...catCoat(180, 556, 0.8),
   ] },
   { brush: "brush-pen", tab: "Ink", strokes: catInk(180, 556, 0.8) },
+  { brush: "grass", tab: "Comic", strokes: [s(TEAL, curve([[10, 580], [240, 588], [480, 576], [700, 584], [860, 578]]), even(0.9), 10)] },
 ];
 
 const SCENES = [MORNING, RAIN, SUNSET, NIGHT];
