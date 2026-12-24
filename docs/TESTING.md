@@ -1,5 +1,29 @@
 # Testing
 
+## Comic panel layouts · 2026-12-24
+
+- `src/model/panel-rows.test.ts` covers all nine rows, saving, stacking, strip choice, captions in the way, the template's border and frames. `e2e/panel-layouts.spec.ts` taps and drags rows, draws in one, undoes, adds one inside a focused frame, and uses three phone sizes.
+- Looked at in Chromium on the desktop, upright phone and sideways phone layouts.
+- In the Linux container: typecheck, 782 unit tests and 517 browser tests passed after merging 0.2.12. Rust formatting, Clippy and 38 Rust tests passed before it, with no Rust code changed here.
+- **Not tested yet:** Whitey Test on Windows and on the Xiaomi, a pen and a real finger.
+
+## Whitey 0.2.12 · Tables · 2026-12-24
+
+- `src/model/table.test.ts` covers rows, columns, styles, geometry, reading spreadsheet cells and Markdown, saving and damaged tables. `e2e/tables.spec.ts` adds tables from Shapes and from Add on a phone, types with Tab and by tapping cells, resizes, pastes, undoes, reloads, finds, and exports SVG and PDF.
+- Clean and hand-drawn tables were looked at on the desktop and phone layouts.
+- A table of 2,000 cells, all in the view, panned at about 60 frames per second in the Linux container, clean and hand-drawn.
+- **Whitey Test on a Windows PC**, build 12e9bd5, with simulated mouse and keyboard: typing, Tab, every row, column and style option with Undo and Redo, turning, Excel both ways (line breaks, quotes, commas), Find, Layers, connectors, PNG, SVG and PDF, and reopening passed. The table of 2,000 cells panned, zoomed and moved at 60 frames per second, with about 20 ms per typed letter. All 184 boards were still there with the same contents.
+- **Found there and changed since:** words moved 1 to 5 pixels when typing started, resizing columns of the big table ran at 5 to 11 frames per second, lines were too easy to grab by accident, the outline of a big hand-drawn table bowed away from its cells, and text in quotes lost them on the way to Excel. In the Linux container, words now stay within a pixel.
+- **Those changes on the PC**, build 082df0b: words stay within 1 pixel at 100% and 200%, a column line of the big table drags at 50 to 59 frames per second (longest pause 70 ms), lines are grabbed within 4 pixels only, and quoted text reaches Excel and comes back. The table's side handle stayed slow at 16 to 23.
+- **Whitey Test on a Xiaomi**, same build, with simulated touches: upright typing with the real keyboard, tapping another cell, the buttons, Back, resizing, hand-drawn tables from 25 to 300%, and reopening passed. The big table panned at 48 to 60 frames per second and took 61 to 69 ms per letter. Memory went from 241 to 335 MB, or 359 hand-drawn. All 169 boards were unchanged.
+- **Found in that round and changed since:** on the phone's side, the table's buttons covered the words being typed. Letters grew by 10% while typing with the phone's larger font size, in notes and text boxes too. A code review found that the mouse could not place the cursor or select words in any text box, that letters doubled when resizing a table made at 1600% zoom, and that choosing a style that was already on added an empty undo step. New browser and unit tests cover the mouse, the sideways phone, the small table and the styles. Working out the big table's side handle takes about 5 ms per move instead of 24 in the Linux container.
+- **The review's changes on the PC**, build 3fceb83: placing the cursor and selecting words passed in a cell, a note and a text box, as did resizing a table made at 1600% and choosing a style twice. The big table's side handle runs at 38 to 45 frames per second, or 26 to 30 hand-drawn, with no pause over 64 ms.
+- **The same build on the Xiaomi**, with simulated touches: words stay visible sideways with the keyboard open, letters keep their size at 100% and 200% with the phone's larger font size, and Table sits beside Link. The side handle runs at 32 to 35 frames per second (24 to 28 hand-drawn, longest pause 169 ms), a row line at 51 to 59. All 169 boards were unchanged.
+- **Found there and changed since:** dragging a selected word left a copy on the board, and in a cell it lost the words just typed. Words moved down when typing started: 1 to 7 pixels at 100% on the phone in cells, because its font size setting also stretched the lines, and 5 in notes, on every device. Browser tests cover the dragging, and words staying in place in a cell and a note.
+- **Those last changes on the PC**, build 59f26cf: dragging a word in a cell, a note or a text box leaves no copy and keeps the typing, a picture or text dropped while typing lands on the board with the typed words saved (simulated drops), and words move at most 1 pixel in cells and notes at 100% and 200%. All 184 boards were unchanged.
+- **The released 0.2.12 build on the Xiaomi** passed. Words move at most 1 pixel at 100% and 3 at 200% when typing starts, and all 169 boards were unchanged.
+- **Not tested yet:** a pen, a real finger, pasting from the phone's own clipboard, and Google Sheets.
+
 ## Whitey 0.2.11 · Speed and closer brushes · 2026-12-24
 
 - Typecheck, 751 unit tests and all 498 Playwright cases passed in a Linux container. New browser tests cover the line staying dark while its picture is made over several frames, the picture of a board just left, and the connector label above the keyboard on a phone on its side.
@@ -639,10 +663,3 @@ Record results here with the date, Windows version, XP-Pen model and driver vers
 - Checked Make Room cancellation, undo, scope, collision protection and a 2,400-item fixture. Exercised both connector end choices, ordinary arrows, checklist conversion from text and ink, tapping, saved state and SVG export. Checked PNG pixels, transparency, clipping, overflow, hidden work, clipboard fallback and a simulated Android chooser.
 - Visual review caught the outer frame dialog cutting off its right edge. Reopening after another dialog could also disconnect the thumbnail observer. Fixed both and added assertions for the outer bounds and immediate reopening. A follow-up run reused the previous preview as it shut down. With a fresh production preview all 51 affected scenarios passed. Rechecked desktop and 320 px captures, drag ordering and local guide links.
 - Rehearsed the previous production UI upgrading a format 14 board in Chrome. Both backup snapshots matched all 22 original strokes. Verified edit, save and reopen in format 15. Simulated update selection for both Android architectures at 320 × 600, 393 × 851 and 640 × 360. Physical device tests, installed Windows behavior, cross-app paste and pen hardware are separate checks.
-
-## Comic panel layouts · 2026-12-24
-
-- `src/model/panel-rows.test.ts` covers all nine rows, saving, stacking, strip choice, captions in the way, the template's border and frames. `e2e/panel-layouts.spec.ts` taps and drags rows, draws in one, undoes, adds one inside a focused frame, and uses three phone sizes.
-- Looked at in Chromium on the desktop, upright phone and sideways phone layouts.
-- In the Linux container: typecheck, 765 unit tests, 504 browser tests, Rust formatting, Clippy and 38 Rust tests passed.
-- **Not tested yet:** Whitey Test on Windows and on the Xiaomi, a pen and a real finger.

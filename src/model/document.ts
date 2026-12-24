@@ -1,4 +1,5 @@
 import { cleanSketch } from "./sketch";
+import { cleanTable } from "./table";
 import { cleanBrush } from "./brushes";
 import { isBoardId } from "./tabs";
 import { readPose } from "./pose";
@@ -99,6 +100,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   19: (doc) => ({ ...doc, version: 20 }),
   // 20 → 21 only added hand-drawn shapes. Existing shapes stay clean.
   20: (doc) => ({ ...doc, version: 21 }),
+  // 21 → 22 only added tables. Existing items are unchanged.
+  21: (doc) => ({ ...doc, version: 22 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -184,7 +187,7 @@ export function sanitizeItem(raw: any): Item | null {
   const frame = raw.type === "shape" && raw.kind === "rect" && !raw.panel && typeof raw.frame === "string"
     ? raw.frame.replace(/\s+/g, " ").trim().slice(0, 60) : "";
   const target = raw.jump;
-  const jump = !raw.link && ["shape", "image", "note", "text"].includes(raw.type) &&
+  const jump = !raw.link && ["shape", "image", "note", "text", "table"].includes(raw.type) &&
     (target?.kind === "frame" || target?.kind === "spot") && typeof target.id === "string" && target.id && target.id.length <= 256
       && (target.board === undefined || isBoardId(target.board))
     ? { kind: target.kind, id: target.id, ...(target.board ? { board: target.board } : {}) } : undefined;
@@ -333,6 +336,11 @@ export function sanitizeItem(raw: any): Item | null {
         ...link(raw),
       };
     }
+    case "table": {
+      const table = cleanTable(raw);
+      if (!table) return null;
+      return { ...base, type: "table", ...table, ...(cleanSketch(raw.sketch) ? { sketch: raw.sketch as number } : {}), ...rot, ...link(raw) };
+    }
     default:
       return null;
   }
@@ -416,6 +424,10 @@ export function serializeDocument(doc: WhiteyDocument, now = new Date(), assets?
     if (it.type === "stroke") {
       const pts = it.points.map((v, i) => (i % 3 === 2 ? round(v, 3) : round(v, 2)));
       return { ...it, points: pts };
+    }
+    if (it.type === "table") {
+      const size = (v: number) => round(v, 3);
+      return { ...it, cols: it.cols.map(size), rows: it.rows.map(size), ...(it.rot ? { rot: round(it.rot, 5) } : {}) };
     }
     if ("rot" in it && it.rot !== undefined) return { ...it, rot: round(it.rot, 5) };
     return it;

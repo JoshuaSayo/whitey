@@ -1,4 +1,5 @@
 import { canSketch, withSketch } from "../model/sketch";
+import type { CellAt } from "../model/table";
 import { brushKey, brushWidth, cleanBrushSizes, type MyBrush, type StrokeBrush } from "../model/brushes";
 import { frameProtection, focusedEdit } from "../model/frame-focus";
 import { captureNew, frameMembers, isBoardFrame } from "../model/board-frames";
@@ -26,7 +27,7 @@ import type { EraserMode } from "../model/erase";
 import type { Guide } from "../model/snap";
 import { DEFAULT_HIGHLIGHTER_COLOR, DEFAULT_NOTE_COLOR, WHITEY_COLORS, noteTint } from "../model/palettes";
 import { followTargets, isLine, pinned } from "../model/connectors";
-import { DEFAULT_LOOK, type BoardLook, type ImageItem, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type Vec, type View, type WhiteyDocument } from "../model/types";
+import { DEFAULT_LOOK, type BBox, type BoardLook, type ImageItem, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type TableItem, type Vec, type View, type WhiteyDocument } from "../model/types";
 
 export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text" | "picture";
 
@@ -76,6 +77,8 @@ function withInkStyle<T extends StrokeItem | ShapeItem | ImageItem>(it: T, patch
 
 export interface FoundMarks {
   groups: readonly (readonly string[])[];
+  /** Where a match is, when that is only part of its item: a table's cell. */
+  boxes?: readonly (BBox | undefined)[];
   current: number;
 }
 
@@ -244,6 +247,10 @@ export class Editor {
    */
   found: FoundMarks | null = null;
   editingNoteId: string | null = null;
+  /** The table cell she tapped or types in. Only counts while that table is the one thing selected. */
+  tableCell: (CellAt & { id: string }) | null = null;
+  /** Rows as tall as their words again after an edit. The renderer knows how tall words are. */
+  refitTable: (next: TableItem, before: TableItem) => TableItem = (next) => next;
   private lockedForEditing = false;
   get readOnly(): boolean {
     return this.lockedForEditing;
@@ -312,6 +319,7 @@ export class Editor {
     if (history) this.history.restore(history);
     else this.history.clear();
     this.editingNoteId = null;
+    this.tableCell = null;
     this.found = null;
     this.emit("items", "view", "selection", "history", "board", "load", "overlay");
   }
@@ -683,7 +691,7 @@ export class Editor {
     const next = this.items.map((it) => {
       if (!this.selection.has(it.id)) return it;
       if (it.type === "note") return it.color === noteColor ? it : { ...it, color: noteColor };
-      if (it.type === "stroke" || it.type === "shape" || it.type === "text") return it.color === color ? it : { ...it, color };
+      if (it.type === "stroke" || it.type === "shape" || it.type === "text" || it.type === "table") return it.color === color ? it : { ...it, color };
       return it;
     });
     if (next.some((it, i) => it !== this.items[i])) this.commit(next, "Recolor");
@@ -734,15 +742,36 @@ export class Editor {
     return this.sketchy ? withSketch(shape, true) : shape;
   }
 
-  /** Selected shapes and connectors that can be clean or hand-drawn. */
-  selectedShapes(): ShapeItem[] {
-    return this.items.filter((it): it is ShapeItem => this.selection.has(it.id) && canSketch(it));
+  /** The table that is selected on its own. */
+  selectedTable(): TableItem | undefined {
+    const one = this.selection.size === 1 ? this.selectedItems()[0] : undefined;
+    return one?.type === "table" ? one : undefined;
+  }
+
+  /** The cell in hand in the selected table. */
+  activeCell(): CellAt | null {
+    const t = this.selectedTable(), at = this.tableCell;
+    return t && at && at.id === t.id && at.row < t.rows.length && at.col < t.cols.length ? at : null;
+  }
+
+  setTableCell(cell: (CellAt & { id: string }) | null): void {
+    this.tableCell = cell;
+    this.emit("overlay");
+  }
+
+  /** Selected shapes, connectors and tables that can be clean or hand-drawn. */
+  selectedShapes(): (ShapeItem | TableItem)[] {
+    return this.items.filter((it): it is ShapeItem | TableItem => this.selection.has(it.id) && canSketch(it));
   }
 
   /** Make the selected shapes clean, or hand-drawn. Shapes that are hand-drawn already get a new wobble with `again`. */
   sketchSelection(on: boolean, again = false): void {
+    const sketched = (it: ShapeItem | TableItem) => {
+      const next = withSketch(it, on);
+      return next.type === "table" ? this.refitTable(next, it as TableItem) : next;
+    };
     const next = this.items.map((it) =>
-      this.selection.has(it.id) && canSketch(it) && (on ? again || !it.sketch : !!it.sketch) ? withSketch(it, on) : it);
+      this.selection.has(it.id) && canSketch(it) && (on ? again || !it.sketch : !!it.sketch) ? sketched(it) : it);
     if (next.some((it, i) => it !== this.items[i])) this.commit(next, on ? (again ? "Draw again" : "Hand-drawn") : "Clean shapes");
   }
 

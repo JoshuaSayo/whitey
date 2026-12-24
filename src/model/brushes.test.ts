@@ -19,7 +19,7 @@ describe("brushes", () => {
 
   it("opens older boards unchanged and keeps brushes through a save", () => {
     const old = parseDocument(JSON.stringify({ ...createDocument(), version: 18, items: [stroke()] }));
-    expect(old.doc.version).toBe(21);
+    expect(old.doc.version).toBe(22);
     expect(old.doc.items[0]).toEqual(stroke());
     const custom = { tip, grain, spacing: 0.2, follow: true as const };
     const items = [stroke({ brush: "watercolor" }), stroke({ id: "t", brush: custom })];

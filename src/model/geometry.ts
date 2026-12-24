@@ -1,12 +1,13 @@
 import { brushReach } from "./brushes";
+import { minCol } from "./table";
 import { lettered, hasTail, tailTip } from "./lettering";
 import { inCrop, insidePanel, isPanel, withinMask } from "./masks";
 import { frameState, isHidden } from "./types";
 import { connectorBounds, connectorPath } from "./connector-path";
-import type { BBox, ImageItem, PoseItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TextItem, Vec } from "./types";
+import type { BBox, ImageItem, PoseItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TableItem, TextItem, Vec } from "./types";
 
 /** Items that are a plain box: notes, pictures, text layers and link cards. */
-export type BoxItem = PoseItem | NoteItem | ImageItem | TextItem | LinkItem;
+export type BoxItem = TableItem | PoseItem | NoteItem | ImageItem | TextItem | LinkItem;
 
 export const emptyBBox = (): BBox => ({
   minX: Infinity,
@@ -116,6 +117,7 @@ export function rotateItem(item: Item, px: number, py: number, a: number): Item 
       return withRot({ ...item, x1: c.x - w / 2, y1: c.y - h / 2, x2: c.x + w / 2, y2: c.y + h / 2 }, itemRotation(item) + a);
     }
     case "note":
+    case "table":
     case "pose":
     case "image":
     case "link":
@@ -198,6 +200,7 @@ export function itemBBox(item: Item): BBox {
       break;
     }
     case "note":
+    case "table":
     case "pose":
     case "image":
     case "link":
@@ -314,6 +317,7 @@ export function samplePoints(item: Item): Vec[] {
       ];
     }
     case "note":
+    case "table":
     case "pose":
     case "image":
     case "link":
@@ -426,6 +430,7 @@ export function hitTest(item: Item, p: Vec, tol: number): boolean {
     case "shape":
       return shapeHit(item, p, tol);
     case "note":
+    case "table":
     case "pose":
     case "image":
     case "link":
@@ -476,6 +481,7 @@ export function translateItem(item: Item, dx: number, dy: number): Item {
     case "shape":
       return { ...item, x1: item.x1 + dx, y1: item.y1 + dy, x2: item.x2 + dx, y2: item.y2 + dy };
     case "note":
+    case "table":
     case "pose":
     case "image":
     case "link":
@@ -486,6 +492,7 @@ export function translateItem(item: Item, dx: number, dy: number): Item {
 
 const MIN_NOTE = { w: 40, h: 30, font: 4 };
 const MIN_TEXT = { side: 8, font: 2 };
+const MIN_TABLE_FONT = 2;
 const MIN_MEDIA = 4;
 
 /** Stop a proportional resize before one box in the group would distort. */
@@ -495,6 +502,7 @@ export function minimumGroupScale(items: Iterable<Item>): number {
     if (item.type === "note") min = Math.max(min, MIN_NOTE.w / item.w, MIN_NOTE.h / item.h, MIN_NOTE.font / item.fontSize);
     // The renderer fits text height to its lines after scaling.
     else if (item.type === "text") min = Math.max(min, MIN_TEXT.side / item.w, MIN_TEXT.font / item.fontSize);
+    else if (item.type === "table") min = Math.max(min, MIN_TABLE_FONT / item.fontSize);
     else if (item.type === "pose" || item.type === "image" || item.type === "link")
       min = Math.max(min, MIN_MEDIA / item.w, MIN_MEDIA / item.h);
   }
@@ -563,6 +571,10 @@ export function scaleItem(item: Item, ax: number, ay: number, sx: number, sy: nu
         fontSize: reflow ? item.fontSize : Math.max(MIN_NOTE.font, item.fontSize * k),
       };
     }
+    case "table": {
+      const { x, y } = scaleBox(item, tx, ty, MIN_TABLE_FONT);
+      return scaleTable(item, x, y, Math.abs(sx), Math.abs(sy), reflow ? 1 : k);
+    }
     case "pose":
     case "image":
     case "link": {
@@ -574,6 +586,17 @@ export function scaleItem(item: Item, ax: number, ay: number, sx: number, sy: nu
       return { ...item, ...r, fontSize: reflow ? item.fontSize : Math.max(MIN_TEXT.font, item.fontSize * k) };
     }
   }
+}
+
+/** Columns and rows change with the box. Words, and the lines with them, change by `k`. Rows are refitted by the caller. */
+function scaleTable(t: TableItem, x: number, y: number, sx: number, sy: number, k: number): TableItem {
+  const fontSize = Math.max(Math.min(MIN_TABLE_FONT, t.fontSize), t.fontSize * k);
+  const least = Math.min(minCol(fontSize), Math.min(...t.cols) * k);
+  const cols = t.cols.map((v) => Math.max(least, v * sx)), rows = t.rows.map((v) => v * sy);
+  return {
+    ...t, x, y, cols, rows, fontSize, width: t.width * (fontSize / t.fontSize),
+    w: cols.reduce((a, b) => a + b), h: rows.reduce((a, b) => a + b),
+  };
 }
 
 function scaleBox(item: BoxItem, tx: (x: number) => number, ty: (y: number) => number, min: number) {
@@ -638,6 +661,10 @@ function scaleTurned(
       const nh = Math.max(MIN_NOTE.h, h * fh);
       return { ...item, x: ncx - nw / 2, y: ncy - nh / 2, w: nw, h: nh, fontSize: reflow ? item.fontSize : Math.max(MIN_NOTE.font, item.fontSize * k) };
     }
+    case "table": {
+      const next = scaleTable(item, 0, 0, fw, fh, reflow ? 1 : k);
+      return { ...next, x: ncx - next.w / 2, y: ncy - next.h / 2 };
+    }
     case "pose":
     case "image":
     case "link": {
@@ -689,6 +716,7 @@ export function flipItem(item: Item, axis: FlipAxis, at: number): Item {
       if(item.letter) return withRot({...boxMirrored(item,mx,my),letter:{...item.letter,tx:axis==="x"?1-item.letter.tx:item.letter.tx,ty:axis==="y"?1-item.letter.ty:item.letter.ty}},-itemRotation(item));
       return withRot(boxMirrored(item,mx,my),-itemRotation(item));
     case "note":
+    case "table":
     case "link":
       return withRot(boxMirrored(item, mx, my), -itemRotation(item));
   }
@@ -704,7 +732,7 @@ function boxMirrored<T extends BoxItem>(item: T, mx: (v: number) => number, my: 
 export function canFlip(items: readonly Item[]): boolean {
   if (items.length > 1) return true;
   const one = items[0];
-  return !!one && one.type !== "note" && one.type !== "text" && one.type !== "link";
+  return !!one && one.type !== "note" && one.type !== "table" && one.type !== "text" && one.type !== "link";
 }
 
 /** Mirror a set of items together across the middle of their bounds (a group flips as one). */

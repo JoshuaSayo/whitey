@@ -18,6 +18,7 @@ import { reviewWriting } from "./ink-text";
 import "./pen.css";
 import { filters, type LassoFilter } from "../model/pen-controls";
 import { MapTools } from "./mindmap";
+import { TableTools } from "./table";
 import { ERASER_SIZES, HIGHLIGHTER_WIDTHS, OPACITY_STEPS, PEN_WIDTHS, type Editor, type Tool } from "../editor/editor";
 import { MAX_COLORS, NOTE_PAPERS, addColor, colorAt, describeColor, noteTint, updatePalette, type Palette } from "../model/palettes";
 import { colors } from "./colors";
@@ -40,7 +41,7 @@ import type { PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeItem, ShapeKin
 import { canFlip } from "../model/geometry";
 import { typedUrl } from "../model/links";
 import type { Renderer } from "../render/renderer";
-import { lineHandles, notePadding, rotateHandle, TEXT_LINE } from "../render/renderer";
+import { lineHandles, NOTE_FONT, notePadding, rotateHandle, TEXT_LINE } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
 import { actionForCombo, comboFromEvent, isFunctionKey } from "../model/keybinds";
 import { keymap } from "./keymap";
@@ -266,6 +267,7 @@ export class WhiteyUI {
 
   readonly edges: EdgeNotes;
   readonly maps: MapTools;
+  readonly tables: TableTools;
   private toolbar = $("#toolbar");
   private contextbar = $("#contextbar");
   private statusbar = $("#statusbar");
@@ -332,6 +334,7 @@ export class WhiteyUI {
     this.edges = new EdgeNotes(this,editor,renderer,assets);
     this.boardTools = new BoardTools(this, editor, renderer, actions);
     this.maps = new MapTools(editor, this);
+    this.tables = new TableTools(editor, this, renderer, this.noteEditor);
     this.buildToolbar();
     // Panels already leave room for one 54px row. Reserve any additional rows.
     new ResizeObserver(() => {
@@ -349,6 +352,10 @@ export class WhiteyUI {
         if (this.editingId && (e.target as HTMLElement).closest("button")) e.preventDefault();
       });
     }
+    // Tapping another cell of a table keeps the text box, now over that cell.
+    this.stage.addEventListener("mousedown", (e) => {
+      if (this.editingId && e.target !== this.noteEditor) e.preventDefault();
+    });
     editor.onChange((kinds) => {
       const controls = kinds.has("selection") || kinds.has("access");
       if (controls || kinds.has("tool") || kinds.has("history")) this.refreshToolbar();
@@ -880,7 +887,7 @@ export class WhiteyUI {
   }
 
   /** The middle of the screen on the board. */
-  private screenCenter(): Vec {
+  screenCenter(): Vec {
     const v = this.editor.view;
     return { x: v.x + window.innerWidth / 2 / v.zoom, y: v.y + window.innerHeight / 2 / v.zoom };
   }
@@ -904,6 +911,7 @@ export class WhiteyUI {
           this.tile("picture", "Picture", () => this.actions.insertPicture()),
           ...(ed.focusFrameId ? [] : [this.tile("pdf", "PDF pages", () => this.actions.insertPdf())]),
           this.tile("link", "Link", () => void this.askForLink()),
+          this.tile("table", "Table", () => this.tables.add(this.screenCenter())),
           shape("rect"),
           shape("ellipse"),
           shape("line"),
@@ -1125,7 +1133,7 @@ export class WhiteyUI {
 
   // --------------------------------------------------------------- popovers
 
-  private popover(anchor: HTMLElement, build: (p: HTMLElement) => void): void {
+  popover(anchor: HTMLElement, build: (p: HTMLElement) => void): void {
     this.closePopover();
     const p = document.createElement("div");
     p.className = "popover";
@@ -1212,7 +1220,7 @@ export class WhiteyUI {
     });
   }
 
-  private menuItem(icon: IconName | null, label: string, key: string | null, onClick: () => void): HTMLButtonElement {
+  menuItem(icon: IconName | null, label: string, key: string | null, onClick: () => void): HTMLButtonElement {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "menu-item";
@@ -1286,6 +1294,7 @@ export class WhiteyUI {
       if (!ed.focusFrameId) p.append(this.menuItem("tidy", "Make Room", null, () => this.makeRoom()));
       p.append(this.menuItem("inkText", "Ideas to sticky notes", null, () => this.actions.ideas()));
       p.append(this.menuItem("mindMap", "Mind map", null, () => this.maps.start(this.screenCenter())));
+      p.append(this.menuItem("table", "Table", null, () => this.tables.add(this.screenCenter())));
       const sepEl = document.createElement("div");
       sepEl.className = "menu-sep";
       p.append(sepEl);
@@ -1771,7 +1780,7 @@ export class WhiteyUI {
       p.classList.add("link-menu");
       const title = document.createElement("div");
       title.className = "menu-title";
-      title.textContent = card ? "Link card" : current ? "Link" : `Add a link to this ${it.type === "image" ? "picture" : it.type === "shape" ? "shape" : it.type === "note" ? "note" : "text"}`;
+      title.textContent = card ? "Link card" : current ? "Link" : `Add a link to this ${it.type === "image" ? "picture" : it.type === "shape" ? "shape" : it.type === "note" ? "note" : it.type === "table" ? "table" : "text"}`;
       const input = document.createElement("input");
       input.type = "url";
       input.className = "link-input";
@@ -2137,6 +2146,7 @@ export class WhiteyUI {
         bar.append(labeledButton("panels", title, null, () => this.actions.studio("panel")));
       }
     }
+    if (!ed.readOnly && one?.type === "table") this.tables.controls(bar);
     // Group and Ungroup come first, with words, so they are easy to find.
     // Bring to front / Send to back stay as keyboard shortcuts only (Ctrl+] / Ctrl+[).
     const writing = !ed.readOnly && sel.some(canRead);
@@ -2183,7 +2193,7 @@ export class WhiteyUI {
     }
     if (!containsFrame && !isConnector(line) && canFlip(sel)) {
       const flip = labeledButton("flip", "Flip", null, () => this.showFlipMenu(flip));
-      flip.dataset.tip = sel.some((i) => i.type === "note" || i.type === "text" || i.type === "link")
+      flip.dataset.tip = sel.some((i) => i.type === "note" || i.type === "text" || i.type === "link" || i.type === "table")
         ? "Mirror left to right or upside down (notes and text keep reading the right way)"
         : "Mirror left to right or upside down";
       flip.dataset.popoverOwner = "flip";
@@ -2610,17 +2620,19 @@ export class WhiteyUI {
   private setupNoteEditor(): void {
     const ta = this.noteEditor;
     ta.addEventListener("input", () => {
-      if (ta.dataset.mode === "text" && !ta.hasAttribute("data-lifted")) this.positionNoteEditor();
+      // Rows of a table grow while she types.
+      if (ta.dataset.mode === "table" || (ta.dataset.mode === "text" && !ta.hasAttribute("data-lifted"))) this.positionNoteEditor();
     });
     ta.addEventListener("paste", e => {
-      if (this.maps.paste(e.clipboardData?.getData("text/plain") ?? "", this.editingId)) {
+      const text = e.clipboardData?.getData("text/plain") ?? "";
+      if (this.tables.pasteCells(text) || this.maps.paste(text, this.editingId)) {
         e.preventDefault();
         e.stopPropagation();
       }
     });
     ta.addEventListener("keydown", (e) => {
       e.stopPropagation();
-      if (this.maps.key(e, this.editingId)) return;
+      if (this.maps.key(e, this.editingId) || this.tables.key(e, this.editingId)) return;
       if (e.key === "Escape") {
         e.preventDefault();
         this.commitNoteEdit();
@@ -2637,41 +2649,53 @@ export class WhiteyUI {
     });
     ta.addEventListener("blur", () => this.commitNoteEdit());
     ta.addEventListener("pointerdown", (e) => e.stopPropagation());
+    // Dragging a selected word would drop a copy of it on the board.
+    ta.addEventListener("dragstart", (e) => e.preventDefault());
   }
 
-  /** Open the inline editor for a sticky note or a text layer. */
-  editNote(id: string): void {
+  /** Open the inline editor for a sticky note, a text layer or a table's cell (the one at `at`). */
+  editNote(id: string, at?: Vec): void {
     if (this.editingId) this.commitNoteEdit();
     const note = this.editor.interactionItems.find((i) => i.id === id);
-    if (!note || (note.type !== "note" && note.type !== "text") || this.editor.readOnly) return;
+    if (!note || (note.type !== "note" && note.type !== "text" && note.type !== "table") || this.editor.readOnly) return;
     if (note.type==="text"&&note.letter) return this.actions.comics("edit",note.id);
     if (isIdea(note)) this.maps.revealForTyping(note);
     this.editingId = id;
     this.editor.setEditingNote(id);
     this.noteEditor.dataset.mode = note.type;
+    if (note.type === "table") {
+      this.tables.begin(note, at);
+      return this.openNoteEditor();
+    }
     const hint = this.isPhone() ? "Type here" : "Type something";
     this.noteEditor.placeholder = note.type === "text" ? hint : isIdea(note) ? (note.topic.parent ? "New idea" : "Main idea") : "";
     this.noteEditor.setAttribute("aria-label", note.type === "text" ? "Text" : isIdea(note) ? "Topic text" : "Sticky note text");
     this.noteEditor.value = note.text;
+    this.openNoteEditor();
+  }
+
+  private openNoteEditor(): void {
     this.noteEditor.hidden = false;
     this.positionNoteEditor();
     // Focus only in response to her own click/tap on the note.
     this.noteEditor.focus();
-    this.noteEditor.setSelectionRange(note.text.length, note.text.length);
+    this.noteEditor.setSelectionRange(this.noteEditor.value.length, this.noteEditor.value.length);
   }
 
   commitNoteEdit(): void {
     const id = this.editingId;
     if (!id) return;
     this.editingId = null;
+    this.contextbar.classList.remove("typing-away");
     const text = this.noteEditor.value;
     this.noteEditor.hidden = true;
     this.noteEditor.blur();
     const ed = this.editor;
     ed.setEditingNote(null);
     const idx = ed.items.findIndex((i) => i.id === id);
-    if (idx < 0) return;
+    if (idx < 0) return this.renderer.setDraft(null);
     const note = ed.items[idx];
+    if (note.type === "table") return this.tables.save(note);
     // Combine the initial words with the new target and connector in one history step.
     const added = ed.history.peek();
     if ((note.type === "text" || note.type === "note") && !note.text &&
@@ -2715,25 +2739,34 @@ export class WhiteyUI {
     ed.commit(next, "Edit note");
   }
 
-  private positionNoteEditor(): void {
+  positionNoteEditor(): void {
     const id = this.editingId;
     if (!id) return;
     const note = this.editor.interactionItems.find((i) => i.id === id);
-    if (!note || (note.type !== "note" && note.type !== "text")) {
+    if (!note || (note.type !== "note" && note.type !== "text" && !(note.type === "table" && this.tables.position(note)))) {
       this.editingId = null;
+      this.contextbar.classList.remove("typing-away");
+      this.renderer.setDraft(null);
       this.noteEditor.hidden = true;
+      this.editor.setEditingNote(null);
       return;
     }
     const v = this.editor.view;
     const tl = worldToScreen(v, note.x, note.y);
     const ta = this.noteEditor;
     delete ta.dataset.lifted;
+    if (note.type === "table") {
+      this.undoTextZoom(ta);
+      if (this.isPhone() || this.actions.isMobile()) this.keepTypingVisible(ta);
+      return;
+    }
     ta.style.left = `${tl.x}px`;
     ta.style.top = `${tl.y}px`;
     ta.style.fontSize = `${note.fontSize * v.zoom}px`;
     // A turned note or text box is typed into at the same turn.
     ta.style.transformOrigin = `${(note.w * v.zoom) / 2}px ${(note.h * v.zoom) / 2}px`;
     ta.style.transform = note.rot ? `rotate(${note.rot}rad)` : "";
+    this.undoTextZoom(ta);
     if (note.type === "text") {
       // Same font, size, style, color and wrap width as the text drawn on the board.
       // An empty new box is as wide as its hint.
@@ -2750,7 +2783,9 @@ export class WhiteyUI {
       ta.style.width = `${note.w * v.zoom}px`;
       ta.style.height = `${note.h * v.zoom}px`;
       ta.style.padding = `${notePadding(note) * v.zoom}px`;
-      ta.style.paddingTop = `${(notePadding(note) + photoSpace(note, notePadding(note))) * v.zoom}px`;
+      const size = note.fontSize * v.zoom;
+      const lift = this.tables.lift(`${size}px ${NOTE_FONT}`, size * TEXT_LINE, "top");
+      ta.style.paddingTop = `${Math.max(0, (notePadding(note) + photoSpace(note, notePadding(note))) * v.zoom + lift)}px`;
       ta.style.color = "";
       ta.style.fontFamily = "";
       ta.style.lineHeight = "";
@@ -2761,6 +2796,13 @@ export class WhiteyUI {
     if (this.isPhone() || this.actions.isMobile()) this.keepTypingVisible(ta);
   }
 
+  /** Android makes a text box's letters bigger with its font size setting, but not the ones drawn on the board. */
+  private undoTextZoom(ta: HTMLTextAreaElement): void {
+    const wanted = parseFloat(ta.style.fontSize);
+    const zoom = parseFloat(getComputedStyle(ta).fontSize) / wanted;
+    if (Math.abs(zoom - 1) > 0.01) ta.style.fontSize = `${wanted / zoom}px`;
+  }
+
   /** Keep the same input, caret and camera when the keyboard covers the writing. */
   private keepTypingVisible(ta: HTMLTextAreaElement): void {
     const { top, left, bottom, right } = this.chromeInsets();
@@ -2768,7 +2810,11 @@ export class WhiteyUI {
     const compact = window.innerHeight - bottom - top < 52;
     // The status row can give way to a line of writing on very short screens.
     let limit = window.innerHeight - bottom + (compact ? 44 : 0);
-    if (!dock.hidden && dock.classList.contains("as-dock")) limit = Math.min(limit, dock.getBoundingClientRect().top - 6);
+    // Above the keyboard of a phone on its side there is no room for the selection's buttons as well.
+    const above = !dock.hidden && dock.classList.contains("as-dock") ? dock.getBoundingClientRect().top - 6 : Infinity;
+    const away = above - top < 44;
+    dock.classList.toggle("typing-away", away);
+    if (!away) limit = Math.min(limit, above);
     const rect = ta.getBoundingClientRect();
     if (!compact && rect.top >= top && rect.bottom <= limit && rect.left >= left && rect.right <= window.innerWidth - right) return;
     const room = window.innerWidth - left - right;

@@ -2,6 +2,8 @@ import { drawBrush, drawKept, forgetBrushPictures, MULTIPLY, paintOrder, setBrus
 import { shapeVertices } from "../model/geometry";
 import { inkedBBox, handDrawn, type HandDrawn } from "../model/hand-drawn";
 import { labelFont, measuredLabel, resetShapeLabels } from "./shape-label";
+import { cellBox, type CellAt } from "../model/table";
+import { drawTable, fitTable, refitTable, resetTableLayout } from "./table";
 import { photoHeight } from "../model/edge";
 import { checklistLineAt, hasList, layoutNote } from "../model/checklist";
 import { isBoardFrame } from "../model/board-frames";
@@ -28,7 +30,7 @@ import { ViewportIndex } from "../model/viewport";
 import { visibleWorldRect, worldToScreen } from "../editor/camera";
 import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox, linkBadgeCenter, localBox, rotatePoint } from "../model/geometry";
 import { CARD_TEXT_H, CARD_W, linkKind, siteName } from "../model/links";
-import type { BBox, BoardLook, ImageItem, Item, LinkItem, NoteItem, PaperColor, Pattern, ShapeItem, StrokeItem, TextItem, Vec, View } from "../model/types";
+import type { BBox, BoardLook, ImageItem, Item, LinkItem, NoteItem, PaperColor, Pattern, ShapeItem, StrokeItem, TableItem, TextItem, Vec, View } from "../model/types";
 
 export const PAPER = "#f8f5ef";
 /** Paper colors for Menu > Board background. Cream is the paper Whitey always had. */
@@ -167,6 +169,7 @@ export function resetTextLayout(): void {
   layoutCache = new WeakMap();
   noteCache = new WeakMap();
   resetShapeLabels();
+  resetTableLayout();
 }
 
 /** A note created at high zoom may be narrower than two fixed paper margins. */
@@ -250,6 +253,9 @@ export class Renderer {
   /** Frame timing for the debug readout (ms of the last main render). */
   lastRenderMs = 0;
   private textGeometry = new WeakMap<TextItem, TextItem>();
+  private tableGeometry = new WeakMap<TableItem, TableItem>();
+  /** The table she is typing in, with the words so far: drawn in place of the saved one. */
+  private draft: TableItem | null = null;
   private screenScenes = new WeakMap<readonly Item[], readonly Item[]>();
   private measureCtx = document.createElement("canvas").getContext("2d")!;
   /** Device pixels per board unit while drawing an export (null: the screen's zoom × dpr). */
@@ -286,6 +292,7 @@ export class Renderer {
     for (const c of [main, overlay]) c.addEventListener("contextrestored", lost);
     setBrushTips((name) => assets.bitmap(name), again, lost);
     assets.onLoaded(again);
+    editor.refitTable = (next, before) => refitTable(this.measureCtx, next, before);
     this.mainCtx = main.getContext("2d", { alpha: false })!;
     this.overlayCtx = overlay.getContext("2d")!;
     editor.onChange((kinds) => {
@@ -300,6 +307,7 @@ export class Renderer {
   fontsChanged(): void {
     resetTextLayout();
     this.textGeometry = new WeakMap();
+    this.tableGeometry = new WeakMap();
     this.screenScenes = new WeakMap();
     this.mainDirty = this.overlayDirty = true;
     this.schedule();
@@ -387,7 +395,7 @@ export class Renderer {
         ctx.globalAlpha *= fadeStrength(marks);
         this.drawItem(ctx, it);
         ctx.restore();
-      } else this.drawItem(ctx, it, it.id === e.editingNoteId);
+      } else this.drawItem(ctx, it.id === this.draft?.id ? this.draft : it, it.id === e.editingNoteId);
       const c = linkBadgeCenter(it, LINK_BADGE_INSET / v.zoom);
       if (c) badges.push(c);
     }
@@ -465,6 +473,7 @@ export class Renderer {
 
   /** `last` is false for a line that is still being drawn. */
   drawItem(ctx: CanvasRenderingContext2D, it: Item, hideText = false, last = true): void {
+    if (it.type === "table") it = this.measuredTable(it);
     if (!it.panelId) return this.drawUnmasked(ctx, it, hideText, last);
     const panel = it[frameState];
     if (!panel || isHidden(panel)) return;
@@ -498,6 +507,9 @@ export class Renderer {
         break;
       case "note":
         this.drawNote(ctx, it, hideText);
+        break;
+      case "table":
+        drawTable(ctx, it, hideText ? this.editor.tableCell : null);
         break;
       case "pose":
         drawPose(ctx,it);
@@ -677,7 +689,23 @@ export class Renderer {
   }
 
   screenItem(item: Item): Item {
+    if (item.type === "table") return this.measuredTable(item);
     return item.type === "text" && isFontFile(item.font) ? this.measuredText(item) : item;
+  }
+
+  /** Another device's fonts can need taller rows than the saved ones. */
+  measuredTable(t: TableItem): TableItem {
+    let result = this.tableGeometry.get(t);
+    if (!result) this.tableGeometry.set(t, (result = fitTable(this.measureCtx, t)));
+    return result;
+  }
+
+  /** Show a table with the words being typed, or the saved one again. */
+  setDraft(t: TableItem | null): void {
+    if (t === this.draft) return;
+    this.draft = t;
+    this.mainDirty = true;
+    this.schedule();
   }
 
   /** Picking, culling and handles share a display-only projection. Keep
@@ -1048,7 +1076,7 @@ export class Renderer {
       // Find: a soft highlighter mark behind every match, a stronger outline on the current one.
       const byId = new Map(e.items.map((i) => [i.id, i]));
       e.found.groups.forEach((ids, n) => {
-        const b = itemsBBox(ids.map((id) => byId.get(id)).filter((i): i is Item => !!i));
+        const b = e.found!.boxes?.[n] ?? itemsBBox(ids.map((id) => byId.get(id)).filter((i): i is Item => !!i));
         if (isEmptyBBox(b)) return;
         const a = worldToScreen(e.view, b.minX, b.minY);
         const c = worldToScreen(e.view, b.maxX, b.maxY);
@@ -1089,6 +1117,8 @@ export class Renderer {
         }
       }
     } else if (sb) {
+      const table = e.selectedTable(), cell = e.activeCell();
+      if (table && cell && !e.readOnly) this.drawActiveCell(ctx, this.measuredTable(table), cell);
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = ACCENT;
       ctx.setLineDash([5, 4]);
@@ -1119,6 +1149,23 @@ export class Renderer {
       ctx.textBaseline = "middle";
       ctx.fillText(text, x + 7, y + 11.5);
     }
+  }
+
+  /** A soft frame on the cell that the table's buttons act on. */
+  private drawActiveCell(ctx: CanvasRenderingContext2D, t: TableItem, cell: CellAt): void {
+    const b = cellBox(t, cell);
+    const { view } = this.editor;
+    const mid = worldToScreen(view, t.x + t.w / 2, t.y + t.h / 2);
+    ctx.save();
+    ctx.translate(mid.x, mid.y);
+    ctx.rotate(t.rot ?? 0);
+    const x = (b.x - t.x - t.w / 2) * view.zoom, y = (b.y - t.y - t.h / 2) * view.zoom;
+    ctx.fillStyle = "rgba(116, 102, 232, 0.08)";
+    ctx.fillRect(x, y, b.w * view.zoom, b.h * view.zoom);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = ACCENT;
+    ctx.strokeRect(x, y, b.w * view.zoom, b.h * view.zoom);
+    ctx.restore();
   }
 
   /** Draw items scaled to fit a small canvas (Layers panel previews). */
@@ -1154,7 +1201,7 @@ export class Renderer {
     const minW = 1.4 / k;
     for (const it of paintOrder(items)) {
       if (it.type === "stroke" && it.width < minW) this.drawItem(ctx, { ...it, width: minW, brush: undefined });
-      else if (it.type === "shape" && it.width < minW) this.drawItem(ctx, { ...it, width: minW });
+      else if ((it.type === "shape" || it.type === "table") && it.width < minW) this.drawItem(ctx, { ...it, width: minW });
       else this.drawItem(ctx, it);
     }
   }

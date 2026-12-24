@@ -61,6 +61,12 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <a href="https://whitey-app.vercel.app/#plan"><img src="website/media/plan-drawn.jpg" width="720" alt="A day trip flowchart in Whitey with hand-drawn shapes, pencil shading and handwritten labels"></a>
 </p>
 
+**Tables** · Choose Table in Shapes and start typing. Tab goes to the next cell and rows grow with your words. Color a cell, a row or a column, switch to Hand-drawn, or paste cells from Excel or a Markdown table.
+
+<p align="center">
+  <a href="https://whitey-app.vercel.app/#plan"><img src="website/media/plan-table.jpg" width="720" alt="A three-day trip plan in Whitey as a table with colored cells, and a hand-drawn packing table below it"></a>
+</p>
+
 **Handwriting** · Find searches your pen writing on Windows, Android and Linux, on your own device. Windows uses its installed Handwriting feature (English). Android asks before a one-time download. The Linux app includes its reader. Clear writing works best.
 
 **Your files** · Whitey saves boards and backups on your device. To switch devices, choose **Boards & backups → Device handoff**, transfer the file and compare the codes. Each copy is independent. Before uninstalling, choose **Boards & backups → Back up all boards** to keep every board, My Stuff, scripts and your preferences in one file.

@@ -8,6 +8,7 @@ import { sanitizeItem } from "./document";
 import { followTargets, remapConnections } from "./connectors";
 import { itemBBox, translateItem } from "./geometry";
 import { newId } from "./ids";
+import { tableToText } from "./table";
 import { isHidden, type BBox, type Item } from "./types";
 
 /** Clipboard type for items copied inside Whitey (WebView2 keeps custom types for same-app paste). */
@@ -111,10 +112,10 @@ export function pasteOffset(pasted: readonly Item[], existing: readonly Item[], 
   return 50 * step;
 }
 
-/** The plain text inside items (notes and text layers, and link cards' addresses), for pasting into other apps. */
+/** The plain text inside items (notes and text layers, tables with a tab between cells, and link cards' addresses), for pasting into other apps. */
 export function plainTextOf(items: readonly Item[]): string {
   return items
-    .map((it) => (it.type === "note" || it.type === "text" ? it.text.trim() : it.type === "link" ? it.url : ""))
+    .map((it) => (it.type === "note" || it.type === "text" ? it.text.trim() : it.type === "link" ? it.url : it.type === "table" ? tableToText(it) : ""))
     .filter(Boolean)
     .join("\n\n");
 }

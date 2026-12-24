@@ -104,7 +104,7 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
 
     // A keyboard user activates the focused button with Space. Only the canvas should pan.
     if (combo === "Space" && target.closest?.("button, [role=tab]")) return;
-    if (!target.closest?.("button, [role=tab], [contenteditable=true]") && ui.maps.key(e)) return;
+    if (!target.closest?.("button, [role=tab], [contenteditable=true]") && (ui.maps.key(e) || ui.tables.key(e))) return;
     if (combo === "Space") {
       if (!input.spaceHeld) {
         input.spaceHeld = true;

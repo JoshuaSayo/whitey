@@ -838,6 +838,18 @@ A long line with a heavy brush froze the Xiaomi for about half a second when the
 - Tips are tried at the size drawing uses. A fixed size made marks look finer in the test than on the board.
 - No format change: the numbers stay within what 0.2.8 reads.
 
+## D119. Tables (2026-12-24)
+
+Josh asked for tables after the Excalidraw research, where they are one of the most wanted missing features. He wants them hand-drawn or clean, and customizable.
+
+- **One item per table.** Cells aren't items of their own, so moving, layers, undo and copying work as for anything else, and connectors attach to the table.
+- **In Shapes and Add, not on the toolbar.** The options appear on the bar of a selected table only.
+- **Cells keep what is typed.** The text is saved as is, so formulas can come later without changing the format again. Formulas come next and LaTeX after that, as its own feature.
+- **Rows fit their words, columns don't.** A row made taller by hand stays taller. Other rows shrink again when words go.
+- **Colors are the sticky note papers and soft versions of the palette**, so the words stay readable. Line color is the Color button that shapes have.
+- **Hand-drawn follows the switch** (D114), with Caveat for the words.
+- **Pasted text becomes a table only when it is clearly one**: at least two columns with the same number of tabs on each line, or a Markdown table. An indented list stays text.
+
 ## D120. Ready-made rows of comic panels (2026-12-24)
 
 The Excalidraw research turned up ready-made comic pages in its Obsidian plugin. Whitey has rows instead of pages, because a webtoon scrolls and grows one row at a time. The plugin is AGPL, so the nine rows are Whitey's own and none of its code or pages were used.
@@ -847,4 +859,4 @@ The Excalidraw research turned up ready-made comic pages in its Obsidian plugin.
 - **It fits what is there.** A row takes the strip's width, border color, border width and round corners. The dashed border of the Webtoon episode template, or a frame, grows to hold it.
 - **Space above a row** is 160 at a width of 800, the same as adding a single panel from the reader. Space above row in the panel editor changes it afterwards.
 - **The tool in hand stays on** and nothing gets selected, so the next stroke draws in the new panel.
-- **No format change.** Rows become ordinary panels, which 0.2.11 opens too.
+- **No format change.** Rows become ordinary panels.

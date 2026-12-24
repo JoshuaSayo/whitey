@@ -10,6 +10,7 @@ export function similarKind(it: Item): string | undefined {
     case "stroke": return it.highlight ? "Highlighter marks" : "Pen strokes";
     case "image": return "Pictures";
     case "link": return "Link cards";
+    case "table": return "Tables";
     case "pose": return it.pose.kind === "hand" ? "Hand guides" : "Body guides";
     case "text": return it.letter ? (it.letter.kind === "effect" ? "Sound effects" : "Balloons") : "Text boxes";
     case "shape":

@@ -6,14 +6,15 @@
 import { orderedFrames, type BoardFrame } from "./board-frames";
 import type { layoutNote } from "./checklist";
 import { hitTest, itemBBox, itemsBBox, isEmptyBBox, localBox, rotatePoint } from "./geometry";
+import { cellBox } from "./table";
 import { inkTextMatches, type InkEntry } from "./ink";
 import { isHidden, type BBox, type Item, type LinkItem, type NoteItem, type TextItem } from "./types";
 
 export interface FindMatch {
-  /** The note or text box id, or "ink:" + the line's first stroke id. */
+  /** The note or text box id, "ink:" + the line's first stroke id, or a table's id with the row and column. */
   id: string;
   /** "ink" is handwriting, matched against the recognizer's best guesses. */
-  kind: "note" | "text" | "link" | "ink" | "connector" | "frame" | "shape";
+  kind: "note" | "text" | "link" | "ink" | "connector" | "frame" | "shape" | "table";
   /** The items to highlight and fly to (one note or text box, or the strokes of a written line). */
   ids: string[];
   bbox: BBox;
@@ -67,6 +68,20 @@ export function findMatches(items: readonly Item[], query: string, ink: readonly
     }
     if (it.type === "shape" && it.label && normalizeForFind(it.label).includes(q)) {
       hits.push({ id: it.id, kind: "shape", ids: [it.id], bbox: itemBBox(it), snippet: snippetAround(it.label, query) });
+    }
+    if (it.type === "table") {
+      it.cells.forEach((cells, row) => cells.forEach(({ text }, col) => {
+        if (!normalizeForFind(text).includes(q)) return;
+        const { x, y, w, h } = cellBox(it, { row, col });
+        const { x: cx, y: cy } = rotatePoint(x + w / 2, y + h / 2, it.x + it.w / 2, it.y + it.h / 2, it.rot ?? 0);
+        const c = Math.abs(Math.cos(it.rot ?? 0)), s = Math.abs(Math.sin(it.rot ?? 0));
+        const dx = (w * c + h * s) / 2, dy = (w * s + h * c) / 2;
+        hits.push({
+          id: `${it.id}:${row}:${col}`, kind: "table", ids: [it.id], snippet: snippetAround(text, query),
+          bbox: { minX: cx - dx, minY: cy - dy, maxX: cx + dx, maxY: cy + dy },
+        });
+      }));
+      continue;
     }
     if (!searchable(it)) continue;
     const text = findText(it);
