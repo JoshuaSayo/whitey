@@ -555,6 +555,8 @@ const SHARPEN_MS = 12;
 /** The same while she is still zooming in, for pictures stretched more than STRETCH times. */
 const ZOOMING_MS = 4;
 const STRETCH = 1.4;
+/** The same while she zooms out, for pictures this many times too big. */
+const TOO_BIG = 2;
 /** Time one frame may spend on strokes that have none yet, before the rest wait as a simple line. */
 const FIRST_MS = 60;
 /** A canvas off the screen with no more pixels than this is a preview, not an export. */
@@ -639,15 +641,16 @@ function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElem
   if (had && had.scale >= scale * 0.999) {
     const fits = had.scale <= scale * MOST || had.by !== canvas;
     if (!fits && !still) drawAgain(SETTLE_MS + 10);
-    if (fits || !still) return use(had);
+    // Android can't shrink it smoothly, so there a few are made again on the way.
+    if (fits || (!still && !(ANDROID && had.scale > scale * TOO_BIG && spent <= ZOOMING_MS))) return use(had);
   }
   // A small preview paints its lines straight onto itself. A picture for each line of a full board, all at
   // once and with no frame between them, made the graphics process restart on a PC as the board opened.
   if (!onScreen && canvas.width * canvas.height <= PREVIEW) return null;
   // While she zooms, a softer picture now beats a sharp one after a pause. Exports always get sharp ones.
-  // Stretched too far it is blurry enough to notice, so a few of those are made again on the way.
-  const blurry = !!had && had.scale * STRETCH < scale;
-  if (onScreen && (had ? (still ? spent > SHARPEN_MS : !blurry || spent > ZOOMING_MS) : spent > first)) {
+  // Stretched or shrunk too far it is blurry or jagged enough to notice, so a few are made again on the way.
+  const worn = !!had && (had.scale * STRETCH < scale || had.scale > scale);
+  if (onScreen && (had ? (still ? spent > SHARPEN_MS : !worn || spent > ZOOMING_MS) : spent > first)) {
     drawAgain(still ? 0 : SETTLE_MS + 10);
     return had ? use(had) : "wait";
   }
@@ -731,7 +734,8 @@ export function drawBrush(ctx: CanvasRenderingContext2D, s: StrokeItem, last = t
   } else if (picture) {
     const b = itemBBox(s);
     // Much too big for a moment, while she zooms out: without this its edges look jagged.
-    if (picture.scale > Math.hypot(m.a, m.b) * MOST) ctx.imageSmoothingQuality = "medium";
+    // Not on Android: on a Xiaomi (Mali-G52) that left small blocks in the paint now and then.
+    if (!ANDROID && picture.scale > Math.hypot(m.a, m.b) * MOST) ctx.imageSmoothingQuality = "medium";
     ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);
   } else if (slow && (ctx.globalAlpha < 1 || lifts || built?.multiply || (typeof s.brush === "object" && s.brush.grain))) {
     // Overlapping stamps must build up on their own before they meet the board.

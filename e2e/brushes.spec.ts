@@ -606,3 +606,35 @@ test("on Android the board is never multiplied, and writing under a highlighter 
   expect(under[1]).toBe(under[0]);
   await context.close();
 });
+
+test("on Android brush lines get smaller pictures while zooming out, without smooth shrinking", async ({ browser }) => {
+  const context = await browser.newContext({ userAgent: "Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36 Chrome/159.0 Mobile Safari/537.36" });
+  const page = await context.newPage();
+  await open(page);
+  const [smooth, widest] = await page.evaluate(async () => {
+    const { editor: ed } = (window as any).whitey;
+    ed.setView({ x: 0, y: 0, zoom: 2 });
+    ed.commit([{ id: "z", type: "stroke", color: "#26262e", width: 20, pressure: false, brush: "lace", points: [60, 100, 0.5, 260, 130, 0.5] }], "Test");
+    ed.selection = new Set();
+    await new Promise((r) => setTimeout(r, 400));
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    let smooth = 0, last = 0;
+    CanvasRenderingContext2D.prototype.drawImage = function (this: any, ...a: any[]) {
+      if (this.canvas.isConnected) {
+        last = a[0].width;
+        if (this.imageSmoothingQuality !== "low") smooth++;
+      }
+      return (draw as any).apply(this, a);
+    };
+    for (let i = 1; i <= 40; i++) {
+      ed.setView({ x: 0, y: 0, zoom: 2 * 0.96 ** i });
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    CanvasRenderingContext2D.prototype.drawImage = draw;
+    return [smooth, last / (200 * 2 * 0.96 ** 40 * devicePixelRatio)];
+  });
+  expect(smooth).toBe(0);
+  // Kept from the start it would be about 6 times as wide as the line on the screen.
+  expect(widest).toBeLessThan(3);
+  await context.close();
+});
