@@ -2,7 +2,7 @@
 
 To refresh the phone controls, multi-selection in Layers and the two **Semantic Zoom** previews, build the app and run `node website/capture/daily.cjs`. It opens the public Night Class board offline in a clean browser. The Frame contents preview uses a temporary copy with two loose lines in Saturn’s rings and one star crossing the page edge. Check that Layers shows the three notes in Talk plan, with two selected and both Move and Group visible, that the phone selection tools fit, that all six frame names are readable on both screens and that the labels leave the drawings clear. Change the image revision in the page and preview checks when replacing a cached screenshot.
 
-The [public website](https://whitey-app.vercel.app/) is a static page. Vercel serves `website/` as the root with no build step. The editor and desktop installer are separate.
+The [public website](https://whitey-app.vercel.app/) is a static page with one small function for the suggestion form. Vercel serves `website/` as the root with no build step. The editor and desktop installer are separate.
 
 ## Preview and check
 
@@ -22,6 +22,7 @@ node website/capture/check.cjs
 node website/capture/flowchart.cjs
 node website/capture/journey.cjs
 node website/capture/ink.cjs
+node website/capture/suggest.cjs
 ```
 
 Set `PW_CHANNEL=chrome` to use installed Chrome. In PowerShell use `$env:PW_CHANNEL = "chrome"`. Set `SITE_URL` to change the preview origin, including the trailing slash. The checks stub the GitHub response, including offline behavior. They never run an installer.
@@ -155,6 +156,23 @@ To regenerate the original recorded clips, install ffmpeg and run `npm i --no-sa
 ## Deploy on Vercel
 
 The project uses `JoshuaSayo/whitey`, Root Directory `website`, Framework Preset **Other**, and an empty build command. The production branch is `main`. Vercel previews pull requests. `vercel.json` configures clean URLs, media caching, response headers and the site-specific ignore command.
+
+## Suggestion form
+
+**Got an idea?** at `#ideas` posts to `api/suggest.mjs`, a Vercel function that emails the idea through [Resend](https://resend.com). It stores nothing itself. The form also works without JavaScript.
+
+Set these in the Vercel project's environment variables, then redeploy.
+
+| Name | Value |
+| --- | --- |
+| `RESEND_API_KEY` | A Resend key with sending access only |
+| `SUGGESTIONS_TO` | The address that receives ideas |
+
+This repository is public, so never write either value in the code, docs or an issue. The sender is `onboarding@resend.dev`, which can only email the address the Resend account was opened with. To send elsewhere, verify a domain in Resend and change `from`.
+
+Spam is limited by a hidden field, an origin check, a two-link limit and three ideas per visitor every 10 minutes on each server instance. Without the two values, or if Resend is down, visitors keep their text and see a link to GitHub. The function's log says what went wrong without the idea or any address.
+
+`capture/suggest.cjs` checks the function and the form with a stand-in for Resend, so it never sends email. The local preview server doesn't run the function.
 
 ## Artwork
 

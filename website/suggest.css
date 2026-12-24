@@ -1,0 +1,44 @@
+/* A page from the sketchbook for ideas. Colors come from styles.css and night.css. */
+.ideas { display: grid; grid-template-columns: 37% 1fr; text-align: left; align-items: start; padding-top: 0; scroll-margin-top: 30px }
+.ideas > div > p { margin-top: 17px; max-width: 30ch; color: var(--gray); letter-spacing: -.014em }
+.ideas > div > svg { width: min(74%, 230px); margin-top: 22px; stroke-width: 3.1; color: var(--outline) }
+.idea-card { padding: 30px 32px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel, white) }
+.idea-card label, .idea-card legend { display: block; padding: 0; font-weight: 610; letter-spacing: -.02em }
+.idea-card :is(label, legend) small { color: var(--gray); font-size: 14px; font-weight: 400 }
+.idea-card textarea, .idea-card input[type=email] {
+  display: block; width: 100%; margin: 8px 0 22px; padding: 12px 14px;
+  font: inherit; color: var(--text); background: var(--page);
+  border: 1px solid var(--edge, #8d8b98); border-radius: 12px;
+}
+.idea-card textarea { min-height: 132px; resize: vertical }
+.idea-card ::placeholder { color: var(--gray); opacity: 1 }
+.idea-card fieldset { margin: 0 0 22px; padding: 0; border: 0; min-width: 0 }
+.idea-devices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+.idea-devices label { position: relative; cursor: pointer; font-size: 15px; font-weight: 540 }
+.idea-devices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+.idea-devices span { display: flex; align-items: center; min-height: 44px; padding: 8px 15px; border: 1px solid var(--edge, #8d8b98); border-radius: 12px }
+.idea-devices input:hover + span { background: var(--wash) }
+.idea-devices input:checked + span { background: var(--wash); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent) }
+.idea-devices input:focus-visible + span { outline: 3px solid #3a64ba; outline-offset: 3px }
+[data-theme=night] .idea-devices input:focus-visible + span { outline-color: #ffce80 }
+.idea-check { position: absolute; left: -9999px }
+.idea-card .btn:disabled { opacity: .6 }
+.idea-card [role=status]:not(:empty) { margin-top: 16px; font-weight: 560 }
+.idea-card .idea-fallback { margin-top: 4px }
+.idea-card a { color: var(--plum, #5633bf); text-decoration: underline; text-underline-offset: .16em }
+.idea-card .idea-privacy { margin-top: 18px; font-size: 14px; color: var(--gray) }
+#idea-thanks { text-align: center; padding-block: 56px }
+#idea-thanks p { margin: 12px auto 24px; max-width: 40ch; color: var(--gray) }
+#idea-thanks .btn { margin-inline: auto }
+#idea-thanks:focus { outline: none }
+@media (max-width: 850px) {
+  .ideas { grid-template-columns: 1fr; gap: 26px }
+  .ideas > div > p { max-width: 52ch }
+  .ideas > div:first-child { text-align: center }
+  .ideas > div:first-child > :is(p, svg) { margin-inline: auto }
+  .ideas > div > svg { width: 150px }
+}
+@media (max-width: 660px) {
+  .idea-card { padding: 22px 18px }
+  .idea-card .btn { width: 100% }
+}

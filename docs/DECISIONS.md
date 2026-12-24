@@ -791,3 +791,12 @@ Josh's girlfriend loves Excalidraw. He liked a mockup of Whitey's shapes in that
 - **Shapes are kept as pictures.** Drawing the wobbly outline and shading again in every frame made a board of 300 shapes slow on Josh's PC: 19 to 36 frames per second, against 60 for clean shapes. Keeping only the shading was not enough, because the outlines cost as much. A closed shape that stays the same is now painted once and reused, with the pictures that textured brushes use. It is made again when the zoom changes much, so it stays sharp. Labels, lines, arrows and connectors are still drawn fresh. A see-through shape keeps only its shading, because the shading shows through its outline. Exports paint everything directly. On Android the pictures stay canvases instead of image bitmaps: in a test on a Xiaomi, 300 small bitmaps ran at 5 frames per second and 300 canvases at 60. They also stay out of the graphics chip (`willReadFrequently`): 40 canvases of 190 × 125 pixels ran at 32 on the chip and 60 in ordinary memory. Brush pictures do the same.
 - **Left as they are:** pen strokes, held triangles (they stay ink with straight sides), shapes held with a textured brush, frames and comic panels.
 - Format 21.
+
+## D116. Ideas from the website go to an email inbox (2026-12-24)
+
+Josh asked whether the website should have a suggestion box or a small forum. A forum needs accounts and moderation and looks empty until many people use it, so the site gets a short form instead. Only Josh sees what people send.
+
+- **Resend, through one Vercel function.** Josh picked this over a form service whose key sits in the page, and over showing an email address. The address and key live in Vercel's settings because this repository is public.
+- **Little to fill in.** Only the idea is required. Device and email are optional, and the note under the button says who delivers the message and for how long it is kept.
+- **Spam** is held back without a captcha: see [the website guide](../website/README.md#suggestion-form). Resend's free daily limit is the hard stop.
+- This is the one exception to the static site in D15. The app itself still sends nothing.

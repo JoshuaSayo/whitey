@@ -105,7 +105,7 @@ For the Android toolchain, emulator and APK builds, see [Android development](do
 [![Whitey CI](https://github.com/JoshuaSayo/whitey/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JoshuaSayo/whitey/actions/workflows/ci.yml)
 
 - **Found a bug?** Check the [known issues](docs/KNOWN_ISSUES.md), then [report the bug](https://github.com/JoshuaSayo/whitey/issues/new?template=bug_report.yml) with the Whitey version, device and steps to reproduce it. Use a sample board to keep personal notes out of public reports.
-- **Have an idea?** [Suggest a change](https://github.com/JoshuaSayo/whitey/issues/new?template=idea.yml) and tell us what you were trying to do. Discuss larger changes before starting a patch.
+- **Have an idea?** [Send it from the website](https://whitey-app.vercel.app/#ideas), no account needed, or [suggest it here](https://github.com/JoshuaSayo/whitey/issues/new?template=idea.yml) and tell us what you were trying to do. Discuss larger changes before starting a patch.
 - **Writing code or docs?** Read the [contributing guide](CONTRIBUTING.md). Start with the [architecture](docs/ARCHITECTURE.md) for the editor or the [website guide](website/README.md) for the demos.
 
 Look for board data in [`src/model`](src/model), operating system calls in [`src/platform`](src/platform) and native storage in [`src-tauri/src`](src-tauri/src).
