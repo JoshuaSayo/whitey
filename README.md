@@ -53,6 +53,8 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <br><sub><a href="https://whitey-app.vercel.app/#draw">Watch it being painted</a></sub>
 </p>
 
+**Comics** · Open Menu > Comics & replay > Panel layouts and tap a row of panels. It lands below your last one, ready to draw in. Add balloons from a script, then check the pacing in the phone reader.
+
 **Hand-drawn shapes** · Turn on Hand-drawn in Shapes for wobbly boxes, arrows and connectors with pencil-style shading and handwritten labels. Every shape is drawn a little differently.
 
 <p align="center">

@@ -363,7 +363,7 @@ export class WhiteyApp implements AppActions {
       showSpots: () => this.ui.showSpotsMenu(),
       openReplay: () => this.openReplay(),
       openReader: () => this.studio("reader"),
-      openComics: () => this.comics("draw"),
+      openComics: (page) => this.comics(page ?? "draw"),
       openPoses: () => this.poses(),
       openAcademy: () => this.academy(),
       openAids: () => this.guides(),

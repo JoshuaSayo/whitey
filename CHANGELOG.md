@@ -2,6 +2,12 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## Next
+
+- Ready-made comic panels: open Menu > Comics & replay > Panel layouts and tap a row. It lands below your last panel at the same width, so you can stack a whole episode in a few taps.
+- There are nine rows, from one wide panel to slanted, stepped and big-and-small ones. Drag a row to put it anywhere else.
+- They are normal panels. Draw inside one, cut it, change its border or the space above it, and read the strip in Panels & reader.
+
 ## 0.2.11
 
 - Lifting the pen after a long line with a heavy brush no longer freezes the board for a moment. You can go straight on to the next line.

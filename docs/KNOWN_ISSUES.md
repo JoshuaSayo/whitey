@@ -179,6 +179,7 @@ The tracing demo reveals a drawing beneath a picture. Paste sample link cycles t
 
 - Update all devices for newly saved boards. Editable files retain original pictures. Share a rendered PNG for just the visible artwork. Masked objects are rasterized in SVG. Other unmasked instances of the same picture can still show their own visible area.
 - The reader includes visible panels and their attached artwork, including intentional overflow. Use Clip to include existing loose artwork. You can cut an upright rectangular frame or its cut pieces again. Ellipses and rotated frames cannot be split. Space above row moves the selected row and following visible panels with their attached art. Overlapping rows or locked artwork can prevent that adjustment. Drawings spanning a divider become independent copies.
+- **Panel layouts** add a row at the end of a strip only. To put one in the middle, raise Space above row on the panel below, then drag a row into the gap. In frame focus the frame doesn't grow, so a row can land below its edge.
 - Recorded clips can show earlier changes. Protected pictures use the latest crop and a panel-bound picture may appear at its final position. Review the rendered clip before sharing.
 - Export size depends on memory and encoders. If a strip is too tall, choose slices. For very long episodes use a smaller width or individual panels.
 

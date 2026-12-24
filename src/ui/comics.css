@@ -174,7 +174,30 @@
   justify-content: center;
   gap: 14px;
 }
+.row-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.row-picks button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.row-picks svg {
+  width: 100%;
+  height: 52px;
+  fill: #f0ebff;
+  stroke: #29223e;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+.row-picks polygon {
+  vector-effect: non-scaling-stroke;
+}
 .cues button,
+.row-picks button,
 .place-entry {
   touch-action: pan-y;
   overflow-wrap: anywhere;
@@ -305,6 +328,7 @@ dialog:has(.letter-dialog) {
     padding-block: 7px;
   }
   .comic-shelf .cues button,
+  .comic-shelf .row-picks button,
   .comic-shelf .place-entry {
     touch-action: none;
   }
@@ -333,11 +357,16 @@ dialog:has(.letter-dialog) {
     font-size: 11px;
   }
   .comic-shelf .cues,
+  .comic-shelf .row-picks,
   .comic-shelf .stash {
     padding-right: 16px;
   }
 }
 @media (max-height: 440px) {
+  /* The shelf is beside the board here, so a drag goes sideways and the list can still scroll. */
+  .comic-shelf .row-picks button {
+    touch-action: pan-y;
+  }
   .comic-shelf {
     top: 8px;
     bottom: auto;

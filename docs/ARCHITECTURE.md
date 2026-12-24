@@ -134,6 +134,7 @@ Drawing, document state, persistence, OS integration and updating are separate m
 - **Input safety.** One pointer drives a gesture at a time (extra pointers are ignored), the pointer is captured, a lost capture ends the gesture, temporary tools (Space-pan, pen eraser end) never change the selected tool, and a tap outside an open note only closes it.
 
 - **Dialogue and lettering (D59).** Text items can carry validated lettering. The editor resolves tail links on the same immutable update as connectors. The painter draws text, borders and motion marks together. The reader indexes bounding boxes by height, loads thumbnails on demand and computes cuts in output pixels. Preview and export use the same plan. `src/platform/comics.ts` stores script drafts by tab ID and reusable artwork in separate IndexedDB stores on the device.
+- **Panel layouts (D120).** `src/model/panel-rows.ts` holds the nine rows as corner points and finds the place for a new one. The same points draw the buttons in Comic tools. A placed row is ordinary panels.
 - **Crop and panels (D58).** The pure model owns crop transforms, hit tests, panel membership, splitting, slice bounds and ZIP assembly. The renderer applies panel clipping in board space and crops in picture space. The reader uses the same drawing path for the visible viewport and each PNG slice. Only exports allocate full output surfaces. Picture decoding is queued and stale loads are ignored after board changes.
 
 ## Data and file format

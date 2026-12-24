@@ -104,6 +104,8 @@ export function buildMainMenu(menu: HTMLElement, a: AppActions, options: MenuOpt
   if (!options.readOnly) {
     comics.commands.unshift({
       icon: "dialogue", label: "Lettering, script & My Stuff", terms: "speech bubbles balloons comics", run: () => a.comics("draw"),
+    }, {
+      icon: "panels", label: "Panel layouts", terms: "comics webtoon rows ready-made page grid", run: () => a.comics("panels"),
     });
     workspace.commands.unshift({
       icon: "palette", label: "QuickMenu", terms: "quick pen menu", run: () => a.quick.open(innerWidth / 2, innerHeight / 2),

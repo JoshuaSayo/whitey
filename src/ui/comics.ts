@@ -1,5 +1,5 @@
 import { isBoardFrame } from "../model/board-frames";
-import { screenToWorld, visibleWorldRect } from "../editor/camera";
+import { clampZoom, screenToWorld, visibleWorldRect, worldToScreen } from "../editor/camera";
 import { suggestPlacement } from "../model/placement";
 import { planSection } from "../model/section";
 import { reviewSection } from "./section-review";
@@ -10,6 +10,7 @@ import { lettered, parseScript, styles } from "../model/lettering";
 import { captureInPanel, isPanel } from "../model/masks";
 import { newId } from "../model/ids";
 import { parseClip, serializeClip, translateAll, withNewIds } from "../model/paste";
+import { addRow, PANEL_ROWS, ROW_WIDTH, rowHeight, type PanelRow } from "../model/panel-rows";
 import { isHidden, type Item, type Vec } from "../model/types";
 import { shelf, type LibraryEntry, type ScriptDraft } from "../platform/comics";
 import { thumbnailDataUrl } from "./preview";
@@ -18,7 +19,7 @@ import { destination, editLetter, fontMenu, placeCue } from "./lettering";
 import { ICONS } from "./icons";
 import "./comics.css";
 
-export type Page = "draw" | "script" | "library";
+export type Page = "panels" | "draw" | "script" | "library";
 function button(body: string, action: () => void, name?: string) {
   const b = document.createElement("button");
   b.type = "button";
@@ -83,9 +84,9 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
   document.querySelector<HTMLButtonElement>(".comic-shelf .close-shelf")?.click();
   const root = document.createElement("aside");
   root.className = "comic-shelf";
-  root.setAttribute("aria-label", "Dialogue and My Stuff");
+  root.setAttribute("aria-label", "Comic tools");
   root.innerHTML = `<header>${ICONS.dialogue}<strong>Comic tools</strong><button class="close-shelf" aria-label="Close comic tools">${ICONS.close}</button></header>
- <nav aria-label="Comic tools"><button>Lettering</button><button>Script</button><button>My Stuff</button></nav>
+ <nav aria-label="Comic pages"><button>Panels</button><button>Lettering</button><button>Script</button><button>My Stuff</button></nav>
  <section></section><small class="shelf-status" role="status"></small>`;
   const area = root.querySelector("section")!,
     message = root.querySelector<HTMLElement>(".shelf-status")!;
@@ -111,6 +112,49 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
   };
   root.onpaste = root.oncopy = root.oncut = (e) => e.stopPropagation();
   document.body.append(root);
+  /** Slide the board so the row sits in the part the shelf and the toolbar leave free. */
+  function showRow(row: readonly Item[], first: boolean) {
+    const inset = d.ui.chromeInsets();
+    const shelfBox = root.getBoundingClientRect();
+    const free = { left: inset.left, top: inset.top, right: ed.viewportW - inset.right, bottom: ed.viewportH - inset.bottom };
+    if (shelfBox.width > ed.viewportW * 0.8) free.bottom = Math.min(free.bottom, shelfBox.top - 8);
+    else free.right = Math.min(free.right, shelfBox.left - 8);
+    const w = Math.max(1, free.right - free.left),
+      h = Math.max(1, free.bottom - free.top);
+    const b = itemsBBox(row),
+      bw = b.maxX - b.minX,
+      bh = b.maxY - b.minY;
+    // Fit the width only. Fitting a tall row would leave the rows after it tiny.
+    const zoom = clampZoom(Math.min(first ? 1 : ed.view.zoom, (w * 0.94) / bw));
+    const start = worldToScreen(ed.view, b.minX, b.minY),
+      end = worldToScreen(ed.view, b.maxX, b.maxY);
+    if (zoom === ed.view.zoom && start.x >= free.left && start.y >= free.top && end.x <= free.right && end.y <= free.bottom) return;
+    // A row taller than the free space starts at its top.
+    const top = free.top + Math.max(h * 0.03, (h - bh * zoom) / 2);
+    ed.glideTo({ zoom, x: (b.minX + b.maxX) / 2 - (free.left + free.right) / 2 / zoom, y: b.minY - top / zoom }, 350);
+  }
+  function rows() {
+    area.innerHTML = '<p>Tap to add below your last panel, or drag it.</p><div class="row-picks"></div>';
+    const picks = area.querySelector(".row-picks")!;
+    const put = (row: PanelRow, at?: Vec) => {
+      if (ed.readOnly) return;
+      const view = visibleWorldRect(ed.view, ed.viewportW, ed.viewportH);
+      const { items, added, first } = addRow(ed.interactionItems, row, view, { selected: ed.selection, at });
+      // In a focused frame the rest of the board is left out of that list.
+      const changed = new Map(items.map((i) => [i.id, i]));
+      ed.commit([...ed.items.map((i) => changed.get(i.id) ?? i), ...added], "Add panels");
+      if (!at) showRow(added, first);
+      message.textContent = "Added. Tap another row to keep going.";
+    };
+    for (const row of PANEL_ROWS) {
+      const b = button(row.name, () => put(row));
+      const shapes = row.panels.map((c) => `<polygon points="${c.join(" ")}"/>`).join("");
+      b.insertAdjacentHTML("afterbegin", `<svg viewBox="-12 -12 ${ROW_WIDTH + 24} ${rowHeight(row) + 24}" aria-hidden="true">${shapes}</svg>`);
+      draggable(d, b, (p) => put(row, p));
+      picks.append(b);
+    }
+    message.textContent = "Lines you start inside a panel stay inside it.";
+  }
   function draw() {
     area.innerHTML = '<p>Choose a balloon, or give a sound its own lettering.</p><div class="bubble-picks"></div>';
     const picks = area.querySelector(".bubble-picks")!;
@@ -412,6 +456,7 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
     message.textContent = "Saved locally across boards. Tap or drag to reuse.";
     show();
   }
+  const pages: readonly Page[] = ["panels", "draw", "script", "library"];
   const tabs = root.querySelectorAll<HTMLButtonElement>("nav button");
   function switchPage(next: Page) {
     const n = ++revision;
@@ -419,10 +464,11 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
     message.textContent = "";
     area.replaceChildren();
     area.scrollTop = 0;
-    tabs.forEach((b, i) => (b.ariaPressed = String(["draw", "script", "library"][i] === next)));
-    if (next === "draw") draw();
+    tabs.forEach((b, i) => (b.ariaPressed = String(pages[i] === next)));
+    if (next === "panels") rows();
+    else if (next === "draw") draw();
     else void (next === "script" ? script(n) : library(n)).catch(fail);
   }
-  tabs.forEach((b, i) => (b.onclick = () => switchPage((["draw", "script", "library"] as const)[i])));
+  tabs.forEach((b, i) => (b.onclick = () => switchPage(pages[i])));
   switchPage(page);
 }

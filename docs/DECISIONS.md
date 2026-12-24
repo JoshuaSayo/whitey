@@ -837,3 +837,14 @@ A long line with a heavy brush froze the Xiaomi for about half a second when the
 - **Graphite ink** had marks nearly twice too big, because Procreate scatters far more stamps than ours can. Import now measures how big the marks in the middle of a line are (`lineMarks`). When ours are bigger it also tries tips made of smaller, spread-out copies, and keeps one if the line gets closer.
 - Tips are tried at the size drawing uses. A fixed size made marks look finer in the test than on the board.
 - No format change: the numbers stay within what 0.2.8 reads.
+
+## D120. Ready-made rows of comic panels (2026-12-24)
+
+The Excalidraw research turned up ready-made comic pages in its Obsidian plugin. Whitey has rows instead of pages, because a webtoon scrolls and grows one row at a time. The plugin is AGPL, so the nine rows are Whitey's own and none of its code or pages were used.
+
+- **In Comic tools, not on the toolbar.** The rows are the first tab there. Menu > Comics & replay > Panel layouts opens it, and it stays open so rows can be tapped one after another.
+- **Below the last panel.** That is the strip with a selected panel, else the one with the newest panel in view, else the newest on the board. Panels that share some width count as one strip, so two episodes side by side stay apart. Captions and sketches under the strip are stepped over.
+- **It fits what is there.** A row takes the strip's width, border color, border width and round corners. The dashed border of the Webtoon episode template, or a frame, grows to hold it.
+- **Space above a row** is 160 at a width of 800, the same as adding a single panel from the reader. Space above row in the panel editor changes it afterwards.
+- **The tool in hand stays on** and nothing gets selected, so the next stroke draws in the new panel.
+- **No format change.** Rows become ordinary panels, which 0.2.11 opens too.

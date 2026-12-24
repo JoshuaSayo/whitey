@@ -143,7 +143,7 @@ test("the Menu has her five groups, and Release notes shows this version first",
   for (const [name, ...actions] of [
     ["Boards & backups", "All boards", "Backlinks", "Recent boards", "Save a copy", "Device handoff", "Restore a backup", "Back up all boards", "Restore all boards", "Add PDF pages", "Frames to PDF"],
     ["View & layers", "Find on board", "Mini-map", "Saved places", "View layers", "Present"],
-    ["Comics & replay", "Lettering, script & My Stuff", "Panels & reader", "Time-lapse"],
+    ["Comics & replay", "Lettering, script & My Stuff", "Panel layouts", "Panels & reader", "Time-lapse"],
     ["Workspace", "QuickMenu", "Customize toolbar", "Hide the toolbar", "Board background", "Preferences"],
     ["Help & updates", "How to use Whitey", "Replay the welcome tour", "Check for updates", "Release notes", "About Whitey"],
   ]) {

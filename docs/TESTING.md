@@ -639,3 +639,10 @@ Record results here with the date, Windows version, XP-Pen model and driver vers
 - Checked Make Room cancellation, undo, scope, collision protection and a 2,400-item fixture. Exercised both connector end choices, ordinary arrows, checklist conversion from text and ink, tapping, saved state and SVG export. Checked PNG pixels, transparency, clipping, overflow, hidden work, clipboard fallback and a simulated Android chooser.
 - Visual review caught the outer frame dialog cutting off its right edge. Reopening after another dialog could also disconnect the thumbnail observer. Fixed both and added assertions for the outer bounds and immediate reopening. A follow-up run reused the previous preview as it shut down. With a fresh production preview all 51 affected scenarios passed. Rechecked desktop and 320 px captures, drag ordering and local guide links.
 - Rehearsed the previous production UI upgrading a format 14 board in Chrome. Both backup snapshots matched all 22 original strokes. Verified edit, save and reopen in format 15. Simulated update selection for both Android architectures at 320 × 600, 393 × 851 and 640 × 360. Physical device tests, installed Windows behavior, cross-app paste and pen hardware are separate checks.
+
+## Comic panel layouts · 2026-12-24
+
+- `src/model/panel-rows.test.ts` covers all nine rows, saving, stacking, strip choice, captions in the way, the template's border and frames. `e2e/panel-layouts.spec.ts` taps and drags rows, draws in one, undoes, adds one inside a focused frame, and uses three phone sizes.
+- Looked at in Chromium on the desktop, upright phone and sideways phone layouts.
+- In the Linux container: typecheck, 765 unit tests, 504 browser tests, Rust formatting, Clippy and 38 Rust tests passed.
+- **Not tested yet:** Whitey Test on Windows and on the Xiaomi, a pen and a real finger.

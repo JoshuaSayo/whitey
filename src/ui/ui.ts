@@ -123,7 +123,7 @@ export interface AppActions {
   poses(id?:string):void;
   academy(): void;
   guides(): void;
-  comics(page:"draw"|"script"|"library"|"edit",id?:string):void;
+  comics(page:"panels"|"draw"|"script"|"library"|"edit",id?:string):void;
   studio(mode: "crop" | "panel" | "reader"): void;
   togglePresent(): void;
   isPresenting(): boolean;
