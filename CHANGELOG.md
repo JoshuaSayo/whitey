@@ -2,7 +2,7 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
-## Next
+## 0.2.10
 
 - Boards, a new button beside the tabs, lists every board you have, open or closed. Click it again to hide the list. On a phone, tap your board's name.
 - Sort your boards into folders and star the ones you use most. Collections you made before are now folders.
