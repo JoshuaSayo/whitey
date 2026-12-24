@@ -625,7 +625,7 @@ function offSurface(w: number, h: number): { canvas: HTMLCanvasElement | Offscre
  * A picture of `b` for `scale`, null to paint it directly, or "wait" when this frame has done enough.
  * `key` is the same for everything that looks the same. A picture more than MOST times too big is made again.
  */
-function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => boolean, first = FIRST_MS): Kept | null | "wait" {
+function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => boolean, { first = FIRST_MS, shrink = ANDROID } = {}): Kept | null | "wait" {
   const now = performance.now();
   const had = kept.get(key);
   const onScreen = canvas.isConnected;
@@ -641,8 +641,8 @@ function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElem
   if (had && had.scale >= scale * 0.999) {
     const fits = had.scale <= scale * MOST || had.by !== canvas;
     if (!fits && !still) drawAgain(SETTLE_MS + 10);
-    // Android can't shrink it smoothly, so there a few are made again on the way.
-    if (fits || (!still && !(ANDROID && had.scale > scale * TOO_BIG && spent <= ZOOMING_MS))) return use(had);
+    // Android can't shrink a brush line smoothly, so there a few are made again on the way.
+    if (fits || (!still && !(shrink && had.scale > scale * TOO_BIG && spent <= ZOOMING_MS))) return use(had);
   }
   // A small preview paints its lines straight onto itself. A picture for each line of a full board, all at
   // once and with no frame between them, made the graphics process restart on a PC as the board opened.
@@ -694,6 +694,7 @@ const asked = new Set<string>();
  */
 export function drawKept(ctx: CanvasRenderingContext2D, key: string, b: BBox, draw: (ctx: CanvasRenderingContext2D) => void): void {
   // Something she is still resizing looks new every frame. Only what stays the same gets a picture.
+  // Clean lines look fine shrunk for a moment. Making 300 shapes again on the way slowed a zoom on a Xiaomi.
   const again = asked.has(key);
   if (!again) {
     if (asked.size >= 5000) asked.clear();
@@ -701,7 +702,7 @@ export function drawKept(ctx: CanvasRenderingContext2D, key: string, b: BBox, dr
   }
   const m = ctx.getTransform();
   const picture = again && ctx.canvas.isConnected
-    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, (to) => { draw(to); return true; }, SHARPEN_MS)
+    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, (to) => { draw(to); return true; }, { first: SHARPEN_MS, shrink: false })
     : null;
   if (picture && picture !== "wait")
     ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);
