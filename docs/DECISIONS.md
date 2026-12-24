@@ -838,7 +838,7 @@ A long line with a heavy brush froze the Xiaomi for about half a second when the
 - Tips are tried at the size drawing uses. A fixed size made marks look finer in the test than on the board.
 - No format change: the numbers stay within what 0.2.8 reads.
 
-## D117. Tables (2026-12-24)
+## D119. Tables (2026-12-24)
 
 Josh asked for tables after the Excalidraw research, where they are one of the most wanted missing features. He wants them hand-drawn or clean, and customizable.
 
