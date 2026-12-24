@@ -61,8 +61,8 @@ jobs:
     timeout-minutes: 25
     env:
       # Pin the public predecessor until the next stable release.
-      PREVIOUS: 0.2.7
-      PREVIOUS_SHA256: 9c3f766cf807d850e50e033eaed587a2c5e77e21ec5f9338f31307ae6e538f2f
+      PREVIOUS: 0.2.9
+      PREVIOUS_SHA256: 2f6f31f88989265c0148417e3c39fadb3487ba18fa46bb0bbb9b87c29ed1e3c2
       BUNDLE_SHA256: ${{ needs.build.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v4
