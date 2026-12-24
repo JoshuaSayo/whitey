@@ -806,7 +806,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
       "Choose Menu > Comics & replay > Lettering, script & My Stuff. Pick a balloon style and type your line. Drag the purple handle to point the tail, or connect it to a second balloon in the same panel. Double-tap the words to edit them.",
       "Try Sound effect for curved words, a gradient, speed lines or a burst. Select the lettering and choose Panel to let it overflow a border.",
       "In Script, paste one line per balloon. Try Yuna (thought): Is that him? or SFX: THUD. Set character colors and fonts before placing. Drag each line onto a panel. Tap a checked line to find it again.",
-      "Select artwork and choose My Stuff. Name the selection, choose a folder and save. Tap or drag a saved design to place a new editable copy on any board.",
+      "Select artwork and choose My Stuff. Name the selection, choose a folder and save. Tap a saved design, or hold and drag it, to place a new editable copy on any board.",
       "The script draft stays with this board tab on this device. My Stuff is local too. Only artwork placed on the board travels in the Whitey file.",
     ],
     actions: [{ label: "Comic tools", run: (_e, h) => h.openComics(), close: true }],
@@ -819,7 +819,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
     steps: [
       "Select a picture with the lasso and choose Crop. Choose a box, a circle or a freehand outline. Drag inside to move the window, use a corner or Zoom to resize, then apply. Restore original undoes the crop at any time.",
       "Start a Webtoon episode or select a rectangle or ellipse and choose Panel. Select it with artwork and choose Clip to use the shape as a mask. Start a stroke inside to contain it. Select the border to move all its contents.",
-      "For ready-made panels, open Menu > Comics & replay > Panel layouts. Tap a row and it lands below your last panel, at the same width. Tap more rows to build an episode, or drag a row to start somewhere else. To add to another strip on the board, select one of its panels first.",
+      "For ready-made panels, open Menu > Comics & replay > Panel layouts. Tap a row and it lands below your last panel, at the same width. Tap more rows to build an episode, or hold and drag a row to start somewhere else. To add to another strip on the board, select one of its panels first.",
       "In Panel, drag across the preview to cut at any angle. Hold Shift to snap. Adjust the gap or cut one side again. Change Space above row to move that row and the panels below it together. Select artwork and choose Panel > Allow overflow to cross a border. Detach artwork or release the mask to keep the art on its own.",
       "Open Menu > Comics & replay > Panels & reader to scroll, choose a phone ratio and tap a panel to return to it. Only panel contents and attached overflow appear. Choose a single panel, an entire strip, or a slice height to download numbered PNGs together.",
       "Name panels in the panel editor. Use Panel navigator to jump by thumbnail. When exporting slices, open Preview slices & adjust cuts to review each file. Move the cut if a line crosses a balloon.",

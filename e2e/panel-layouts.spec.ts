@@ -110,3 +110,42 @@ for (const [name, width, height] of [["upright", 393, 851], ["sideways", 851, 39
     if (shelf.width > width * 0.8) expect(row.top).toBeLessThan(shelf.y - 60);
     else expect(row.right).toBeLessThanOrEqual(shelf.x);
   });
+
+test.describe("by touch", () => {
+  test.use({ hasTouch: true, viewport: { width: 393, height: 640 } });
+
+  test("a swipe on a row scrolls the list, and holding first drags the row", async ({ page: p }) => {
+    await start(p, true);
+    await openLayouts(p);
+    const cdp = await p.context().newCDPSession(p);
+    const touch = (type: string, x = 0, y = 0) =>
+      cdp.send("Input.dispatchTouchEvent", { type: type as "touchStart", touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    const scrolled = () => p.locator(".comic-shelf section").evaluate((e) => e.scrollTop);
+    const middle = async (name: string) => {
+      const b = (await layout(p, name).boundingBox())!;
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
+
+    // The swipe ends over the board, which must not count as dropping the row there.
+    const from = await middle("Three");
+    await touch("touchStart", from.x, from.y);
+    for (let i = 1; i <= 12; i++) await touch("touchMove", from.x, from.y + ((120 - from.y) * i) / 12);
+    await touch("touchEnd");
+    await expect.poll(scrolled).toBeGreaterThan(20);
+    expect(await items(p)).toHaveLength(0);
+    await expect(p.locator(".comic-ghost")).toHaveCount(0);
+
+    await layout(p, "Big right").scrollIntoViewIfNeeded();
+    const before = await scrolled();
+    const row = await middle("Big right");
+    await touch("touchStart", row.x, row.y);
+    await expect(p.locator(".comic-ghost")).toHaveText("Big right");
+    for (let i = 1; i <= 12; i++) await touch("touchMove", row.x + ((200 - row.x) * i) / 12, row.y + ((160 - row.y) * i) / 12);
+    await touch("touchEnd");
+    await expect.poll(async () => (await items(p)).length).toBeGreaterThan(1);
+    expect(await scrolled()).toBe(before);
+    const at = await onScreen(p, (await items(p)).length);
+    expect((at.left + at.right) / 2).toBeCloseTo(200, 0);
+    expect((at.top + at.bottom) / 2).toBeCloseTo(160, 0);
+  });
+});

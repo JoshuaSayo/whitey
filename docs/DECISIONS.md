@@ -859,4 +859,5 @@ The Excalidraw research turned up ready-made comic pages in its Obsidian plugin.
 - **It fits what is there.** A row takes the strip's width, border color, border width and round corners. The dashed border of the Webtoon episode template, or a frame, grows to hold it.
 - **Space above a row** is 160 at a width of 800, the same as adding a single panel from the reader. Space above row in the panel editor changes it afterwards.
 - **The tool in hand stays on** and nothing gets selected, so the next stroke draws in the new panel.
+- **Swipe scrolls, hold drags.** With a finger or a pen, holding a card in Comic tools for 0.3 seconds lifts it, and moving sideways drags at once. A swipe up or down scrolls the list. Before, the cards on an upright phone kept every swipe for dragging, which hid the last rows. This covers script lines and My Stuff too. The mouse drags at once as before.
 - **No format change.** Rows become ordinary panels.

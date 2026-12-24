@@ -327,11 +327,6 @@ dialog:has(.letter-dialog) {
   .comic-shelf .bubble-picks button {
     padding-block: 7px;
   }
-  .comic-shelf .cues button,
-  .comic-shelf .row-picks button,
-  .comic-shelf .place-entry {
-    touch-action: none;
-  }
   .letter-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
@@ -356,17 +351,11 @@ dialog:has(.letter-dialog) {
   .comic-shelf .shelf-status {
     font-size: 11px;
   }
-  .comic-shelf .cues,
-  .comic-shelf .row-picks,
-  .comic-shelf .stash {
-    padding-right: 16px;
+  .comic-shelf .row-picks svg {
+    height: 38px;
   }
 }
 @media (max-height: 440px) {
-  /* The shelf is beside the board here, so a drag goes sideways and the list can still scroll. */
-  .comic-shelf .row-picks button {
-    touch-action: pan-y;
-  }
   .comic-shelf {
     top: 8px;
     bottom: auto;

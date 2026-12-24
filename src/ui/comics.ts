@@ -32,36 +32,58 @@ function button(body: string, action: () => void, name?: string) {
   return b;
 }
 
+/** Holding a card this long lifts it. A swipe before that scrolls the list. */
+const HOLD_MS = 300;
+
 // Pointer capture lets touch and pen users place a card without HTML drag-and-drop.
 function draggable(d: StudioDeps, b: HTMLButtonElement, place: (world: Vec) => void) {
-  let suppress = false;
+  let suppress = false,
+    lifted = false;
+  // The browser owns up-and-down swipes in the list, unless the card was lifted first.
+  b.addEventListener("touchmove", (e) => lifted && e.cancelable && e.preventDefault(), { passive: false });
+  b.addEventListener("contextmenu", (e) => e.preventDefault());
   b.onpointerdown = (e) => {
     if (e.button || !e.isPrimary) return;
     suppress = false;
     const startX = e.clientX,
       startY = e.clientY;
-    let ghost: HTMLElement | undefined;
-    b.setPointerCapture(e.pointerId);
-    b.onpointermove = (ev) => {
-      if (!b.hasPointerCapture(ev.pointerId) || (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 8 && !ghost)) return;
+    let ghost: HTMLElement | undefined,
+      moved = false;
+    const lift = (x: number, y: number) => {
+      lifted = true;
       if (!ghost) {
         ghost = document.createElement("div");
         ghost.className = "comic-ghost";
         ghost.textContent = b.textContent?.slice(0, 48) ?? "Place";
         document.body.append(ghost);
       }
-      ghost.style.left = ev.clientX + "px";
-      ghost.style.top = ev.clientY + "px";
+      ghost.style.left = x + "px";
+      ghost.style.top = y + "px";
+    };
+    lifted = false;
+    b.setPointerCapture(e.pointerId);
+    const hold = e.pointerType === "mouse" ? 0 : window.setTimeout(() => b.hasPointerCapture(e.pointerId) && lift(startX, startY), HOLD_MS);
+    b.onpointermove = (ev) => {
+      if (!b.hasPointerCapture(ev.pointerId)) return;
+      const dx = Math.abs(ev.clientX - startX),
+        dy = Math.abs(ev.clientY - startY);
+      if (!moved && Math.hypot(dx, dy) < 8) return;
+      // Going sideways can't be a scroll, so that drags at once.
+      if (!ghost && hold && dy >= dx) return;
+      moved = true;
+      lift(ev.clientX, ev.clientY);
     };
     b.onlostpointercapture =
       b.onpointercancel =
       b.onpointerup =
         (ev) => {
+          clearTimeout(hold);
+          lifted = false;
           if (!ghost) return;
-          suppress = true;
+          suppress = moved;
           ghost.remove();
           ghost = undefined;
-          if (ev.type === "pointerup" && document.elementFromPoint(ev.clientX, ev.clientY)?.closest("#stage"))
+          if (moved && ev.type === "pointerup" && document.elementFromPoint(ev.clientX, ev.clientY)?.closest("#stage"))
             place(screenToWorld(d.editor.view, ev.clientX, ev.clientY));
         };
   };
@@ -134,7 +156,7 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
     ed.glideTo({ zoom, x: (b.minX + b.maxX) / 2 - (free.left + free.right) / 2 / zoom, y: b.minY - top / zoom }, 350);
   }
   function rows() {
-    area.innerHTML = '<p>Tap to add below your last panel, or drag it.</p><div class="row-picks"></div>';
+    area.innerHTML = '<p>Tap to add below your last panel, or hold and drag it.</p><div class="row-picks"></div>';
     const picks = area.querySelector(".row-picks")!;
     const put = (row: PanelRow, at?: Vec) => {
       if (ed.readOnly) return;
@@ -212,7 +234,7 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
       );
       const count = area.querySelector(".cue-count")!;
       count.textContent = cues.length
-        ? cues.filter((c) => placed.has(c.id)).length + " of " + cues.length + " placed · Tap or drag onto a panel."
+        ? cues.filter((c) => placed.has(c.id)).length + " of " + cues.length + " placed · Tap, or hold and drag onto a panel."
         : "One line per balloon. Use Name (thought), SFX or a plain line for narration.";
       for (const cue of cues.slice(0, shown)) {
         const existing = placed.get(cue.id);
@@ -440,7 +462,7 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
         name.value = search.value = filter.value = "";
         favorite.ariaPressed = "false";
         show();
-        message.textContent = "Saved on this device. Tap or drag to reuse.";
+        message.textContent = "Saved on this device. Tap, or hold and drag to reuse.";
       } catch {
         fail();
       } finally {
@@ -453,7 +475,7 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
       show();
     };
     filter.onchange = search.oninput = show;
-    message.textContent = "Saved locally across boards. Tap or drag to reuse.";
+    message.textContent = "Saved locally across boards. Tap, or hold and drag to reuse.";
     show();
   }
   const pages: readonly Page[] = ["panels", "draw", "script", "library"];
