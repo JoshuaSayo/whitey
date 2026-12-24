@@ -165,6 +165,7 @@ async function checkForm() {
       await mockDownloads(page);
       let result = { status: 502, json: { ok: false, message: "Ideas can’t be sent right now." } };
       const posts = [];
+      let blocked = false;
       // A stand-in for Cloudflare's script. The first note needs a tap.
       let scripts = 0;
       await page.route("https://challenges.cloudflare.com/**", (route) => {
@@ -174,6 +175,7 @@ async function checkForm() {
           render(box, options) { this.box = box; this.options = options; this.reset(); return "one"; },
           reset() {
             const token = "token-" + ++this.runs;
+            if (${blocked}) return this.options["error-callback"]("110200");
             if (this.runs > 1) return setTimeout(() => this.options.callback(token), 50);
             const button = document.createElement("button");
             button.type = "button";
@@ -259,6 +261,17 @@ async function checkForm() {
         await page.setViewportSize({ width, height: 800 });
         assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth), "overflow at " + width);
       }
+
+      // A check that fails before Send must not leave the note waiting.
+      blocked = true;
+      await page.reload();
+      await idea.fill("Rainbow ink for titles");
+      await page.waitForFunction(() => window.turnstile?.runs);
+      const sentBefore = posts.length;
+      await send.click();
+      await board.getByRole("link", { name: "post it on GitHub" }).waitFor();
+      assert.equal(posts.length, sentBefore);
+      assert.equal(await send.isEnabled(), true);
       assert.deepEqual(errors, []);
       await page.close();
     }

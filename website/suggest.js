@@ -108,6 +108,12 @@
     });
     let token = "";
     let waiting;
+    let failure;
+    // A check can fail before anyone presses Send, so remember it until the next try.
+    function fail(reason) {
+      failure = new Error(reason);
+      waiting?.failed(failure);
+    }
     const id = window.turnstile.render(form.querySelector(".idea-human"), {
       sitekey,
       theme: "light",
@@ -116,24 +122,28 @@
       "response-field": false,
       callback(value) {
         token = value;
+        failure = null;
         waiting?.done(value);
       },
       "expired-callback"() { token = ""; },
       "before-interactive-callback"() {
         if (waiting) status.textContent = "Tap the box above so Whitey knows you’re a person.";
       },
-      "timeout-callback"() { waiting?.failed(new Error("Bot check timed out")); },
-      "error-callback"() {
-        waiting?.failed(new Error("Bot check failed"));
+      "timeout-callback"() { fail("Bot check timed out"); },
+      "error-callback"(code) {
+        fail("Bot check error " + code);
         return true;
       },
     });
     return {
-      token: () => token || new Promise((done, failed) => { waiting = { done, failed }; }),
+      token: () => token || new Promise((done, failed) => {
+        waiting = { done, failed };
+        if (failure) failed(failure);
+      }),
       // Each token works once.
       reset() {
         token = "";
-        waiting = null;
+        waiting = failure = null;
         window.turnstile.reset(id);
       },
     };
