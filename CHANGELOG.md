@@ -8,7 +8,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 - Boards full of brush lines move more smoothly, without the long stop the first time you look around.
 - Leaving a crowded board for another one is quicker.
 - On a phone held sideways, the label box of a connector stays above the keyboard, with Apply beside it.
-- Procreate brushes with a paper texture, like Barely There, show its long scratches and patches now. Coarse ones like Graphite ink have finer marks. Import a file again to update your brushes.
+- Procreate brushes with a paper texture, like Barely There, show its scratches and patches now. Coarse ones like Graphite ink have finer marks. Import a file again to update your brushes.
 
 ## 0.2.10
 

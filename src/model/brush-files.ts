@@ -27,7 +27,7 @@ export interface FoundBrush {
   thin?: number;
   grainSize?: number;
   /** How the texture is lightened, sharpened and faded before use. */
-  tone?: { brightness: number; contrast: number; depth: number; shuffle?: boolean; whole?: boolean };
+  tone?: { brightness: number; contrast: number; depth: number; shuffle?: boolean };
   /** Turned copies of the tip in every stamp. */
   copies?: number;
   /** The file's own picture of a line, to match width and ends to. */
@@ -367,6 +367,8 @@ export async function readProcreate(bytes: Uint8Array): Promise<BrushFile> {
       const count = num(s.shapeCount) ?? 0;
       const spin = (num(s.shapeScatter) ?? 0) > 0.25;
       const textured = files.has("grain.png") || !!grainName;
+      // Paper that stays still under the line. It gets a new place for every line, not for every stamp.
+      const still = (num(s.textureApplication) ?? 0) > 0.5;
       const preview = files.get("quicklook/thumbnail.png");
       out.push({
         name: cleanBrushName(s.name) || `Brush ${out.length + 1}`,
@@ -377,9 +379,9 @@ export async function readProcreate(bytes: Uint8Array): Promise<BrushFile> {
         ...(thin !== undefined ? { thin: Math.min(1, Math.max(0, thin)) } : {}),
         ends: [endLength(s.pencilTaperStartLength), endLength(s.pencilTaperEndLength)] as [number, number],
         ...(textured ? {
-          tone: { brightness: num(s.textureBrightness) ?? 0, contrast: num(s.textureContrast) ?? 0, depth: num(s.grainDepth) ?? 1, shuffle: !!s.textureOffsetJitter, ...((num(s.textureApplication) ?? 0) > 0.5 ? { whole: true } : {}) },
-          // Paper that stays still under the line is as big on a thin brush as on a wide one.
-          ...((num(s.textureApplication) ?? 0) > 0.5 ? { grainSize: Math.min(40, Math.max(1, ((num(s.textureScale) ?? 0.5) * 1.2) / Math.max(0.02, size ?? 0.1))) } : {}),
+          tone: { brightness: num(s.textureBrightness) ?? 0, contrast: num(s.textureContrast) ?? 0, depth: num(s.grainDepth) ?? 1, shuffle: !!s.textureOffsetJitter && !still },
+          // It is as big on a thin brush as on a wide one.
+          ...(still ? { grainSize: Math.min(40, Math.max(1, ((num(s.textureScale) ?? 0.5) * 1.2) / Math.max(0.02, size ?? 0.1))) } : {}),
         } : {}),
         // Newer files give a share of 16, older ones the number itself.
         ...(spin && count > 0 ? { copies: Math.min(16, Math.max(1, Math.round(count > 1 ? count : count * 16))) } : {}),
@@ -490,9 +492,8 @@ function shuffled({ w, h, data }: Coverage): Coverage {
 }
 
 /** The texture as the brush uses it: brighter paints more, depth 0 leaves no texture. */
-export function toneGrain(raw: Coverage, { brightness, contrast, depth, shuffle, whole }: NonNullable<FoundBrush["tone"]>): Coverage {
-  // Paper that stays still is much wider than the line, so its patches and scratches are what the line shows.
-  const c = whole ? evened(raw, 5) : shuffle ? shuffled(evened(raw)) : evened(raw);
+export function toneGrain(raw: Coverage, { brightness, contrast, depth, shuffle }: NonNullable<FoundBrush["tone"]>): Coverage {
+  const c = shuffle ? shuffled(evened(raw)) : evened(raw);
   const steep = 1 + Math.max(-0.9, contrast) * 1.5;
   const table = Uint8Array.from({ length: 256 }, (_, i) => {
     const v = Math.min(1, Math.max(0, (i / 255 - 0.5) * steep + 0.5 + brightness));

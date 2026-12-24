@@ -120,6 +120,11 @@ export interface TipBrush {
   grainSize?: number;
 }
 
+/** How far a paper texture `widths` pens wide is turned, in radians. A wide one has marks of its own. Turned, a level
+ * or upright line crosses another part of it each time it repeats, instead of the same marks again. No brush had
+ * paper wider than 16 before 0.2.11, so lines drawn before then keep their look. */
+export const paperSlant = (widths: number) => (widths > 16 ? (8 * Math.PI) / 180 : 0);
+
 /** What a stroke keeps: one of Whitey's ids or a tip. Left out: the plain pen. */
 export type StrokeBrush = string | TipBrush;
 

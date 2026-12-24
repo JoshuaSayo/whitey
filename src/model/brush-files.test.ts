@@ -1,6 +1,6 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { coverageOf, lineMarks, lineRim, lineTones, matchTones, measureLine, readAbr, readBrushFile, readPlist, readProcreate, squareTip, taperOff, toneGrain, tonesOff, type Coverage } from "./brush-files";
+import { coverageOf, lineMarks, lineRim, lineTones, matchTones, measureLine, readAbr, readBrushFile, readPlist, readProcreate, squareTip, taperOff, tonesOff, type Coverage } from "./brush-files";
 
 // ----- small writers for the two formats ---------------------------------------------
 
@@ -244,13 +244,13 @@ describe("matching a brush to its own preview", () => {
     expect(lineMarks(even, measureLine(even)!)).toBe(0);
   });
 
-  it("keeps patches in paper that stays still, and evens out paper that moves with the line", () => {
-    const side = 120, data = new Uint8Array(side * side).map((_, i) => (i % side < 24 ? 220 : 60));
-    const tone = { brightness: 0, contrast: 0, depth: 1 };
-    const gap = (c: Coverage) => c.data[60 * side + 12] - c.data[60 * side + 80];
-    const whole = gap(toneGrain({ w: side, h: side, data }, { ...tone, shuffle: true, whole: true }));
-    expect(whole).toBeGreaterThan(80);
-    expect(gap(toneGrain({ w: side, h: side, data }, tone))).toBeLessThan(whole / 2);
+  it("cuts paper into pieces only when it moves with the line", async () => {
+    const tone = async (textureApplication: number) => (await readProcreate(zip({ "Shape.png": PNG, "Grain.png": PNG,
+      "Brush.archive": archive({ name: "Paper", textureOffsetJitter: 1, textureApplication }) }))).brushes[0];
+    expect((await tone(0)).tone?.shuffle).toBe(true);
+    const still = await tone(1);
+    expect(still.tone?.shuffle).toBe(false);
+    expect(still.grainSize).toBeGreaterThan(1);
   });
 
   it("compares how lines thin whatever their size", () => {

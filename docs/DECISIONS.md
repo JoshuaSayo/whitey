@@ -831,7 +831,8 @@ A long line with a heavy brush froze the Xiaomi for about half a second when the
 
 ## D118. Still paper and finer marks in imported brushes (2026-12-24)
 
-- **Barely There** has a texture that stays still under the line and is about 34 pens wide. Import evened it out and cut it into shuffled pieces, because "offset jitter" was read as a new place for every stamp. The preview shows one whole piece, so it is a new place for every line, which Whitey already does. Such paper is now kept whole, apart from very slow changes, at the size the file gives whatever the fitted width. Its lines differ a lot from each other, as in Procreate, and some are pale.
+- **Barely There** has a texture that stays still under the line and is about 34 pens wide. Import evened it out and cut it into shuffled pieces, because "offset jitter" was read as a new place for every stamp. The preview shows one whole piece, so it is a new place for every line, which Whitey already does. Such paper is now evened out but no longer cut up, and has the size the file gives whatever the fitted width. A build that evened it less left stretches of a line almost empty.
+- **Paper wider than 16 pens** is drawn turned by 8 degrees (`paperSlant`). On the PC, the same dark blocks and white rings came back every 34 pens along a level line. Turned, each repeat crosses another part of the paper. No brush had such wide paper before 0.2.11, so older lines look the same.
 - **Graphite ink** had marks nearly twice too big, because Procreate scatters far more stamps than ours can. Import now measures how big the marks in the middle of a line are (`lineMarks`). When ours are bigger it also tries tips made of smaller, spread-out copies, and keeps one if the line gets closer.
 - Tips are tried at the size drawing uses. A fixed size made marks look finer in the test than on the board.
 - No format change: the numbers stay within what 0.2.8 reads.

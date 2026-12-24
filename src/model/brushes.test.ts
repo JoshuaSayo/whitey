@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createDocument, parseDocument, serializeDocument } from "./document";
 import { itemBBox } from "./geometry";
 import { referencedAssets } from "./assets";
-import { BRUSHES, BRUSH_GROUPS, brushReach, cleanBrush, cleanBrushSizes, cleanMyBrushes, currentBrush, isWriting, nibPieces, stampsAlong, STRIPS, stripsAlong, strokeSeed } from "./brushes";
+import { BRUSHES, BRUSH_GROUPS, brushReach, cleanBrush, cleanBrushSizes, cleanMyBrushes, currentBrush, isWriting, nibPieces, paperSlant, stampsAlong, STRIPS, stripsAlong, strokeSeed } from "./brushes";
 import { sanitizeFavorites, samePreset } from "./pens";
 import { straightenedItem } from "./straighten";
 import type { StrokeItem } from "./types";
@@ -204,5 +204,16 @@ describe("a tip that bends with the line", () => {
   it("keeps what is painted while the line grows", () => {
     const short = stripsAlong([0, 0, 0.5, 60, 0, 0.5], 10, false, { spacing: 0.875 }), longer = stripsAlong([0, 0, 0.5, 60, 0, 0.5, 90, 0, 0.5], 10, false, { spacing: 0.875 });
     expect(longer.slice(0, short.length - STRIPS)).toEqual(short.slice(0, -STRIPS));
+  });
+});
+
+describe("wide paper", () => {
+  it("comes back at another height along a level line, and stays as it was for older brushes", () => {
+    for (const widths of [2.5, 15.6, 16]) expect(paperSlant(widths)).toBe(0);
+    // How many pens higher or lower the line crosses the paper after each repeat, going around at its edge.
+    for (const widths of [17, 34, 40]) for (let n = 1; n <= 4; n++) {
+      const off = (n * widths * Math.tan(paperSlant(widths))) % widths;
+      expect(Math.min(off, widths - off)).toBeGreaterThan(2);
+    }
   });
 });

@@ -2,7 +2,7 @@
 // thumbnails and in exports. Textures are made here from noise; only her own brushes use pictures.
 
 import { getStroke } from "perfect-freehand";
-import { builtinBrush, nibPieces, rng, stampsAlong, STRIPS, stripsAlong, strokeSeed, type Grain, type Layer, type Stamp } from "../model/brushes";
+import { builtinBrush, nibPieces, paperSlant, rng, stampsAlong, STRIPS, stripsAlong, strokeSeed, type Grain, type Layer, type Stamp } from "../model/brushes";
 import { itemBBox } from "../model/geometry";
 import { writingOnTop } from "../model/paint-order";
 import type { BBox, Item, StrokeItem } from "../model/types";
@@ -167,7 +167,8 @@ function pattern(ctx: CanvasRenderingContext2D, s: StrokeItem, tile: HTMLCanvasE
   const p = ctx.createPattern(tile, "repeat")!;
   const k = (s.width * widths) / tile.width;
   const shift = (strokeSeed(s.points, s.width) & 255) / 256;
-  p.setTransform(new DOMMatrix([k, 0, 0, k, s.points[0] - shift * s.width * widths, s.points[1] - shift * s.width * widths]));
+  const a = paperSlant(widths), c = k * Math.cos(a), d = k * Math.sin(a);
+  p.setTransform(new DOMMatrix([c, d, -d, c, s.points[0] - shift * s.width * widths, s.points[1] - shift * s.width * widths]));
   return p;
 }
 
