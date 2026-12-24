@@ -3,8 +3,9 @@
 ## Math in table cells · 2026-12-24
 
 - `src/model/formula.test.ts` covers the order of operations, the four functions, words that only look like math, every message, loops, 2,000 cells that build on each other, copying, Find, and formulas when rows and columns are added, deleted or moved. `e2e/tables.spec.ts` types formulas on the desktop and phone layouts and reads the results from copied text, SVG and PDF.
+- `src/model/quick-math.test.ts` and `e2e/tables.spec.ts` cover Total, Average and Count from the Table menu: where the result goes, its name, a second column, rows, an empty column and a full table, by mouse and by touch.
 - Looked at in Chromium: a 60-row table scrolled to its end, a turned hand-drawn table, and an upright phone with the keyboard open.
-- In the Linux container: typecheck, 795 unit tests and 521 browser tests passed.
+- In the Linux container: typecheck, 802 unit tests and 522 browser tests passed.
 - **Not tested yet:** the Windows and Android apps, a real phone keyboard, a pen, and pasting results into Excel or Google Sheets.
 
 ## Whitey 0.2.13 · Comic panel layouts · 2026-12-24

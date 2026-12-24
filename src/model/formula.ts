@@ -135,10 +135,20 @@ function formulaOf(cell: TableCell): Formula | null {
   return formula;
 }
 
+/** A formula that is one function of one range, as in =SUM(A1:A5). */
+export interface Total extends Range { name: string }
+export function totalIn(cell: TableCell): Total | null {
+  const root = formulaOf(cell)?.root;
+  if (root?.kind !== "call" || root.args.length !== 1) return null;
+  const [range] = root.args;
+  return range.kind === "range" ? { name: root.name, from: range.from, to: range.to } : null;
+}
+
 // ----- working it out ----------------------------------------------------------
 
 /** 1200, 1,200, -3.5 and .5 are numbers. Everything else is words, also "3 days". */
 const NUMBER = /^[-+−]?(?:\d{1,3}(?:,\d{3})+(?:\.\d*)?|\d+(?:\.\d*)?|\.\d+)$/;
+export const isNumber = (text: string) => NUMBER.test(text.trim());
 const numberIn = (text: string) => (NUMBER.test(text) ? Number(text.replace(/,/g, "").replace("−", "-")) : null);
 
 const add = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
