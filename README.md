@@ -55,6 +55,10 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 
 **Comics** · Open Menu > Comics & replay > Panel layouts and tap a row of panels. It lands below your last one, ready to draw in. Add balloons from a script, then check the pacing in the phone reader.
 
+<p align="center">
+  <a href="https://whitey-app.vercel.app/#episode"><img src="website/media/panel-layouts.jpg" width="720" alt="A comic strip in Whitey: Mt. Fuji in a wide panel, a surprised cat across two slanted panels and an empty row below, with nine ready-made rows to pick from"></a>
+</p>
+
 **Hand-drawn shapes** · Turn on Hand-drawn in Shapes for wobbly boxes, arrows and connectors with pencil-style shading and handwritten labels. Every shape is drawn a little differently.
 
 <p align="center">

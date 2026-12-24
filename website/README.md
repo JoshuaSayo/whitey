@@ -33,7 +33,7 @@ The Frame Focus tab at `#frame-focus` is a temporary drawing surface based on Ni
 
 ### Image previews
 
-Use a normal link to an image in `/media/` and set a short `data-title` on text links. The shared preview in `main.js` gives those links Zoom, Close, Escape and focus restoration. Explicit downloads and modified clicks retain browser behavior. `capture/flowchart.cjs` covers lettering, phone reader and the Android screenshot at desktop and phone widths.
+Use a normal link to an image in `/media/` and set a short `data-title` on text links. The shared preview in `main.js` gives those links Zoom, Close, Escape and focus restoration. Explicit downloads and modified clicks retain browser behavior. `capture/flowchart.cjs` covers panel layouts, lettering, phone reader and the Android screenshot at desktop and phone widths.
 
 ### Every release
 
@@ -47,7 +47,7 @@ The Connected boards demo at `#connected` uses the two original train illustrati
 
 **Reuse a section** at `#sections` reads the public Night Class board only when someone requests a download. It makes an ordinary editable `.whitey` file in the browser. The 13 items in Talk plan include three photo notes. Adding Telescope view, Draw the rings and Look side-on brings the total to 75 of 136 items. The telescope picture retains the NASA link from the omitted answer frame. Run `node website/capture/connected.cjs` to compare all eight downloads with the source and check the mobile picker, keyboard controls and retry after a network error.
 
-The flowchart at `#flowchart` is an in-memory example with up to seven shapes. It accepts pointer and keyboard input. Reloading clears edits. The gallery at `#plan` shows the actual app. Run `npm run build` then `node website/capture/plan.cjs` to refresh its five screenshots from a disposable board. Inspect the images for clipped labels and crossing arrows before committing.
+The flowchart at `#flowchart` is an in-memory example with up to seven shapes. It accepts pointer and keyboard input. Reloading clears edits. The gallery at `#plan` shows the actual app. Run `npm run build` then `node website/capture/plan.cjs` to refresh its five screenshots from a disposable board. Inspect the images for clipped labels and crossing arrows before committing. `node website/capture/panels.cjs` refreshes the Panel layouts picture at `#episode` the same way.
 
 ### Refresh the mascot, social preview and practice guides
 

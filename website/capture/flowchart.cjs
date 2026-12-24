@@ -158,7 +158,7 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
       await fits();
       await page.setViewportSize({width,height:810});
       await page.locator("#android summary").click();
-      for (const file of ["lettering.png","reader.png","phone.jpg"]) {
+      for (const file of ["panel-layouts.jpg","lettering.png","reader.png","phone.jpg"]) {
         const link = page.locator('a[href="/media/' + file + '"]');
         await link.evaluate(a=>a.scrollIntoView({block:"center",behavior:"instant"}));
         const before = await page.evaluate(()=>[location.href,scrollY]);

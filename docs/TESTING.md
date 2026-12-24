@@ -1,11 +1,12 @@
 # Testing
 
-## Comic panel layouts · 2026-12-24
+## Whitey 0.2.13 · Comic panel layouts · 2026-12-24
 
 - `src/model/panel-rows.test.ts` covers all nine rows, saving, stacking, strip choice, captions in the way, the template's border and frames. `e2e/panel-layouts.spec.ts` taps and drags rows, draws in one, undoes, adds one inside a focused frame, and uses three phone sizes.
 - Looked at in Chromium on the desktop, upright phone and sideways phone layouts.
 - In the Linux container: typecheck, 782 unit tests and 517 browser tests passed after merging 0.2.12. Rust formatting, Clippy and 38 Rust tests passed before it, with no Rust code changed here.
-- **Not tested yet:** Whitey Test on Windows and on the Xiaomi, a pen and a real finger.
+- **Whitey Test on a Windows PC**, build 5a09712, at 125% display scale with simulated mouse and keyboard: every row landed below the last at the same width, a dragged row landed under the pointer at 10% and 100%, ink was cut at a slanted edge, and Undo, Redo, the template's border, the reader, PNG strips and slices, and reopening passed. The camera moved at about 30 frames per second, longest pause 52 ms, with the measuring tool running. All 186 boards were still there with the same contents.
+- **Not tested yet:** the Xiaomi, a pen and a real finger.
 
 ## Whitey 0.2.12 · Tables · 2026-12-24
 
