@@ -789,8 +789,8 @@ export function drawKept(ctx: CanvasRenderingContext2D, key: string, b: BBox, dr
 
 type Surface = Pick<ReturnType<typeof surface>, "canvas" | "ctx">;
 let scratch: Surface | null = null;
-/** The same in ordinary memory, for Android canvases that are there too. Fetching each line of a small board picture
- * back from the graphics chip is the suspect for gray blocks in some of those on a Xiaomi (Mali-G52). */
+/** The same in ordinary memory, for Android canvases that are there too. Made on the graphics chip, most small pictures
+ * of a crowded board had a gray block on a Xiaomi (Mali-G52). */
 let memory: Surface | null = null;
 function apart(ctx: CanvasRenderingContext2D): Surface {
   if (!ANDROID || !ctx.getContextAttributes?.().willReadFrequently) return (scratch ??= surface(1));

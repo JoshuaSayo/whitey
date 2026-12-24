@@ -11,7 +11,7 @@
 - **Whitey Test on a Xiaomi**, build 6549682 against cabf6a1, upright, three rounds, longest pause. Lifting a long line: Lace 310 to 40 ms, Gritty brush 123 to 45, Watercolor 82 to 54. A second line right after Lace: 292 to 27. A board of 150 lines: final look after 4.6 to 2.6 s, first move 233 to 50 (10 to 19 frames per second, now 57 to 60), zooming 147 to 50 (34 to 46, now 57 to 58). Leaving 200 lines: 993 to 168. Closing that tab: 522 to 121.
 - **Not better there:** Airbrush, Wet wash, Clouds and Leaves had no pause before and take 5 to 15 ms longer now, with 140 ms once for the first line after installing. Memory was about the same, and lower after the 150-line board (496 to 426 MB).
 - **Also passed there:** no flicker after lifting, Undo, Redo, moving a heavy line, PNG export of 150 lines, leaving right after a line and reopening, the brush import, and the connector label with the real keyboard, upright and sideways. All 165 boards were unchanged.
-- **Found there:** a gray block in some of the small pictures of the 200-line board, not on the board itself. Those pictures are now made in ordinary memory. Not checked on the phone again yet.
+- **Found there:** a gray block in some of the small pictures of the 200-line board, not on the board itself. It was in 17 of 20 pictures, always in the same spot. Those pictures are now made in ordinary memory, and build 58c32ab had none in 20. The other phone checks were not repeated on that build. Leaving the board took 140 to 151 ms.
 - **Not tested yet:** a real pen and a real finger, and speed on a phone on its side.
 
 ## Boards list · 2026-12-24
