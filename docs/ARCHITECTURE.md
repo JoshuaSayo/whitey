@@ -27,6 +27,7 @@ src/                      web layer (runs in WebView2)
     operations.ts         group/ungroup, z-order, delete, duplicate
     layers.ts             layer list for the Layers panel (groups and runs of strokes as one layer), drag-restack, overlap filter
     text.ts               text styles: size steps, bold/italic/align/color patches, what the text bar shows
+    style.ts              copy and paste style: what each kind of item gives and takes (D122)
     history.ts            snapshot undo/redo
     document.ts           versioned format, validation, migrations, serialize
     assets.ts             picture file names (content hash + extension), embedded-picture validation

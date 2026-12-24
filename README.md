@@ -67,6 +67,8 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 
 **Tables** · Choose Table in Shapes and start typing. Tab goes to the next cell and rows grow with your words. Color a cell, a row or a column, switch to Hand-drawn, or paste cells from Excel or a Markdown table. Type `=SUM(B2:B5)` in a cell to add up word counts or costs.
 
+**Quick edits** · Double-tap an empty spot with the lasso to type there. To make things match, copy the style of one shape, line, text box, sticky note or table and paste it onto others.
+
 <p align="center">
   <a href="https://whitey-app.vercel.app/#plan"><img src="website/media/plan-table.jpg" width="720" alt="A three-day trip plan in Whitey as a table with colored cells, and a hand-drawn packing table below it"></a>
 </p>

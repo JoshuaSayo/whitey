@@ -1,5 +1,11 @@
 # Testing
 
+## Unreleased · Double-tap to type, copy and paste style · 2026-12-24
+
+- `src/model/style.test.ts` covers what each kind of item gives and takes. `e2e/quick-edit.spec.ts` double-taps with a mouse and a finger, checks what must not start typing (single and slow taps, loops, locked words, other tools), and pastes styles with the keys, the button and the phone dock, with Undo and a reload.
+- In the Linux container, together with math in tables: typecheck, 807 unit tests and 527 browser tests passed. No Rust code changed, so the Rust checks were left to GitHub.
+- **Not tested yet:** Windows, the Xiaomi, a pen and a real finger.
+
 ## Whitey 0.2.13 · Comic panel layouts · 2026-12-24
 
 - `src/model/panel-rows.test.ts` covers all nine rows, saving, stacking, strip choice, captions in the way, the template's border and frames. `e2e/panel-layouts.spec.ts` taps and drags rows, draws in one, undoes, adds one inside a focused frame, and uses three phone sizes.

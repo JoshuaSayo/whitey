@@ -874,3 +874,15 @@ Josh asked for Excel-style math after tables (D119): sum, average, count and bas
 - **Formulas follow their cells.** A row added right under a list, or between the header row and the list, joins its total, because Add row on the last chapter should count that chapter. Excel leaves such a row out. A total moved up or down past the end of its list counts what is above it.
 - **SUM, AVERAGE and COUNT skip words**, as in Excel. COUNTA is there because COUNT of a list of names is 0.
 - **Up to 4 decimals are shown**, and all of them are used. Commas appear when the numbers it uses have them.
+
+## D122. Double-tap to type, and copy and paste style (2026-12-24)
+
+Two small ideas from the Excalidraw research. Josh asked for small ones to be combined into one version, so they are tested together with D121.
+
+- **Double-tap types only with the lasso or Rectangle select**, on a spot with nothing under it. With the pen, two quick taps are two dots. It is the same text box the Text tool makes.
+- **It waits for the second tap to lift.** A loop that starts right after a tap, or a pinch, never leaves a text box. Neither does double-tapping words that are locked, because that is someone trying to edit them. The tap that closes a text box doesn't count as a first tap.
+- **One Style button** on the selection bar, with Copy style and, once something was copied, Paste style. Ctrl+Alt+C and Ctrl+Alt+V are the keys in Excalidraw and Canva, and can be changed in Preferences.
+- **Each kind takes what fits it.** Ink and shapes share color, thickness, dashes and see-through. Shapes add fill and Hand-drawn, pen lines the brush, connectors route and arrowheads, panels round corners, balloons their look, and text its font, size, bold, italic and alignment. Between other kinds only the color carries over, softened on sticky notes. A brush's thickness stays off shapes, since it can be ten times a pen's.
+- **Never words, places or cells.** Pictures, link cards, pose guides and board frames are left out.
+- **Copying several things** keeps one style for each kind, so a box with a title can be matched to another box with a title in one go.
+- **The copied style lasts until Whitey closes** and works on other boards. It doesn't touch the clipboard. No format change.
