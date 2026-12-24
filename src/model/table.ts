@@ -225,18 +225,20 @@ export function inScope(scope: CellScope, at: CellAt, row: number, col: number):
   return scope === "table" || ((scope === "col" || row === at.row) && (scope === "row" || col === at.col));
 }
 
+/** The same table when every cell in the scope already looks like that. */
 export function styleCells(t: TableItem, scope: CellScope, at: CellAt, style: CellStyle): TableItem {
-  return {
-    ...t,
-    cells: t.cells.map((cells, row) => cells.map((c, col) => {
-      if (!inScope(scope, at, row, col)) return c;
-      const next = { ...c };
-      if (style.fill !== undefined) style.fill ? (next.fill = style.fill) : delete next.fill;
-      if (style.align) style.align === "left" ? delete next.align : (next.align = style.align);
-      if (style.bold !== undefined) style.bold ? (next.bold = true) : delete next.bold;
-      return next;
-    })),
-  };
+  let changed = false;
+  const cells = t.cells.map((cells, row) => cells.map((c, col) => {
+    if (!inScope(scope, at, row, col)) return c;
+    const next = { ...c };
+    if (style.fill !== undefined) style.fill ? (next.fill = style.fill) : delete next.fill;
+    if (style.align) style.align === "left" ? delete next.align : (next.align = style.align);
+    if (style.bold !== undefined) style.bold ? (next.bold = true) : delete next.bold;
+    if (next.fill === c.fill && next.align === c.align && next.bold === c.bold) return c;
+    changed = true;
+    return next;
+  }));
+  return changed ? { ...t, cells } : t;
 }
 
 export const isBold = (t: TableItem, row: number, col: number): boolean => !!t.cells[row][col].bold || (!!t.header && row === 0);

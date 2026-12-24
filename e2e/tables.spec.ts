@@ -64,6 +64,27 @@ test("a table from the Shapes menu: type, Tab along, and it is saved", async ({ 
   expect((await items(page))[0]).toEqual(t);
 });
 
+test("the mouse places the cursor and selects words while typing", async ({ page }) => {
+  const note = { id: "n", type: "note", x: 650, y: 260, w: 220, h: 140, text: "", color: "#fff1a6", fontSize: 20 };
+  await open(page, [table(), { ...note, text: "Pack the bags" }]);
+  await page.evaluate(() => (window as any).whitey.editor.setTool("lasso"));
+  const caret = () => typing(page).evaluate((t: HTMLTextAreaElement) => [t.selectionStart, t.selectionEnd]);
+  for (const [x, y, words] of [[380, 315, "Pack"], [700, 285, "Pack the bags"]] as const) {
+    await page.mouse.dblclick(x, y);
+    await expect(typing(page)).toHaveValue(words);
+    expect(await caret()).toEqual([words.length, words.length]);
+    await page.waitForTimeout(500);
+    const box = (await typing(page).boundingBox())!;
+    const line = y === 315 ? box.y + box.height / 2 : 285;
+    await page.mouse.click(box.x + 12, line);
+    expect((await caret())[0]).toBeLessThan(2);
+    await page.waitForTimeout(500);
+    await page.mouse.dblclick(box.x + 25, line);
+    expect(await caret()).toEqual([0, 4]);
+    await page.keyboard.press("Escape");
+  }
+});
+
 test("words stay where they are when typing starts", async ({ page }) => {
   await open(page, [table({ header: undefined })]);
   await page.addStyleTag({ content: "#note-editor { caret-color: transparent !important; outline: none !important }" });

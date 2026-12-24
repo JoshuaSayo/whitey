@@ -51,6 +51,7 @@ describe("table rows and columns", () => {
     expect([count("cell"), count("row"), count("col"), count("table")]).toEqual([1, 2, 3, 6]);
     const on = styleCells(table(), "table", { row: 0, col: 0 }, { fill: "#fff1a6", bold: true, align: "right" });
     expect(styleCells(on, "table", { row: 0, col: 0 }, { fill: null, bold: false, align: "left" })).toEqual(table());
+    expect(styleCells(on, "table", { row: 0, col: 0 }, { bold: true })).toBe(on);
   });
 });
 
@@ -87,6 +88,9 @@ describe("table geometry", () => {
     expect(big).toMatchObject({ w: t.w * 2, fontSize: 32, cols: [200, 200] });
     expect(big.h).toBeCloseTo(t.h * 2);
     expect(itemBBox(big).maxX).toBeGreaterThanOrEqual(t.x + 400);
+    // Made while zoomed far in: its small letters stay the size they are.
+    const tiny = makeTable({ id: "z", cells: blankCells(2, 2), cols: [9, 9], fontSize: 1, color: "#000000" }, { x: 0, y: 0 });
+    expect(scaleItem(tiny, tiny.x, tiny.y, 1.1, 1, true)).toMatchObject({ fontSize: 1 });
     expect(hitTest(t, { x: 300, y: 300 }, 1)).toBe(true);
     expect(hitTest(t, { x: 900, y: 300 }, 1)).toBe(false);
   });

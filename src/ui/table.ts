@@ -310,7 +310,7 @@ export class TableTools {
       const at = this.cell(t);
       const level = TABLE_WIDTHS.reduce((best, w, i) => (Math.abs(w * t.fontSize - t.width) < Math.abs(TABLE_WIDTHS[best] * t.fontSize - t.width) ? i : best), 0);
       const lines = segments("Line thickness", thickness.map((l, i) => [String(i), l] as const), String(level), (v) => {
-        this.change("Table lines", (x) => ({ ...x, width: x.fontSize * TABLE_WIDTHS[Number(v)] }));
+        this.change("Table lines", (x) => (Number(v) === level ? x : { ...x, width: x.fontSize * TABLE_WIDTHS[Number(v)] }));
         this.ui.closePopover();
       });
       const header = this.ui.menuItem(t.header ? "check" : null, "Header row", null, () =>

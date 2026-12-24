@@ -354,7 +354,7 @@ export class WhiteyUI {
     }
     // Tapping another cell of a table keeps the text box, now over that cell.
     this.stage.addEventListener("mousedown", (e) => {
-      if (this.editingId) e.preventDefault();
+      if (this.editingId && e.target !== this.noteEditor) e.preventDefault();
     });
     editor.onChange((kinds) => {
       const controls = kinds.has("selection") || kinds.has("access");

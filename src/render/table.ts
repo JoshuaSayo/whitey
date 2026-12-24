@@ -18,9 +18,10 @@ export interface TableLayout {
   need: number[];
 }
 
-interface Kept extends TableLayout { cols: readonly number[]; fontSize: number; hand: boolean; header: boolean }
-// By its cells: a table that is moved or turned is a new item with the same cells.
-let layouts = new WeakMap<TableItem["cells"], Kept>();
+interface Kept extends TableLayout { fontSize: number; hand: boolean; header: boolean }
+// By its cells and columns: a table that is moved or turned is a new item with the same ones. While a
+// column is dragged, the table from before the drag keeps its layout too.
+let layouts = new WeakMap<TableItem["cells"], WeakMap<TableItem["cols"], Kept>>();
 
 interface Wrapped { look: string; wide: number; room: number; lines: string[] }
 // By cell, and for a letter size of 1: resizing a big table only wraps the cells whose words no longer fit the same way.
@@ -50,9 +51,11 @@ export function resetTableLayout(): void {
 }
 
 export function tableLayout(ctx: CanvasRenderingContext2D, t: TableItem): TableLayout {
-  const known = layouts.get(t.cells);
+  let sizes = layouts.get(t.cells);
+  if (!sizes) layouts.set(t.cells, (sizes = new WeakMap()));
+  const known = sizes.get(t.cols);
   const hand = !!t.sketch, header = !!t.header;
-  if (known && known.cols === t.cols && known.fontSize === t.fontSize && known.hand === hand && known.header === header) return known;
+  if (known && known.fontSize === t.fontSize && known.hand === hand && known.header === header) return known;
   const pad = cellPad(t);
   const need: number[] = [];
   const fonts = [tableFont(t, false), tableFont(t, true)];
@@ -65,8 +68,8 @@ export function tableLayout(ctx: CanvasRenderingContext2D, t: TableItem): TableL
     need.push(lineRow(t.fontSize) + (most - 1) * t.fontSize * TABLE_LINE);
     return out;
   });
-  const layout = { lines, need, cols: t.cols, fontSize: t.fontSize, hand, header };
-  layouts.set(t.cells, layout);
+  const layout = { lines, need, fontSize: t.fontSize, hand, header };
+  sizes.set(t.cols, layout);
   return layout;
 }
 

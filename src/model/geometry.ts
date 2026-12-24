@@ -590,7 +590,7 @@ export function scaleItem(item: Item, ax: number, ay: number, sx: number, sy: nu
 
 /** Columns and rows change with the box. Words, and the lines with them, change by `k`. Rows are refitted by the caller. */
 function scaleTable(t: TableItem, x: number, y: number, sx: number, sy: number, k: number): TableItem {
-  const fontSize = Math.max(MIN_TABLE_FONT, t.fontSize * k);
+  const fontSize = Math.max(Math.min(MIN_TABLE_FONT, t.fontSize), t.fontSize * k);
   const least = Math.min(minCol(fontSize), Math.min(...t.cols) * k);
   const cols = t.cols.map((v) => Math.max(least, v * sx)), rows = t.rows.map((v) => v * sy);
   return {
