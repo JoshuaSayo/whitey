@@ -477,10 +477,12 @@ const desktopTopics = (linux: boolean): Topic[] => [
     id: "tables",
     icon: "table",
     title: "Tables",
-    keywords: "table row column cell grid spreadsheet excel google sheets markdown header schedule budget list paste",
+    keywords: "table row column cell grid spreadsheet excel google sheets markdown header schedule budget list paste math formula sum total average count add up calculate multiply divide equals",
     steps: [
       "Choose Table in Shapes, or in Add on a phone, and type. Tab goes to the next cell and adds a row after the last one. Enter starts a new line.",
       "To change words, double-tap a cell. While you type, tap any other cell to go there.",
+      "Start a cell with = to do math. =SUM(B2:B5) adds up B2 to B5, and AVERAGE and COUNT work the same way. COUNTA counts cells with words too. =B2*3 or =(B2+B3)/2 work as well.",
+      "While you type a formula, letters and numbers around the table show which cell is which. The cell then shows the result. Double-tap it to change the formula.",
       "Select the table and tap a cell. Add row and Add column add one next to it. Table moves or deletes them, and has the header row and line thickness.",
       "Cell style changes the color, alignment and bold letters of that cell, its row, its column or the whole table.",
       "Drag a line to make a column or row bigger. Drag a side of the table to change all columns together.",

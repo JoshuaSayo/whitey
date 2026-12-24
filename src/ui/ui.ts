@@ -1,4 +1,5 @@
 import { rescueTaps } from "./lost-taps";
+import { startsFormula } from "../model/formula";
 import { isWriting, sameBrush, type StrokeBrush } from "../model/brushes";
 import { brushName, buildBrushMenu, paintSample, type BrushTab } from "./brushes";
 import { cleanOutline, editShapeLabel } from "./diagram";
@@ -2758,6 +2759,7 @@ export class WhiteyUI {
     if (note.type === "table") {
       this.undoTextZoom(ta);
       if (this.isPhone() || this.actions.isMobile()) this.keepTypingVisible(ta);
+      this.tables.showNames(this.contextbar);
       return;
     }
     ta.style.left = `${tl.x}px`;
@@ -2819,11 +2821,13 @@ export class WhiteyUI {
     if (!compact && rect.top >= top && rect.bottom <= limit && rect.left >= left && rect.right <= window.innerWidth - right) return;
     const room = window.innerWidth - left - right;
     const width = Math.min(480, room);
-    const height = Math.max(44, Math.min(160, limit - top));
+    // A formula needs one line, and the table under it in view.
+    const formula = ta.dataset.mode === "table" && startsFormula(ta.value);
+    const height = Math.max(44, Math.min(formula ? 44 : 160, limit - top));
     ta.dataset.lifted = compact ? "compact" : "";
     ta.style.transform = "";
     ta.style.left = `${left + (room - width) / 2}px`;
-    ta.style.top = `${top + Math.max(0, limit - top - height) / 2}px`;
+    ta.style.top = `${top + (formula ? 0 : Math.max(0, limit - top - height) / 2)}px`;
     ta.style.width = `${width}px`;
     ta.style.height = `${height}px`;
     ta.style.padding = "8px 12px";

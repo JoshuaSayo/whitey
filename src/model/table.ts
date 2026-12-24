@@ -1,3 +1,4 @@
+import { followLines, shownCells, type LineChange } from "./formula";
 import { normalizeHex } from "./palettes";
 import type { ShapeItem, TableCell, TableItem, Vec } from "./types";
 
@@ -170,6 +171,9 @@ export function canGrow(t: TableItem, axis: "row" | "col"): boolean {
   return rows <= MAX_ROWS && cols <= MAX_COLS && rows * cols <= MAX_CELLS;
 }
 
+/** The cells once their formulas know about a row or column that is about to change. */
+const follow = (t: TableItem, axis: LineChange["axis"], kind: LineChange["kind"], at: number) => followLines(t.cells, { axis, kind, at }, !!t.header);
+
 /** Insert an empty row so that it becomes row `at`. */
 export function addRow(t: TableItem, at: number): TableItem {
   if (!canGrow(t, "row")) return t;
@@ -178,7 +182,7 @@ export function addRow(t: TableItem, at: number): TableItem {
   const plain = t.header && t.cells.length === 1;
   return {
     ...resizeTable(t, t.cols, insert(t.rows, at, lineRow(t.fontSize))),
-    cells: insert(t.cells, at, source.map((c) => (plain ? { text: "" } : like(c)))),
+    cells: insert(follow(t, "row", "add", at), at, source.map((c) => (plain ? { text: "" } : like(c)))),
   };
 }
 
@@ -188,18 +192,18 @@ export function addColumn(t: TableItem, at: number): TableItem {
   const from = Math.max(0, at - 1);
   return {
     ...resizeTable(t, insert(t.cols, at, t.cols[from]), t.rows),
-    cells: t.cells.map((r) => insert(r, at, like(r[from]))),
+    cells: follow(t, "col", "add", at).map((r) => insert(r, at, like(r[from]))),
   };
 }
 
 export function removeRow(t: TableItem, at: number): TableItem {
   if (t.rows.length < 2) return t;
-  return { ...resizeTable(t, t.cols, without(t.rows, at)), cells: without(t.cells, at) };
+  return { ...resizeTable(t, t.cols, without(t.rows, at)), cells: without(follow(t, "row", "remove", at), at) };
 }
 
 export function removeColumn(t: TableItem, at: number): TableItem {
   if (t.cols.length < 2) return t;
-  return { ...resizeTable(t, without(t.cols, at), t.rows), cells: t.cells.map((r) => without(r, at)) };
+  return { ...resizeTable(t, without(t.cols, at), t.rows), cells: follow(t, "col", "remove", at).map((r) => without(r, at)) };
 }
 
 const swapped = <T>(list: readonly T[], a: number, b: number): readonly T[] => put(put(list, a, list[b]), b, list[a]);
@@ -208,9 +212,10 @@ const swapped = <T>(list: readonly T[], a: number, b: number): readonly T[] => p
 export function moveLine(t: TableItem, axis: "row" | "col", at: number, by: 1 | -1): TableItem {
   const to = at + by;
   if (to < 0 || to >= (axis === "row" ? t.rows : t.cols).length) return t;
+  const cells = follow(t, axis, "swap", Math.min(at, to));
   return axis === "row"
-    ? { ...t, rows: swapped(t.rows, at, to), cells: swapped(t.cells, at, to) }
-    : { ...t, cols: swapped(t.cols, at, to), cells: t.cells.map((r) => swapped(r, at, to)) };
+    ? { ...t, rows: swapped(t.rows, at, to), cells: swapped(cells, at, to) }
+    : { ...t, cols: swapped(t.cols, at, to), cells: cells.map((r) => swapped(r, at, to)) };
 }
 
 export function setCellText(t: TableItem, { row, col }: CellAt, text: string): TableItem {
@@ -258,12 +263,12 @@ export function fillCells(t: TableItem, at: CellAt, block: readonly (readonly st
 
 // ----- words -----------------------------------------------------------------
 
-/** All the words, row by row, for Find and Layers. */
-export const tableWords = (t: TableItem): string => t.cells.map((r) => r.map((c) => c.text.trim()).filter(Boolean).join(" ")).filter(Boolean).join("\n");
+/** All the words and results, row by row, for Find and Layers. */
+export const tableWords = (t: TableItem): string => shownCells(t.cells).map((r) => r.map((c) => c.text.trim()).filter(Boolean).join(" ")).filter(Boolean).join("\n");
 
-/** Tab-separated, the way spreadsheets copy, so the cells paste into one. */
+/** Tab-separated, the way spreadsheets copy, so the cells paste into one. Results instead of formulas, also like them. */
 export function tableToText(t: TableItem): string {
-  return t.cells.map((r) => r.map((c) => (/^"|[\t\n]/.test(c.text) ? `"${c.text.replace(/"/g, '""')}"` : c.text)).join("\t")).join("\n");
+  return shownCells(t.cells).map((r) => r.map((c) => (/^"|[\t\n]/.test(c.text) ? `"${c.text.replace(/"/g, '""')}"` : c.text)).join("\t")).join("\n");
 }
 
 export interface PastedTable { cells: string[][]; header: boolean; cut: boolean }

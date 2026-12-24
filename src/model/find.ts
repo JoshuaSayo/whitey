@@ -6,6 +6,7 @@
 import { orderedFrames, type BoardFrame } from "./board-frames";
 import type { layoutNote } from "./checklist";
 import { hitTest, itemBBox, itemsBBox, isEmptyBBox, localBox, rotatePoint } from "./geometry";
+import { shownCells } from "./formula";
 import { cellBox } from "./table";
 import { inkTextMatches, type InkEntry } from "./ink";
 import { isHidden, type BBox, type Item, type LinkItem, type NoteItem, type TextItem } from "./types";
@@ -70,7 +71,7 @@ export function findMatches(items: readonly Item[], query: string, ink: readonly
       hits.push({ id: it.id, kind: "shape", ids: [it.id], bbox: itemBBox(it), snippet: snippetAround(it.label, query) });
     }
     if (it.type === "table") {
-      it.cells.forEach((cells, row) => cells.forEach(({ text }, col) => {
+      shownCells(it.cells).forEach((cells, row) => cells.forEach(({ text }, col) => {
         if (!normalizeForFind(text).includes(q)) return;
         const { x, y, w, h } = cellBox(it, { row, col });
         const { x: cx, y: cy } = rotatePoint(x + w / 2, y + h / 2, it.x + it.w / 2, it.y + it.h / 2, it.rot ?? 0);

@@ -2,6 +2,11 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## Unreleased
+
+- Do math in a table. Start a cell with =, like =SUM(B2:B5) or =B2*3, and it shows the result. AVERAGE and COUNT work too. Double-tap the cell to change the formula.
+- Letters and numbers around the table show which cell is which while you type a formula. A row you add at the end of a list counts in its total.
+
 ## 0.2.13
 
 - Ready-made comic panels: open Menu > Comics & replay > Panel layouts and tap a row. It lands below your last panel at the same width, so you can stack a whole episode in a few taps.

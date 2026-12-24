@@ -110,9 +110,9 @@ describe("tables from other apps", () => {
     for (const text of ["", "hello", "one\ntwo", "\tindented\n\t\toutline", "a | b", "if x:\n\treturn 1"]) expect(parseTable(text)).toBeNull();
   });
   it("copies out as text that pastes back the same", () => {
-    const t = table([["=A1+1", 'say "hi"'], ["two\nlines", '"quoted"']]);
+    const t = table([["= A1 and 1", 'say "hi"'], ["two\nlines", '"quoted"']]);
     expect(parseTable(tableToText(t))?.cells).toEqual(words(t));
-    expect(plainTextOf([t])).toContain("=A1+1");
+    expect(plainTextOf([t])).toContain("= A1 and 1");
   });
   it("puts copied cells in from one cell, growing the table", () => {
     const { table: t, cut } = fillCells(table(), { row: 2, col: 1 }, [["x", "y"], ["z", "w"]]);

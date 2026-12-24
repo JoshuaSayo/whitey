@@ -363,3 +363,82 @@ test("on a phone on its side, the cell stays in view above the keyboard", async 
   await expect(bar(page, "Add row")).toBeVisible();
   await context.close();
 });
+
+const sums = (more: object = {}) => table({
+  h: 36.8 * 4, rows: [36.8, 36.8, 36.8, 36.8],
+  cells: [["Chapter", "Words", "Pages"], ["One", "1,200", "4"], ["Two", "950", "3"], ["Total", "", "=C2/0"]].map((r) => r.map((text) => ({ text }))), ...more,
+});
+const shot = async (page: Page, name: string) => {
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+};
+
+test("a formula shows its result, keeps up with the cells and comes back when typing", async ({ page }) => {
+  await open(page, [sums()]);
+  await page.evaluate(() => (window as any).whitey.editor.setTool("lasso"));
+  const at = (x: number, y: number) => page.evaluate(([x, y]) => [...(document.querySelector("#overlay, canvas:last-of-type") as HTMLCanvasElement).getContext("2d")!.getImageData(x * devicePixelRatio, y * devicePixelRatio, 1, 1).data], [x, y]);
+  await page.mouse.dblclick(380, 388);
+  const before = await at(203, 252);
+  await page.keyboard.type("=SUM(B2:B3)");
+  // Column letters above the table.
+  await expect.poll(() => at(203, 252)).not.toEqual(before);
+  await shot(page, "typing");
+  await page.keyboard.press("Tab");
+  await expect(typing(page)).toHaveValue("=C2/0");
+  await page.keyboard.press("Escape");
+  await shot(page, "result");
+  const copied = () => page.evaluate(() => {
+    const data = new DataTransfer();
+    document.body.dispatchEvent(new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true }));
+    return data.getData("text/plain");
+  });
+  await select(page);
+  expect(await copied()).toContain("Total\t2,150\tCan't divide by 0");
+  // Add row under the last chapter: its words count.
+  await page.mouse.click(380, 352);
+  await bar(page, "Add row").click();
+  await page.mouse.dblclick(380, 388);
+  await page.keyboard.type("50");
+  await page.keyboard.press("Escape");
+  expect((await words(page))[4][1]).toBe("=SUM(B2:B4)");
+  await select(page);
+  expect(await copied()).toContain("Total\t2,200");
+  await page.keyboard.press("Control+f");
+  await page.keyboard.type("2,200");
+  await expect(page.locator("#find-bar .find-count")).toHaveText(/1 of 1|1 match/);
+});
+
+test("exports have results instead of formulas", async ({ page }) => {
+  await open(page, [sums({ cells: [["=1+1", "=1/0", ""], ["", "", ""], ["", "", ""], ["", "", ""]].map((r) => r.map((text) => ({ text }))) })]);
+  for (const kind of ["SVG", "PDF"]) {
+    await page.keyboard.press("Control+Shift+E");
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByRole("radio", { name: kind }).click();
+    const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: `Export ${kind}` }).click()]);
+    const file = await readFile((await download.path())!);
+    let text = String(file);
+    if (kind === "PDF") {
+      const pdf = await getDocument({ data: new Uint8Array(file), verbosity: 0 }).promise;
+      text = (await (await pdf.getPage(1)).getTextContent()).items.map((t) => ("str" in t ? `>${t.str}<` : "")).join(" ");
+    }
+    expect(text).toMatch(/>2\s*</);
+    expect(text).toContain("divide");
+    expect(text).not.toContain("=1");
+  }
+});
+
+test("on a phone, letters and numbers show which cell is which", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await open(page, [sums({ x: 14, y: 200 })], true);
+  await select(page);
+  await page.touchscreen.tap(190, 328);
+  await page.touchscreen.tap(190, 328);
+  await page.keyboard.type("=AVERAGE(B2:B3)");
+  await page.setViewportSize({ width: 390, height: 480 });
+  await expect(typing(page)).toBeInViewport();
+  await shot(page, "phone");
+  await page.keyboard.press("Escape");
+  expect((await words(page))[3][1]).toBe("=AVERAGE(B2:B3)");
+  await shot(page, "phone-result");
+  await context.close();
+});

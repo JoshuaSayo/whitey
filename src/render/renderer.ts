@@ -2,6 +2,7 @@ import { drawBrush, drawKept, forgetBrushPictures, MULTIPLY, paintOrder, setBrus
 import { shapeVertices } from "../model/geometry";
 import { inkedBBox, handDrawn, type HandDrawn } from "../model/hand-drawn";
 import { labelFont, measuredLabel, resetShapeLabels } from "./shape-label";
+import { columnName } from "../model/formula";
 import { cellBox, type CellAt } from "../model/table";
 import { drawTable, fitTable, refitTable, resetTableLayout } from "./table";
 import { photoHeight } from "../model/edge";
@@ -256,6 +257,8 @@ export class Renderer {
   private tableGeometry = new WeakMap<TableItem, TableItem>();
   /** The table she is typing in, with the words so far: drawn in place of the saved one. */
   private draft: TableItem | null = null;
+  /** The free part of the screen, while the draft shows its column letters and row numbers. */
+  private names: { top: number; left: number } | null = null;
   private screenScenes = new WeakMap<readonly Item[], readonly Item[]>();
   private measureCtx = document.createElement("canvas").getContext("2d")!;
   /** Device pixels per board unit while drawing an export (null: the screen's zoom × dpr). */
@@ -702,9 +705,18 @@ export class Renderer {
 
   /** Show a table with the words being typed, or the saved one again. */
   setDraft(t: TableItem | null): void {
+    if (!t) this.setCellNames(null);
     if (t === this.draft) return;
     this.draft = t;
     this.mainDirty = true;
+    this.schedule();
+  }
+
+  /** Show A, B, C and 1, 2, 3 around the draft for a formula, right and below of `free` at least. */
+  setCellNames(free: { top: number; left: number } | null): void {
+    if (!free && !this.names) return;
+    this.names = free;
+    this.overlayDirty = true;
     this.schedule();
   }
 
@@ -1092,6 +1104,8 @@ export class Renderer {
     // While she types in a text layer, its edit box is the outline; the selection
     // box (sized to the text before she started typing) would only get in the way.
     const typing = e.editingNoteId !== null && e.selection.size === 1 && e.selection.has(e.editingNoteId);
+    const typedIn = e.activeCell();
+    if (this.names && this.draft && typedIn) this.drawCellNames(ctx, this.draft, typedIn, this.names);
     const sb = typing ? null : this.selectionScreenBox();
     const wire = live.shape ?? (sb && e.selection.size === 1 ? e.selectedItems()[0] : undefined);
     if (isLine(wire) && (!live.shape || wire.connector)) {
@@ -1149,6 +1163,44 @@ export class Renderer {
       ctx.textBaseline = "middle";
       ctx.fillText(text, x + 7, y + 11.5);
     }
+  }
+
+  /** Column letters above a table and row numbers beside it. They stay on screen when its edges don't. */
+  private drawCellNames(ctx: CanvasRenderingContext2D, t: TableItem, cell: CellAt, free: { top: number; left: number }): void {
+    const { zoom } = this.editor.view;
+    const mid = worldToScreen(this.editor.view, t.x + t.w / 2, t.y + t.h / 2);
+    const left = (-t.w / 2) * zoom, top = (-t.h / 2) * zoom;
+    const high = 15, wide = t.rows.length > 99 ? 26 : 20;
+    // On a turned table they keep to its sides.
+    const x0 = t.rot ? left - wide : Math.min(Math.max(left - wide, free.left - mid.x), -left - wide);
+    const y0 = t.rot ? top - high : Math.min(Math.max(top - high, free.top - mid.y), -top - high);
+    ctx.save();
+    ctx.translate(mid.x, mid.y);
+    ctx.rotate(t.rot ?? 0);
+    ctx.font = `600 11px ${TEXT_FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const name = (text: string, x: number, y: number, w: number, h: number, on: boolean) => {
+      ctx.fillStyle = on ? ACCENT : "#ece9fb";
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, w, h);
+      if (w < 9 || h < 11) return;
+      ctx.fillStyle = on ? "#fff" : "#4a4266";
+      ctx.fillText(text, x + w / 2, y + h / 2 + 0.5);
+    };
+    let at = top;
+    t.rows.forEach((h, row) => {
+      if (at + h * zoom > y0) name(String(row + 1), x0, at, wide, h * zoom, row === cell.row);
+      at += h * zoom;
+    });
+    at = left;
+    t.cols.forEach((w, col) => {
+      if (at + w * zoom > x0) name(columnName(col), at, y0, w * zoom, high, col === cell.col);
+      at += w * zoom;
+    });
+    ctx.restore();
   }
 
   /** A soft frame on the cell that the table's buttons act on. */
