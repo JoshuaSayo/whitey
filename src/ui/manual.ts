@@ -483,7 +483,8 @@ const desktopTopics = (linux: boolean): Topic[] => [
     steps: [
       "Choose Table in Shapes, or in Add on a phone, and type. Tab goes to the next cell and adds a row after the last one. Enter starts a new line.",
       "To change words, double-tap a cell. While you type, tap any other cell to go there.",
-      "Start a cell with = to do math. =SUM(B2:B5) adds up B2 to B5, and AVERAGE and COUNT work the same way. COUNTA counts cells with words too. =B2*3 or =(B2+B3)/2 work as well.",
+      "For a quick total, tap a cell in the column or row and choose Table → Total. Average and Count work too. The result goes at the end and changes with the numbers.",
+      "Start a cell with = to do your own math. =SUM(B2:B5) adds up B2 to B5, and AVERAGE and COUNT work the same way. COUNTA counts cells with words too. =B2*3 or =(B2+B3)/2 work as well.",
       "While you type a formula, letters and numbers around the table show which cell is which. The cell then shows the result. Double-tap it to change the formula.",
       "Select the table and tap a cell. Add row and Add column add one next to it. Table moves or deletes them, and has the header row and line thickness.",
       "Cell style changes the color, alignment and bold letters of that cell, its row, its column or the whole table.",

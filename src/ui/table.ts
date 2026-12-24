@@ -9,6 +9,7 @@ import {
   removeColumn, removeRow, setCellText, styleCells, TABLE_INK, TABLE_LINE, TABLE_WIDTHS,
   type CellAt, type CellScope, type CellStyle, type PastedTable,
 } from "../model/table";
+import { QUICK_MATH, quickMath, type QuickMath } from "../model/quick-math";
 import type { TableItem, Vec } from "../model/types";
 import type { Renderer } from "../render/renderer";
 import { cellText } from "../render/table";
@@ -281,6 +282,19 @@ export class TableTools {
     this.change(axis === "row" ? "Move row" : "Move column", (x) => moveLine(x, axis, at[axis], by), { ...at, [axis]: at[axis] + by });
   }
 
+  /** Put a total, average or count at the end of the row or column in hand. */
+  private math(axis: "row" | "col", kind: QuickMath): void {
+    // Typing ends, so that the cell shows the result instead of the formula.
+    this.ui.commitNoteEdit();
+    const t = this.ed.selectedTable();
+    if (!t) return;
+    const word = axis === "row" ? "row" : "column";
+    const made = quickMath(t, axis, this.cell(t)[axis], kind);
+    if (made === "full") return void this.ui.toast(FULL);
+    if (made === "empty") return void this.ui.toast(kind === "COUNT" ? `This ${word} is empty` : `This ${word} has no numbers yet`);
+    this.change(QUICK_MATH.find(([k]) => k === kind)![1], () => made.table, made.at);
+  }
+
   /** The buttons for one selected table. */
   controls(bar: HTMLElement): void {
     const make = (icon: IconName, label: string, tip: string, owner: string | null, run: (b: HTMLElement) => void) => {
@@ -297,7 +311,7 @@ export class TableTools {
     make("addRow", "Add row", "Add a row under the cell in hand", null, () => this.insert("row", true));
     make("addColumn", "Add column", "Add a column to the right of the cell in hand", null, () => this.insert("col", true));
     make("cellStyle", "Cell style", "Color, alignment and bold for a cell, a row, a column or the whole table", "cell-style", (b) => this.styleMenu(b));
-    make("table", "Table", "Header row, line thickness, and moving or deleting rows and columns", "table", (b) => this.tableMenu(b));
+    make("table", "Table", "Totals, header row, line thickness, and moving or deleting rows and columns", "table", (b) => this.tableMenu(b));
   }
 
   private styleMenu(anchor: HTMLElement): void {
@@ -346,17 +360,33 @@ export class TableTools {
         b.disabled = off;
         return b;
       };
+      const math = (axis: "row" | "col") => {
+        const row = div("seg");
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", axis === "row" ? "Math for this row" : "Math for this column");
+        for (const [kind, label] of QUICK_MATH) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = label;
+          b.addEventListener("click", () => {
+            this.ui.closePopover();
+            this.math(axis, kind);
+          });
+          row.append(b);
+        }
+        return row;
+      };
       const group = (axis: "row" | "col") => {
         const row = axis === "row", last = (row ? t.rows : t.cols).length - 1, word = row ? "row" : "column";
         return [
-          title(row ? `Row ${at.row + 1}` : `Column ${at.col + 1}`),
+          title(row ? `Row ${at.row + 1}` : `Column ${at.col + 1}`), math(axis),
           item(row ? "addRow" : "addColumn", row ? "Add a row above" : "Add a column to the left", !canGrow(t, axis), () => this.insert(axis, false)),
           item(row ? "up" : "left", row ? "Move row up" : "Move column left", at[axis] === 0, () => this.move(axis, -1)),
           item(row ? "down" : "right", row ? "Move row down" : "Move column right", at[axis] === last, () => this.move(axis, 1)),
           item("trash", `Delete ${word}`, last === 0, () => this.remove(axis)),
         ];
       };
-      p.append(header, title("Lines"), lines, ...group("row"), ...group("col"));
+      p.append(...group("col"), ...group("row"), title("Lines"), lines, header);
     });
   }
 }

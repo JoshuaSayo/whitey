@@ -5,6 +5,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 ## Unreleased
 
 - Do math in a table. Start a cell with =, like =SUM(B2:B5) or =B2*3, and it shows the result. AVERAGE and COUNT work too. Double-tap the cell to change the formula.
+- Or skip the typing: tap a cell, open Table and choose Total, Average or Count for its column or row. The result goes at the end.
 - Letters and numbers around the table show which cell is which while you type a formula. A row you add at the end of a list counts in its total.
 - Double-tap an empty spot with the lasso to start typing right there.
 - Make things match: select one and choose Style > Copy style, then select others and choose Style > Paste style. On a keyboard, press Ctrl+Alt+C and Ctrl+Alt+V.

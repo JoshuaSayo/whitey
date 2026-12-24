@@ -442,3 +442,39 @@ test("on a phone, letters and numbers show which cell is which", async ({ browse
   await shot(page, "phone-result");
   await context.close();
 });
+
+test("Total and Average from the Table menu, on the desktop and on a phone", async ({ browser }) => {
+  const cells = [["Chapter", "Words", "Pages"], ["One", "1,200", "4"], ["Two", "950", "3"], ["Three", "", ""]].map((r) => r.map((text) => ({ text })));
+  for (const mobile of [false, true]) {
+    const context = await browser.newContext(mobile ? { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    await open(page, [sums({ x: 14, y: 230, cells })], mobile);
+    await select(page);
+    const tap = (x: number, y: number) => (mobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    // While a cell is typed in: its words are saved first.
+    await tap(190, 358);
+    await page.waitForTimeout(600);
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("850");
+    const math = async (group: string, name: string) => {
+      await bar(page, "Table").click();
+      await shot(page, `menu-${mobile ? "phone" : "desktop"}`);
+      await page.getByRole("group", { name: group }).getByRole("button", { name, exact: true }).click();
+      await expect(page.locator(".popover")).toHaveCount(0);
+    };
+    await math("Math for this column", "Total");
+    await expect(typing(page)).toBeHidden();
+    expect((await words(page)).slice(3)).toEqual([["Three", "850", ""], ["Total", "=SUM(B2:B4)", ""]]);
+    await math("Math for this column", "Average");
+    expect((await words(page))[5]).toEqual(["Average", "=AVERAGE(B2:B4)", ""]);
+    await shot(page, `math-${mobile ? "phone" : "desktop"}`);
+    // One undo step each.
+    await page.evaluate(() => (window as any).whitey.editor.undo());
+    expect(await words(page)).toHaveLength(5);
+    await tap(60, 285);
+    await math("Math for this column", "Total");
+    await expect(page.getByText("This column has no numbers yet")).toBeVisible();
+    expect(await words(page)).toHaveLength(5);
+    await context.close();
+  }
+});
