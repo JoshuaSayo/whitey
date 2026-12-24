@@ -1,5 +1,12 @@
 # Testing
 
+## Whitey 0.2.11 · Speed and closer brushes · 2026-12-24
+
+- Typecheck, 750 unit tests and all 497 Playwright cases passed in a Linux container. New browser tests cover the line staying dark while its picture is made over several frames, the picture of a board just left, and the connector label above the keyboard on a phone on its side.
+- **Speed**, in Chromium slowed down four times with a phone's screen and browser name, longest frame before and after. Lifting a long line: airbrush 295 to 52 ms, Wet wash 314 to 48, Clouds 238 to 52, Leaves 263 to 68, Lace 619 to 53, Gritty brush 176 to 44, Watercolor 89 to 44. Opening a board of 150 brush lines: 340 to 170. Moving around it: 164 to 88, though more frames took over 50 ms (15 instead of 3). Zooming out didn't change. Leaving a board of 200 on a computer's screen: 132 to 38.
+- **Brushes**, with the public-domain set of six and twelve lines each: Graphite ink's marks measure 2.2 pixels instead of 2.8, against 1.8 in Procreate's preview. Barely There shows its slanted patches, and some of its lines are pale. The other four measured about the same as before.
+- **Not tested yet:** a real phone or Windows PC, a pen and a finger.
+
 ## Boards list · 2026-12-24
 
 - In the cloud container: typecheck, unit tests and all browser tests, with new ones for folders, dragging, search, Put away, finding forgotten boards, the four toolbar places, and phones upright and sideways at 320 to 740 px.
