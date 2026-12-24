@@ -1,4 +1,4 @@
-// Whitey's idea board. The plain form still sends a note if this file doesn't load.
+// Whitey's idea board.
 (() => {
   const board = document.querySelector(".idea-board");
   const form = board.querySelector("#idea-form");
@@ -86,6 +86,62 @@
   form.querySelector(".idea-sketch").hidden = false;
   paint();
 
+  // Cloudflare's bot check loads when someone starts a note, so other visitors never
+  // contact it. It stays out of sight unless it needs a tap.
+  let guard;
+  function protect() {
+    guard ||= startCheck().catch((error) => {
+      guard = null;
+      throw error;
+    });
+    return guard;
+  }
+  async function startCheck() {
+    const { sitekey } = await (await fetch(form.action)).json();
+    if (!sitekey) return null;
+    if (!window.turnstile) await new Promise((done, failed) => {
+      const script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.onload = done;
+      script.onerror = failed;
+      document.head.append(script);
+    });
+    let token = "";
+    let waiting;
+    const id = window.turnstile.render(form.querySelector(".idea-human"), {
+      sitekey,
+      theme: "light",
+      size: "flexible",
+      appearance: "interaction-only",
+      "response-field": false,
+      callback(value) {
+        token = value;
+        waiting?.done(value);
+      },
+      "expired-callback"() { token = ""; },
+      "before-interactive-callback"() {
+        if (waiting) status.textContent = "Tap the box above so Whitey knows you’re a person.";
+      },
+      "timeout-callback"() { waiting?.failed(new Error("Bot check timed out")); },
+      "error-callback"() {
+        waiting?.failed(new Error("Bot check failed"));
+        return true;
+      },
+    });
+    return {
+      token: () => token || new Promise((done, failed) => { waiting = { done, failed }; }),
+      // Each token works once.
+      reset() {
+        token = "";
+        waiting = null;
+        window.turnstile.reset(id);
+      },
+    };
+  }
+  for (const type of ["focusin", "pointerdown"]) {
+    form.addEventListener(type, () => protect().catch(() => {}), { once: true });
+  }
+
   // The plane leaves from the button, so it is in view on any screen.
   function fly() {
     if (document.documentElement.dataset.motion !== "on") return Promise.resolve();
@@ -148,8 +204,12 @@
     status.textContent = "Folding your note…";
     let problem = "Your note didn’t send. Check your connection and try again.";
     let broken = true;
+    let check;
     try {
       const body = new FormData(form);
+      check = await protect();
+      if (check) body.set("cf-turnstile-response", await check.token());
+      status.textContent = "Folding your note…";
       if (strokes.length) {
         const picture = await new Promise((done) => canvas.toBlob(done, "image/png"));
         if (picture) body.set("sketch", picture, "sketch.png");
@@ -173,6 +233,7 @@
     } catch {
       // What they made stays on the board.
     } finally {
+      check?.reset();
       send.disabled = false;
     }
     status.textContent = problem;

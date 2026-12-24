@@ -159,7 +159,7 @@ The project uses `JoshuaSayo/whitey`, Root Directory `website`, Framework Preset
 
 ## Suggestion form
 
-**Got an idea?** at `#ideas` posts to `api/suggest.mjs`, a Vercel function that emails the idea through [Resend](https://resend.com). It stores nothing itself. Visitors write on a sticky note, sketch on a small pad or do both. A sketch arrives as a PNG attachment of at most 300 KB. The bulb beside Whitey brightens as the idea grows, and a sent note leaves as a paper plane unless motion is reduced or paused. Without JavaScript the note, stickers and email still work.
+**Got an idea?** at `#ideas` posts to `api/suggest.mjs`, a Vercel function that emails the idea through [Resend](https://resend.com). It stores nothing itself. Visitors write on a sticky note, sketch on a small pad or do both. A sketch arrives as a PNG attachment of at most 300 KB. The bulb beside Whitey brightens as the idea grows, and a sent note leaves as a paper plane unless motion is reduced or paused. The bot check needs JavaScript, so without it visitors get a link to GitHub instead.
 
 Set these in the Vercel project's environment variables, then redeploy.
 
@@ -167,12 +167,20 @@ Set these in the Vercel project's environment variables, then redeploy.
 | --- | --- |
 | `RESEND_API_KEY` | A Resend key with sending access only |
 | `SUGGESTIONS_TO` | The address that receives ideas |
+| `TURNSTILE_SITE_KEY` | Site key of a [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) widget in Managed mode that lists this site's hostnames |
+| `TURNSTILE_SECRET_KEY` | The same widget's secret key |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account that runs the screening |
+| `CLOUDFLARE_AI_TOKEN` | A Cloudflare token made from the Workers AI template |
 
-This repository is public, so never write either value in the code, docs or an issue. The sender is `onboarding@resend.dev`, which can only email the address the Resend account was opened with. To send elsewhere, verify a domain in Resend and change `from`.
+This repository is public, so never write these values in the code, docs or an issue. The sender is `onboarding@resend.dev`, which can only email the address the Resend account was opened with. To send elsewhere, verify a domain in Resend and change `from`.
 
-Spam is limited by a hidden field, an origin check, a two-link limit and three ideas per visitor every 10 minutes on each server instance. Without the two values, or if Resend is down, visitors keep their text and see a link to GitHub. The function's log says what went wrong without the idea or any address.
+**Spam.** Turnstile checks that a person is sending the note. It loads only when someone starts one and stays hidden unless it needs a tap. Both of its keys must be set, or the check is off. A hidden field, an origin check, a two-link limit and three ideas per visitor every 10 minutes on each server instance do the rest.
 
-`capture/suggest.cjs` checks the function and the form with a stand-in for Resend, so it never sends email. The local preview server doesn't run the function.
+**Rude notes and drawings.** Gemma 4 on Cloudflare Workers AI looks at the words and the drawing before anything is emailed. It blocks nudity, insults, hate, threats, gore and advertising, and asks the visitor to change the note. It can be wrong both ways, most often about whether a doodle is mocking someone. If it can't answer, a note with a drawing is not sent, and words alone arrive with `[Not screened]` in the subject. The free plan covers 10,000 Neurons a day and then refuses until the next day. Without the account ID and token, nothing is screened.
+
+Without the Resend key or address, or if Resend is down, visitors keep their text and see a link to GitHub. The function's log says what went wrong without the idea or any address.
+
+`capture/suggest.cjs` checks the function and the form with stand-ins for Resend and Cloudflare, so it never sends email. It can't tell how well the screening judges. The local preview server doesn't run the function.
 
 ## Artwork
 

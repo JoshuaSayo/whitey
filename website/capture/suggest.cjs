@@ -5,14 +5,28 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
 const mockDownloads = require("./preview.cjs");
 
 async function checkFunction() {
-  const { POST } = await import("../api/suggest.mjs");
+  const { GET, POST } = await import("../api/suggest.mjs");
   const realFetch = globalThis.fetch;
   const realError = console.error;
   const sent = [];
   const logs = [];
   let provider = () => Response.json({ id: "sample" });
+  const says = (content) => () => Response.json({ choices: [{ message: { content } }] });
+  let screening = says("ALLOW");
+  let person = () => Response.json({ success: true });
+  const screened = [];
+  const checked = [];
   globalThis.fetch = async (url, options) => {
-    sent.push({ url, ...options, body: JSON.parse(options.body) });
+    const body = JSON.parse(options.body);
+    if (url.includes("siteverify")) {
+      checked.push(body);
+      return person();
+    }
+    if (url.includes("api.cloudflare.com")) {
+      screened.push({ url, ...options, body });
+      return screening();
+    }
+    sent.push({ url, ...options, body });
     return provider();
   };
   console.error = (line) => logs.push(line);
@@ -71,6 +85,53 @@ async function checkFunction() {
     assert.equal((await post(drawn(Buffer.concat([png, Buffer.alloc(300_000)]), idea))).status, 413);
     assert.equal(sent.length, before);
 
+    // Without the Cloudflare keys, neither check runs.
+    assert.equal(checked.length + screened.length, 0);
+    assert.deepEqual(await GET().json(), { sitekey: null });
+
+    process.env.TURNSTILE_SITE_KEY = "site-key";
+    process.env.TURNSTILE_SECRET_KEY = "bot-secret";
+    assert.deepEqual(await GET().json(), { sitekey: "site-key" });
+    const count = sent.length;
+    assert.equal((await post({ idea })).status, 403, "A note needs a bot check");
+    assert.equal(checked.length, 0);
+    const human = { "cf-turnstile-response": "token" };
+    person = () => Response.json({ success: false });
+    assert.equal((await post({ idea, ...human })).status, 403);
+    person = () => { throw new TypeError("offline"); };
+    assert.equal((await post({ idea, ...human })).status, 502);
+    assert.equal(sent.length, count);
+    person = () => Response.json({ success: true });
+    assert.equal((await post({ idea, ...human })).status, 200);
+    assert.deepEqual(checked.at(-1), { secret: "bot-secret", response: "token" });
+    assert.equal(sent.length, count + 1);
+    delete process.env.TURNSTILE_SITE_KEY;
+
+    process.env.CLOUDFLARE_ACCOUNT_ID = "account";
+    process.env.CLOUDFLARE_AI_TOKEN = "ai-secret";
+    assert.equal((await post(drawn(png, idea))).status, 200);
+    const [{ url, headers, body: asked }] = screened;
+    assert.match(url, /accounts\/account\/ai/);
+    assert.equal(headers.Authorization, "Bearer ai-secret");
+    assert.match(asked.messages[1].content[0].text, /Rainbow ink/);
+    assert.equal(asked.messages[1].content[1].image_url.url, "data:image/png;base64," + png.toString("base64"));
+    const kept = sent.length;
+    screening = says("BLOCK");
+    const blocked = await post(drawn(png));
+    assert.equal(blocked.status, 422);
+    assert.match(blocked.text, /family-friendly/);
+    assert.equal((await post({ idea })).status, 422);
+    assert.equal(sent.length, kept, "A blocked note must not be emailed");
+    // When the screening is down, drawings wait and words arrive marked.
+    for (const down of [says("Hmm"), says(null), () => new Response("", { status: 429 }), () => { throw new TypeError("offline"); }]) {
+      screening = down;
+      assert.equal((await post(drawn(png, idea))).status, 503);
+    }
+    assert.equal(sent.length, kept);
+    assert.equal((await post({ idea })).status, 200);
+    assert.match(sent.at(-1).body.subject, /^\[Not screened\] Whitey idea: /);
+    screening = says("allow.");
+
     const same = { "x-real-ip": "busy" };
     for (let n = 0; n < 3; n++) assert.equal((await post({ idea }, same)).status, 200);
     assert.equal((await post({ idea }, same)).status, 429);
@@ -83,12 +144,12 @@ async function checkFunction() {
     assert.doesNotMatch(refused.text, /inbox@/);
     provider = () => { throw new TypeError("offline"); };
     assert.equal((await post({ idea })).status, 502);
-    assert.doesNotMatch(logs.join(), /Rainbow|inbox@|sample-key/);
+    assert.doesNotMatch(logs.join(), /Rainbow|inbox@|sample-key|bot-secret|ai-secret/);
   } finally {
     globalThis.fetch = realFetch;
     console.error = realError;
   }
-  console.log("Suggestion function: validation, spam checks, delivery and failures passed");
+  console.log("Suggestion function: validation, bot check, screening, delivery and failures passed");
 }
 
 async function checkForm() {
@@ -104,7 +165,26 @@ async function checkForm() {
       await mockDownloads(page);
       let result = { status: 502, json: { ok: false, message: "Ideas can’t be sent right now." } };
       const posts = [];
+      // A stand-in for Cloudflare's script. The first note needs a tap.
+      let scripts = 0;
+      await page.route("https://challenges.cloudflare.com/**", (route) => {
+        scripts++;
+        return route.fulfill({ contentType: "text/javascript", body: `window.turnstile = {
+          runs: 0,
+          render(box, options) { this.box = box; this.options = options; this.reset(); return "one"; },
+          reset() {
+            const token = "token-" + ++this.runs;
+            if (this.runs > 1) return setTimeout(() => this.options.callback(token), 50);
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = "I am a person";
+            button.onclick = () => { button.remove(); this.options.callback(token); };
+            this.box.append(button);
+          },
+        };` });
+      });
       await page.route("**/api/suggest", (route) => {
+        if (route.request().method() === "GET") return route.fulfill({ json: { sitekey: "site-key" } });
         posts.push(route.request().postDataBuffer().toString("latin1"));
         return route.fulfill(result);
       });
@@ -114,6 +194,7 @@ async function checkForm() {
         if (process.env.REVIEW_DIR) await page.locator("#ideas").screenshot({ path: `${process.env.REVIEW_DIR}/ideas-${name}-${step}.png` });
       };
       await shot("empty");
+      assert.equal(scripts, 0, "The bot check must wait until someone starts a note");
       const send = page.getByRole("button", { name: "Send it flying" });
       await send.click();
       assert.equal(posts.length, 0, "An empty board must not be sent");
@@ -143,6 +224,8 @@ async function checkForm() {
       await page.getByRole("radio", { name: "Android" }).check();
       await page.getByLabel(/^Want a reply/).fill("fan@example.com");
       await send.click();
+      assert.equal(posts.length, 0, "The note must wait for the bot check");
+      await board.getByRole("button", { name: "I am a person" }).click();
       await board.getByText("Ideas can’t be sent right now.").waitFor();
       assert.equal(await board.getByRole("link", { name: "post it on GitHub" }).isVisible(), true);
       assert.match(await idea.inputValue(), /^Rainbow ink/);
@@ -160,8 +243,10 @@ async function checkForm() {
       await page.getByRole("heading", { name: "Off it goes!" }).waitFor();
       assert.equal(await page.locator(".idea-sky").count(), 0);
       assert.equal(await page.evaluate(() => document.activeElement.id), "idea-thanks");
+      assert.equal(scripts, 1);
+      assert.ok(posts[0].includes("token-1"));
       const body = posts[1];
-      for (const part of ["Rainbow ink for titles", "Android", "fan@example.com", 'filename="sketch.png"', "\x89PNG"]) {
+      for (const part of ["token-2", "Rainbow ink for titles", "Android", "fan@example.com", 'filename="sketch.png"', "\x89PNG"]) {
         assert.ok(body.includes(part), "Missing " + part);
       }
       assert.ok(body.length < 200_000, "Drawing is " + body.length + " bytes");
@@ -180,7 +265,7 @@ async function checkForm() {
   } finally {
     await browser.close();
   }
-  console.log("Idea board: note, drawing, undo, failed send, flight, thanks and phone layout passed");
+  console.log("Idea board: bot check, note, drawing, undo, failed send, flight, thanks and phone layout passed");
 }
 
 checkFunction().then(checkForm).catch((error) => {
