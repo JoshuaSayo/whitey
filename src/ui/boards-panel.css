@@ -141,6 +141,25 @@
 .boards-sheet .bp-actions button { min-height: 44px; }
 .boards-sheet :is(.bp-find, .bp-form input, .bp-form button, .bp-foot button) { height: 44px; }
 
+/* A phone on its side: no title, and search and the two buttons share one row, so the list gets the height. */
+@media (min-width: 501px) and (max-height: 500px) {
+  .popover.sheet.boards-sheet { max-height: calc(100vh - 56px); padding-top: 6px; }
+  .boards-sheet .sheet-title { display: none; }
+  .boards-sheet .bp { display: grid; grid-template: "find foot" auto "list list" minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  .boards-sheet .bp-find { grid-area: find; margin-right: 0; }
+  .boards-sheet .bp-foot { grid-area: foot; padding: 2px 12px 4px; border: 0; }
+  .boards-sheet .bp-foot button { padding: 0 14px; }
+  .boards-sheet .bp-list { grid-area: list; }
+  .boards-sheet .bp-actions { display: grid; grid-template-columns: 1fr 1fr; }
+}
+/* The keyboard is up as well: only what she types in and the list. */
+@media (min-width: 501px) and (max-height: 260px) {
+  .popover.sheet.boards-sheet { bottom: 4px; max-height: calc(100vh - 8px); }
+  .boards-sheet .bp-foot,
+  .boards-sheet .bp:has(.bp-name) .bp-find { display: none; }
+  .boards-sheet .bp-find { margin-right: 12px; }
+}
+
 /* A reference pinned on the left makes room. */
 @media (min-width: 601px) and (min-height: 501px) {
   [data-boards] :is(.reference-pin.other-side, .board-back.btn) { left: 296px; }

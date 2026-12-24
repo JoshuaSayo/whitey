@@ -31,12 +31,16 @@ export interface BoardsHooks {
   putAway(id: string, away: boolean): void;
   unsaved(id: string): boolean;
   thumb(id: string): string | undefined;
+  /** Draw a picture of a board that has none yet, from its file. */
+  drawThumb(id: string): Promise<string | undefined>;
   onVisibilityChange(open: boolean): void;
 }
 
 /** The search box appears once there are more boards than fit at a glance. */
 const FIND_FROM = 9;
 const DRAG_PX = 6;
+/** How close to the top or bottom of the list a dragged board makes it scroll. */
+const EDGE_PX = 30;
 const NAME_MAX = 60;
 const FOLDER_MAX = 40;
 /** Names of the foldable parts that are not folders. A folder is saved as "/" + its name. */
@@ -68,7 +72,21 @@ export class BoardsPanel {
   private query = "";
   private editing: Editing | null = null;
   private pictures = new Map<string, string | undefined>();
-  private drag: { id: string; row: HTMLElement; x: number; y: number; pointer: number; moving: boolean; over: HTMLElement | null } | null = null;
+  /** Pictures drawn from board files; null when there is nothing to show. */
+  private drawn = new Map<string, string | null>();
+  private toDraw: string[] = [];
+  private drawing = false;
+  /** Boards without a picture get one once they are scrolled into view. */
+  private readonly seen = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const id = (e.target as HTMLElement).dataset.board!;
+      const at = this.toDraw.indexOf(id);
+      if (e.isIntersecting && at < 0) this.toDraw.push(id);
+      else if (!e.isIntersecting && at >= 0) this.toDraw.splice(at, 1);
+    }
+    void this.drawNext();
+  });
+  private drag: { id: string; row: HTMLElement; x: number; y: number; pointer: number; moving: boolean; over: HTMLElement | null; atX: number; atY: number } | null = null;
   private swallowClick = false;
 
   constructor(
@@ -91,6 +109,9 @@ export class BoardsPanel {
     window.addEventListener("pointermove", (e) => this.dragTo(e));
     window.addEventListener("pointerup", (e) => this.drop(e, true));
     window.addEventListener("pointercancel", (e) => this.drop(e, false));
+    // The on-screen keyboard makes the list shorter: keep the name being typed in view.
+    window.addEventListener("resize", () =>
+      requestAnimationFrame(() => this.target()?.querySelector(".bp-name")?.scrollIntoView({ block: "nearest" })));
   }
 
   get open(): boolean {
@@ -139,6 +160,14 @@ export class BoardsPanel {
     this.render();
   }
 
+  /** Only this board's picture changed. */
+  refreshPicture(id: string): void {
+    this.pictures.delete(id);
+    const thumb = this.picture(id);
+    for (const row of this.target()?.querySelectorAll<HTMLElement>(".bp-board") ?? [])
+      if (row.dataset.board === id) this.showPicture(row, thumb);
+  }
+
   private reset(): void {
     this.query = "";
     this.editing = null;
@@ -165,7 +194,10 @@ export class BoardsPanel {
       typing.select();
       typing.scrollIntoView({ block: "nearest" });
     } else if (focus) [...box.querySelectorAll<HTMLElement>("[data-focus]")].find((e) => e.dataset.focus === focus)?.focus({ preventScroll: true });
-    box.querySelector(".bp-actions")?.scrollIntoView({ block: "nearest" });
+    const actions = box.querySelector(".bp-actions");
+    actions?.scrollIntoView({ block: "nearest" });
+    // The name of the board they belong to stays in view above them.
+    actions?.previousElementSibling?.scrollIntoView({ block: "nearest" });
   }
 
   private edit(key: string, mode: Editing["mode"] | null): void {
@@ -224,6 +256,8 @@ export class BoardsPanel {
 
     const list = box.querySelector<HTMLElement>(".bp-list")!;
     list.replaceChildren();
+    this.seen.disconnect();
+    this.toDraw = [];
     const d = directory(tabs, this.hooks.labels(), this.hooks.folders(), this.query);
     const typingFolder = this.editing?.mode === "newFolder" && !this.editing.key;
     if (d.starred.length) {
@@ -349,16 +383,12 @@ export class BoardsPanel {
     }, '<i class="bp-pic"></i>');
     go.dataset.focus = key;
     if (active) go.setAttribute("aria-current", "true");
-    const thumb = this.picture(r.id);
-    const pic = go.querySelector(".bp-pic")!;
-    if (thumb) {
-      const img = document.createElement("img");
-      img.alt = "";
-      img.draggable = false;
-      img.src = thumb;
-      pic.append(img);
-    } else pic.innerHTML = ICONS.boards;
     row.append(go);
+    const thumb = this.picture(r.id);
+    this.showPicture(row, thumb);
+    // An open board makes its own picture, and its file may be older than what is on screen.
+    if (r.open) this.drawn.delete(r.id);
+    else if (!thumb && !this.drawn.has(r.id)) this.seen.observe(row);
     if (r.star && where !== "star") go.insertAdjacentHTML("beforeend", `<i class="bp-star">${STAR}</i>`);
     this.withActions(row, key, r.name);
     if (where !== "away") this.draggable(go, row, r.id);
@@ -406,7 +436,37 @@ export class BoardsPanel {
 
   private picture(id: string): string | undefined {
     if (!this.pictures.has(id)) this.pictures.set(id, this.hooks.thumb(id));
-    return this.pictures.get(id);
+    return this.pictures.get(id) ?? this.drawn.get(id) ?? undefined;
+  }
+
+  private showPicture(row: HTMLElement, thumb: string | undefined): void {
+    const pic = row.querySelector(".bp-pic")!;
+    if (!thumb) {
+      pic.innerHTML = ICONS.boards;
+      return;
+    }
+    const img = document.createElement("img");
+    img.alt = "";
+    img.draggable = false;
+    img.src = thumb;
+    pic.replaceChildren(img);
+  }
+
+  /** One board at a time, with a pause between, so scrolling stays smooth. */
+  private async drawNext(): Promise<void> {
+    if (this.drawing) return;
+    this.drawing = true;
+    try {
+      while (this.toDraw.length && this.target()) {
+        const id = this.toDraw.shift()!;
+        if (this.drawn.has(id)) continue;
+        this.drawn.set(id, (await this.hooks.drawThumb(id)) ?? null);
+        this.refreshPicture(id);
+        await new Promise((next) => setTimeout(next, 60));
+      }
+    } finally {
+      this.drawing = false;
+    }
   }
 
   // ---------------------------------------------------------------- actions
@@ -494,19 +554,46 @@ export class BoardsPanel {
   private draggable(go: HTMLElement, row: HTMLElement, id: string): void {
     go.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || e.pointerType === "touch") return;
-      this.drag = { id, row, x: e.clientX, y: e.clientY, pointer: e.pointerId, moving: false, over: null };
+      this.drag = { id, row, x: e.clientX, y: e.clientY, pointer: e.pointerId, moving: false, over: null, atX: e.clientX, atY: e.clientY };
     });
   }
 
   private dragTo(e: PointerEvent): void {
     const d = this.drag;
     if (!d || e.pointerId !== d.pointer) return;
+    d.atX = e.clientX;
+    d.atY = e.clientY;
     if (!d.moving) {
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_PX) return;
       d.moving = true;
       d.row.classList.add("dragging");
+      requestAnimationFrame(() => this.scrollAtEdge());
     }
-    const over = (document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-drop]") ?? null) as HTMLElement | null;
+    this.dragOver();
+  }
+
+  /** A board held near the top or bottom of the list scrolls it, faster closer to the edge. */
+  private scrollAtEdge(): void {
+    const d = this.drag;
+    const list = this.target()?.querySelector(".bp-list");
+    if (!d?.moving || !list) return;
+    const box = list.getBoundingClientRect();
+    if (d.atX >= box.left && d.atX <= box.right) {
+      const up = box.top + EDGE_PX - d.atY;
+      const down = d.atY - (box.bottom - EDGE_PX);
+      const by = up > 0 ? -up : Math.max(0, down);
+      if (by) {
+        list.scrollTop += Math.sign(by) * Math.ceil((Math.min(Math.abs(by), EDGE_PX) / EDGE_PX) * 14);
+        this.dragOver();
+      }
+    }
+    requestAnimationFrame(() => this.scrollAtEdge());
+  }
+
+  private dragOver(): void {
+    const d = this.drag;
+    if (!d) return;
+    const over = (document.elementFromPoint(d.atX, d.atY)?.closest("[data-drop]") ?? null) as HTMLElement | null;
     if (over === d.over) return;
     d.over?.classList.remove("drop");
     over?.classList.add("drop");

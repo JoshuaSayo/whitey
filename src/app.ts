@@ -324,6 +324,7 @@ export class WhiteyApp implements AppActions {
       unsaved: (id) => this.isUnsaved(id),
       thumb: (id) =>
         id === this.tabs.active ? this.boardThumb() : (tabById(this.tabs, id) ?? this.tabs.closed.find((c) => c.id === id))?.thumb,
+      drawThumb: (id) => this.closedBoardThumb(id),
       onVisibilityChange: (open) => {
         document.documentElement.toggleAttribute("data-boards", open);
         this.tabStrip.setBoardsOpen(open);
@@ -388,13 +389,10 @@ export class WhiteyApp implements AppActions {
       onVisibilityChange: (open) => this.ui.setLayersOpen(open),
       toast: (text) => this.ui.toast(text),
     });
-    let picturesTimer: ReturnType<typeof setTimeout> | undefined;
     this.assets.onLoaded((name) => {
       this.layers.refreshThumbnails(name);
       // A board's pictures load one by one; its own little picture is drawn again once they settle.
-      if (!this.boardsPanel.open) return;
-      clearTimeout(picturesTimer);
-      picturesTimer = setTimeout(() => this.boardsPanel.refresh(), 400);
+      if (this.boardsPanel.open && referencedAssets(this.editor.items).includes(name)) this.pictureSoon();
     });
     this.renderer.onPicturesLost = () => this.layers.refreshAllThumbnails();
     this.fonts.onChange(() => {
@@ -512,7 +510,10 @@ export class WhiteyApp implements AppActions {
     this.editor.onChange((kinds) => {
       // A board coming on screen (start, another tab) is not a change she made.
       if (kinds.has("load")) return;
-      if (kinds.has("items") || kinds.has("board")) this.autosaver.markDirty(true);
+      if (kinds.has("items") || kinds.has("board")) {
+        this.autosaver.markDirty(true);
+        this.pictureSoon();
+      }
       else if (kinds.has("view")) this.autosaver.markDirty(false);
     });
     installShortcuts(this.editor, this.input, this.ui, this);
@@ -625,6 +626,39 @@ export class WhiteyApp implements AppActions {
   /** A small picture of the board on screen (tab thumbnails, the phone's Boards sheet). */
   private boardThumb(): string | undefined {
     return thumbnailDataUrl(this.renderer, this.editor.items, 240, 160, paperColor(this.editor.look));
+  }
+
+  private pictureTimer: ReturnType<typeof setTimeout> | undefined;
+  private pictureCost = 0;
+
+  /**
+   * With the Boards list open, the picture of the board on screen follows a
+   * moment after she stops drawing. A board that is slow to draw waits longer.
+   */
+  private pictureSoon(): void {
+    clearTimeout(this.pictureTimer);
+    if (!this.boardsPanel.open) return;
+    this.pictureTimer = setTimeout(() => {
+      if (this.input.busy || this.switching) return this.pictureSoon();
+      const start = performance.now();
+      this.boardsPanel.refreshPicture(this.tabs.active);
+      this.pictureCost = performance.now() - start;
+    }, Math.min(8000, 800 + this.pictureCost * 20));
+  }
+
+  /** A picture of a closed board that has none, such as one found from its file. Only reads the file. */
+  private async closedBoardThumb(id: string): Promise<string | undefined> {
+    try {
+      const { main, previous } = await this.platform.loadWorkspace(id);
+      const json = main ?? previous;
+      if (!json) return undefined;
+      const { doc } = parseDocument(json);
+      await this.assets.preview(referencedAssets(doc.items), () => true);
+      return thumbnailDataUrl(this.renderer, doc.items, 240, 160, paperColor(doc.look ?? DEFAULT_LOOK));
+    } catch (err) {
+      console.warn("no picture for a closed board", id, err);
+      return undefined;
+    }
   }
 
   /** Changes not on disk yet (she saves only when asked, or a save failed). */

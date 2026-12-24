@@ -1,10 +1,13 @@
 # Testing
 
-## Boards list · 2026-12-23
+## Boards list · 2026-12-24
 
 - In the cloud container: typecheck, unit tests and all browser tests, with new ones for folders, dragging, search, Put away, finding forgotten boards, the four toolbar places, and phones upright and sideways at 320 to 740 px.
 - Together with the 0.2.9 brushes and hand-drawn shapes: typecheck, all unit tests and all 490 Playwright cases passed in the same container.
-- **Not tested yet:** the installed app on Windows, dragging with a pen, and Android on a real phone.
+- **Whitey Test on a Windows PC**, build 76f0107, with simulated mouse and keyboard: all 172 boards kept, and no file missing or changed. 131 that had dropped off the old list waited under Put away. Folders, dragging, stars, renaming, closing, Put away, search, B, restarting and windows from 460 to 1900 px wide passed. The list opened in 31 to 40 ms (70 to 132 ms the first time), and 177 rows scrolled at 60 frames per second. Drawing ran at 56 to 57 with the panel open and 50 to 59 with it closed.
+- **Whitey Test on a Xiaomi**, same build, with simulated touches: all 163 boards kept and unchanged, 139 of them under Put away. The same actions, Android Back, touch scrolling and the keyboard passed upright. The sheet opened in about 0.15 s, and 166 rows scrolled without a pause over 29 ms.
+- **Found there and changed since:** the picture of the board on screen went stale, a dragged board didn't scroll the list, found boards had no picture, and a phone on its side had room for one row while the keyboard hid the rename box. New browser tests cover these. They have not been checked on the devices yet.
+- **Not tested:** dragging with a pen, and a real finger.
 
 ## Whitey 0.2.9 · Hand-drawn shapes and closer brushes · 2026-12-24
 

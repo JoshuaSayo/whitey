@@ -800,6 +800,8 @@ She asked for a side navigation like the one in her notes app, then told us what
 - **Boards only.** No Spots, no pictures, no Recent section. Starred, Folders and Put away show only when there is something in them, and the search box only from nine boards.
 - **Every board, open or closed.** `tabs.json` used to forget a closed tab after 30 days or past 20. Now it keeps up to 500, with little pictures for the 60 newest so the file stays under its 4 MB limit. Recently closed still shows 30 days.
 - **Boards that were already forgotten** are found from their files at start. Their names are gone, so they are named by date and wait under Put away instead of filling her list.
+- **Little pictures.** The one of the board on screen follows a moment after she stops drawing. A closed board without one gets it from its file when its row scrolls into view, one board at a time. That only reads the file, and the picture is not saved.
+- **A phone on its side** has no title in the sheet, and search and the two buttons share a row. With the keyboard up only the box being typed in and the list stay.
 - **Put away, not delete.** It hides a closed board and can be undone. Whitey still never deletes a board.
 - **Folders are the old collections** (D76), so stars and collections carry over. Empty folders are remembered in settings. The Boards page of Organize boards is gone, and Backlinks has its own menu entry.
 - **Actions open under the row**, with labels, on both desktop and phone. Dragging onto a folder works with a mouse or pen; fingers scroll.

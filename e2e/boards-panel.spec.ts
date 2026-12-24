@@ -191,3 +191,79 @@ test("phones: folders in the sheet, held sideways too, and Back closes it", asyn
   await p.goBack();
   await expect(sheet).toBeHidden();
 });
+
+test("little pictures: the board on screen follows drawing, and a found board gets one from its file", async ({ page: p }) => {
+  await setup(p, { stray: true });
+  await p.evaluate(() => {
+    const at = "whitey.board.stray1";
+    const doc = JSON.parse(localStorage.getItem(at)!);
+    doc.items = [{ id: "s", type: "shape", kind: "rect", x1: 0, y1: 0, x2: 200, y2: 120, color: "#d6336c", width: 6 }];
+    localStorage.setItem(at, JSON.stringify(doc));
+  });
+  const file = await p.evaluate(() => localStorage.getItem("whitey.board.stray1"));
+  await open(p);
+  await expect(row(p, "Sketchbook").locator("img")).toHaveCount(0);
+  await p.mouse.move(700, 400);
+  await p.mouse.down();
+  await p.mouse.move(850, 480, { steps: 6 });
+  await p.mouse.up();
+  const picture = row(p, "Sketchbook").locator("img");
+  await expect(picture).toHaveCount(1);
+  const before = await picture.getAttribute("src");
+  await p.mouse.move(700, 500);
+  await p.mouse.down();
+  await p.mouse.move(900, 380, { steps: 6 });
+  await p.mouse.up();
+  await expect(picture).not.toHaveAttribute("src", before!);
+
+  await panel(p).locator(".bp-away .bp-go").click();
+  await expect(panel(p).locator(".bp-board.away img")).toHaveCount(1);
+  expect(await p.evaluate(() => localStorage.getItem("whitey.board.stray1"))).toBe(file);
+});
+
+test("a board held at the top or bottom of the list scrolls it", async ({ page: p }) => {
+  await setup(p, { closed: 40 });
+  await open(p);
+  const list = panel(p).locator(".bp-list");
+  const box = (await list.boundingBox())!;
+  const scrolled = () => list.evaluate((el) => el.scrollTop);
+  const from = (await row(p, "Colour study").boundingBox())!;
+  await p.mouse.move(from.x + 80, from.y + 15);
+  await p.mouse.down();
+  await p.mouse.move(box.x + 90, box.y + box.height - 8, { steps: 6 });
+  await expect.poll(scrolled).toBeGreaterThan(300);
+  await p.mouse.move(box.x + 90, box.y + 4, { steps: 6 });
+  await expect.poll(scrolled).toBe(0);
+  await p.mouse.up();
+  const still = await scrolled();
+  await p.mouse.move(box.x + 90, box.y + box.height - 8);
+  await p.waitForTimeout(200);
+  expect(await scrolled()).toBe(still);
+});
+
+test("a phone on its side: room for the list, and the keyboard hides neither rename nor search", async ({ page: p }) => {
+  await p.setViewportSize({ width: 740, height: 340 });
+  await setup(p, { phone: true, closed: 12 });
+  await p.locator(".boards-btn").click();
+  const sheet = p.locator(".boards-sheet");
+  const list = sheet.locator(".bp-list");
+  expect(await list.evaluate((el) => el.clientHeight)).toBeGreaterThan(180);
+  const board = sheet.locator(".bp-board").filter({ hasText: "Old sketch 5" });
+  await sheet.getByRole("button", { name: "More for Old sketch 5" }).click();
+  await expect(board).toBeInViewport({ ratio: 0.95 });
+  await expect(sheet.getByRole("button", { name: "Put away", exact: true })).toBeInViewport({ ratio: 0.95 });
+  await sheet.getByRole("button", { name: "Rename" }).click();
+  // The keyboard takes most of the height.
+  await p.setViewportSize({ width: 740, height: 140 });
+  const name = sheet.getByLabel("Board name");
+  await expect(name).toBeInViewport({ ratio: 0.95 });
+  await expect(name).toBeFocused();
+  await name.fill("Lantern");
+  await p.keyboard.press("Enter");
+  await expect(sheet.locator(".bp-board").filter({ hasText: "Lantern" })).toHaveCount(1);
+  const find = sheet.getByLabel("Find a board");
+  await find.fill("lant");
+  await expect(find).toBeInViewport({ ratio: 0.95 });
+  await expect(sheet.locator(".bp-board")).toHaveCount(1);
+  await expect(sheet.locator(".bp-board")).toBeInViewport({ ratio: 0.95 });
+});
