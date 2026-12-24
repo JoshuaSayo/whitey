@@ -103,6 +103,10 @@
 .idea-send .idea-fallback { margin-top: 4px }
 .idea-send a { color: var(--plum, #5633bf); text-decoration: underline; text-underline-offset: .16em }
 .idea-privacy { margin: 18px auto 0; max-width: 66ch; font-size: 14px; color: var(--gray); text-wrap: balance }
+.idea-privacy p { margin: 0 }
+.idea-privacy details { border: 0 }
+.idea-privacy summary { display: block; font-weight: 400; width: fit-content; margin: 0 auto; padding: 6px 10px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
+.idea-privacy details summary::after { content: none }
 
 .idea-sky { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; color: #292638; z-index: 2 }
 .idea-board .wing { fill: var(--sheet) }

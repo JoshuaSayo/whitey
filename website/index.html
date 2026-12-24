@@ -1834,7 +1834,12 @@
               <button class="btn primary" data-send><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 11 20-9-7 20-4-8-9-3Zm9 3L22 2"/></svg><span>Send it flying</span></button>
               <p role="status"></p>
               <p class="idea-fallback" hidden>You can also <a href="https://github.com/JoshuaSayo/whitey/issues/new?template=idea.yml">post it on GitHub</a>.</p>
-              <p class="idea-privacy">Your note goes to Josh’s inbox and isn’t posted on this site. Resend delivers the email and keeps a copy for up to 30 days. Cloudflare <a href="https://www.cloudflare.com/turnstile-privacy-policy/">checks for bots</a>, and its AI screens notes and drawings before they’re sent. To stop spam, the site remembers scrambled codes for your connection and note for a day. Please leave out anything private.</p>
+              <div class="idea-privacy">
+                <p>Your note goes to Josh’s inbox. Please leave out anything private.</p>
+                <details><summary>How it’s handled</summary>
+                  <p>Resend delivers the email and keeps a copy for up to 30 days. Cloudflare <a href="https://www.cloudflare.com/turnstile-privacy-policy/">checks for bots</a>, and its AI screens notes and drawings first. To stop spam, the site remembers scrambled codes for your connection and note for a day.</p>
+                </details>
+              </div>
             </div>
           </form>
           <div id="idea-thanks" tabindex="-1" hidden>
