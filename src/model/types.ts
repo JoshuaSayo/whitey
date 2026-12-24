@@ -245,7 +245,7 @@ export interface TextItem extends BaseItem {
   link?: string;
 }
 
-/** One cell of a table. The words are kept exactly as typed. */
+/** One cell of a table. The words are kept exactly as typed, also a formula: formula.ts works out what it shows. */
 export interface TableCell {
   readonly text: string;
   /** Paper color, "#rrggbb". Left out: the table's own paper. */

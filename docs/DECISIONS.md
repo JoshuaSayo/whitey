@@ -861,3 +861,16 @@ The Excalidraw research turned up ready-made comic pages in its Obsidian plugin.
 - **The tool in hand stays on** and nothing gets selected, so the next stroke draws in the new panel.
 - **Swipe scrolls, hold drags.** With a finger or a pen, holding a card in Comic tools for 0.3 seconds lifts it, and moving sideways drags at once. A swipe up or down scrolls the list. Before, the cards on an upright phone kept every swipe for dragging, which hid the last rows. This covers script lines and My Stuff too. The mouse drags at once as before.
 - **No format change.** Rows become ordinary panels.
+
+## D121. Math in table cells (2026-12-24)
+
+Josh asked for Excel-style math after tables (D119): sum, average, count and basic math.
+
+- **The saved text is the formula.** The result is worked out when the table is drawn, so the board format stays at 22. Older versions show the formula.
+- **Its own small parser**, never `eval`. Text it can't read as math stays words, so `=)` and `= done` on older boards look the same as before.
+- **No formula bar or button.** Letters and numbers appear around the table only while a cell that starts with `=` is typed in. They stay on screen in a big table.
+- **Results everywhere but in the text box**: the board, every export, Find, Layers and copied text, as spreadsheets do. A copied table keeps its formulas inside Whitey.
+- **Problems are said in words**, in red: "Can't divide by 0", "No cell D9", "Goes in a circle". A cell that uses a broken one says which to check.
+- **Formulas follow their cells.** A row added right under a list, or between the header row and the list, joins its total, because Add row on the last chapter should count that chapter. Excel leaves such a row out. A total moved up or down past the end of its list counts what is above it.
+- **SUM, AVERAGE and COUNT skip words**, as in Excel. COUNTA is there because COUNT of a list of names is 0.
+- **Up to 4 decimals are shown**, and all of them are used. Commas appear when the numbers it uses have them.

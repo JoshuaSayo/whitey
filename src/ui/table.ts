@@ -1,5 +1,6 @@
 import type { Editor } from "../editor/editor";
 import { worldToScreen } from "../editor/camera";
+import { shownCells, startsFormula, type ShownCell } from "../model/formula";
 import { newId } from "../model/ids";
 import { newSketch } from "../model/sketch";
 import { NOTE_PAPERS, describeColor, noteTint } from "../model/palettes";
@@ -52,7 +53,7 @@ export class TableTools {
     // Each column as wide as its longest line, within reason.
     const cols = probe.cols.map((_, col) => {
       let widest = 0;
-      probe.cells.forEach((row, r) => {
+      shownCells(probe.cells).forEach((row, r) => {
         this.measure.font = cellText(this.measure, { ...probe, cells: [row], rows: [1], header: isBold(probe, r, col) || undefined }, { row: 0, col }).font;
         for (const line of row[col].text.split("\n")) widest = Math.max(widest, this.measure.measureText(line).width);
       });
@@ -96,11 +97,18 @@ export class TableTools {
     return next === t ? this.renderer.measuredTable(t) : this.ed.refitTable(next, t);
   }
 
+  /** The same for the board under the text box: a cell with a formula has room for the formula, not its result. */
+  private drafted(t: TableItem, at: CellAt): TableItem {
+    if (!startsFormula(this.ta.value)) return this.typed(t, at);
+    const typed: ShownCell = { ...t.cells[at.row][at.col], text: this.ta.value, typed: true };
+    return this.ed.refitTable({ ...t, cells: t.cells.map((r, row) => (row === at.row ? r.map((c, col) => (col === at.col ? typed : c)) : r)) }, t);
+  }
+
   /** Put the text box over its cell. False when the cell is gone, after an undo for example. */
   position(t: TableItem): boolean {
     const at = this.ed.activeCell();
     if (!at) return false;
-    const shown = this.typed(t, at);
+    const shown = this.drafted(t, at);
     this.renderer.setDraft(shown);
     const { zoom } = this.ed.view;
     const box = cellBox(shown, at), pad = cellPad(shown).x, words = cellText(this.measure, shown, at);
@@ -123,6 +131,20 @@ export class TableTools {
     s.transform = shown.rot ? `rotate(${shown.rot}rad)` : "";
     this.ta.scrollTop = 0;
     return true;
+  }
+
+  /** Column letters and row numbers while a formula is typed, clear of the bars and of a text box lifted above the keyboard. */
+  showNames(bar: HTMLElement): void {
+    if (!startsFormula(this.ta.value)) return this.renderer.setCellNames(null);
+    const free = this.ui.chromeInsets();
+    let top = free.top;
+    if (this.ta.dataset.lifted !== undefined) top = this.ta.getBoundingClientRect().bottom + 4;
+    else if (!bar.hidden && !bar.classList.contains("as-dock")) {
+      const box = bar.getBoundingClientRect();
+      if (box.top <= top + 1) top = Math.max(top, box.bottom + 1);
+    }
+    // Without the margin of 8, the row numbers cover less of the first column on a phone.
+    this.renderer.setCellNames({ top, left: free.left - 8 });
   }
 
   /**
@@ -165,7 +187,7 @@ export class TableTools {
   /** A tap on the board while typing. True when it was on a cell of the same table. */
   tap(p: Vec): boolean {
     const now = this.typing();
-    const to = now && cellAt(this.typed(now.t, now.at), p);
+    const to = now && cellAt(this.drafted(now.t, now.at), p);
     if (!to) return false;
     this.go(to);
     this.ta.setSelectionRange(this.ta.value.length, this.ta.value.length);

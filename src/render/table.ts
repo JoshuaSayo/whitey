@@ -1,3 +1,4 @@
+import { shownCells } from "../model/formula";
 import { HAND_FONT } from "../model/sketch";
 import { cellBox, cellPad, isBold, lineRow, resizeTable, TABLE_INK, TABLE_LINE, TABLE_PAPER, tableLines, type CellAt } from "../model/table";
 import type { ShapeItem, TableCell, TableItem } from "../model/types";
@@ -5,6 +6,8 @@ import { drawShape, roundRect, textFont, wrapLines } from "./renderer";
 
 /** How strongly the header row takes the lines' color. */
 export const HEADER_TINT = 0.14;
+/** A formula that can't be worked out says why in this color. */
+const ERROR_INK = "#b3261e";
 
 /** Words on a hand-drawn table are handwritten. Caveat is a small face, so it gets more points. */
 export function tableFont(t: TableItem, bold: boolean): string {
@@ -59,7 +62,7 @@ export function tableLayout(ctx: CanvasRenderingContext2D, t: TableItem): TableL
   const pad = cellPad(t);
   const need: number[] = [];
   const fonts = [tableFont(t, false), tableFont(t, true)];
-  const lines = t.cells.map((cells, row) => {
+  const lines = shownCells(t.cells).map((cells, row) => {
     const out = cells.map((cell, col) => {
       const bold = isBold(t, row, col);
       return wrapCell(ctx, cell, fonts[+bold], `${hand}${bold}`, t.fontSize, Math.max(1, t.cols[col] - 2 * pad.x));
@@ -130,11 +133,11 @@ export function drawTable(ctx: CanvasRenderingContext2D, t: TableItem, skip?: Ce
   ctx.restore();
 
   ctx.save();
-  ctx.fillStyle = TABLE_INK;
   ctx.textBaseline = "middle";
-  t.cells.forEach((cells, row) => cells.forEach(({ text }, col) => {
+  shownCells(t.cells).forEach((cells, row) => cells.forEach(({ text, error }, col) => {
     if (!text || (skip && skip.row === row && skip.col === col)) return;
     const words = cellText(ctx, t, { row, col });
+    ctx.fillStyle = error ? ERROR_INK : TABLE_INK;
     ctx.font = words.font;
     ctx.textAlign = words.align;
     words.lines.forEach((line, i) => {
@@ -155,14 +158,14 @@ export function tableSvg(ctx: CanvasRenderingContext2D, t: TableItem, clipId: st
   let paper = box(t, `fill="${TABLE_PAPER}"`);
   if (t.header) paper += box({ ...t, h: t.rows[0] }, `fill="${esc(t.color)}" fill-opacity="${HEADER_TINT}"`);
   let words = "";
-  t.cells.forEach((cells, row) => cells.forEach(({ text, fill }, col) => {
+  shownCells(t.cells).forEach((cells, row) => cells.forEach(({ text, fill, error }, col) => {
     if (fill) paper += box(cellBox(t, { row, col }), `fill="${fill}"`);
     if (!text) return;
     const at = cellText(ctx, t, { row, col });
     const [, bold, px, family] = /^(700 )?([\d.e-]+)px (.*)$/.exec(at.font)!;
     const anchor = at.align === "center" ? "middle" : at.align === "right" ? "end" : "start";
     at.lines.forEach((l, i) => {
-      if (l) words += `<text x="${num(at.x)}" y="${num(at.y + i * t.fontSize * TABLE_LINE)}" text-anchor="${anchor}" dominant-baseline="central" font-family="${esc(family)}" font-size="${num(Number(px))}"${bold ? ' font-weight="700"' : ""} xml:space="preserve">${esc(l)}</text>`;
+      if (l) words += `<text x="${num(at.x)}" y="${num(at.y + i * t.fontSize * TABLE_LINE)}" text-anchor="${anchor}" dominant-baseline="central" font-family="${esc(family)}" font-size="${num(Number(px))}"${bold ? ' font-weight="700"' : ""}${error ? ` fill="${ERROR_INK}"` : ""} xml:space="preserve">${esc(l)}</text>`;
     });
   }));
   return `<g><clipPath id="${clipId}">${box(t, `rx="${num(tableCorner(t))}"`)}</clipPath><g clip-path="url(#${clipId})">${paper}</g>` +

@@ -65,7 +65,7 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <a href="https://whitey-app.vercel.app/#plan"><img src="website/media/plan-drawn.jpg" width="720" alt="A day trip flowchart in Whitey with hand-drawn shapes, pencil shading and handwritten labels"></a>
 </p>
 
-**Tables** · Choose Table in Shapes and start typing. Tab goes to the next cell and rows grow with your words. Color a cell, a row or a column, switch to Hand-drawn, or paste cells from Excel or a Markdown table.
+**Tables** · Choose Table in Shapes and start typing. Tab goes to the next cell and rows grow with your words. Color a cell, a row or a column, switch to Hand-drawn, or paste cells from Excel or a Markdown table. Type `=SUM(B2:B5)` in a cell to add up word counts or costs.
 
 <p align="center">
   <a href="https://whitey-app.vercel.app/#plan"><img src="website/media/plan-table.jpg" width="720" alt="A three-day trip plan in Whitey as a table with colored cells, and a hand-drawn packing table below it"></a>
