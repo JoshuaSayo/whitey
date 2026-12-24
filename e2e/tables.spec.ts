@@ -85,6 +85,42 @@ test("the mouse places the cursor and selects words while typing", async ({ page
   }
 });
 
+test("dragging a selected word or dropping something on the board keeps what was typed", async ({ page }) => {
+  const note = { id: "n", type: "note", x: 650, y: 260, w: 220, h: 140, text: "", color: "#fff1a6", fontSize: 20 };
+  await open(page, [table(), note]);
+  await page.evaluate(() => (window as any).whitey.editor.setTool("lasso"));
+  for (const [x, y] of [[380, 315], [700, 300]] as const) {
+    await page.mouse.dblclick(x, y);
+    await page.keyboard.press("Control+a");
+    await page.keyboard.type("Socks and hats");
+    const box = (await typing(page).boundingBox())!;
+    const line = y === 315 ? box.y + box.height / 2 : 285;
+    await page.waitForTimeout(500);
+    await page.mouse.dblclick(box.x + 25, line);
+    await drag(page, box.x + 25, line, 12, 0);
+    await drag(page, box.x + 25, line, 0, 250);
+    await expect(typing(page)).toBeVisible();
+    await expect(typing(page)).toHaveValue("Socks and hats");
+    expect(await items(page)).toHaveLength(2);
+    await page.keyboard.press("Escape");
+  }
+  expect(JSON.stringify(await words(page))).toContain("Socks and hats");
+  expect((await items(page))[1].text).toBe("Socks and hats");
+
+  // Words from another app, dropped while a cell is open.
+  await page.mouse.dblclick(380, 315);
+  await page.keyboard.type(" too");
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "Dropped");
+    document.querySelector("canvas")!.dispatchEvent(new DragEvent("drop", { dataTransfer: data, clientX: 700, clientY: 600, bubbles: true, cancelable: true }));
+  });
+  await expect.poll(async () => (await items(page)).length).toBe(3);
+  expect(JSON.stringify(await words(page))).toContain("Socks and hats too");
+  await page.mouse.dblclick(380, 315);
+  await expect(typing(page)).toHaveValue("Socks and hats too");
+});
+
 test("words stay where they are when typing starts", async ({ page }) => {
   await open(page, [table({ header: undefined })]);
   await page.addStyleTag({ content: "#note-editor { caret-color: transparent !important; outline: none !important }" });

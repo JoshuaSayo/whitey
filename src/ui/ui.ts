@@ -2649,6 +2649,8 @@ export class WhiteyUI {
     });
     ta.addEventListener("blur", () => this.commitNoteEdit());
     ta.addEventListener("pointerdown", (e) => e.stopPropagation());
+    // Dragging a selected word would drop a copy of it on the board.
+    ta.addEventListener("dragstart", (e) => e.preventDefault());
   }
 
   /** Open the inline editor for a sticky note, a text layer or a table's cell (the one at `at`). */
@@ -2746,6 +2748,7 @@ export class WhiteyUI {
       this.contextbar.classList.remove("typing-away");
       this.renderer.setDraft(null);
       this.noteEditor.hidden = true;
+      this.editor.setEditingNote(null);
       return;
     }
     const v = this.editor.view;
