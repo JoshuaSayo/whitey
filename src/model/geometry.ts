@@ -462,6 +462,13 @@ export function topItemAt(items: readonly Item[], p: Vec, tol: number): Item | u
   return undefined;
 }
 
+/** Are there words to read under a point, locked ones included? */
+export function wordsAt(items: readonly Item[], p: Vec): boolean {
+  return items.some((it) => !isHidden(it) &&
+    (it.type === "shape" ? !!it.label && hitTest({ ...it, fill: true }, p, 0)
+      : (it.type === "note" || it.type === "text" || it.type === "table" || it.type === "link") && hitTest(it, p, 0)));
+}
+
 /** Items that are drawn on the board (everything but hidden layers). */
 export function visibleItems(items: readonly Item[]): readonly Item[] {
   return items.some((i) => isHidden(i)) ? items.filter((i) => !isHidden(i)) : items;

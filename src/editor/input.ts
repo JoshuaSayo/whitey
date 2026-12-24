@@ -12,6 +12,7 @@ import { eraseAlong } from "../model/erase";
 import {
   hitTest,
   isPickable,
+  wordsAt,
   itemInLasso,
   itemRotation,
   itemsBBox,
@@ -75,7 +76,7 @@ type Gesture =
       frame?: number;
     }
   | { kind: "erase"; last: Vec }
-  | { kind: "lasso"; points: number[]; additive: boolean; startSX: number; startSY: number; rect: boolean }
+  | { kind: "lasso"; points: number[]; additive: boolean; startSX: number; startSY: number; rect: boolean; type: boolean }
   | { kind: "move"; start: Vec; last?: Vec; base: Map<string, Item>; moved: boolean; box: BBox; targets: BBox[] }
   | { kind: "tableLine"; base: TableItem; line: TableLine; start: Vec; moved: boolean }
   | {
@@ -616,7 +617,10 @@ export class InputController {
       return this.startMove(p);
     }
     if (!e.shiftKey) ed.clearSelection();
-    return { kind: "lasso", points: [p.x, p.y], additive: e.shiftKey, startSX: sx, startSY: sy, rect: ed.lassoRect };
+    // Double-tapping an empty spot types there, once the second tap lifts without a drag.
+    // The filter may be leaving something out, and locked words were meant to be edited.
+    const type = isDouble && !e.shiftKey && !topItemAt(displayed, p, tol) && !wordsAt(displayed, p);
+    return { kind: "lasso", points: [p.x, p.y], additive: e.shiftKey, startSX: sx, startSY: sy, rect: ed.lassoRect, type };
   }
 
   private edgeDrop(g: Extract<Gesture,{kind:"move"}>, e: PointerEvent) {
@@ -1209,7 +1213,11 @@ export class InputController {
         const sx = e ? this.local(e).sx : g.startSX;
         const sy = e ? this.local(e).sy : g.startSY;
         const isTap = (g.rect || g.points.length <= 6) && Math.hypot(sx - g.startSX, sy - g.startSY) < TAP_SLOP;
-        if (isTap) break;
+        if (isTap) {
+          if (g.type) this.cb.addText({ x: g.points[0], y: g.points[1] });
+          break;
+        }
+        this.lastTap.time = -Infinity; // A quick loop is never the first tap of a double-tap.
         const hits = this.renderer.screenItems(ed.interactionItems).filter(it => isPickable(it) && matchesFilter(it, ed.lassoFilter) && itemInLasso(it, g.points)).map(it => it.id);
         ed.selectWithLasso(hits, g.additive);
         break;

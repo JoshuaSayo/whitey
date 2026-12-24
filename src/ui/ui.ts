@@ -31,6 +31,7 @@ import type { InputController } from "../editor/input";
 import { openMakeRoom } from "./make-room";
 import { openFrameOverview } from "./frame-overview";
 import { newId } from "../model/ids";
+import { copyStyle, hasStyle, pasteStyle, type StyleClip } from "../model/style";
 import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextStylePatch } from "../model/text";
 import { BUILTIN_FONTS, CLASSIC, isFontFile, type FontEntry } from "../model/fonts";
 import type { FontStore } from "../editor/fonts";
@@ -1866,6 +1867,33 @@ export class WhiteyUI {
     });
   }
 
+  // ------------------------------------------------------------- copy style
+
+  /** The look in hand from Copy style. It stays while she switches boards. */
+  private styleClip: StyleClip = [];
+
+  copyStyle(): void {
+    const clip = copyStyle(this.editor.selectedItems());
+    if (!clip.length) return void this.toast("Select a drawing, shape, note, text or table first, then copy its style.", 2600);
+    this.styleClip = clip;
+    // Short, so it is gone before the Style menu opens under it on a phone.
+    this.toast("Style copied. Now select something else.", 1800);
+  }
+
+  /** Give the selection the copied look, as one undo step. */
+  pasteStyle(): void {
+    const ed = this.editor;
+    if (ed.readOnly || ed.inTransient) return;
+    if (!this.styleClip.length) return void this.toast("Copy a style first: select something, then Style > Copy style.", 2600);
+    if (!ed.selectedItems().some(hasStyle)) return void this.toast("Select a drawing, shape, note, text or table to paste the style onto.", 2600);
+    const next = ed.items.map((it) => {
+      const styled = ed.selection.has(it.id) ? pasteStyle(it, this.styleClip) : it;
+      if (styled === it) return it;
+      return styled.type === "text" ? this.renderer.fitText(styled) : styled.type === "table" ? ed.refitTable(styled, it as typeof styled) : styled;
+    });
+    if (next.some((it, i) => it !== ed.items[i])) ed.commit(next, "Paste style");
+  }
+
   /** Dashed lines (D): for the selected ink and shapes, or for new ones. */
   toggleDash(): void {
     const ed = this.editor;
@@ -2249,6 +2277,15 @@ export class WhiteyUI {
     }
     if (sel.length === 1 && sel[0].type !== "stroke" && sel[0].type !== "pose") this.linkControls(bar, sel[0]);
     if (pictureDock) addBoardTools();
+    if (!ed.readOnly && sel.some(hasStyle)) {
+      const style = labeledButton("style", "Style", null, () => this.showMenu(style, [
+        { icon: "style", label: "Copy style", key: "kb:copyStyle", run: () => this.copyStyle() },
+        ...(this.styleClip.length ? [{ icon: "palette" as const, label: "Paste style", key: "kb:pasteStyle", run: () => this.pasteStyle() }] : []),
+      ]));
+      style.dataset.tip = "Copy this look, then paste it onto something else";
+      style.dataset.popoverOwner = "style";
+      bar.append(style);
+    }
     if(!ed.readOnly)bar.append(labeledButton("boards","My Stuff",null,()=>this.actions.comics("library")));
     bar.append(button("duplicate", "Duplicate", "kb:duplicate", () => ed.duplicateSelection()));
     bar.append(sep(), button("trash", "Delete", "Delete", () => ed.deleteSelection()));

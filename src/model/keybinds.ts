@@ -72,6 +72,8 @@ export const KEY_ACTIONS: readonly KeyActionDef[] = [
   { id: "flipX", label: "Flip left to right", group: "edit", defaults: ["Shift+H"] },
   { id: "flipY", label: "Flip upside down", group: "edit", defaults: ["Shift+V"] },
   { id: "link", label: "Add or change a link", group: "edit", defaults: ["Ctrl+K"] },
+  { id: "copyStyle", label: "Copy style", group: "edit", defaults: ["Ctrl+Alt+C"] },
+  { id: "pasteStyle", label: "Paste style", group: "edit", defaults: ["Ctrl+Alt+V"] },
 
   { id: "zoomIn", label: "Zoom in", group: "view", defaults: ["Ctrl+=", "Ctrl++"] },
   { id: "zoomOut", label: "Zoom out", group: "view", defaults: ["Ctrl+-"] },

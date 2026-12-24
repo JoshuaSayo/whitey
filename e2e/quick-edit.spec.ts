@@ -1,0 +1,142 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { Editor } from "../src/editor/editor";
+
+declare const window: Window & { whitey: { editor: Editor } };
+
+const rect = (id: string, x: number, more: object = {}) => ({
+  id, type: "shape", kind: "rect", x1: x, y1: 300, x2: x + 160, y2: 400, color: "#2e7bd6", width: 3, fill: false, ...more,
+});
+const words = (id: string, x: number, more: object = {}) => ({
+  id, type: "text", x, y: 300, w: 160, h: 30, text: "Chapter one", color: "#333333", fontSize: 24, ...more,
+});
+async function open(page: Page, items: object[] = [], mobile = false) {
+  await page.addInitScript(({ items, mobile }) => {
+    if (sessionStorage.seed) return;
+    sessionStorage.seed = "1";
+    if (mobile) localStorage.setItem("whitey.e2e.mobile", "1");
+    localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
+    localStorage.setItem("whitey.workspace", JSON.stringify({ format: "whitey", version: 22, items, view: { x: 0, y: 0, zoom: 1 } }));
+  }, { items, mobile });
+  await page.goto("/");
+  await expect(page.locator(".save-state")).toHaveText(/Saved/);
+  await page.evaluate(() => window.whitey.editor.setTool("lasso"));
+}
+const items = (page: Page) => page.evaluate(() => window.whitey.editor.items as any[]);
+const select = (page: Page, ids: string[]) => page.evaluate((ids) => window.whitey.editor.select(ids), ids);
+const editor = (page: Page) => page.locator("#note-editor");
+
+test("double-tap an empty spot to type there, as one undo step", async ({ page }) => {
+  await open(page);
+  await page.mouse.dblclick(500, 420);
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type("Opening scene");
+  await page.keyboard.press("Escape");
+  const [t] = await items(page);
+  expect(t).toMatchObject({ type: "text", text: "Opening scene" });
+  expect(Math.abs(t.x - 500)).toBeLessThan(1);
+  expect(Math.abs(t.y + t.h / 2 - 420)).toBeLessThan(2);
+  await page.keyboard.press("Control+z");
+  expect(await items(page)).toEqual([]);
+
+  // Closed without a word, it leaves nothing behind.
+  await page.mouse.dblclick(300, 500);
+  await expect(editor(page)).toBeFocused();
+  await page.mouse.click(700, 600);
+  expect(await items(page)).toEqual([]);
+  expect(await page.evaluate(() => window.whitey.editor.canUndo)).toBe(false);
+});
+
+test("only a real double-tap on empty board starts typing", async ({ page }) => {
+  await open(page, [rect("box", 200), words("locked", 500, { locked: true })]);
+  // One tap, two slow taps, a second tap that turns into a loop, a quick loop then a tap.
+  await page.mouse.click(700, 550);
+  await page.waitForTimeout(450);
+  await page.mouse.click(700, 550);
+  await page.waitForTimeout(450);
+  await page.mouse.click(700, 550);
+  await page.mouse.down();
+  await page.mouse.move(780, 600, { steps: 4 });
+  await page.mouse.up();
+  await page.mouse.click(780, 600);
+  await expect(editor(page)).toBeHidden();
+  // Locked words stay as they are, and a box still opens its own label.
+  await page.waitForTimeout(450);
+  await page.mouse.dblclick(540, 315);
+  await expect(editor(page)).toBeHidden();
+  await page.mouse.dblclick(280, 350);
+  await expect(page.getByRole("heading", { name: "Edit label" })).toBeVisible();
+  expect(await items(page)).toHaveLength(2);
+});
+
+test("other tools don't type on a double-tap", async ({ page }) => {
+  await open(page);
+  for (const tool of ["pen", "hand", "eraser"] as const) {
+    await page.evaluate((t) => window.whitey.editor.setTool(t), tool);
+    await page.mouse.dblclick(500, 420);
+    await expect(editor(page)).toBeHidden();
+  }
+  expect((await items(page)).filter((i) => i.type === "text")).toEqual([]);
+});
+
+test("copy and paste style with keys, across boards' kinds, as one undo step", async ({ page }) => {
+  await open(page, [
+    rect("from", 100, { color: "#d9435a", width: 7, fill: true, dash: true }), rect("a", 320), rect("b", 540),
+    words("title", 100, { y: 450, bold: true, fontSize: 48, w: 320, h: 60 }), words("plain", 540, { y: 450 }),
+  ]);
+  await select(page, ["from", "title"]);
+  await page.keyboard.press("Control+Alt+c");
+  await expect(page.locator(".toast-msg").last()).toContainText("Style copied");
+  await select(page, ["a", "b", "plain"]);
+  await page.keyboard.press("Control+Alt+v");
+  const after = await items(page);
+  for (const id of ["a", "b"]) expect(after.find((i) => i.id === id)).toMatchObject({ color: "#d9435a", width: 7, fill: true, dash: true });
+  expect(after.find((i) => i.id === "plain")).toMatchObject({ text: "Chapter one", bold: true, fontSize: 48 });
+  expect(after).toHaveLength(5);
+  await page.keyboard.press("Control+z");
+  const back = await items(page);
+  expect(back.find((i) => i.id === "a").width).toBe(3);
+  expect(back.find((i) => i.id === "plain").fontSize).toBe(24);
+  await page.keyboard.press("Control+y");
+  await expect(page.locator(".save-state")).toHaveText(/Saved/);
+  await page.reload();
+  await expect.poll(async () => (await items(page)).find((i) => i.id === "a")?.width).toBe(7);
+});
+
+test("the Style button offers Paste only once a style was copied", async ({ page }) => {
+  await open(page, [rect("from", 100, { color: "#d9435a" }), rect("to", 400)]);
+  await page.keyboard.press("Control+Alt+v");
+  await expect(page.locator(".toast-msg").last()).toContainText("Copy a style first");
+  const style = page.locator("#contextbar").getByRole("button", { name: "Style", exact: true });
+  await select(page, ["from"]);
+  await style.click();
+  await expect(page.locator(".popover").getByRole("button", { name: /Paste style/ })).toHaveCount(0);
+  await page.locator(".popover").getByRole("button", { name: /Copy style/ }).click();
+  await select(page, ["to"]);
+  await style.click();
+  await page.locator(".popover").getByRole("button", { name: /Paste style/ }).click();
+  expect((await items(page))[1].color).toBe("#d9435a");
+});
+
+test.describe("phone", () => {
+  test.use({ viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true });
+
+  test("finger double-tap types, and Style works from the dock", async ({ page }) => {
+    await open(page, [rect("from", 20, { color: "#d9435a" }), rect("to", 210)], true);
+    await page.touchscreen.tap(200, 560);
+    await page.touchscreen.tap(200, 560);
+    await expect(editor(page)).toBeFocused();
+    await page.keyboard.type("Hi");
+    await page.touchscreen.tap(330, 180);
+    expect((await items(page)).at(-1)).toMatchObject({ type: "text", text: "Hi" });
+
+    const dock = page.locator("#contextbar");
+    for (const [id, action] of [["from", /Copy style/], ["to", /Paste style/]] as const) {
+      await select(page, [id]);
+      const style = dock.getByRole("button", { name: "Style", exact: true });
+      await style.scrollIntoViewIfNeeded();
+      await style.tap();
+      await page.locator(".popover").getByRole("button", { name: action }).tap();
+    }
+    expect((await items(page)).find((i) => i.id === "to").color).toBe("#d9435a");
+  });
+});

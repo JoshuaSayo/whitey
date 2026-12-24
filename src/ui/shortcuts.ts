@@ -55,6 +55,8 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
     flipX: () => ui.flip("x"),
     flipY: () => ui.flip("y"),
     link: () => ui.editLink(),
+    copyStyle: () => ui.copyStyle(),
+    pasteStyle: () => ui.pasteStyle(),
     group: () => editor.groupSelection(),
     ungroup: () => editor.ungroupSelection(),
     front: () => editor.bringSelectionToFront(),

@@ -102,7 +102,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
     icon: "palette",
     title: "Colors, palettes and dashed lines",
     keywords:
-      "color colour palette palettes theme pastel earthy bright gray wheel hex custom saturation brightness vivid delete remove eyedropper picker pick sample dashed dash dotted line opacity transparent transparency see-through fade note paper default canva",
+      "color colour palette palettes theme pastel earthy bright gray wheel hex custom saturation brightness vivid delete remove eyedropper picker pick sample dashed dash dotted line opacity transparent transparency see-through fade note paper default canva copy paste style look format painter roller",
     steps: [
       "Tap a color on the toolbar. The little arrow next to the colors switches between your palettes.",
       "Use Menu > Workspace > Preferences > Colors to make palettes of up to 8 colors. “Add new color palette” starts from a copy, a theme (Pastel, Earthy, Bright, Grays) or just one color.",
@@ -112,6 +112,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
       "The eyedropper (K) picks up any color on the board, even from a picture. Alt + click with the pen does it too. A picked color can join your palette.",
       "Dashed lines (D) makes the pen, lines, arrows and shape outlines dashed. Opacity (the checkered button) makes them see-through.",
       "Select things and tap Color to recolor them from your palette. Sticky notes get a soft, light version so the writing stays easy to read; “Note papers” has the five classic ones.",
+      "To make things match, select one and choose Style > Copy style, then select the others and choose Style > Paste style. Each takes what suits it, such as colors, line thickness, dashes, brushes or fonts. Words and places stay the same.",
       "Preferences > Colors also sets the color new sticky notes and the highlighter start with.",
     ],
     showMe: "#palette-inline .swatches, #palette-compact",
@@ -373,9 +374,10 @@ const desktopTopics = (linux: boolean): Topic[] => [
     icon: "text",
     title: "Text boxes",
     keywords:
-      "text type write words title heading label font size bigger smaller bold italic align center middle right left color colour canva textbox add",
+      "text type write words title heading label font size bigger smaller bold italic align center middle right left color colour canva textbox add double tap click empty",
     steps: [
       "Pick Text (T) in the toolbar, then tap where you want to type. Tap outside the text (or press Esc) when you're done.",
+      "With the lasso, double-tap an empty spot to type right there.",
       "Select text to see its bar, like in Canva: the font name picks its font, − and + make it smaller or bigger (tap the number for a list of sizes), B makes it bold, I slanted, the lines button lines it up left, in the middle or right, and A changes its color.",
       "Double-tap text (or tap Edit text) to change the words. Ctrl + B and Ctrl + I work while you type, too.",
       "Drag a corner to change the text size. Drag a side of an upright text box to wrap the words. Tilted text scales as one piece.",
@@ -886,6 +888,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
       "The trash on a palette's card deletes that palette (tap it twice). Whitey's own palette always stays.",
       "The eyedropper picks up any color on the board, even from a picture. A picked color can join your palette.",
       "Select things and tap Color to recolor them from your palette. Sticky notes get a soft, light version so the writing stays easy to read.",
+      "To make things match, select one and choose Style > Copy style, then select the others and choose Style > Paste style. Each takes what suits it, such as colors, line thickness, dashes, brushes or fonts. Words and places stay the same.",
       "Preferences > Colors also sets the color new sticky notes and the highlighter start with.",
     ],
   },

@@ -220,6 +220,11 @@ export const ICONS = {
       `<path d="M3.6 6.6c5-.9 11-.8 16.9-.4M19.6 4.8c.5 4.6.3 9.2.1 14M20.7 18.2c-5.6.7-11 .5-16.6.1M4.7 19.6c-.7-4.6-.3-9.6.1-14.4" stroke="#7466e8" stroke-width="1.6"/>`,
   ),
   noFill: svg(`<rect x="4" y="5.5" width="16" height="13" rx="2.2" stroke="#7466e8" stroke-width="1.6"/>`),
+  /** A paint roller: carries one item's look to another. */
+  style: svg(
+    `<rect x="4" y="4" width="13" height="5.6" rx="1.6" fill="#7466e8" fill-opacity=".25" stroke="#7466e8" stroke-width="1.6"/>` +
+      `<path d="M17 6.8h2.6v5.4h-8.4v2.6" stroke="${O}" stroke-width="1.5"/><rect x="9.6" y="14.8" width="3.2" height="5.4" rx="1.1" fill="#fbf4e8" stroke="${O}" stroke-width="1.3"/>`,
+  ),
   palette: svg(
     `<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.1-1.7-1.1-2.8 0-1 .8-1.6 1.8-1.6h2.2c2.2 0 3.8-1.6 3.8-3.9C20.5 6.6 16.7 3.5 12 3.5z" fill="#fbf4e8" stroke="${O}" stroke-width="1.3"/>` +
       `<circle cx="8" cy="10" r="1.5" fill="#d9435a"/><circle cx="11.5" cy="7.3" r="1.5" fill="#ee8427"/><circle cx="15.5" cy="8.2" r="1.5" fill="#2e7bd6"/><circle cx="7.8" cy="14.2" r="1.5" fill="#3b9a5e"/>`,
