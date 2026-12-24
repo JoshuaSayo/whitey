@@ -6,7 +6,7 @@ The [public website](https://whitey-app.vercel.app/) is a static page with one s
 
 ## Preview and check
 
-Install the repository dependencies with `npm ci` if needed. From the repository root, serve the site with byte ranges so that chapter jumps work.
+Install the repository dependencies with `npm ci` if needed, and the suggestion form's one package with `npm ci --prefix website`. From the repository root, serve the site with byte ranges so that chapter jumps work.
 
 ```sh
 node node_modules/vite/bin/vite.js preview --outDir website --host 127.0.0.1 --port 8080 --strictPort
@@ -159,7 +159,7 @@ The project uses `JoshuaSayo/whitey`, Root Directory `website`, Framework Preset
 
 ## Suggestion form
 
-**Got an idea?** at `#ideas` posts to `api/suggest.mjs`, a Vercel function that emails the idea through [Resend](https://resend.com). It stores nothing itself. Visitors write on a sticky note, sketch on a small pad or do both. A sketch arrives as a PNG attachment of at most 300 KB. The bulb beside Whitey brightens as the idea grows, and a sent note leaves as a paper plane unless motion is reduced or paused. The bot check needs JavaScript, so without it visitors get a link to GitHub instead.
+**Got an idea?** at `#ideas` posts to `api/suggest.mjs`, a Vercel function that emails the idea through [Resend](https://resend.com). It keeps no ideas or addresses, only the scrambled codes described under Spam. Visitors write on a sticky note, sketch on a small pad or do both. A sketch arrives as a PNG attachment of at most 300 KB. The bulb beside Whitey brightens as the idea grows, and a sent note leaves as a paper plane unless motion is reduced or paused. The bot check needs JavaScript, so without it visitors get a link to GitHub instead.
 
 Set these in the Vercel project's environment variables, then redeploy.
 
@@ -174,7 +174,14 @@ Set these in the Vercel project's environment variables, then redeploy.
 
 This repository is public, so never write these values in the code, docs or an issue. The sender is `onboarding@resend.dev`, which can only email the address the Resend account was opened with. To send elsewhere, verify a domain in Resend and change `from`.
 
-**Spam.** Turnstile checks that a person is sending the note. It loads only when someone starts one and stays hidden unless it needs a tap. Both of its keys must be set, or the check is off. A hidden field, an origin check, a two-link limit and three ideas per visitor every 10 minutes on each server instance do the rest.
+**Spam.** Turnstile checks that a person is sending the note. It loads only when someone starts one and stays hidden unless it needs a tap. Both of its keys must be set, or the check is off. A hidden field, an origin check and a two-link limit stop simple bots. The limits below stop a person who keeps sending.
+
+- One note every 5 minutes and three in 24 hours per connection. A refused note doesn't count, but 10 tries in 24 hours do.
+- The same words, or the same words with the same drawing, only once in 24 hours. Case, spaces and punctuation don't make a note new.
+- 30 notes a day from everyone together. The day starts at midnight UTC.
+- Text that is only keyboard mashing is refused. The function catches one or two repeated letters itself, and the screening judges the rest.
+
+The limits live in [Vercel's Runtime Cache](https://vercel.com/docs/runtime-cache) for 24 hours as codes made with the Resend key, so they hold no readable address or idea. The cache is free on the Hobby plan within its monthly allowance and pauses beyond it instead of charging. It can drop entries early, and then each server instance counts by itself. People who share a connection share its limits, and someone who switches networks gets new ones, up to the 30 a day. Change the numbers at the top of `api/suggest.mjs`.
 
 **Rude notes and drawings.** Gemma 4 on Cloudflare Workers AI looks at the words and the drawing before anything is emailed. It blocks nudity, insults, hate, threats, gore and advertising, and asks the visitor to change the note. It can be wrong both ways, most often about whether a doodle is mocking someone. If it can't answer, a note with a drawing is not sent, and words alone arrive with `[Not screened]` in the subject. The free plan covers 10,000 Neurons a day and then refuses until the next day. Without the account ID and token, nothing is screened.
 

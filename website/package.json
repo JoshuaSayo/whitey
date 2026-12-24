@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Only for api/. The website itself has no build step.",
+  "dependencies": {
+    "@vercel/functions": "4.0.8"
+  }
+}
