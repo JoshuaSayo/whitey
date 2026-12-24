@@ -156,8 +156,11 @@ function oppositeHandle(box: BBox, handle: HandleId): Vec {
 const TAP_SLOP = 4; // screen px
 const HANDLE_HIT = 14; // screen px, generous for a stylus
 /** How close to a table's line a drag resizes the column or row. */
-const LINE_HIT = 5;
+const LINE_HIT = 4;
 const LINE_HIT_TOUCH = 10;
+/** Rows and columns smaller than this on screen have no lines to drag. */
+const LINE_CELL = 14;
+const LINE_CELL_TOUCH = 24;
 const HANDLE_HIT_TOUCH = 24; // screen px, a fingertip is wider
 /** A finger landing this soon after the pen was near the screen is a resting palm. */
 const PALM_MS = 600;
@@ -594,8 +597,8 @@ export class InputController {
       if (nearest) return this.startResize(nearest, p);
       const table = ed.selectedTable();
       if (table && !e.shiftKey) {
-        const shown = this.renderer.measuredTable(table);
-        const line = tableLineAt(shown, p, (e.pointerType === "touch" ? LINE_HIT_TOUCH : LINE_HIT) / ed.view.zoom);
+        const shown = this.renderer.measuredTable(table), touch = e.pointerType === "touch";
+        const line = tableLineAt(shown, p, (touch ? LINE_HIT_TOUCH : LINE_HIT) / ed.view.zoom, (touch ? LINE_CELL_TOUCH : LINE_CELL) / ed.view.zoom);
         // Something on top of the table is picked first, as anywhere else.
         if (line && topItemAt(candidates, p, 0)?.id === table.id) {
           ed.beginTransient();
@@ -810,14 +813,14 @@ export class InputController {
   private hoverTable(e: PointerEvent): void {
     const ed = this.editor;
     const table = ed.tool === "lasso" && !ed.readOnly && !ed.editingNoteId && e.pointerType !== "touch" ? ed.selectedTable() : undefined;
-    const line = table && tableLineAt(this.renderer.measuredTable(table), this.world(e), LINE_HIT / ed.view.zoom);
+    const line = table && tableLineAt(this.renderer.measuredTable(table), this.world(e), LINE_HIT / ed.view.zoom, LINE_CELL / ed.view.zoom);
     // Turned a quarter, a column's line runs across.
     const across = !!table && Math.abs(Math.sin(table.rot ?? 0)) > 0.7;
     if (line) this.el.dataset.line = (line.axis === "col") !== across ? "col" : "row";
     else delete this.el.dataset.line;
   }
 
-  private onMove = (e: PointerEvent) => {
+  private onMove = (e: PointerEvent): void => {
     const ed = this.editor;
     this.notePen(e);
     if (e.pointerType === "touch" && this.touches.has(e.pointerId)) {
@@ -950,8 +953,15 @@ export class InputController {
         const p = this.world(e);
         if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) * ed.view.zoom < TAP_SLOP) break;
         this.lastTap.time = -Infinity;
+        const by = alongLine(g.base, g.line, g.start, p);
+        if (!g.moved && Math.abs(by) < Math.hypot(p.x - g.start.x, p.y - g.start.y) / 2) {
+          // Dragged along the line, not across it: she is moving the table.
+          ed.cancelTransient();
+          this.active!.gesture = this.startMove(g.start);
+          return this.onMove(e);
+        }
         g.moved = true;
-        const dragged = dragLine(g.base, g.line, alongLine(g.base, g.line, g.start, p));
+        const dragged = dragLine(g.base, g.line, by);
         const next = g.line.axis === "col" ? ed.refitTable(dragged, g.base) : this.renderer.measuredTable(dragged);
         ed.updateTransient(ed.items.map((it) => (it.id === next.id ? next : it)));
         break;

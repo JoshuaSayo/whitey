@@ -99,9 +99,10 @@ export interface TableLine { axis: "col" | "row"; index: number }
 
 /**
  * The line under a board point that can be dragged: the right side of a column or the bottom of a row.
- * The reach never covers more than a quarter of a small cell, so its middle can still be tapped.
+ * The reach never covers more than a sixth of a cell on each side, and rows or columns smaller than
+ * `least` have no lines to grab, so a table that is small on screen moves instead.
  */
-export function tableLineAt(t: TableItem, p: Vec, reach: number): TableLine | null {
+export function tableLineAt(t: TableItem, p: Vec, reach: number, least = 0): TableLine | null {
   const { x, y } = inside(t, p);
   if (x < -reach || y < -reach || x > t.w + reach || y > t.h + reach) return null;
   let best: TableLine | null = null;
@@ -111,7 +112,8 @@ export function tableLineAt(t: TableItem, p: Vec, reach: number): TableLine | nu
     sizes.forEach((size, index) => {
       end += size;
       const d = Math.abs(v - end);
-      const room = Math.min(reach, (v < end ? size : (sizes[index + 1] ?? Infinity)) / 4);
+      const here = v < end ? size : (sizes[index + 1] ?? size);
+      const room = here < least ? -1 : Math.min(reach, here / 6);
       if (d <= room && d < near) [best, near] = [{ axis, index }, d];
     });
   }
@@ -143,7 +145,14 @@ export function tableLines(t: TableItem): ShapeItem[] {
     id: t.id, type: "shape", kind, x1, y1, x2, y2, color: t.color, width: t.width, fill: false,
     ...(t.sketch ? { sketch: 1 + ((t.sketch + out.length * 7919) % (2 ** 31 - 2)) } : {}),
   });
-  add("rect", t.x, t.y, right, bottom);
+  if (t.sketch) {
+    // Four loose lines that run past the corners a little. A hand-drawn box bows more the bigger it is, far off a tall table.
+    const past = (n: number) => t.fontSize * (0.05 + 0.04 * ((t.sketch! + n * 5) % 7));
+    add("line", t.x - past(0), t.y, right + past(1), t.y);
+    add("line", right, t.y - past(2), right, bottom + past(3));
+    add("line", right + past(4), bottom, t.x - past(5), bottom);
+    add("line", t.x, bottom + past(6), t.x, t.y - past(7));
+  } else add("rect", t.x, t.y, right, bottom);
   let x = t.x, y = t.y;
   for (const w of t.cols.slice(0, -1)) add("line", (x += w), t.y, x, bottom);
   for (const h of t.rows.slice(0, -1)) add("line", t.x, (y += h), right, y);
@@ -252,7 +261,7 @@ export const tableWords = (t: TableItem): string => t.cells.map((r) => r.map((c)
 
 /** Tab-separated, the way spreadsheets copy, so the cells paste into one. */
 export function tableToText(t: TableItem): string {
-  return t.cells.map((r) => r.map((c) => (/[\t\n]/.test(c.text) ? `"${c.text.replace(/"/g, '""')}"` : c.text)).join("\t")).join("\n");
+  return t.cells.map((r) => r.map((c) => (/^"|[\t\n]/.test(c.text) ? `"${c.text.replace(/"/g, '""')}"` : c.text)).join("\t")).join("\n");
 }
 
 export interface PastedTable { cells: string[][]; header: boolean; cut: boolean }

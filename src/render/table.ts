@@ -1,6 +1,6 @@
 import { HAND_FONT } from "../model/sketch";
 import { cellBox, cellPad, isBold, lineRow, resizeTable, TABLE_INK, TABLE_LINE, TABLE_PAPER, tableLines, type CellAt } from "../model/table";
-import type { ShapeItem, TableItem } from "../model/types";
+import type { ShapeItem, TableCell, TableItem } from "../model/types";
 import { drawShape, roundRect, textFont, wrapLines } from "./renderer";
 
 /** How strongly the header row takes the lines' color. */
@@ -21,9 +21,32 @@ export interface TableLayout {
 interface Kept extends TableLayout { cols: readonly number[]; fontSize: number; hand: boolean; header: boolean }
 // By its cells: a table that is moved or turned is a new item with the same cells.
 let layouts = new WeakMap<TableItem["cells"], Kept>();
+
+interface Wrapped { look: string; wide: number; room: number; lines: string[] }
+// By cell, and for a letter size of 1: resizing a big table only wraps the cells whose words no longer fit the same way.
+let wrapped = new WeakMap<TableCell, Wrapped>();
+
+function wrapCell(ctx: CanvasRenderingContext2D, cell: TableCell, font: string, look: string, fontSize: number, width: number): string[] {
+  if (!cell.text) return [];
+  const room = width / fontSize;
+  let known = wrapped.get(cell);
+  if (known?.look !== look) {
+    ctx.font = font;
+    const paras = cell.text.split("\n");
+    known = { look, wide: Math.max(...paras.map((p) => ctx.measureText(p).width)) / fontSize, room: Infinity, lines: paras.map((p) => p.trimEnd()) };
+    wrapped.set(cell, known);
+  }
+  // Everything fits without wrapping, now and before.
+  if (known!.room === room || (known!.wide <= room && known!.room >= known!.wide)) return known!.lines;
+  ctx.font = font;
+  const lines = wrapLines(ctx, cell.text, width);
+  wrapped.set(cell, { ...known!, room, lines });
+  return lines;
+}
 /** Forget wrapped words, e.g. once the handwritten font has loaded. */
 export function resetTableLayout(): void {
   layouts = new WeakMap();
+  wrapped = new WeakMap();
 }
 
 export function tableLayout(ctx: CanvasRenderingContext2D, t: TableItem): TableLayout {
@@ -32,11 +55,11 @@ export function tableLayout(ctx: CanvasRenderingContext2D, t: TableItem): TableL
   if (known && known.cols === t.cols && known.fontSize === t.fontSize && known.hand === hand && known.header === header) return known;
   const pad = cellPad(t);
   const need: number[] = [];
+  const fonts = [tableFont(t, false), tableFont(t, true)];
   const lines = t.cells.map((cells, row) => {
-    const out = cells.map(({ text }, col) => {
-      if (!text) return [];
-      ctx.font = tableFont(t, isBold(t, row, col));
-      return wrapLines(ctx, text, Math.max(1, t.cols[col] - 2 * pad.x));
+    const out = cells.map((cell, col) => {
+      const bold = isBold(t, row, col);
+      return wrapCell(ctx, cell, fonts[+bold], `${hand}${bold}`, t.fontSize, Math.max(1, t.cols[col] - 2 * pad.x));
     });
     const most = Math.max(1, ...out.map((l) => l.length));
     need.push(lineRow(t.fontSize) + (most - 1) * t.fontSize * TABLE_LINE);
@@ -78,8 +101,8 @@ export function cellText(ctx: CanvasRenderingContext2D, t: TableItem, at: CellAt
   };
 }
 
-/** The outline's corner, the same as a box's in drawShape. */
-export const tableCorner = (t: TableItem) => Math.min(10, t.w / 6, t.h / 6);
+/** The outline's corner, the same as a box's in drawShape. Hand-drawn lines cross at the corners. */
+export const tableCorner = (t: TableItem) => t.sketch ? 0 : Math.min(10, t.w / 6, t.h / 6);
 
 /** `skip` is the cell being typed in: the text box over it shows its words. */
 export function drawTable(ctx: CanvasRenderingContext2D, t: TableItem, skip?: CellAt | null): void {

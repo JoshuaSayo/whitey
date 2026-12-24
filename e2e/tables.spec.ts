@@ -64,6 +64,33 @@ test("a table from the Shapes menu: type, Tab along, and it is saved", async ({ 
   expect((await items(page))[0]).toEqual(t);
 });
 
+test("words stay where they are when typing starts", async ({ page }) => {
+  await open(page, [table({ header: undefined })]);
+  await page.addStyleTag({ content: "#note-editor { caret-color: transparent !important; outline: none !important }" });
+  // The middle of the word "Pack", without the cell's frame.
+  const look = async () => {
+    const png = await page.screenshot({ clip: { x: 328, y: 303, width: 60, height: 24 } });
+    return page.evaluate(async (src) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const c = document.createElement("canvas").getContext("2d")!;
+      c.drawImage(img, 0, 0);
+      const { data } = c.getImageData(0, 0, 60, 24);
+      const rows = [...Array(24).keys()].filter((y) => [...Array(60).keys()].some((x) => data[(y * 60 + x) * 4] < 140));
+      return [rows[0], rows[rows.length - 1]];
+    }, `data:image/png;base64,${png.toString("base64")}`);
+  };
+  const before = await look();
+  await page.evaluate(() => (window as any).whitey.editor.setTool("lasso"));
+  await page.mouse.dblclick(420, 315);
+  await expect(typing(page)).toHaveValue("Pack");
+  await page.waitForTimeout(150);
+  const after = await look();
+  expect(Math.abs(after[0] - before[0])).toBeLessThanOrEqual(1);
+  expect(Math.abs(after[1] - before[1])).toBeLessThanOrEqual(1);
+});
+
 test("tapping another cell while typing goes there, and rows grow with the words", async ({ page }) => {
   await open(page, [table()]);
   await page.evaluate(() => (window as any).whitey.editor.setTool("lasso"));
@@ -162,7 +189,12 @@ test("lines drag to resize, and the sides resize the whole table", async ({ page
   expect(t.fontSize).toBe(16);
   expect(t.h).toBeCloseTo(110.4);
   await undo(page);
-  // Inside a cell, a drag still moves the table.
+  // Along a line, a drag moves the table too.
+  await drag(page, 260, 260 + 36.8, 90, 4);
+  expect((await items(page))[0]).toMatchObject({ rows: table().rows, cols: [120, 120, 120] });
+  expect((await items(page))[0].x).toBeGreaterThan(270);
+  await undo(page);
+  // Inside a cell, a drag moves the table.
   await drag(page, 260, 315, 50, 60);
   [t] = await items(page);
   expect(t.x).toBeGreaterThan(230);

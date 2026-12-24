@@ -114,7 +114,7 @@ export class TableTools {
     s.width = `${box.w * zoom}px`;
     s.height = `${box.h * zoom}px`;
     s.padding = `0 ${pad * zoom}px`;
-    s.paddingTop = `${(words.y - box.y - (shown.fontSize * TABLE_LINE) / 2) * zoom}px`;
+    s.paddingTop = `${(words.y - box.y - (shown.fontSize * TABLE_LINE) / 2) * zoom + this.lift(s.font, shown.fontSize * TABLE_LINE * zoom)}px`;
     s.color = TABLE_INK;
     s.textAlign = words.align;
     // Turned around the middle of the table, like the table itself.
@@ -122,6 +122,19 @@ export class TableTools {
     s.transform = shown.rot ? `rotate(${shown.rot}rad)` : "";
     this.ta.scrollTop = 0;
     return true;
+  }
+
+  /**
+   * A text box centers a font's whole height on its line, in whole pixels. The board centers the letters.
+   * This is how much lower the text box has to sit, so the words don't jump.
+   */
+  private lift(font: string, line: number): number {
+    this.measure.font = font;
+    this.measure.textBaseline = "middle";
+    const middle = this.measure.measureText("x").fontBoundingBoxAscent;
+    this.measure.textBaseline = "alphabetic";
+    const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = this.measure.measureText("x");
+    return line / 2 + up - middle - (Math.floor((line - up - down) / 2) + up) || 0;
   }
 
   /** Save the typed words as one undo step. */

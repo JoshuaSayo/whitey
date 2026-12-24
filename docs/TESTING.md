@@ -5,7 +5,9 @@
 - `src/model/table.test.ts` covers rows, columns, styles, geometry, reading spreadsheet cells and Markdown, saving and damaged tables. `e2e/tables.spec.ts` adds tables from Shapes and from Add on a phone, types with Tab and by tapping cells, resizes, pastes, undoes, reloads, finds, and exports SVG and PDF.
 - Clean and hand-drawn tables were looked at on the desktop and phone layouts.
 - A table of 2,000 cells, all in the view, panned at about 60 frames per second in the Linux container, clean and hand-drawn.
-- **Not tested yet:** a real Windows PC, the Xiaomi and its keyboard, a pen, and copying from the real Excel and Google Sheets.
+- **Whitey Test on a Windows PC**, build 12e9bd5, with simulated mouse and keyboard: typing, Tab, every row, column and style option with Undo and Redo, turning, Excel both ways (line breaks, quotes, commas), Find, Layers, connectors, PNG, SVG and PDF, and reopening passed. The table of 2,000 cells panned, zoomed and moved at 60 frames per second, with about 20 ms per typed letter. All 184 boards were still there with the same contents.
+- **Found there and changed since:** words moved 1 to 5 pixels when typing started, resizing columns of the big table ran at 5 to 11 frames per second, lines were too easy to grab by accident, the outline of a big hand-drawn table bowed away from its cells, and text in quotes lost them on the way to Excel. In the Linux container, words now stay within a pixel.
+- **Not tested yet:** those changes on the PC, the Xiaomi and its keyboard, a pen, and Google Sheets.
 
 ## Whitey 0.2.11 · Speed and closer brushes · 2026-12-24
 

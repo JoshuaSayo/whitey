@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createDocument, parseDocument, serializeDocument } from "./document";
 import { hitTest, itemBBox, rotateItem, scaleItem, translateItem } from "./geometry";
 import { findMatches } from "./find";
+import { inkedBBox } from "./hand-drawn";
 import { plainTextOf } from "./paste";
 import {
   addColumn, addRow, alongLine, blankCells, canGrow, cellAt, cellBox, dragLine, fillCells, makeTable, MAX_CELLS, moveLine, parseTable,
@@ -62,6 +63,8 @@ describe("table geometry", () => {
     expect(cellAt(turned, { x: 300 - (p.y - 300), y: 300 + (p.x - 300) })).toEqual({ row: 2, col: 1 });
     expect(tableLineAt(t, { x: t.x + 101, y: p.y }, 5)).toEqual({ axis: "col", index: 0 });
     expect(tableLineAt(t, p, 5)).toBeNull();
+    // Small on screen: there is no line to grab, so a drag moves the table.
+    expect(tableLineAt(t, { x: t.x + 101, y: p.y }, 5, 120)).toBeNull();
   });
   it("drags a column wider without moving the table's corner", () => {
     const t = table(), line = { axis: "col", index: 0 } as const;
@@ -69,6 +72,13 @@ describe("table geometry", () => {
     expect(wide.cols).toEqual([140, 100]);
     expect([wide.x, wide.y, wide.w]).toEqual([t.x, t.y, 240]);
     expect(dragLine(t, line, -500).cols[0]).toBeGreaterThan(10);
+  });
+  it("keeps hand-drawn lines close to the edges of a big table", () => {
+    const big = { ...makeTable({ id: "b", cells: blankCells(200, 10), cols: Array(10).fill(120), fontSize: 16, color: "#000000" }, { x: 0, y: 0 }) };
+    for (let sketch = 1; sketch < 400; sketch += 13) {
+      const b = inkedBBox({ ...big, sketch }), box = itemBBox(big);
+      expect(Math.max(box.minX - b.minX, box.minY - b.minY, b.maxX - box.maxX, b.maxY - box.maxY)).toBeLessThan(20);
+    }
   });
   it("moves and scales as a whole", () => {
     const t = table();
@@ -96,7 +106,7 @@ describe("tables from other apps", () => {
     for (const text of ["", "hello", "one\ntwo", "\tindented\n\t\toutline", "a | b", "if x:\n\treturn 1"]) expect(parseTable(text)).toBeNull();
   });
   it("copies out as text that pastes back the same", () => {
-    const t = table([["=A1+1", 'say "hi"'], ["two\nlines", "c"]]);
+    const t = table([["=A1+1", 'say "hi"'], ["two\nlines", '"quoted"']]);
     expect(parseTable(tableToText(t))?.cells).toEqual(words(t));
     expect(plainTextOf([t])).toContain("=A1+1");
   });
