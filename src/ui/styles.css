@@ -197,6 +197,10 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
 .connector-menu button:hover, .connector-menu button[aria-pressed=true] { color: #5941ce; background: var(--accent-soft); border-color: var(--accent); }
 .connector-menu button.primary { background: #634fd7; color: white; }
 .connector-menu input { min-width: 0; width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: 15px system-ui; color: var(--text); }
+/* A phone on its side with its keyboard up has room for one row. */
+.popover.connector-menu.typing { width: min(460px, calc(100vw - 16px)); grid-template-columns: 1fr auto; padding: 8px; }
+.connector-menu.typing > :not(input, :last-child) { display: none; }
+.connector-menu.typing button { padding: 6px 14px; }
 .connector-menu :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .popover .row { display: flex; gap: 2px; align-items: center; flex-wrap: wrap; }
 .popover .label { font-size: 12px; color: var(--muted); padding: 6px 8px 2px; }

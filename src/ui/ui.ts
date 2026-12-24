@@ -1178,6 +1178,19 @@ export class WhiteyUI {
     p.style.top = `${top}px`;
   }
 
+  /** The on-screen keyboard makes the window shorter: keep the box being typed in, and its buttons, in what is left. */
+  private aboveKeyboard(anchor: HTMLElement, p: HTMLElement): void {
+    const typing = () => p.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement;
+    const fit = () => {
+      if (!p.isConnected) return window.removeEventListener("resize", fit);
+      // Tapping a button takes the focus first. Nothing may move under her finger then.
+      p.classList.toggle("typing", window.innerHeight < 300 && (typing() || p.classList.contains("typing")));
+      this.positionPopover(anchor, p);
+      if (typing()) document.activeElement!.scrollIntoView({ block: "nearest" });
+    };
+    window.addEventListener("resize", fit);
+  }
+
   closePopover(): void {
     if (this.openPopover?.classList.contains("main-menu")) this.menuBtn.setAttribute("aria-expanded", "false");
     this.openPopover?.remove();
@@ -2149,7 +2162,10 @@ export class WhiteyUI {
     const line = isLine(one) ? one : undefined;
     if (line) {
       const edit = labeledButton("connector", "Connector", null, () =>
-        this.popover(edit, p => connectorMenu(p, ed, line, () => this.closePopover())));
+        this.popover(edit, p => {
+          connectorMenu(p, ed, line, () => this.closePopover());
+          this.aboveKeyboard(edit, p);
+        }));
       edit.dataset.tip = "Change line, arrowheads, attachments and label";
       edit.dataset.popoverOwner = "connector";
       bar.append(edit);

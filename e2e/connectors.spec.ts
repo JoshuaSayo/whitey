@@ -365,3 +365,29 @@ test.describe("phone", () => {
     expect((await line(page)).connector).toMatchObject({ from: "A", to: "B", route: "elbow" });
   });
 });
+
+test("on a phone on its side the keyboard leaves the label and Apply in view", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 800, height: 360 }, hasTouch: true, isMobile: true });
+  await open(page, true);
+  await page.evaluate(() => {
+    const { editor: ed } = (window as any).whitey;
+    ed.setTool("lasso");
+    ed.commit([...ed.items, { id: "L", type: "shape", kind: "arrow", x1: 200, y1: 180, x2: 420, y2: 200, color: "#26262e", width: 3, connector: { route: "straight", heads: "end" } }], "Test", ["L"]);
+  });
+  await edit(page).click();
+  const menu = page.locator(".connector-menu"), label = menu.getByLabel("Connector label");
+  await label.fill("Rain");
+  // Android makes the page shorter by the keyboard's height.
+  for (const height of [190, 130]) {
+    await page.setViewportSize({ width: 800, height });
+    for (const part of [label, menu.getByText("Apply")]) {
+      await expect.poll(async () => {
+        const b = (await part.boundingBox())!;
+        return b.y >= 0 && b.y + b.height <= height;
+      }).toBe(true);
+    }
+  }
+  await menu.getByText("Apply").tap();
+  expect((await line(page)).connector.label).toBe("Rain");
+  await page.close();
+});

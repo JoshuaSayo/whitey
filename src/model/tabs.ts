@@ -237,7 +237,8 @@ export function moveTab(list: TabList, id: string, to: number): TabList {
 }
 
 export function setThumb(list: TabList, id: string, thumb: string | undefined): TabList {
-  return { ...list, tabs: list.tabs.map((t) => (t.id === id ? { ...t, thumb } : t)) };
+  const set = <T extends TabInfo>(t: T): T => (t.id === id ? { ...t, thumb } : t);
+  return { ...list, tabs: list.tabs.map(set), closed: list.closed.map(set) };
 }
 
 /** The tab `step` places away from the one on screen, going round (Ctrl+Tab, Ctrl+Shift+Tab). */

@@ -817,3 +817,21 @@ Josh asked whether the website should have a suggestion box or a small forum. A 
 - **Bots and rude notes.** Josh asked for a bot check like Cloudflare's and for mocking or nude drawings to be rejected. Cloudflare Turnstile checks for bots, and a vision model on Cloudflare Workers AI screens the words and the drawing before the email is sent. One free account covers both, and its limit stops requests rather than charging. Vercel's AI Gateway needs a credit card, and OpenAI's free moderation doesn't judge harassment in pictures. A drawing that can't be screened is never delivered. See [the website guide](../website/README.md#suggestion-form).
 - **Limits on people, too.** Josh could still send note after note by hand, because the first limit allowed three every 10 minutes and each server instance counted alone. Now a connection gets one note every 5 minutes and three a day, everyone together gets 30 a day, and repeats and keyboard mashing are refused. The counts live in Vercel's Runtime Cache, which is free on this plan and needs no new account or key. A database would be one more service to look after.
 - This is the one exception to the static site in D15. The app itself still sends nothing.
+
+## D117. Heavy lines are finished over several frames (2026-12-24)
+
+A long line with a heavy brush froze the Xiaomi for about half a second when the pen was lifted, and the first look around a board of 150 brush lines for just under a second.
+
+- **The clock was wrong.** Each frame had a limit for making pictures of lines, but on Android drawing is only noted down until something reads the canvas. The limit counted the notes, and the real work landed on the same frame. One pixel is now read after each step, so the time is real.
+- **In steps.** Painting a line can stop after any few stamps and go on in the next frame. One line at a time is in the works. While she moves around, or right after a line, a frame spends about 8 ms on it. On a still board it is 40 ms.
+- **No flicker.** The line on her pen has a surface of its own. After she lifts the pen, that copy stays on the board until the finished picture is ready.
+- **Changing one line** on a still board, such as resizing or erasing, still finishes it at once, so it doesn't turn into a simple line on the way.
+- **Leaving a board** no longer draws its little picture on the way out. It follows in short steps once the next board is there, and without pauses when the app closes.
+- In Chromium slowed down four times, the longest frame after lifting went from 176 to 619 ms down to 44 to 68 ms for six heavy brushes, the longest while panning from 164 to 88 ms, and the longest while leaving a 200-line board from 132 to 38 ms.
+
+## D118. Still paper and finer marks in imported brushes (2026-12-24)
+
+- **Barely There** has a texture that stays still under the line and is about 34 pens wide. Import evened it out and cut it into shuffled pieces, because "offset jitter" was read as a new place for every stamp. The preview shows one whole piece, so it is a new place for every line, which Whitey already does. Such paper is now kept whole, apart from very slow changes, at the size the file gives whatever the fitted width. Its lines differ a lot from each other, as in Procreate, and some are pale.
+- **Graphite ink** had marks nearly twice too big, because Procreate scatters far more stamps than ours can. Import now measures how big the marks in the middle of a line are (`lineMarks`). When ours are bigger it also tries tips made of smaller, spread-out copies, and keeps one if the line gets closer.
+- Tips are tried at the size drawing uses. A fixed size made marks look finer in the test than on the board.
+- No format change: the numbers stay within what 0.2.8 reads.

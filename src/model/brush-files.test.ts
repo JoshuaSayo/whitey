@@ -1,6 +1,6 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { coverageOf, lineRim, lineTones, matchTones, measureLine, readAbr, readBrushFile, readPlist, readProcreate, squareTip, taperOff, tonesOff, type Coverage } from "./brush-files";
+import { coverageOf, lineMarks, lineRim, lineTones, matchTones, measureLine, readAbr, readBrushFile, readPlist, readProcreate, squareTip, taperOff, toneGrain, tonesOff, type Coverage } from "./brush-files";
 
 // ----- small writers for the two formats ---------------------------------------------
 
@@ -230,6 +230,27 @@ describe("matching a brush to its own preview", () => {
     expect(hard.shape.filled.every((v) => v > 0.99)).toBe(true);
     expect(pale.shape.filled[3]).toBeCloseTo(100 / 255, 2);
     expect(pale.shape.filled[30]).toBeCloseTo(1, 2);
+  });
+
+  it("tells how big the marks in a line are", () => {
+    const marks = (side: number) => {
+      const w = 400, h = 100, data = new Uint8Array(w * h);
+      for (let y = 20; y < 80; y++) for (let x = 0; x < w; x++) data[y * w + x] = (Math.floor(x / side) * 7 + Math.floor(y / side) * 13) % 5 < 3 ? 255 : 0;
+      const c = { w, h, data };
+      return lineMarks(c, measureLine(c)!);
+    };
+    expect(marks(6)).toBeGreaterThan(marks(3) * 1.6);
+    const even = { w: 200, h: 60, data: new Uint8Array(200 * 60).fill(255) };
+    expect(lineMarks(even, measureLine(even)!)).toBe(0);
+  });
+
+  it("keeps patches in paper that stays still, and evens out paper that moves with the line", () => {
+    const side = 120, data = new Uint8Array(side * side).map((_, i) => (i % side < 24 ? 220 : 60));
+    const tone = { brightness: 0, contrast: 0, depth: 1 };
+    const gap = (c: Coverage) => c.data[60 * side + 12] - c.data[60 * side + 80];
+    const whole = gap(toneGrain({ w: side, h: side, data }, { ...tone, shuffle: true, whole: true }));
+    expect(whole).toBeGreaterThan(80);
+    expect(gap(toneGrain({ w: side, h: side, data }, tone))).toBeLessThan(whole / 2);
   });
 
   it("compares how lines thin whatever their size", () => {

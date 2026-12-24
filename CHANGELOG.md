@@ -2,6 +2,14 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.11
+
+- Lifting the pen after a long line with a heavy brush no longer freezes the board for a moment. You can go straight on to the next line.
+- Boards full of brush lines move more smoothly, without the long stop the first time you look around.
+- Leaving a crowded board for another one is quicker.
+- On a phone held sideways, the label box of a connector stays above the keyboard, with Apply beside it.
+- Procreate brushes with a paper texture, like Barely There, show its long scratches and patches now. Coarse ones like Graphite ink have finer marks. Import a file again to update your brushes.
+
 ## 0.2.10
 
 - Boards, a new button beside the tabs, lists every board you have, open or closed. Click it again to hide the list. On a phone, tap your board's name.

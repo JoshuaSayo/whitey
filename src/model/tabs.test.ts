@@ -23,6 +23,7 @@ import {
   reopenTab,
   sanitizeTabs,
   serializeTabs,
+  setThumb,
   uniqueName,
   type TabList,
 } from "./tabs";
@@ -166,4 +167,9 @@ describe("board tabs", () => {
     expect(backupReason("20261208-101010-000-periodic~b1111.whitey")).toBe("Automatic, while you worked");
     expect(backupReason("20261208-101010-000-before-tabs.whitey")).toBe("Before boards moved into tabs");
   });
+});
+
+it("a picture drawn after its board was closed still reaches the list", () => {
+  const l = setThumb(closeTab(three(), three().tabs[1].id, 5), three().tabs[1].id, "data:image/jpeg;base64,AA");
+  expect(l.closed[0].thumb).toBe("data:image/jpeg;base64,AA");
 });

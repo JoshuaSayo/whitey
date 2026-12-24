@@ -27,7 +27,7 @@ export interface FoundBrush {
   thin?: number;
   grainSize?: number;
   /** How the texture is lightened, sharpened and faded before use. */
-  tone?: { brightness: number; contrast: number; depth: number; shuffle?: boolean };
+  tone?: { brightness: number; contrast: number; depth: number; shuffle?: boolean; whole?: boolean };
   /** Turned copies of the tip in every stamp. */
   copies?: number;
   /** The file's own picture of a line, to match width and ends to. */
@@ -377,9 +377,9 @@ export async function readProcreate(bytes: Uint8Array): Promise<BrushFile> {
         ...(thin !== undefined ? { thin: Math.min(1, Math.max(0, thin)) } : {}),
         ends: [endLength(s.pencilTaperStartLength), endLength(s.pencilTaperEndLength)] as [number, number],
         ...(textured ? {
-          tone: { brightness: num(s.textureBrightness) ?? 0, contrast: num(s.textureContrast) ?? 0, depth: num(s.grainDepth) ?? 1, shuffle: !!s.textureOffsetJitter },
+          tone: { brightness: num(s.textureBrightness) ?? 0, contrast: num(s.textureContrast) ?? 0, depth: num(s.grainDepth) ?? 1, shuffle: !!s.textureOffsetJitter, ...((num(s.textureApplication) ?? 0) > 0.5 ? { whole: true } : {}) },
           // Paper that stays still under the line is as big on a thin brush as on a wide one.
-          ...((num(s.textureApplication) ?? 0) > 0.5 ? { grainSize: Math.min(16, Math.max(1, ((num(s.textureScale) ?? 0.5) * 1.2) / Math.max(0.02, size ?? 0.1))) } : {}),
+          ...((num(s.textureApplication) ?? 0) > 0.5 ? { grainSize: Math.min(40, Math.max(1, ((num(s.textureScale) ?? 0.5) * 1.2) / Math.max(0.02, size ?? 0.1))) } : {}),
         } : {}),
         // Newer files give a share of 16, older ones the number itself.
         ...(spin && count > 0 ? { copies: Math.min(16, Math.max(1, Math.round(count > 1 ? count : count * 16))) } : {}),
@@ -490,8 +490,9 @@ function shuffled({ w, h, data }: Coverage): Coverage {
 }
 
 /** The texture as the brush uses it: brighter paints more, depth 0 leaves no texture. */
-export function toneGrain(raw: Coverage, { brightness, contrast, depth, shuffle }: NonNullable<FoundBrush["tone"]>): Coverage {
-  const c = shuffle ? shuffled(evened(raw)) : evened(raw);
+export function toneGrain(raw: Coverage, { brightness, contrast, depth, shuffle, whole }: NonNullable<FoundBrush["tone"]>): Coverage {
+  // Paper that stays still is much wider than the line, so its patches and scratches are what the line shows.
+  const c = whole ? evened(raw, 5) : shuffle ? shuffled(evened(raw)) : evened(raw);
   const steep = 1 + Math.max(-0.9, contrast) * 1.5;
   const table = Uint8Array.from({ length: 256 }, (_, i) => {
     const v = Math.min(1, Math.max(0, (i / 255 - 0.5) * steep + 0.5 + brightness));
@@ -608,6 +609,34 @@ export function lineRim(c: Coverage, line: LineShape): number[] {
       }
     }
   return sum.map((v) => v / Math.max(1, n));
+}
+
+/** About half the size of the marks in the middle of a line, in pixels: how far apart two spots are
+ * when they are only half alike. 0 when the line is too even to show any. */
+export function lineMarks(c: Coverage, line: LineShape): number {
+  const middle = middleOf(c, line), half = Math.round(line.widest * 0.2);
+  const rows = middle.map(({ x, mid }) => Array.from({ length: half * 2 + 1 }, (_, i) => c.data[Math.round(mid + i - half) * c.w + x] ?? 0));
+  const n = rows.length, m = half * 2 + 1;
+  if (n < 20 || m < 5) return 0;
+  let sum = 0, square = 0;
+  for (const row of rows) for (const v of row) { sum += v; square += v * v; }
+  const mean = sum / (n * m), spread = square / (n * m) - mean * mean;
+  if (spread < 100) return 0;
+  const alike = (dx: number, dy: number) => {
+    let s = 0, k = 0;
+    for (let x = 0; x + dx < n; x++) for (let y = 0; y + dy < m; y++, k++) s += (rows[x][y] - mean) * (rows[x + dx][y + dy] - mean);
+    return s / k / spread;
+  };
+  const far = (dx: number, dy: number) => {
+    let before = 1;
+    for (let d = 1; d < Math.min(n, m); d++) {
+      const now = alike(dx * d, dy * d);
+      if (now < 0.5) return d - 1 + (before - 0.5) / (before - now);
+      before = now;
+    }
+    return Math.min(n, m);
+  };
+  return (far(1, 0) + far(0, 1)) / 2;
 }
 
 /** How differently two lines mix light and dark, 0 to 255. Takes what `lineTones` gives. */

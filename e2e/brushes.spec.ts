@@ -637,3 +637,74 @@ test("on Android brush lines are never shrunk smoothly while zooming out", async
   expect(drawn).toBeGreaterThan(20);
   await context.close();
 });
+
+test("after a heavy line is lifted it stays as dark as it was while its picture is made over several frames", async ({ browser }) => {
+  const page = await browser.newPage({
+    viewport: { width: 400, height: 800 }, hasTouch: true, isMobile: true,
+    userAgent: "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Mobile Safari/537.36",
+  });
+  await open(page);
+  const { drawn, lifted, done, frames } = await page.evaluate(async () => {
+    const { editor: ed } = (window as any).whitey;
+    ed.setLook({ pattern: "none" });
+    ed.setView({ x: 0, y: 0, zoom: 1 });
+    const board = document.querySelector("canvas")!;
+    const over = document.querySelectorAll("canvas")[1] as HTMLCanvasElement;
+    const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+    /** How dark the middle of the page is, with the line on her pen on top. */
+    const ink = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 40;
+      const x = c.getContext("2d", { willReadFrequently: true })!;
+      for (const from of [board, over]) x.drawImage(from, 0, board.height / 4, board.width, board.height / 2, 0, 0, 40, 40);
+      return x.getImageData(0, 0, 40, 40).data.reduce((sum, v, i) => sum + (i % 4 === 0 ? 255 - v : 0), 0) / 1600;
+    };
+    const points: number[] = [];
+    for (let i = 0; i < 500; i++) points.push(200 + 130 * Math.sin(i / 7), 120 + i, 0.5);
+    const s = { id: "big", type: "stroke", color: "#2e7bd6", width: 60, pressure: false, brush: "lace" };
+    for (const n of [480, 490, 500]) { ed.setLive({ stroke: { ...s, points: points.slice(0, n * 3) } }); await frame(); }
+    const drawn = ink();
+    ed.setLive({});
+    ed.commit([{ ...s, points }], "Draw");
+    // Reading the canvas for each step, so a picture made in one go shows as a single one.
+    let frames = 0, busy = 0;
+    const read = CanvasRenderingContext2D.prototype.getImageData;
+    CanvasRenderingContext2D.prototype.getImageData = function (...a: any) { if (a[2] === 1) busy++; return (read as any).apply(this, a); };
+    const lifted: number[] = [];
+    for (let i = 0; i < 60; i++) {
+      const before = busy;
+      await frame();
+      if (busy > before) frames++;
+      if (i < 20) lifted.push(ink());
+    }
+    return { drawn, lifted, done: ink(), frames };
+  });
+  expect(frames).toBeGreaterThan(1);
+  expect(drawn).toBeGreaterThan(20);
+  for (const now of [...lifted, done]) expect(Math.abs(now - drawn)).toBeLessThan(drawn * 0.06);
+  await page.close();
+});
+
+test("leaving a crowded board doesn't wait for its picture, which follows", async ({ page }) => {
+  await open(page);
+  const id = await page.evaluate(async () => {
+    const w = (window as any).whitey;
+    w.editor.commit(Array.from({ length: 60 }, (_, i) => ({
+      id: "k" + i, type: "stroke", color: "#c33", width: 40, pressure: false, brush: "airbrush",
+      points: Array.from({ length: 40 }, (_, k) => [(i % 10) * 90 + k * 4, Math.floor(i / 10) * 90 + (k % 5) * 9, 0.5]).flat(),
+    })), "Test");
+    const id = w.tabs.active;
+    await w.createBoard("blank");
+    return id;
+  });
+  const thumb = () => page.evaluate((id) => (window as any).whitey.tabs.tabs.find((t: any) => t.id === id).thumb ?? "", id);
+  await expect.poll(async () => (await thumb()).length).toBeGreaterThan(1000);
+  // Emptied and left again: the old picture goes away.
+  await page.evaluate(async (id) => {
+    const w = (window as any).whitey;
+    await w.switchTab(id);
+    w.editor.commit([], "Clear");
+    await w.stepTab(1);
+  }, id);
+  await expect.poll(thumb).toBe("");
+});

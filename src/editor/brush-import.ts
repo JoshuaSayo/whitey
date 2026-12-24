@@ -1,7 +1,7 @@
 // Turns the brush files she picks into brushes Whitey can paint with: decodes the
 // tips, makes them see-through squares, and stores them next to her pictures.
 
-import { BrushFileError, coverageOf, evened, lineRim, lineTones, matchTones, measureLine, readBrushFile, squareTip, taperOff, toneGrain, tonesOff, type Coverage, type FoundBrush, type LineShape } from "../model/brush-files";
+import { BrushFileError, coverageOf, evened, lineMarks, lineRim, lineTones, matchTones, measureLine, readBrushFile, squareTip, taperOff, toneGrain, tonesOff, type Coverage, type FoundBrush, type LineShape } from "../model/brush-files";
 import { cleanBrush, cleanBrushName, MAX_ENDS, MIN_SPACING, rng, stampsAlong, type MyBrush, type TipBrush } from "../model/brushes";
 import { canvasBlob } from "../render/canvas-blob";
 import type { AssetStore } from "./assets";
@@ -69,13 +69,14 @@ async function decode(bytes: Uint8Array | Blob, light: boolean, max = TIP_PX * 2
 }
 
 /** Several turned copies in one tip, for brushes that stamp their shape many times on one spot. `more` times as
- * many, a little apart, for brushes whose stamps are closer together than ours can be. */
-function withCopies(tip: HTMLCanvasElement, copies: number, more = 1): HTMLCanvasElement {
+ * many, `apart` tips away, for brushes whose stamps are closer together than ours can be. The further apart,
+ * the smaller each one is. */
+function withCopies(tip: HTMLCanvasElement, copies: number, more = 1, apart = more > 1 ? 0.1 : 0): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = tip.width;
   const ctx = canvas.getContext("2d")!;
   const mid = tip.width / 2, rand = rng(copies * 131);
-  const apart = more > 1 ? 0.1 : 0, k = 1 / (1 + 2 * apart), place = rng(copies * 17);
+  const k = 1 / (1 + 2 * apart), place = rng(copies * 17);
   for (let i = 0, far = 0, turn = 0; i < Math.round(copies * more); i++) {
     if (i && i % copies === 0) [far, turn] = [Math.sqrt(place()) * apart * k * tip.width, place() * Math.PI * 2];
     ctx.setTransform(k, 0, 0, k, mid + Math.cos(turn) * far, mid + Math.sin(turn) * far);
@@ -85,6 +86,12 @@ function withCopies(tip: HTMLCanvasElement, copies: number, more = 1): HTMLCanva
   return canvas;
 }
 
+/** Shrinking small marks makes them gray: this gives them their hard edge back. */
+function crisper(tip: HTMLCanvasElement): HTMLCanvasElement {
+  const { width: w, height: h } = tip, image = tip.getContext("2d")!.getImageData(0, 0, w, h);
+  return toCanvas({ w, h, data: Uint8Array.from({ length: w * h }, (_, i) => Math.min(255, Math.max(0, (image.data[i * 4 + 3] - 48) * 2))) });
+}
+
 /** Of a preview 324 pixels high, what one pen width comes to. Measured on a public-domain set. */
 const PREVIEW_WIDTH = 15;
 /** The smallest an imported brush gets, times the pen's width. */
@@ -92,7 +99,7 @@ const MIN_LOOK = 0.6;
 
 /** The texture with the scratches and bare paper that the preview's line has. Null when the texture isn't what
  * makes that line lighter. `width` is how wide the pen was in the preview, in pixels. */
-function scratched(texture: HTMLCanvasElement, bare: Uint8Array, wanted: Uint8Array, width: number, grainSize = 2.5): HTMLCanvasElement | null {
+function scratched(texture: HTMLCanvasElement, bare: Uint8Array, wanted: Uint8Array, width: number, grainSize = 2.5, whole = false): HTMLCanvasElement | null {
   const mean = (v: Uint8Array) => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
   if (wanted.length < 200 || mean(bare) < 230 || mean(wanted) > 230) return null;
   const { width: w, height: h } = texture;
@@ -100,7 +107,7 @@ function scratched(texture: HTMLCanvasElement, bare: Uint8Array, wanted: Uint8Ar
   const from = new Uint8Array(w * h);
   for (let i = 0; i < from.length; i++) from[i] = image.data[i * 4 + 3];
   // Light and dark patches as wide as the line would hide its scratches.
-  from.set(evened({ w, h, data: from }, grainSize * 4).data);
+  if (!whole) from.set(evened({ w, h, data: from }, grainSize * 4).data);
   const toned = (curve: Uint8Array) => toCanvas({ w, h, data: from.map((v) => curve[v]) });
   // Drawn as small as it was in the preview, and like finished strokes: a little larger, then scaled down.
   const spare = 1.2, k = ((width * grainSize) / w) * spare;
@@ -146,6 +153,8 @@ async function likePreview(
   raw = texture,
   /** Denser tips to try. */
   denser: HTMLCanvasElement[] = [],
+  /** Tips made of smaller marks, for when ours come out too big. */
+  finer: HTMLCanvasElement[] = [],
 ): Promise<{ look: Partial<TipBrush>; dark: number; texture?: HTMLCanvasElement; tip?: HTMLCanvasElement }> {
   const pause = breather();
   const picture = await decode(preview, false, 2048);
@@ -155,22 +164,32 @@ async function likePreview(
   // The same line in our stamps, as big as in the preview: thin parts and faint rims count the same then.
   const unit = (PREVIEW_WIDTH * picture.h) / 324;
   const small = document.createElement("canvas");
-  small.width = small.height = 128;
   const s = small.getContext("2d")!;
-  s.imageSmoothingQuality = "high";
+  let inUse = tip;
   const use = (tip: HTMLCanvasElement) => {
-    s.clearRect(0, 0, 128, 128);
-    s.drawImage(tip, 0, 0, 128, 128);
+    inUse = tip;
+    small.width = 0;
   };
-  use(tip);
+  /** As large as drawing takes it, or its marks come out finer than they will on the board. */
+  const sized = () => {
+    const side = Math.min(512, 2 ** Math.ceil(Math.log2(Math.max(8, width))));
+    if (small.width === side) return;
+    small.width = small.height = side;
+    s.imageSmoothingQuality = "high";
+    s.drawImage(inUse, 0, 0, side, side);
+  };
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   // As far as a stamp's corner can be from the line, in pens.
   const reach = 0.75 + (look.scatter ?? 0);
   let width = unit, long = unit * 12;
+  // Paper that stays still is as big whatever the width turns out to be.
+  const still = look.grainSize && look.grainSize * (look.size ?? 1);
+  const paperSize = () => (still ? Math.min(40, Math.max(0.2, (still * unit) / width)) : 2.5);
   const inPens = (taper: Ends) => taper.map((e) => Math.min(MAX_ENDS, e / width)) as Ends;
   /** `taper` is how far the ends thin, in pixels. */
   const painted = (taper: Ends, texture?: HTMLCanvasElement, seed = 1) => {
+    sized();
     // This also clears it.
     canvas.width = Math.ceil(long + width * reach * 2);
     canvas.height = Math.ceil(width * reach * 2);
@@ -184,7 +203,7 @@ async function likePreview(
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     if (texture) {
-      const k = (width * (look.grainSize ?? 2.5)) / texture.width;
+      const k = (width * paperSize()) / texture.width;
       const paper = ctx.createPattern(texture, "repeat")!;
       paper.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
       ctx.globalCompositeOperation = "destination-in";
@@ -226,10 +245,10 @@ async function likePreview(
   };
   await fit();
   let paper = texture;
-  const tones = lineTones(picture, wanted), rim = lineRim(picture, wanted);
+  const tones = lineTones(picture, wanted), rim = lineRim(picture, wanted), marks = lineMarks(picture, wanted);
   if (texture && raw) {
     const bare = painted(taper), line = measureLine(bare);
-    if (line) paper = scratched(raw, lineTones(bare, line), tones, width, look.grainSize) ?? texture;
+    if (line) paper = scratched(raw, lineTones(bare, line), tones, width, paperSize(), !!still) ?? texture;
   }
   const apart = (a: number[], b: number[]) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
   /** Size and darkness with the tip in use, and how far its light and dark are from the preview's. */
@@ -239,24 +258,29 @@ async function likePreview(
     const dark = !ours.length || paper !== texture ? 1 : wanted.dark / Math.max(0.05, mean(ours, (l) => l.dark));
     const toned = shaded(paper, dark);
     // In the middle, at the rim, and from end to end: few stamps meet in the thin ends, so faint ones leave those pale.
+    let big = 0;
     const offs = SEEDS.slice(0, 2).map((seed) => {
       const shown = painted(taper, toned, seed), line = measureLine(shown);
+      const ours = line && marks ? lineMarks(shown, line) : 0;
+      if (ours) big += Math.log2(ours / marks) / 2;
       return line ? tonesOff(lineTones(shown, line), tones) + apart(lineRim(shown, line), rim) + apart(line.filled, wanted.filled) * 255 : Infinity;
     });
-    const done = { width, dark, off: offs.reduce((a, b) => a + b, 0) / offs.length };
+    // Twice as big counts as much as a clearly wrong mix of light and dark.
+    const done = { width, dark, big, off: offs.reduce((a, b) => a + b, 0) / offs.length + Math.abs(big) * 25 };
     width = at;
     return done;
   };
   let best = { ...finish(), tip };
   // Matching the scratches already took care of the mix.
   if (paper === texture) {
-    const compare = async (other: HTMLCanvasElement) => {
+    const compare = async (other: HTMLCanvasElement, clearly = 0.75) => {
       await pause();
       use(other);
       const now = finish();
-      if (now.off < best.off * 0.75) best = { ...now, tip: other };
+      if (now.off < best.off * clearly) best = { ...now, tip: other };
     };
     for (const more of denser) await compare(more);
+    if (best.big > 0.2) for (const more of finer) await compare(more, 0.9);
     // Strong stamps fill the rim at once. Where they fade, it builds up slowly and leaves a soft edge.
     const strong = best.tip;
     for (const rim of RIMS) await compare(softer(strong, rim));
@@ -268,7 +292,7 @@ async function likePreview(
   }
   width = best.width;
   return {
-    look: { ends: inPens(taper), size: width / unit },
+    look: { ends: inPens(taper), size: width / unit, ...(still ? { grainSize: paperSize() } : {}) },
     dark: best.dark,
     ...(paper !== texture ? { texture: paper } : {}),
     ...(best.tip !== tip ? { tip: best.tip } : {}),
@@ -305,6 +329,9 @@ export function sameTip(a: CanvasImageSource, b: CanvasImageSource): boolean {
 /** How much paint is left at the rim of the softer tips import tries. */
 const RIMS = [0.5, 0.25, 0.12, 0.06];
 
+/** How far apart the marks go in tips with smaller ones, in tips, and how many times as many there are. */
+const FINER = [[0.25, 2], [0.5, 4], [0.5, 8]] as const;
+
 async function ready(b: FoundBrush): Promise<ReadyBrush | null> {
   const square = squareTip(b.tip instanceof Uint8Array ? await decode(b.tip, true) : b.tip);
   if (!square) return null;
@@ -317,12 +344,13 @@ async function ready(b: FoundBrush): Promise<ReadyBrush | null> {
     const { tip: _x, grain: _g, ...look } = cleanBrush({ ...settings, tip: `${"0".repeat(64)}.png` }) as TipBrush;
     return look;
   };
+  const finer = () => (preview && raw.scatter && raw.spin ? FINER.map(([apart, more]) => crisper(withCopies(plain, 1, (copies ?? 1) * more, apart))) : []);
   return {
     name,
     tip,
     ...(standIn ? { standIn } : {}),
     tips: () => {
-      const strong = [tip, ...denser()];
+      const strong = [tip, ...denser(), ...finer()];
       return [plain, ...strong, ...(preview ? strong.flatMap((t) => RIMS.map((rim) => softer(t, rim))) : [])];
     },
     finish: async () => {
@@ -336,7 +364,7 @@ async function ready(b: FoundBrush): Promise<ReadyBrush | null> {
       let look = clean(raw), best = tip;
       // Brushes whose preview can't be read keep the settings in the file.
       if (preview) try {
-        const like = await likePreview(tip, texture, look, preview, untoned, denser());
+        const like = await likePreview(tip, texture, look, preview, untoned, denser(), finer());
         best = like.tip ?? tip;
         look = clean({ ...look, ...like.look });
         texture = like.texture ?? shaded(texture, like.dark);

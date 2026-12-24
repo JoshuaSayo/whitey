@@ -89,7 +89,7 @@ import {
 import { colors } from "./ui/colors";
 import { addRecent, folderOf, removeRecent, sanitizeRecent, timeAgo, RECENT_LIMIT, type RecentFile } from "./model/recent";
 import { backupReason, compareSummaries, describeSummary, summarizeItems } from "./model/summary";
-import { DEFAULT_LOOK, isHidden, type BBox, type Item, type Vec, type View, type WhiteyDocument } from "./model/types";
+import { DEFAULT_LOOK, isHidden, type BBox, type BoardLook, type Item, type Vec, type View, type WhiteyDocument } from "./model/types";
 import { sanitizeFavorites } from "./model/pens";
 import { sanitizeSteady } from "./model/steady";
 import type { BoardFileRef, PickedArchive, Platform, Settings, UpdateInfo } from "./platform/platform";
@@ -682,6 +682,59 @@ export class WhiteyApp implements AppActions {
     }
   }
 
+  /** Boards she just left whose picture still has to be drawn, as they were then. */
+  private left = new Map<string, { items: readonly Item[]; look: BoardLook }>();
+  private leftDrawing: Promise<void> | null = null;
+  /** Set while the app closes or goes to the background: no pauses then. */
+  private hurry = false;
+
+  /** Drawing it on the way out held up a crowded board, so its picture follows once the next board is there. */
+  private pictureOfLeft(id: string): void {
+    const { items, look } = this.editor;
+    const live = this.livePicture;
+    if (live?.id === id && live.items === items && live.look === look) {
+      this.left.delete(id);
+      this.tabs = setThumb(this.tabs, id, live.url);
+      return;
+    }
+    this.left.set(id, { items, look });
+    this.leftDrawing ??= this.drawLeft().finally(() => { this.leftDrawing = null; });
+  }
+
+  private async drawLeft(): Promise<void> {
+    for (;;) {
+      const next = this.left.entries().next();
+      if (next.done) return;
+      const [id, board] = next.value;
+      const go = async () => {
+        while (!this.hurry) {
+          // Frames stop while the app is in the background.
+          await new Promise<void>((on) => { requestAnimationFrame(() => setTimeout(on)); setTimeout(on, 200); });
+          if (!this.switching && !this.input.busy) break;
+        }
+        return this.left.get(id) === board;
+      };
+      if (!(await go())) continue;
+      const url = await this.pictureOf(board.items, board.look, go);
+      // Left again since, with changes: that one comes next.
+      if (this.left.get(id) !== board) continue;
+      this.left.delete(id);
+      if (url === undefined) continue;
+      this.tabs = setThumb(this.tabs, id, url ?? undefined);
+      this.boardsPanel.refreshPicture(id);
+      if (!this.hurry) void this.saveTabList();
+    }
+  }
+
+  /** A small picture of a board that isn't on screen. Null when there is nothing to draw, undefined when `go` said to stop. */
+  private async pictureOf(items: readonly Item[], look: BoardLook, go: () => Promise<boolean>): Promise<string | null | undefined> {
+    const photos = referencedAssets(items);
+    let on = true;
+    if (!(await this.assets.preview(photos, () => on)) &&
+        photos.some((name) => !this.assets.isMissing(name) && !this.assets.bitmap(name))) return undefined;
+    return await thumbnailInSteps(this.renderer, items, 240, 160, paperColor(look), async () => (on = await go()));
+  }
+
   /** Changes not on disk yet (she saves only when asked, or a save failed). */
   private isUnsaved(id: string): boolean {
     if (id === this.tabs.active) return this.autosaver.isDirty && this.autosaver.manual;
@@ -728,7 +781,7 @@ export class WhiteyApp implements AppActions {
     this.connected.leaving(id);
     const left = this.autosaver.detach();
     this.sessions.set(id, { history: this.editor.history.save(), unsaved: left.dirty ? json : null, changed: left.changed });
-    this.tabs = setThumb(this.tabs, id, this.boardThumb());
+    this.pictureOfLeft(id);
     this.autosaver.enabled = false;
     this.editor.readOnly = true;
   }
@@ -921,7 +974,7 @@ export class WhiteyApp implements AppActions {
           await this.autosaver.flush();
           if (this.autosaver.isDirty) throw new Error("The board could not be saved.");
         }
-        this.tabs = setThumb(this.tabs, id, this.boardThumb());
+        this.pictureOfLeft(id);
         this.autosaver.detach();
         this.autosaver.enabled = false;
       }
@@ -1033,6 +1086,14 @@ export class WhiteyApp implements AppActions {
     }
     let savedTabs = true;
     if (!this.switching && this.visited.has(this.tabs.active) && !this.tabsUnavailable) {
+      if (this.leftDrawing) {
+        this.hurry = true;
+        try {
+          await Promise.race([this.leftDrawing, new Promise((on) => setTimeout(on, 1500))]);
+        } finally {
+          this.hurry = false;
+        }
+      }
       this.tabs = setThumb(this.tabs, this.tabs.active, this.boardThumb());
       savedTabs = await this.saveTabList();
     }
