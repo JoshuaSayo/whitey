@@ -159,7 +159,7 @@ The project uses `JoshuaSayo/whitey`, Root Directory `website`, Framework Preset
 
 ## Suggestion form
 
-**Got an idea?** at `#ideas` posts to `api/suggest.mjs`, a Vercel function that emails the idea through [Resend](https://resend.com). It stores nothing itself. The form also works without JavaScript.
+**Got an idea?** at `#ideas` posts to `api/suggest.mjs`, a Vercel function that emails the idea through [Resend](https://resend.com). It stores nothing itself. Visitors write on a sticky note, sketch on a small pad or do both. A sketch arrives as a PNG attachment of at most 300 KB. The bulb beside Whitey brightens as the idea grows, and a sent note leaves as a paper plane unless motion is reduced or paused. Without JavaScript the note, stickers and email still work.
 
 Set these in the Vercel project's environment variables, then redeploy.
 

@@ -1,44 +1,131 @@
-/* A page from the sketchbook for ideas. Colors come from styles.css and night.css. */
-.ideas { display: grid; grid-template-columns: 37% 1fr; text-align: left; align-items: start; padding-top: 0; scroll-margin-top: 30px }
-.ideas > div > p { margin-top: 17px; max-width: 30ch; color: var(--gray); letter-spacing: -.014em }
-.ideas > div > svg { width: min(74%, 230px); margin-top: 22px; stroke-width: 3.1; color: var(--outline) }
-.idea-card { padding: 30px 32px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel, white) }
-.idea-card label, .idea-card legend { display: block; padding: 0; font-weight: 610; letter-spacing: -.02em }
-.idea-card :is(label, legend) small { color: var(--gray); font-size: 14px; font-weight: 400 }
-.idea-card textarea, .idea-card input[type=email] {
-  display: block; width: 100%; margin: 8px 0 22px; padding: 12px 14px;
-  font: inherit; color: var(--text); background: var(--page);
-  border: 1px solid var(--edge, #8d8b98); border-radius: 12px;
+/* Whitey's idea board. The papers keep daylight colors at night, like notes under a lamp. */
+.ideas { padding-top: 0; scroll-margin-top: 30px }
+.ideas .intro { margin-bottom: 118px }
+.idea-board {
+  --sheet: #fff19a; --fold: #f3d95c; --lit: 0;
+  position: relative;
+  border: 3px solid var(--outline);
+  border-radius: 28px 22px 30px 20px / 22px 30px 20px 28px;
+  background: radial-gradient(#8d86a83d 1.2px, transparent 1.3px) center top / 24px 24px, var(--panel, white);
+  box-shadow: 0 7px 0 #dcd3ff;
+  text-align: left;
 }
-.idea-card textarea { min-height: 132px; resize: vertical }
-.idea-card ::placeholder { color: var(--gray); opacity: 1 }
-.idea-card fieldset { margin: 0 0 22px; padding: 0; border: 0; min-width: 0 }
-.idea-devices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
-.idea-devices label { position: relative; cursor: pointer; font-size: 15px; font-weight: 540 }
-.idea-devices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
-.idea-devices span { display: flex; align-items: center; min-height: 44px; padding: 8px 15px; border: 1px solid var(--edge, #8d8b98); border-radius: 12px }
-.idea-devices input:hover + span { background: var(--wash) }
-.idea-devices input:checked + span { background: var(--wash); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent) }
-.idea-devices input:focus-visible + span { outline: 3px solid #3a64ba; outline-offset: 3px }
-[data-theme=night] .idea-devices input:focus-visible + span { outline-color: #ffce80 }
+[data-theme=night] .idea-board { border-color: #9c94d2; box-shadow: 0 7px 0 #37365c, 0 0 44px #a99aff1f }
+.idea-board[data-paper=pink] { --sheet: #ffd3e0; --fold: #f5a9c1 }
+.idea-board[data-paper=blue] { --sheet: #cbe9ff; --fold: #97cdf3 }
+.idea-board[data-paper=green] { --sheet: #d3f1cd; --fold: #a3d99b }
+.idea-cat { overflow: visible; position: absolute; right: 7%; bottom: calc(100% - 13px); width: 184px; stroke-width: 3.1; color: #292638 }
+.idea-bulb .glass { fill: color-mix(in srgb, #ffe170 calc(var(--lit) * 100%), #f4f1fb); transition: fill .3s }
+.idea-bulb .glow { opacity: calc(var(--lit) * .7); transition: opacity .3s }
+.idea-bulb .rays { opacity: calc(var(--lit) * 1.6 - .3); transition: opacity .3s }
+[data-theme=night] .idea-bulb path:not(.glow, .rays) { stroke: #292638 }
+
+#idea-form { display: grid; grid-template-columns: 1.12fr 1fr; gap: 38px 52px; padding: 52px 52px 40px; transition: opacity .5s, scale .5s }
+.flying #idea-form { opacity: .12; scale: .985; pointer-events: none }
+.idea-note, .idea-sketch, .idea-tag, .idea-stickers { color: #25232c }
+.idea-board :is(.idea-note, .idea-sketch, .idea-tag) :focus-visible { outline-color: #3a64ba }
+.idea-board :is(.idea-note label, .idea-sketch p, legend, .idea-tag label) { font: 600 29px/1.1 Caveat, cursive }
+.idea-board small { display: block; margin-top: 4px; font: 400 14px/1.4 Inter, system-ui, sans-serif }
+
+.idea-note {
+  position: relative; display: flex; flex-direction: column; padding: 34px 28px 18px; rotate: -1.4deg;
+  background: linear-gradient(315deg, transparent 25px, var(--sheet) 26px);
+  filter: drop-shadow(0 7px 7px #3a2c1530);
+  transition: rotate .25s;
+}
+.idea-note::after {
+  content: ""; position: absolute; right: 0; bottom: 0; width: 37px; height: 37px;
+  background: linear-gradient(135deg, var(--fold) 50%, transparent 51%); border-radius: 7px 0 0;
+}
+.idea-note::before, .idea-sketch::before {
+  content: ""; position: absolute; top: -13px; left: calc(50% - 52px); width: 104px; height: 27px; rotate: -3deg;
+  background: #cfc2ffcc; clip-path: polygon(0 0,100% 0,98% 32%,100% 72%,98% 100%,0 100%,2% 60%,0 20%);
+}
+.idea-sketch::before { background: #ffc4d3cc; rotate: 4deg }
+.idea-note:focus-within { rotate: 0deg }
+.idea-note textarea {
+  flex: 1; min-height: 254px; margin: 8px 0 10px; padding: 0 4px; resize: vertical; border: 0; border-radius: 4px;
+  font: 600 27px/36px Caveat, cursive; color: inherit;
+  background: repeating-linear-gradient(transparent 0 34px, #25232c26 34px 35px, transparent 35px 36px) local;
+}
+.idea-note ::placeholder { color: #5e574b; opacity: 1 }
+.idea-dots { display: flex; align-items: center; margin-left: -9px }
+.idea-dots button { display: grid; place-items: center; width: 44px; height: 44px }
+.idea-dots button:not(.idea-undo)::before { content: ""; width: 24px; height: 24px; border-radius: 47% 53% 50% 50%; border: 2px solid #35313f; background: var(--dot) }
+.idea-dots [aria-pressed=true]::before { outline: 2.5px solid #35313f; outline-offset: 3px }
+[data-paper=yellow] { --dot: #ffe04d } [data-paper=pink] { --dot: #ff9dbb } [data-paper=blue] { --dot: #81c6f8 } [data-paper=green] { --dot: #8fd485 }
+[data-ink="#2e2835"] { --dot: #2e2835 } [data-ink="#714cf0"] { --dot: #714cf0 } [data-ink="#e0446a"] { --dot: #e0446a }
+
+.idea-sketch { position: relative; align-self: center; padding: 26px 18px 8px; background: white; rotate: 1.6deg; box-shadow: 0 7px 14px #2a213324, 0 1px 3px #2a213326 }
+.idea-sketch p { margin: 0 4px 10px }
+.idea-sketch canvas { display: block; width: 100%; aspect-ratio: 3/2; border: 1.5px solid #cfcad9; border-radius: 5px; touch-action: none; cursor: crosshair }
+.idea-undo { display: flex !important; gap: 6px; width: auto !important; margin-left: auto; padding-inline: 10px; font-size: 14px; font-weight: 570 }
+.idea-undo .icon { width: 18px }
+
+.idea-board fieldset { min-width: 0; margin: 0; padding: 0; border: 0 }
+.idea-board legend { padding: 0 }
+.idea-board legend small { color: var(--gray) }
+.idea-stickers { display: flex; flex-wrap: wrap; gap: 14px 12px; margin-top: 16px }
+.idea-stickers label { position: relative; rotate: var(--tilt); transition: rotate .2s, translate .2s }
+.idea-stickers label:nth-child(1) { --tilt: -4deg; --sticker: #cdeaff }
+.idea-stickers label:nth-child(2) { --tilt: 3deg; --sticker: #cff2cb }
+.idea-stickers label:nth-child(3) { --tilt: -2deg; --sticker: #ffeaa3 }
+.idea-stickers label:nth-child(4) { --tilt: 2.5deg; --sticker: #ffd9e4 }
+.idea-stickers input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+.idea-stickers span {
+  display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 9px 16px; font-size: 15px; font-weight: 620;
+  background: var(--sticker); border: 4px solid white; border-radius: 17px 21px 16px 22px; box-shadow: 0 0 0 1.5px #7d778c, 0 4px 5px #2a213326;
+}
+.idea-stickers label:hover { translate: 0 -3px }
+.idea-stickers label:has(:checked) { rotate: 0deg }
+.idea-stickers :checked + span { box-shadow: 0 0 0 3.5px #6946eb, 0 5px 8px #2a213330 }
+.idea-stickers :checked + span::after { content: "✓"; color: #5533bf; font-weight: 800 }
+.idea-stickers :focus-visible + span { outline: 3px solid #3a64ba; outline-offset: 5px }
+[data-theme=night] .idea-stickers :checked + span { box-shadow: 0 0 0 4px #b69cff }
+[data-theme=night] .idea-stickers :focus-visible + span { outline-color: #ffce80 }
+
+.idea-tag {
+  position: relative; align-self: center; padding: 18px 22px 20px 62px; rotate: -.8deg;
+  background: #f1dcb8; clip-path: polygon(30px 0, 100% 0, 100% 100%, 30px 100%, 0 calc(100% - 32px), 0 32px);
+}
+.idea-tag::before { content: ""; position: absolute; left: 19px; top: calc(50% - 11px); width: 22px; height: 22px; border-radius: 50%; border: 5px solid #c98a55; background: var(--panel, white) }
+.idea-tag input { width: 100%; margin-top: 10px; padding: 8px 12px; min-height: 46px; font: 16px Inter, system-ui, sans-serif; color: inherit; background: #fffaf0; border: 1.5px solid #8a6a45; border-radius: 9px }
+.idea-tag input:focus-visible { outline-offset: 1px }
+
 .idea-check { position: absolute; left: -9999px }
-.idea-card .btn:disabled { opacity: .6 }
-.idea-card [role=status]:not(:empty) { margin-top: 16px; font-weight: 560 }
-.idea-card .idea-fallback { margin-top: 4px }
-.idea-card a { color: var(--plum, #5633bf); text-decoration: underline; text-underline-offset: .16em }
-.idea-card .idea-privacy { margin-top: 18px; font-size: 14px; color: var(--gray) }
-#idea-thanks { text-align: center; padding-block: 56px }
-#idea-thanks p { margin: 12px auto 24px; max-width: 40ch; color: var(--gray) }
+.idea-send { grid-column: 1 / -1; text-align: center }
+.idea-send .btn { margin-inline: auto; padding-inline: 30px }
+.idea-send .btn:hover .icon { translate: 3px -3px; rotate: 6deg }
+.idea-send .icon { transition: translate .2s, rotate .2s }
+.idea-send .btn:disabled { opacity: .7 }
+.idea-send [role=status]:not(:empty) { margin-top: 16px; font-weight: 560 }
+.idea-send .idea-fallback { margin-top: 4px }
+.idea-send a { color: var(--plum, #5633bf); text-decoration: underline; text-underline-offset: .16em }
+.idea-privacy { margin: 18px auto 0; max-width: 66ch; font-size: 14px; color: var(--gray); text-wrap: balance }
+
+.idea-sky { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; color: #292638; z-index: 2 }
+.idea-board .wing { fill: var(--sheet) }
+/* The plane may leave the board but never widen the page. */
+.ideas:has(.flying) { overflow-x: clip; overflow-clip-margin: 40px }
+#idea-thanks { padding: 62px 24px 54px; text-align: center }
+#idea-thanks svg { width: 230px; margin: 0 auto 20px; color: #292638 }
+[data-theme=night] #idea-thanks svg path:last-child:not(.wing) { stroke: #292638 }
+#idea-thanks h3 { font: 600 46px/1 Caveat, cursive; letter-spacing: -.02em }
+#idea-thanks p { margin: 10px auto 24px; color: var(--gray) }
 #idea-thanks .btn { margin-inline: auto }
 #idea-thanks:focus { outline: none }
+@media (prefers-reduced-motion: reduce) {
+  .idea-board * { transition: none !important }
+}
 @media (max-width: 850px) {
-  .ideas { grid-template-columns: 1fr; gap: 26px }
-  .ideas > div > p { max-width: 52ch }
-  .ideas > div:first-child { text-align: center }
-  .ideas > div:first-child > :is(p, svg) { margin-inline: auto }
-  .ideas > div > svg { width: 150px }
+  #idea-form { grid-template-columns: 1fr; gap: 34px; padding: 40px 34px 30px }
+  .idea-note textarea { min-height: 218px }
 }
 @media (max-width: 660px) {
-  .idea-card { padding: 22px 18px }
-  .idea-card .btn { width: 100% }
+  .ideas .intro { margin-bottom: 98px }
+  .idea-cat { width: 152px; right: 8% }
+  #idea-form { padding: 34px 16px 24px }
+  .idea-note { padding: 30px 18px 14px }
+  .idea-sketch { padding-inline: 12px }
+  .idea-send .btn { width: 100% }
 }

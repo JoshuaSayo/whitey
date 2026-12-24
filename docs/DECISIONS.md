@@ -797,6 +797,7 @@ Josh's girlfriend loves Excalidraw. He liked a mockup of Whitey's shapes in that
 Josh asked whether the website should have a suggestion box or a small forum. A forum needs accounts and moderation and looks empty until many people use it, so the site gets a short form instead. Only Josh sees what people send.
 
 - **Resend, through one Vercel function.** Josh picked this over a form service whose key sits in the page, and over showing an email address. The address and key live in Vercel's settings because this repository is public.
-- **Little to fill in.** Only the idea is required. Device and email are optional, and the note under the button says who delivers the message and for how long it is kept.
+- **It looks like Whitey.** Josh asked for something more creative than a plain form, so it is a small board with a sticky note, a sketch pad, device stickers and a paper plane that carries the note off. Papers stay in daylight colors at night to keep the ink readable.
+- **Little to fill in.** Only a note or a sketch is required. Device and email are optional, and the note under the button says who delivers the message and for how long it is kept.
 - **Spam** is held back without a captcha: see [the website guide](../website/README.md#suggestion-form). Resend's free daily limit is the hard stop.
 - This is the one exception to the static site in D15. The app itself still sends nothing.

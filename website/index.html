@@ -1775,47 +1775,75 @@
       </section>
 
       <section class="section shell ideas" id="ideas" aria-labelledby="ideas-title">
-        <div>
-          <h2 id="ideas-title">Got an idea<span>?</span></h2>
-          <p>Tell Josh what would make Whitey better for you. Small things count too.</p>
-          <svg viewBox="0 0 244 166" aria-hidden="true">
+        <h2 id="ideas-title">Got an idea<span>?</span></h2>
+        <p class="intro">Stick a note on Whitey’s board and send it flying to Josh. Small things count too.</p>
+        <div class="idea-board">
+          <svg class="idea-cat" viewBox="0 0 244 162" aria-hidden="true">
             <g transform="translate(0 12)">
               <use href="#whitey-sitting"/>
               <g transform="translate(10 0) rotate(4 70 60)"><use href="#whitey-alert"/></g>
               <use href="#whitey-paw" transform="translate(64 136)"/>
               <use href="#whitey-paw" transform="translate(97 136)"/>
             </g>
-            <path fill="#ffe170" d="M182 73q-1-9-8-15c-14-13-6-37 15-37 22 0 29 24 15 37q-7 6-8 15Z"/>
-            <path stroke-width="2.4" d="m183 72-1-19-5-6 7 3 5-5 4 5 8-3-6 6-1 19"/>
-            <path fill="#dcd3ff" d="m181 74 16-1 1 10-6 5h-6l-5-5Z"/>
-            <path stroke="#9970dc" stroke-width="4" d="m189 10V3m-29 17-6-5m-3 27-8 1m75-23 6-6m3 28 8 1"/>
+            <g class="idea-bulb">
+              <radialGradient id="bulb-glow"><stop offset=".3" stop-color="#ffd75e"/><stop offset="1" stop-color="#ffd75e" stop-opacity="0"/></radialGradient>
+              <circle class="glow" stroke="none" fill="url(#bulb-glow)" cx="189" cy="46" r="54"/>
+              <path class="glass" d="M182 73q-1-9-8-15c-14-13-6-37 15-37 22 0 29 24 15 37q-7 6-8 15Z"/>
+              <path stroke-width="2.4" d="m183 72-1-19-5-6 7 3 5-5 4 5 8-3-6 6-1 19"/>
+              <path fill="#dcd3ff" d="m181 74 16-1 1 10-6 5h-6l-5-5Z"/>
+              <path class="rays" stroke="#9970dc" stroke-width="4" d="m189 10V3m-29 17-6-5m-3 27-8 1m75-23 6-6m3 28 8 1"/>
+            </g>
           </svg>
-        </div>
-        <div>
-          <form id="idea-form" class="idea-card" action="/api/suggest" method="post">
-            <label for="idea">What would you like to see?</label>
-            <textarea id="idea" name="idea" rows="5" minlength="5" maxlength="2000" required placeholder="I wish I could…"></textarea>
+          <form id="idea-form" action="/api/suggest" method="post" enctype="multipart/form-data">
+            <div class="idea-note">
+              <label for="idea">What would you like to see?</label>
+              <textarea id="idea" name="idea" rows="7" minlength="5" maxlength="2000" required placeholder="I wish I could…"></textarea>
+              <div class="idea-dots" role="group" aria-label="Note color" data-papers hidden>
+                <button type="button" data-paper="yellow" aria-pressed="true" aria-label="Yellow note"></button>
+                <button type="button" data-paper="pink" aria-pressed="false" aria-label="Pink note"></button>
+                <button type="button" data-paper="blue" aria-pressed="false" aria-label="Blue note"></button>
+                <button type="button" data-paper="green" aria-pressed="false" aria-label="Green note"></button>
+              </div>
+            </div>
+            <div class="idea-sketch" hidden>
+              <p id="sketch-title">…or draw it</p>
+              <canvas width="720" height="480" role="img" aria-labelledby="sketch-title"></canvas>
+              <div class="idea-dots" role="group" aria-label="Sketch tools">
+                <button type="button" data-ink="#2e2835" aria-pressed="true" aria-label="Black pen"></button>
+                <button type="button" data-ink="#714cf0" aria-pressed="false" aria-label="Purple pen"></button>
+                <button type="button" data-ink="#e0446a" aria-pressed="false" aria-label="Red pen"></button>
+                <button type="button" class="idea-undo" aria-label="Undo sketch line" disabled><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>Undo</button>
+              </div>
+            </div>
             <fieldset>
-              <legend>What do you use Whitey on? <small>(optional)</small></legend>
-              <div class="idea-devices">
-                <label><input type="radio" name="device" value="Windows" /><span>Windows</span></label>
-                <label><input type="radio" name="device" value="Android" /><span>Android</span></label>
-                <label><input type="radio" name="device" value="Linux" /><span>Linux</span></label>
-                <label><input type="radio" name="device" value="Not using it yet" /><span>Not using it yet</span></label>
+              <legend>Pick your sticker <small>What do you use Whitey on? (optional)</small></legend>
+              <div class="idea-stickers">
+                <label><input type="radio" name="device" value="Windows" /><span><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Windows</span></label>
+                <label><input type="radio" name="device" value="Android" /><span><svg class="icon" aria-hidden="true"><use href="#i-android"/></svg>Android</span></label>
+                <label><input type="radio" name="device" value="Linux" /><span><svg class="icon" aria-hidden="true"><use href="#i-linux"/></svg>Linux</span></label>
+                <label><input type="radio" name="device" value="Not using it yet" /><span><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg>Not using it yet</span></label>
               </div>
             </fieldset>
-            <label for="idea-email">Your email <small>(optional, for a reply)</small></label>
-            <input id="idea-email" type="email" name="email" maxlength="254" autocomplete="email" />
+            <div class="idea-tag">
+              <label for="idea-email">Want a reply? <small>Your email (optional)</small></label>
+              <input id="idea-email" type="email" name="email" maxlength="254" autocomplete="email" />
+            </div>
             <div class="idea-check" aria-hidden="true"><label>Leave this empty <input name="subject" tabindex="-1" autocomplete="off" /></label></div>
-            <button class="btn primary">Send idea</button>
-            <p role="status"></p>
-            <p class="idea-fallback" hidden>You can also <a href="https://github.com/JoshuaSayo/whitey/issues/new?template=idea.yml">post it on GitHub</a>.</p>
-            <p class="idea-privacy">Your idea goes to Josh’s inbox and isn’t posted on this site. Resend delivers the email and keeps a copy for up to 30 days. Please leave out anything private.</p>
+            <div class="idea-send">
+              <button class="btn primary" data-send><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 11 20-9-7 20-4-8-9-3Zm9 3L22 2"/></svg><span>Send it flying</span></button>
+              <p role="status"></p>
+              <p class="idea-fallback" hidden>You can also <a href="https://github.com/JoshuaSayo/whitey/issues/new?template=idea.yml">post it on GitHub</a>.</p>
+              <p class="idea-privacy">Your note goes to Josh’s inbox and isn’t posted on this site. Resend delivers the email and keeps a copy for up to 30 days. Please leave out anything private.</p>
+            </div>
           </form>
-          <div id="idea-thanks" class="idea-card" tabindex="-1" hidden>
-            <h3>Thank you!</h3>
-            <p>Your idea is on its way to Josh.</p>
-            <button type="button" class="btn outline">Send another idea</button>
+          <div id="idea-thanks" tabindex="-1" hidden>
+            <svg viewBox="0 0 260 110" aria-hidden="true">
+              <path d="M6 92c40 14 92 6 98-26 4-24-30-28-32-5-3 32 62 38 112-9" stroke="#9970dc" stroke-width="3" stroke-dasharray="2 10"/>
+              <g transform="translate(186 6)"><path class="wing" d="m0 40 66-34-22 60-14-20Z"/><path d="m30 46 36-40M30 46l-2 18 10-9"/></g>
+            </svg>
+            <h3>Off it goes!</h3>
+            <p>Thank you. Your note is on its way to Josh.</p>
+            <button type="button" class="btn outline">Write another note</button>
           </div>
         </div>
       </section>

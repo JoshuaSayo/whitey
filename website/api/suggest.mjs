@@ -5,6 +5,8 @@ const devices = ["Windows", "Android", "Linux", "Not using it yet"];
 const perVisitor = 3;
 const wait = 10 * 60 * 1000;
 const recent = new Map();
+const maxSketch = 300_000;
+const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 // Each server instance keeps its own count, so this only slows down a flood.
 // Resend's daily limit is the hard stop.
@@ -44,7 +46,7 @@ function fromThisSite(request) {
 export async function POST(request) {
   const reply = (status, message) => answer(request, status, message);
   if (!fromThisSite(request)) return reply(403, "Please send your idea from the Whitey website.");
-  if (Number(request.headers.get("content-length")) > 20_000) return reply(413, "That’s a little too long to send.");
+  if (Number(request.headers.get("content-length")) > maxSketch + 20_000) return reply(413, "That’s a little too long to send.");
 
   let form;
   try {
@@ -63,7 +65,14 @@ export async function POST(request) {
   const idea = field("idea");
   const email = field("email");
   const device = devices.includes(field("device")) ? field("device") : "Not given";
-  if (idea.length < 5) return reply(400, "Write a few words about your idea first.");
+  const drawing = form.get("sketch");
+  let sketch;
+  if (typeof drawing === "object" && drawing?.size) {
+    if (drawing.size > maxSketch) return reply(413, "That drawing is a little too big to send.");
+    sketch = Buffer.from(await drawing.arrayBuffer());
+    if (!png.every((byte, n) => sketch[n] === byte)) return reply(400, "That drawing didn’t come through. Please try again.");
+  }
+  if (idea.length < 5 && !sketch) return reply(400, "Write a few words about your idea first.");
   if (idea.length > 2000) return reply(400, "Please keep your idea under 2,000 characters.");
   if ((idea.match(/https?:\/\/|www\./gi) || []).length > 2) return reply(400, "Please include no more than two links.");
   if (email && (email.length > 254 || !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email))) {
@@ -79,7 +88,7 @@ export async function POST(request) {
     return reply(429, "That’s a few ideas in a row. Please try again in 10 minutes.");
   }
 
-  const title = idea.replace(/\s+/g, " ");
+  const title = idea.replace(/\s+/g, " ") || "a drawing";
   try {
     const sent = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -88,8 +97,9 @@ export async function POST(request) {
         from: "Whitey website <onboarding@resend.dev>",
         to: [to],
         subject: "Whitey idea: " + (title.length > 60 ? title.slice(0, 60) + "…" : title),
-        text: `${idea}\n\n--\nDevice: ${device}\nReply to: ${email || "No email given"}`,
+        text: `${idea || "(Just a drawing)"}\n\n--\nDevice: ${device}\nReply to: ${email || "No email given"}`,
         ...(email && { reply_to: email }),
+        ...(sketch && { attachments: [{ filename: "sketch.png", content: sketch.toString("base64") }] }),
       }),
       signal: AbortSignal.timeout(8000),
     });
