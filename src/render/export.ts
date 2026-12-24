@@ -39,12 +39,12 @@ export function backgroundColor(bg: ExportBackground, format: ExportFormat, pape
   return bg === "paper" ? paper : "#ffffff";
 }
 
-/** Draw `items` covering `bbox` onto a new canvas of `w` × `h` pixels. */
-export function rasterize(renderer: Renderer, items: readonly Item[], bbox: BBox, w: number, h: number, background: string | null): HTMLCanvasElement {
+/** Draw `items` covering `bbox` onto a new canvas of `w` × `h` pixels. `inMemory` keeps it off the graphics chip. */
+export function rasterize(renderer: Renderer, items: readonly Item[], bbox: BBox, w: number, h: number, background: string | null, inMemory = false): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  const ctx = checkedSurface(canvas, background === null);
+  const ctx = checkedSurface(canvas, background === null, inMemory);
   if (background) {
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, w, h);

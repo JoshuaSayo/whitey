@@ -2,13 +2,17 @@
 
 ## Whitey 0.2.11 · Speed and closer brushes · 2026-12-24
 
-- Typecheck, 751 unit tests and all 497 Playwright cases passed in a Linux container. New browser tests cover the line staying dark while its picture is made over several frames, the picture of a board just left, and the connector label above the keyboard on a phone on its side.
+- Typecheck, 751 unit tests and all 498 Playwright cases passed in a Linux container. New browser tests cover the line staying dark while its picture is made over several frames, the picture of a board just left, and the connector label above the keyboard on a phone on its side.
 - **Speed**, in Chromium slowed down four times with a phone's screen and browser name, longest frame before and after. Lifting a long line: airbrush 295 to 52 ms, Wet wash 314 to 48, Clouds 238 to 52, Leaves 263 to 68, Lace 619 to 53, Gritty brush 176 to 44, Watercolor 89 to 44. Opening a board of 150 brush lines: 340 to 170. Moving around it: 164 to 88, though more frames took over 50 ms (15 instead of 3). Zooming out didn't change. Leaving a board of 200 on a computer's screen: 132 to 38.
 - **Brushes**, with the public-domain set of six and twelve lines each: Graphite ink's marks measure 2.2 pixels instead of 2.8, against 1.8 in Procreate's preview. Barely There shows its slanted patches. The other four measured about the same as before.
 - **Whitey Test on a Windows PC**, build 9bd31a7 against cabf6a1 (0.2.10 code), three rounds, longest pause: lifting a long Lace line 75 to 20 ms, and a second line right after it 71 to 18. Opening 150 lines 118 to 75, the first move 34 to 20, zooming 234 to 135 (still about 40 frames per second). Leaving 200 lines 146 to 43, closing that tab 149 to 98. The other brushes were at 17 to 28 ms before and after. Gritty brush reached 99 ms once, and 34 to 50 in four more rounds, as before.
 - **Also passed there:** no flicker after lifting, Undo, Redo, moving a heavy line, PNG export of 150 lines, the picture of the 200-line board, and quitting right after a line. No board was lost or changed.
-- **Found there and changed since:** Barely There repeated the same dark blocks every 34 pens along a line. In Chromium, a level line's likeness to itself one repeat further on went from 0.996 to about zero (-0.09 to -0.07). Not checked on the PC again yet.
-- **Not tested yet:** a real phone, a pen and a finger.
+- **Found there and changed since:** Barely There repeated the same dark blocks every 34 pens along a line. In Chromium, a level line's likeness to itself one repeat further on went from 0.996 to about zero (-0.09 to -0.07). On the PC, build 6549682 no longer repeats on level and upright lines. Lines tilted by almost exactly 8 or 98 degrees still do. The longest empty stretch went from 8.9 pens to 3.8. Lines drawn with brushes imported in 0.2.10 are pixel-identical.
+- **Whitey Test on a Xiaomi**, build 6549682 against cabf6a1, upright, three rounds, longest pause. Lifting a long line: Lace 310 to 40 ms, Gritty brush 123 to 45, Watercolor 82 to 54. A second line right after Lace: 292 to 27. A board of 150 lines: final look after 4.6 to 2.6 s, first move 233 to 50 (10 to 19 frames per second, now 57 to 60), zooming 147 to 50 (34 to 46, now 57 to 58). Leaving 200 lines: 993 to 168. Closing that tab: 522 to 121.
+- **Not better there:** Airbrush, Wet wash, Clouds and Leaves had no pause before and take 5 to 15 ms longer now, with 140 ms once for the first line after installing. Memory was about the same, and lower after the 150-line board (496 to 426 MB).
+- **Also passed there:** no flicker after lifting, Undo, Redo, moving a heavy line, PNG export of 150 lines, leaving right after a line and reopening, the brush import, and the connector label with the real keyboard, upright and sideways. All 165 boards were unchanged.
+- **Found there:** a gray block in some of the small pictures of the 200-line board, not on the board itself. Those pictures are now made in ordinary memory. Not checked on the phone again yet.
+- **Not tested yet:** a real pen and a real finger, and speed on a phone on its side.
 
 ## Boards list · 2026-12-24
 

@@ -28,7 +28,7 @@ export function forgetBrushPictures(): void {
   growing.clear();
   lives.clear();
   making = null;
-  scratch = null;
+  scratch = memory = null;
   for (const key of [...kept.keys()]) drop(key);
 }
 
@@ -787,7 +787,15 @@ export function drawKept(ctx: CanvasRenderingContext2D, key: string, b: BBox, dr
   else draw(ctx);
 }
 
-let scratch: ReturnType<typeof surface> | null = null;
+type Surface = Pick<ReturnType<typeof surface>, "canvas" | "ctx">;
+let scratch: Surface | null = null;
+/** The same in ordinary memory, for Android canvases that are there too. Fetching each line of a small board picture
+ * back from the graphics chip is the suspect for gray blocks in some of those on a Xiaomi (Mali-G52). */
+let memory: Surface | null = null;
+function apart(ctx: CanvasRenderingContext2D): Surface {
+  if (!ANDROID || !ctx.getContextAttributes?.().willReadFrequently) return (scratch ??= surface(1));
+  return (memory ??= offSurface(1, 1) as Surface);
+}
 
 type Box = [x: number, y: number, w: number, h: number];
 /** The line on her pen, on a surface of its own. It stands in for the finished line until that has its picture. */
@@ -875,9 +883,9 @@ export function drawBrush(ctx: CanvasRenderingContext2D, s: StrokeItem, last = t
     if (at.box[2]) ctx.drawImage(at.canvas, ...at.box, ...at.box);
   } else if (slow && (ctx.globalAlpha < 1 || lifts || built?.multiply || (typeof s.brush === "object" && s.brush.grain))) {
     // Overlapping stamps must build up on their own before they meet the board.
-    const box = paintApart((scratch ??= surface(1)), ctx.canvas, m, s, last);
+    const own = apart(ctx), box = paintApart(own, ctx.canvas, m, s, last);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (box) ctx.drawImage(scratch.canvas, ...box, ...box);
+    if (box) ctx.drawImage(own.canvas, ...box, ...box);
   } else paint(ctx, s, last);
   ctx.restore();
 }

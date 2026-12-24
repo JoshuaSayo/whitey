@@ -708,3 +708,33 @@ test("leaving a crowded board doesn't wait for its picture, which follows", asyn
   }, id);
   await expect.poll(thumb).toBe("");
 });
+
+test("on Android a board's small picture is made in ordinary memory", async ({ browser }) => {
+  const context = await browser.newContext({ userAgent: "Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36 Chrome/159.0 Mobile Safari/537.36" });
+  const page = await context.newPage();
+  await open(page);
+  const [apart, chip] = await page.evaluate(async () => {
+    const w = (window as any).whitey, draw = CanvasRenderingContext2D.prototype.drawImage;
+    const seen = { apart: 0, chip: 0 };
+    // Whole lines on their way to the picture come from a surface as big as it is.
+    CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, src: any, ...rest: any[]) {
+      const to = this.canvas;
+      if (!to.isConnected && src instanceof HTMLCanvasElement && to.width <= 240 && src.width === to.width && src.height === to.height) {
+        seen.apart++;
+        for (const c of [src, to]) if (!c.getContext("2d")!.getContextAttributes().willReadFrequently) seen.chip++;
+      }
+      return (draw as any).call(this, src, ...rest);
+    };
+    w.editor.commit(Array.from({ length: 20 }, (_, i) => ({
+      id: "m" + i, type: "stroke", color: "#c33", width: 60, pressure: false, brush: "watercolor", opacity: 0.8,
+      points: [(i % 5) * 180, Math.floor(i / 5) * 120, 0.5, (i % 5) * 180 + 150, Math.floor(i / 5) * 120 + 40, 0.5],
+    })), "Test");
+    const id = w.tabs.active;
+    await w.createBoard("blank");
+    while (!w.tabs.tabs.find((t: any) => t.id === id).thumb) await new Promise((on) => setTimeout(on, 50));
+    return [seen.apart, seen.chip];
+  });
+  expect(apart).toBeGreaterThan(15);
+  expect(chip).toBe(0);
+  await context.close();
+});

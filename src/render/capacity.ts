@@ -1,7 +1,7 @@
 /** Check the *actual* destination surface, avoiding a second full-size allocation. */
-export function checkedSurface(canvas: HTMLCanvasElement, alpha = true) {
+export function checkedSurface(canvas: HTMLCanvasElement, alpha = true, willReadFrequently = false) {
   const { width, height } = canvas;
-  const ctx = canvas.getContext("2d", { alpha });
+  const ctx = canvas.getContext("2d", { alpha, willReadFrequently });
   if (!ctx || !width || !height || ctx.isContextLost?.()) throw Error("Choose a smaller size or export slices.");
   if (width * height >= 2_000_000 || Math.max(width, height) >= 4096) {
     try {

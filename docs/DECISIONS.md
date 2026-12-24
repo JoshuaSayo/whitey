@@ -827,6 +827,7 @@ A long line with a heavy brush froze the Xiaomi for about half a second when the
 - **No flicker.** The line on her pen has a surface of its own. After she lifts the pen, that copy stays on the board until the finished picture is ready.
 - **Changing one line** on a still board, such as resizing or erasing, still finishes it at once, so it doesn't turn into a simple line on the way.
 - **Leaving a board** no longer draws its little picture on the way out. It follows in short steps once the next board is there, and without pauses when the app closes.
+- **On Android** the small pictures are made in ordinary memory, with every surface they use. Fetching each line back from the graphics chip is the likely cause of gray blocks in some of them on the Xiaomi.
 - In Chromium slowed down four times, the longest frame after lifting went from 176 to 619 ms down to 44 to 68 ms for six heavy brushes, the longest while panning from 164 to 88 ms, and the longest while leaving a 200-line board from 132 to 38 ms.
 
 ## D118. Still paper and finer marks in imported brushes (2026-12-24)

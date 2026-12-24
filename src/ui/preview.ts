@@ -66,7 +66,7 @@ function framed(src: HTMLCanvasElement, W: number, H: number, paper: string): st
   const out = document.createElement("canvas");
   out.width = W;
   out.height = H;
-  const ctx = out.getContext("2d")!;
+  const ctx = out.getContext("2d", { willReadFrequently: true })!;
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, W, H);
   ctx.drawImage(src, (W - src.width) / 2, (H - src.height) / 2);
@@ -80,7 +80,7 @@ function framed(src: HTMLCanvasElement, W: number, H: number, paper: string): st
 export function thumbnailDataUrl(renderer: Renderer, items: readonly Item[], W = 120, H = 80, paper = PAPER): string | undefined {
   try {
     const t = tiny(items, W, H);
-    return t ? framed(rasterize(renderer, t.items, t.b, t.w, t.h, paper), W, H, paper) : undefined;
+    return t ? framed(rasterize(renderer, t.items, t.b, t.w, t.h, paper, true), W, H, paper) : undefined;
   } catch {
     return undefined;
   }
