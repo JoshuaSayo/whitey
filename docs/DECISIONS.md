@@ -75,7 +75,7 @@ Josh wants to share Whitey publicly, aimed at people who use Canva, Obsidian and
 - **Support** goes to Ko-fi (Josh's choice, ko-fi.com/deuswa), plus "Star on GitHub" and "Copy the link" for people who cannot donate.
 - **Address**: https://whitey-app.vercel.app (Josh's pick; `whitey.vercel.app` belongs to someone else). Vercel project `whitey` in Josh's Hobby account, Root Directory `website`, deploys from main.
 - **No analytics or cookies** on the site, matching the app's "no tracking" claim.
-- **Kept apart from the app** (Josh asked whether it should be separate): CI skips changes that only touch `website/**`, and Vercel's `ignoreCommand` skips deploys when nothing in `website/` changed. App releases are tag-based and never include the folder. A separate branch was not used because it would never merge into main and its clips would drift from the app.
+- **Kept apart from the app** (Josh asked whether it should be separate): CI skips changes that only touch `website/**`, and Vercel's `ignoreCommand` skips deploys when nothing in `website/` changed since the last one (not only in the last commit, which left the 0.2.13 page out). App releases are tag-based and never include the folder. A separate branch was not used because it would never merge into main and its clips would drift from the app.
 - **License: MIT** (Josh's choice), so the site can honestly say open source.
 
 ## D16. Whitey for Android with the same code (2026-12-05)

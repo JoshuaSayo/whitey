@@ -1,5 +1,12 @@
 # Testing
 
+## Math in table cells · 2026-12-24
+
+- `src/model/formula.test.ts` covers the order of operations, the four functions, words that only look like math, every message, loops, 2,000 cells that build on each other, copying, Find, and formulas when rows and columns are added, deleted or moved. `e2e/tables.spec.ts` types formulas on the desktop and phone layouts and reads the results from copied text, SVG and PDF.
+- Looked at in Chromium: a 60-row table scrolled to its end, a turned hand-drawn table, and an upright phone with the keyboard open.
+- In the Linux container: typecheck, 795 unit tests and 521 browser tests passed.
+- **Not tested yet:** the Windows and Android apps, a real phone keyboard, a pen, and pasting results into Excel or Google Sheets.
+
 ## Whitey 0.2.13 · Comic panel layouts · 2026-12-24
 
 - `src/model/panel-rows.test.ts` covers all nine rows, saving, stacking, strip choice, captions in the way, the template's border and frames. `e2e/panel-layouts.spec.ts` taps and drags rows, draws in one, undoes, adds one inside a focused frame, and uses three phone sizes.
@@ -8,6 +15,7 @@
 - **Whitey Test on a Windows PC**, build 5a09712, at 125% display scale with simulated mouse and keyboard: every row landed below the last at the same width, a dragged row landed under the pointer at 10% and 100%, ink was cut at a slanted edge, and Undo, Redo, the template's border, the reader, PNG strips and slices, and reopening passed. The camera moved at about 30 frames per second, longest pause 52 ms, with the measuring tool running. All 186 boards were still there with the same contents.
 - **Whitey Test on a Xiaomi**, build 67164d2, with simulated touches: tapping and dragging every row, ink cut at a slanted edge, Undo, Redo, Back, sideways use and reopening passed, with glides at about 60 frames per second. Words in a table cell moved at most 1 screen pixel when typing started. All 172 older boards were unchanged.
 - **Found there and changed since:** with the phone upright, a swipe that started on a row did not scroll the list, so three of the nine rows were easy to miss. Swipes scroll now, holding a card drags it, and the rows are shorter on a phone. A browser test covers the swipe and the hold with touch input.
+- **Rechecked on the Xiaomi**, build 27b6478, with simulated touches: a swipe scrolls the list, holding for 0.3 seconds drags a card, and script lines do the same. Six rows show first with the phone upright. All 172 older boards were unchanged.
 - **Not tested yet:** a pen and a real finger.
 
 ## Whitey 0.2.12 · Tables · 2026-12-24
