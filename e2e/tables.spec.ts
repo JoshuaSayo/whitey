@@ -281,3 +281,23 @@ test("on a phone, a table comes from Add and the keyboard never covers the words
   expect(await words(page)).toHaveLength(4);
   await context.close();
 });
+
+test("on a phone on its side, the cell stays in view above the keyboard", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 780, height: 360 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await open(page, [table({ x: 100, y: 120 })], true);
+  await select(page);
+  await page.touchscreen.tap(280, 175);
+  await page.touchscreen.tap(280, 175);
+  await expect(typing(page)).toHaveValue("Pack");
+  await expect(bar(page, "Add row")).toBeVisible();
+  await page.setViewportSize({ width: 780, height: 123 });
+  await expect(bar(page, "Add row")).toBeHidden();
+  const box = (await typing(page).boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(123);
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, { x: box.x + box.width / 2, y: box.y + box.height / 2 })).toBe("note-editor");
+  await page.setViewportSize({ width: 780, height: 360 });
+  await expect(bar(page, "Add row")).toBeVisible();
+  await context.close();
+});

@@ -911,6 +911,7 @@ export class WhiteyUI {
           this.tile("picture", "Picture", () => this.actions.insertPicture()),
           ...(ed.focusFrameId ? [] : [this.tile("pdf", "PDF pages", () => this.actions.insertPdf())]),
           this.tile("link", "Link", () => void this.askForLink()),
+          this.tile("table", "Table", () => this.tables.add(this.screenCenter())),
           shape("rect"),
           shape("ellipse"),
           shape("line"),
@@ -923,7 +924,6 @@ export class WhiteyUI {
           ...(ed.focusFrameId ? [] : [this.tile("tidy", "Make Room", () => this.makeRoom())]),
           this.tile("inkText", "Ideas to sticky notes", () => this.actions.ideas()),
           this.tile("mindMap", "Mind map", () => this.maps.start(this.screenCenter())),
-          this.tile("table", "Table", () => this.tables.add(this.screenCenter())),
         ),
       );
     });
@@ -2684,6 +2684,7 @@ export class WhiteyUI {
     const id = this.editingId;
     if (!id) return;
     this.editingId = null;
+    this.contextbar.classList.remove("typing-away");
     const text = this.noteEditor.value;
     this.noteEditor.hidden = true;
     this.noteEditor.blur();
@@ -2742,6 +2743,7 @@ export class WhiteyUI {
     const note = this.editor.interactionItems.find((i) => i.id === id);
     if (!note || (note.type !== "note" && note.type !== "text" && !(note.type === "table" && this.tables.position(note)))) {
       this.editingId = null;
+      this.contextbar.classList.remove("typing-away");
       this.renderer.setDraft(null);
       this.noteEditor.hidden = true;
       return;
@@ -2751,6 +2753,7 @@ export class WhiteyUI {
     const ta = this.noteEditor;
     delete ta.dataset.lifted;
     if (note.type === "table") {
+      this.undoTextZoom(ta);
       if (this.isPhone() || this.actions.isMobile()) this.keepTypingVisible(ta);
       return;
     }
@@ -2760,6 +2763,7 @@ export class WhiteyUI {
     // A turned note or text box is typed into at the same turn.
     ta.style.transformOrigin = `${(note.w * v.zoom) / 2}px ${(note.h * v.zoom) / 2}px`;
     ta.style.transform = note.rot ? `rotate(${note.rot}rad)` : "";
+    this.undoTextZoom(ta);
     if (note.type === "text") {
       // Same font, size, style, color and wrap width as the text drawn on the board.
       // An empty new box is as wide as its hint.
@@ -2787,6 +2791,13 @@ export class WhiteyUI {
     if (this.isPhone() || this.actions.isMobile()) this.keepTypingVisible(ta);
   }
 
+  /** Android makes a text box's letters bigger with its font size setting, but not the ones drawn on the board. */
+  private undoTextZoom(ta: HTMLTextAreaElement): void {
+    const wanted = parseFloat(ta.style.fontSize);
+    const zoom = parseFloat(getComputedStyle(ta).fontSize) / wanted;
+    if (Math.abs(zoom - 1) > 0.01) ta.style.fontSize = `${wanted / zoom}px`;
+  }
+
   /** Keep the same input, caret and camera when the keyboard covers the writing. */
   private keepTypingVisible(ta: HTMLTextAreaElement): void {
     const { top, left, bottom, right } = this.chromeInsets();
@@ -2794,7 +2805,11 @@ export class WhiteyUI {
     const compact = window.innerHeight - bottom - top < 52;
     // The status row can give way to a line of writing on very short screens.
     let limit = window.innerHeight - bottom + (compact ? 44 : 0);
-    if (!dock.hidden && dock.classList.contains("as-dock")) limit = Math.min(limit, dock.getBoundingClientRect().top - 6);
+    // Above the keyboard of a phone on its side there is no room for the selection's buttons as well.
+    const above = !dock.hidden && dock.classList.contains("as-dock") ? dock.getBoundingClientRect().top - 6 : Infinity;
+    const away = above - top < 44;
+    dock.classList.toggle("typing-away", away);
+    if (!away) limit = Math.min(limit, above);
     const rect = ta.getBoundingClientRect();
     if (!compact && rect.top >= top && rect.bottom <= limit && rect.left >= left && rect.right <= window.innerWidth - right) return;
     const room = window.innerWidth - left - right;
