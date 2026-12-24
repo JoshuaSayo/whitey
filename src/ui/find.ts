@@ -33,8 +33,8 @@ export interface FindHooks {
 /** How big the letters of a match are, in board units, to judge whether it can be read. */
 export function matchLetterSize(m: FindMatch, items: readonly Item[]): number {
   if (m.kind === "ink") return Math.max(8, (m.bbox.maxY - m.bbox.minY) * 0.6);
-  const it = items.find((i) => i.id === m.id);
-  return it && (it.type === "note" || it.type === "text") ? it.fontSize : 16;
+  const it = items.find((i) => i.id === (m.kind === "table" ? m.ids[0] : m.id));
+  return it && (it.type === "note" || it.type === "table" || it.type === "text") ? it.fontSize : 16;
 }
 
 /** Where the camera should go to show box `b`, or null when it is already in view and readable. */
@@ -401,7 +401,9 @@ export class FindBar {
       return;
     }
     const current = this.matches.findIndex((m) => m.id === this.current);
-    this.editor.setFound({ groups: this.matches.map((m) => m.ids), current });
+    // In a table, the ring goes around the cell instead of the whole table.
+    const cells = this.matches.some((m) => m.kind === "table") ? { boxes: this.matches.map((m) => (m.kind === "table" ? m.bbox : undefined)) } : {};
+    this.editor.setFound({ groups: this.matches.map((m) => m.ids), ...cells, current });
   }
 
   /** The line under the bar: why nothing was found, handwriting reading progress, or the download offer. */

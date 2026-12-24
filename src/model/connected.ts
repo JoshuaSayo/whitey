@@ -1,5 +1,6 @@
 import { isBoardFrame, orderedFrames } from "./board-frames";
 import { normalizeForFind, snippetAround } from "./find";
+import { tableWords } from "./table";
 import { inkTextMatches, type InkEntry } from "./ink";
 import { bboxIntersects, inflate, itemBBox, itemsBBox } from "./geometry";
 import { isHidden, type BoardJump, type BBox, type Item, type Spot, type View } from "./types";
@@ -52,6 +53,9 @@ export function catalog(source: Source, ink: readonly InkEntry[] = []): Entry[] 
       rows.push({ kind: it.type, id, frame, label: it.text, tasks });
     } else if (it.type === "link") {
       rows.push({ kind: "link", id, frame, label: [it.title, it.by, it.url].filter(Boolean).join(" ") });
+    } else if (it.type === "table") {
+      const words = tableWords(it);
+      if (words) rows.push({ kind: "label", id, frame, label: words });
     } else if (it.type === "shape" && !it.frame) {
       const text = it.connector?.label || it.label;
       if (text) rows.push({ kind: "label", id, frame, label: text });

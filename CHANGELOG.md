@@ -2,6 +2,14 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## Next
+
+- Add tables to your boards. Choose Table in the Shapes menu, or in Add on a phone, and start typing. Tab goes to the next cell, and rows grow to fit your words.
+- Add, move or delete rows and columns, and drag a line to change a size. Give a cell, a row, a column or the whole table a color, bold letters or another alignment.
+- Tables can look hand-drawn too, with wobbly lines and handwriting. Select one and tap Hand-drawn.
+- Copy cells from Excel or Google Sheets, or a Markdown table, and paste them on the board to get a table.
+- Boards you save with this version need this version or later. Update your other devices before moving boards to them.
+
 ## 0.2.11
 
 - Lifting the pen after a long line with a heavy brush no longer freezes the board for a moment. You can go straight on to the next line.

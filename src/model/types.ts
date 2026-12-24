@@ -245,6 +245,41 @@ export interface TextItem extends BaseItem {
   link?: string;
 }
 
+/** One cell of a table. The words are kept exactly as typed. */
+export interface TableCell {
+  readonly text: string;
+  /** Paper color, "#rrggbb". Left out: the table's own paper. */
+  readonly fill?: string;
+  readonly align?: "center" | "right";
+  readonly bold?: true;
+}
+
+/** A table (format 22). `w` and `h` are always the sums of `cols` and `rows`. */
+export interface TableItem extends BaseItem {
+  type: "table";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Column widths and row heights. A row is never shorter than its words. */
+  cols: readonly number[];
+  rows: readonly number[];
+  /** One list per row, one cell per column. */
+  cells: readonly (readonly TableCell[])[];
+  /** The lines. */
+  color: string;
+  width: number;
+  fontSize: number;
+  /** The first row is a bold, tinted header. */
+  header?: true;
+  /** Hand-drawn look, like a shape's. */
+  sketch?: number;
+  /** Turn in radians around the center. */
+  rot?: number;
+  /** A web address the table opens. */
+  link?: string;
+}
+
 export interface PoseItem extends BaseItem {
   type:"pose";
   pose: import("./pose").Pose;
@@ -259,7 +294,7 @@ export function forOutput(it:Item){
   return !isHidden(it)&&(it.type!=="pose"||it.pose.include);
 }
 
-export type Item = PoseItem | StrokeItem | ShapeItem | NoteItem | ImageItem | TextItem | LinkItem;
+export type Item = TableItem | PoseItem | StrokeItem | ShapeItem | NoteItem | ImageItem | TextItem | LinkItem;
 
 /** Camera: (x, y) is the world point at the top-left of the viewport. */
 export interface View {
@@ -309,7 +344,8 @@ export const DOC_FORMAT = "whitey";
 // 18 adds device-local destinations in another board.
 /** 19 adds brushes for pen ink. */
 /** 21 adds hand-drawn shapes. */
-export const DOC_VERSION = 21;
+/** 22 adds tables. */
+export const DOC_VERSION = 22;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

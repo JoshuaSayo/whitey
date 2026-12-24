@@ -33,7 +33,8 @@ import { DEFAULT_WHEEL, wheelAction, type WheelMode } from "../model/prefs";
 import { snapArea, snapBox, snapTargets } from "../model/snap";
 import { Steadier, type SteadyPoint } from "../model/steady";
 import { straighten, straightenedItem, type Straightened } from "../model/straighten";
-import type { BBox, Item, NoteItem, ShapeItem, StrokeItem, Vec, View } from "../model/types";
+import { alongLine, cellAt, dragLine, tableLineAt, type TableLine } from "../model/table";
+import type { BBox, Item, NoteItem, ShapeItem, StrokeItem, TableItem, Vec, View } from "../model/types";
 import { LINK_BADGE_INSET, LINK_BADGE_PX, lineHandles, rotateHandle, selectionHandles, type HandleId, type Renderer } from "../render/renderer";
 
 /** Holding the pen still this long at the end of a stroke straightens it. */
@@ -76,6 +77,7 @@ type Gesture =
   | { kind: "erase"; last: Vec }
   | { kind: "lasso"; points: number[]; additive: boolean; startSX: number; startSY: number; rect: boolean }
   | { kind: "move"; start: Vec; last?: Vec; base: Map<string, Item>; moved: boolean; box: BBox; targets: BBox[] }
+  | { kind: "tableLine"; base: TableItem; line: TableLine; start: Vec; moved: boolean }
   | {
       kind: "rotate";
       pivot: Vec;
@@ -114,7 +116,10 @@ export interface InputCallbacks {
   /** Open the inline editor for a sticky note or a text layer. */
   offerInkGesture?(id: string): void;
   offerContinuation?(id: string): void;
-  editNote(id: string): void;
+  /** For a table, `at` is the board point of the cell to type in. */
+  editNote(id: string, at?: Vec): void;
+  /** While typing in a table: move on to the cell under this point. False when there is none. */
+  editCellAt?(at: Vec): boolean;
   /** Commit the open note editor (called before most other interactions). */
   commitNoteEdit(): void;
   /** Add a new text box at this world point and start typing in it. */
@@ -150,6 +155,9 @@ function oppositeHandle(box: BBox, handle: HandleId): Vec {
 
 const TAP_SLOP = 4; // screen px
 const HANDLE_HIT = 14; // screen px, generous for a stylus
+/** How close to a table's line a drag resizes the column or row. */
+const LINE_HIT = 5;
+const LINE_HIT_TOUCH = 10;
 const HANDLE_HIT_TOUCH = 24; // screen px, a fingertip is wider
 /** A finger landing this soon after the pen was near the screen is a resting palm. */
 const PALM_MS = 600;
@@ -390,7 +398,8 @@ export class InputController {
 
     if (ed.editingNoteId && !wantsPan) {
       // The first tap outside an open note just closes it, so it never
-      // accidentally creates a new note or a stray mark.
+      // accidentally creates a new note or a stray mark. In a table it moves to that cell.
+      if (e.button === 0 && this.cb.editCellAt?.(this.world(e))) return;
       this.cb.commitNoteEdit();
       return;
     }
@@ -533,10 +542,10 @@ export class InputController {
     this.lastTap = { time: now, x: sx, y: sy };
     if (isDouble) {
       const hit = topItemAt(candidates, p, tol);
-      if (hit && (hit.type === "note" || hit.type === "text")) {
+      if (hit && (hit.type === "note" || hit.type === "text" || hit.type === "table")) {
         this.lastTap.time = -Infinity;
         ed.selectWithLasso([hit.id]);
-        this.cb.editNote(hit.id);
+        this.cb.editNote(hit.id, p);
         return { kind: "pan", lastX: sx, lastY: sy, inert: true }; // nothing until release
       }
       // Hollow shapes allow lassoing through the center on single taps.
@@ -583,6 +592,16 @@ export class InputController {
       }
       if (nearest === "rotate") return this.startRotate(p);
       if (nearest) return this.startResize(nearest, p);
+      const table = ed.selectedTable();
+      if (table && !e.shiftKey) {
+        const shown = this.renderer.measuredTable(table);
+        const line = tableLineAt(shown, p, (e.pointerType === "touch" ? LINE_HIT_TOUCH : LINE_HIT) / ed.view.zoom);
+        // Something on top of the table is picked first, as anywhere else.
+        if (line && topItemAt(candidates, p, 0)?.id === table.id) {
+          ed.beginTransient();
+          return { kind: "tableLine", base: shown, line, start: p, moved: false };
+        }
+      }
       if (!isBoardFrame(single) && sx >= box.minX && sx <= box.maxX && sy >= box.minY && sy <= box.maxY && !e.shiftKey) {
         return this.startMove(p);
       }
@@ -606,6 +625,13 @@ export class InputController {
     if (sy<0 || sy>viewportH) return;
     const side = dropSide((g.start.x-view.x)*view.zoom, sx, viewportW);
     if (side) return {side,card};
+  }
+
+  /** A tap on the selected table: its buttons act on this cell. */
+  private pickCell(p: Vec): void {
+    const table = this.editor.selectedTable();
+    const cell = table && cellAt(this.renderer.measuredTable(table), p);
+    if (cell) this.editor.setTableCell({ id: table.id, ...cell });
   }
 
   private startMove(p: Vec): Gesture {
@@ -750,7 +776,7 @@ export class InputController {
     const box = itemsBBox(sel, turnedSide ? resizeBounds : undefined);
     const one = sel.length === 1 ? sel[0] : null;
     const wrapText = !turnedSide && (handle === "e" || handle === "w");
-    const keepRatio = one?.type === "image" || one?.type === "pose" || one?.type === "link" ||
+    const keepRatio = (one?.type === "table" && turnedSide) || one?.type === "image" || one?.type === "pose" || one?.type === "link" ||
       (one?.type === "text" && !wrapText) || (turnedSide && base.size > 1);
     ed.beginTransient();
     return {
@@ -763,9 +789,32 @@ export class InputController {
         : undefined,
       box,
       base,
-      reflow: one?.type === "note" || (one?.type === "text" && wrapText),
+      reflow: one?.type === "note" || (one?.type === "text" && wrapText) || (one?.type === "table" && handle.length === 1 && !turnedSide),
       keepRatio,
     };
+  }
+
+  /** Wider columns can make rows shorter. The side opposite the handle stays put. */
+  private resizedTable(t: TableItem, base: TableItem, g: Extract<Gesture, { kind: "resize" }>): TableItem {
+    const side = g.reflow && (g.handle === "e" || g.handle === "w");
+    const next = side ? this.editor.refitTable(t, base) : this.renderer.measuredTable(t);
+    if (!g.reflow) return next;
+    return {
+      ...next,
+      ...(g.handle === "w" ? { x: g.anchor.x - next.w } : {}),
+      ...(g.handle === "n" ? { y: g.anchor.y - next.h } : {}),
+    };
+  }
+
+  /** The pointer shows where a drag would resize a column or row of the selected table. */
+  private hoverTable(e: PointerEvent): void {
+    const ed = this.editor;
+    const table = ed.tool === "lasso" && !ed.readOnly && !ed.editingNoteId && e.pointerType !== "touch" ? ed.selectedTable() : undefined;
+    const line = table && tableLineAt(this.renderer.measuredTable(table), this.world(e), LINE_HIT / ed.view.zoom);
+    // Turned a quarter, a column's line runs across.
+    const across = !!table && Math.abs(Math.sin(table.rot ?? 0)) > 0.7;
+    if (line) this.el.dataset.line = (line.axis === "col") !== across ? "col" : "row";
+    else delete this.el.dataset.line;
   }
 
   private onMove = (e: PointerEvent) => {
@@ -785,6 +834,7 @@ export class InputController {
       }
     }
     if (!this.active) {
+      this.hoverTable(e);
       if (ed.presenting) {
         if (e.pointerType !== "touch") this.cb.point("move", e.clientX, e.clientY);
         return;
@@ -896,6 +946,16 @@ export class InputController {
         ed.updateTransient(ed.items.map(it => it.id === g.base.id ? next : it));
         break;
       }
+      case "tableLine": {
+        const p = this.world(e);
+        if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) * ed.view.zoom < TAP_SLOP) break;
+        this.lastTap.time = -Infinity;
+        g.moved = true;
+        const dragged = dragLine(g.base, g.line, alongLine(g.base, g.line, g.start, p));
+        const next = g.line.axis === "col" ? ed.refitTable(dragged, g.base) : this.renderer.measuredTable(dragged);
+        ed.updateTransient(ed.items.map((it) => (it.id === next.id ? next : it)));
+        break;
+      }
       case "move": {
         const p = this.world(e);
         let dx = p.x - g.start.x;
@@ -971,7 +1031,7 @@ export class InputController {
             return this.renderer.fitList(resizeNoteSide(base, handle, distance));
           }
           const scaled = scaleItem(base, anchor.x, anchor.y, sxScale, syScale, g.reflow);
-          const item = scaled.type === "text" ? this.renderer.fitText(scaled) :
+          const item = scaled.type === "table" ? this.resizedTable(scaled, base as TableItem, g) : scaled.type === "text" ? this.renderer.fitText(scaled) :
             scaled.type === "note" && g.reflow ? this.renderer.fitList(scaled) : scaled;
           if (g.fixed && ed.selection.has(item.id)) selected.push(item);
           return item;
@@ -1161,9 +1221,17 @@ export class InputController {
           ed.cancelTransient();
           this.cb.tuck?.(drop.card,drop.side);
         } else if (cancelled) ed.cancelTransient();
-        else ed.endTransient("Move");
+        else {
+          ed.endTransient("Move");
+          if (!g.moved) this.pickCell(g.start);
+        }
         break;
       }
+      case "tableLine":
+        if (cancelled || !g.moved) ed.cancelTransient();
+        else ed.endTransient(g.line.axis === "col" ? "Resize column" : "Resize row");
+        if (!cancelled && !g.moved) this.pickCell(g.start);
+        break;
       case "rotate":
         ed.setLive({});
         if (cancelled) ed.cancelTransient();
@@ -1239,10 +1307,10 @@ export class InputController {
         if (cancelled) break;
         // Tapping text that is already there edits it instead of starting a new box.
         const hit = topItemAt(this.renderer.screenItems(ed.interactionItems), g.start, 4 / ed.view.zoom);
-        if (hit && (hit.type === "text" || hit.type === "note")) {
+        if (hit && (hit.type === "text" || hit.type === "note" || hit.type === "table")) {
           ed.setTool("lasso");
           ed.select([hit.id]);
-          this.cb.editNote(hit.id);
+          this.cb.editNote(hit.id, g.start);
           break;
         }
         this.cb.addText(g.start);
@@ -1268,6 +1336,8 @@ export class InputController {
         if (g.quick && !cancelled && e && Math.hypot(e.clientX - g.lastX, e.clientY - g.lastY) <= TAP_SLOP) {
           this.cb.quick(g.lastX, g.lastY);
         }
+        // The double-tap that opened a cell is over: its row and column buttons can show.
+        if (g.inert && ed.editingNoteId && ed.selectedTable()) ed.emit("selection");
         break;
       case "pinch":
         break;

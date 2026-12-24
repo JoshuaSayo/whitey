@@ -45,7 +45,7 @@ export function overlapsPanel(item: Item, panel: Panel) {
       return rotatePoint(cx + item.w * radius * Math.cos(a), cy + item.h * radius * Math.sin(a), cx, cy, item.rot ?? 0);
     }));
   }
-  const corners = item.type === "image" || item.type === "note" || item.type === "link"
+  const corners = item.type === "image" || item.type === "note" || item.type === "table" || item.type === "link"
     ? samplePoints(item).slice(0, 4)
     : rectangle(b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
   return intersectsPanel(panel, corners);

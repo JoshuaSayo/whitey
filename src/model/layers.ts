@@ -1,6 +1,7 @@
 import {poseName} from "./pose";
 import { isPanel } from "./masks";
 import { styles } from "./lettering";
+import { tableWords } from "./table";
 import { bboxIntersects, itemBBox, itemsBBox } from "./geometry";
 import { isHidden, type BBox, type Item } from "./types";
 import { normalizeForFind } from "./find";
@@ -133,6 +134,10 @@ export function itemLabel(it: Item): string {
       if (!text) return "Empty note";
       return `Note: ${text.length > 28 ? `${text.slice(0, 27)}…` : text}`;
     }
+    case "table": {
+      const words = tableWords(it).replace(/\s+/g, " ");
+      return words ? `Table: ${words.length > 28 ? `${words.slice(0, 27)}…` : words}` : `Table · ${it.rows.length} × ${it.cols.length}`;
+    }
     case "pose": return poseName(it.pose)+(it.pose.include?" · Pose":" · Guide");
     case "image":
       return "Image";
@@ -156,7 +161,7 @@ export function entryBBox(entry: LayerEntry, byId: ReadonlyMap<string, Item>): B
 
 export const layerTypes = {
   note: "Notes", text: "Text", stroke: "Pen", highlight: "Highlights", image: "Pictures",
-  shape: "Shapes", connector: "Connectors", link: "Links", frame: "Frames", panel: "Panels", pose: "Poses",
+  shape: "Shapes", connector: "Connectors", link: "Links", table: "Tables", frame: "Frames", panel: "Panels", pose: "Poses",
 };
 
 function layerType(it: Item): keyof typeof layerTypes {
@@ -196,7 +201,7 @@ export function layerRows(
         if (filter.state === "visible" && isHidden(it)) return false;
         if (parentHit || normalizeForFind(itemLabel(it)).includes(query)) return true;
         if (isHidden(it)) return false;
-        const full = it.type === "note" || it.type === "text" ? it.text : it.type === "link" ? it.title : "";
+        const full = it.type === "note" || it.type === "text" ? it.text : it.type === "link" ? it.title : it.type === "table" ? tableWords(it) : "";
         return normalizeForFind(full).includes(query);
       });
       if (!matches.length) continue;

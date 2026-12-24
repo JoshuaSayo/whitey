@@ -1,6 +1,7 @@
 // What a board (or a backup of it) contains, in her words: used by the backup
 // preview so she can see how far along a backup was before restoring it.
 
+import { tableWords } from "./table";
 import type { Item } from "./types";
 
 export interface BoardSummary {
@@ -10,12 +11,13 @@ export interface BoardSummary {
   texts: number;
   pictures: number;
   links: number;
+  tables: number;
   /** The first few note and text box contents, in reading order, shortened. */
   writing: string[];
 }
 
 export function summarizeItems(items: readonly Item[], maxWriting = 4): BoardSummary {
-  const s: BoardSummary = { drawings: 0, shapes: 0, notes: 0, texts: 0, pictures: 0, links: 0, writing: [] };
+  const s: BoardSummary = { drawings: 0, shapes: 0, notes: 0, texts: 0, pictures: 0, links: 0, tables: 0, writing: [] };
   const written: { text: string; x: number; y: number }[] = [];
   for (const it of items) {
     switch (it.type) {
@@ -32,6 +34,12 @@ export function summarizeItems(items: readonly Item[], maxWriting = 4): BoardSum
       case "link":
         s.links++;
         break;
+      case "table": {
+        s.tables++;
+        const text = tableWords(it).replace(/\s+/g, " ");
+        if (text) written.push({ text, x: it.x, y: it.y });
+        break;
+      }
       case "note":
       case "text": {
         if (it.type === "note") s.notes++;
@@ -58,11 +66,12 @@ export function describeSummary(s: BoardSummary): string {
   if (s.texts) parts.push(plural(s.texts, "text box", "text boxes"));
   if (s.pictures) parts.push(plural(s.pictures, "picture", "pictures"));
   if (s.links) parts.push(plural(s.links, "link", "links"));
+  if (s.tables) parts.push(plural(s.tables, "table", "tables"));
   return parts.length ? parts.join(" · ") : "An empty board";
 }
 
 export function totalItems(s: BoardSummary): number {
-  return s.drawings + s.shapes + s.notes + s.texts + s.pictures + s.links;
+  return s.drawings + s.shapes + s.notes + s.texts + s.pictures + s.links + s.tables;
 }
 
 /**

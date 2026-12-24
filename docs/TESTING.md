@@ -1,5 +1,12 @@
 # Testing
 
+## Tables · 2026-12-24
+
+- `src/model/table.test.ts` covers rows, columns, styles, geometry, reading spreadsheet cells and Markdown, saving and damaged tables. `e2e/tables.spec.ts` adds tables from Shapes and from Add on a phone, types with Tab and by tapping cells, resizes, pastes, undoes, reloads, finds, and exports SVG and PDF.
+- Clean and hand-drawn tables were looked at on the desktop and phone layouts.
+- A table of 2,000 cells, all in the view, panned at about 60 frames per second in the Linux container, clean and hand-drawn.
+- **Not tested yet:** a real Windows PC, the Xiaomi and its keyboard, a pen, and copying from the real Excel and Google Sheets.
+
 ## Whitey 0.2.11 · Speed and closer brushes · 2026-12-24
 
 - Typecheck, 751 unit tests and all 498 Playwright cases passed in a Linux container. New browser tests cover the line staying dark while its picture is made over several frames, the picture of a board just left, and the connector label above the keyboard on a phone on its side.

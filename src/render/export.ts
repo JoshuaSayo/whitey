@@ -17,7 +17,8 @@ import { assetMime, referencedAssets } from "../model/assets";
 import { FORMAT_INFO, supportsTransparency, type ExportBackground, type ExportFormat } from "../model/export";
 import { connectorPath } from "../model/connector-path";
 import { buildPdf, pdfPageSize } from "../model/pdf";
-import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TextItem } from "../model/types";
+import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TableItem, TextItem } from "../model/types";
+import { fitTable, tableSvg } from "./table";
 import { photoHeight } from "../model/edge";
 import { notePadding } from "./renderer";
 import { HIGHLIGHT_ALPHA, NOTE_FONT, PAPER, TEXT_FONT, TEXT_LINE, clampLines, noteFill, noteLayout, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
@@ -27,6 +28,7 @@ import { CARD_TEXT_H, CARD_W, siteName } from "../model/links";
 /** Fonts can change the line count after a board opens. Grow the export bounds
  * without shifting the drawing, its rotation centre or the saved text box. */
 export function outputBounds(renderer: Renderer, item: Item): BBox {
+  if (item.type === "table") return inkedBBox(renderer.measuredTable(item));
   const box = inkedBBox(item);
   if (item.type !== "text") return box;
   const fitted = renderer.measuredText(item);
@@ -197,7 +199,7 @@ function strokeSvg(s: StrokeItem): string {
 function turned(it: Item, svg: string): string {
   const rot = itemRotation(it);
   if (!rot || !svg || it.type === "stroke") return svg;
-  const { cx, cy } = localBox(it as NoteItem | ImageItem | TextItem | LinkItem | ShapeItem);
+  const { cx, cy } = localBox(it as NoteItem | ImageItem | TextItem | LinkItem | ShapeItem | TableItem);
   return `<g transform="rotate(${num((rot * 180) / Math.PI)} ${num(cx)} ${num(cy)})">${svg}</g>`;
 }
 
@@ -409,6 +411,11 @@ export function buildSvg(items: readonly Item[], bbox: BBox, background: string 
     else if (it.type === "shape") parts.push(turned(it, shapeSvg(it)));
     else if (it.type === "note") parts.push(turned(it, noteSvg(it, `note-clip-${clip++}`, assets)));
     else if (it.type === "text") parts.push(turned(it, textSvg(it)));
+    else if (it.type === "table") {
+      // The rows as this device draws them, like the board and the other formats.
+      const fitted = fitTable(measureCtx(), it);
+      parts.push(turned(fitted, tableSvg(measureCtx(), fitted, `table-clip-${clip++}`, shapeSvg)));
+    }
     else if (it.type === "link") parts.push(turned(it, linkSvg(it, assets, `link-clip-${clip++}`)));
     else if(it.type==="image")parts.push(turned(it, imageSvg(it, assets)));
     // A note, text box, picture or shape with a link stays clickable in the SVG.

@@ -837,3 +837,15 @@ A long line with a heavy brush froze the Xiaomi for about half a second when the
 - **Graphite ink** had marks nearly twice too big, because Procreate scatters far more stamps than ours can. Import now measures how big the marks in the middle of a line are (`lineMarks`). When ours are bigger it also tries tips made of smaller, spread-out copies, and keeps one if the line gets closer.
 - Tips are tried at the size drawing uses. A fixed size made marks look finer in the test than on the board.
 - No format change: the numbers stay within what 0.2.8 reads.
+
+## D117. Tables (2026-12-24)
+
+Josh asked for tables after the Excalidraw research, where they are one of the most wanted missing features. He wants them hand-drawn or clean, and customizable.
+
+- **One item per table.** Cells aren't items of their own, so moving, layers, undo and copying work as for anything else, and connectors attach to the table.
+- **In Shapes and Add, not on the toolbar.** The options appear on the bar of a selected table only.
+- **Cells keep what is typed.** The text is saved as is, so formulas can come later without changing the format again. Formulas come next and LaTeX after that, as its own feature.
+- **Rows fit their words, columns don't.** A row made taller by hand stays taller. Other rows shrink again when words go.
+- **Colors are the sticky note papers and soft versions of the palette**, so the words stay readable. Line color is the Color button that shapes have.
+- **Hand-drawn follows the switch** (D114), with Caveat for the words.
+- **Pasted text becomes a table only when it is clearly one**: at least two columns with the same number of tabs on each line, or a Markdown table. An indented list stays text.

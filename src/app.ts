@@ -265,7 +265,8 @@ export class WhiteyApp implements AppActions {
       tuck: (card,side) => this.ui.edges.tuck(card,side),
       offerInkGesture: id => offerInkGesture(this.ui, this.editor, id),
       offerContinuation: id => offerContinuation(this.ui, this.editor, id, () => this.fonts.newTextFont()),
-      editNote: (id) => this.ui.editNote(id),
+      editNote: (id, at) => this.ui.editNote(id, at),
+      editCellAt: (at) => this.ui.tables.tap(at),
       commitNoteEdit: () => this.ui.commitNoteEdit(),
       addText: (at) => this.ui.addText(at),
       placePicture: (at) => {
@@ -472,7 +473,7 @@ export class WhiteyApp implements AppActions {
       onToolChanged: () => this.onToolPrefsChanged(),
       newTextFont: () => this.fonts.newTextFont(),
       addFontFiles: (files) => void addFontFiles(this.fonts, files, (t, ms) => this.ui.toast(t, ms)),
-      pasteOutline: text => this.ui.maps.paste(text),
+      pasteOutline: text => this.ui.maps.paste(text) || this.ui.tables.paste(text, this.ui.screenCenter()),
       pastePdf: (file, at) => this.openPdf(file, at),
       pasteLink: (url, at) => void this.links.addCard(url, at),
     });

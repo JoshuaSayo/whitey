@@ -1,3 +1,4 @@
+import { tableWords } from "./table";
 import { orderedFrames } from "./board-frames";
 import { isVisibleSource, type Entry, type Source } from "./connected";
 import { normalizeForFind } from "./find";
@@ -68,6 +69,8 @@ export function incoming(
           ? it.frame || it.label || it.connector?.label || "Shape"
           : it.type === "image"
             ? "Picture"
+            : it.type === "table"
+              ? tableWords(it) || "Table"
             : "Board item";
     const label = Array.from(text.slice(0, 240).replace(/\s+/g, " ").trim() || "Untitled")
       .slice(0, 120)

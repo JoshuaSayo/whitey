@@ -1,6 +1,7 @@
 import rough from "roughjs";
 import { connectorPath } from "./connector-path";
 import { itemBBox, inflate, shapeVertices } from "./geometry";
+import { tableLines } from "./table";
 import type { BBox, Item, ShapeItem, Vec } from "./types";
 
 // Hand-drawn shapes: a saved random number (`sketch`) decides everything about how
@@ -232,6 +233,11 @@ class Ink {
 /** What an item really covers when drawn. Selection and layout keep using the clean box. */
 export function inkedBBox(item: Item): BBox {
   const b = itemBBox(item);
+  if (item.type === "table") {
+    let past = item.width / 2 + 1;
+    if (item.sketch) for (const line of tableLines(item)) past = Math.max(past, handDrawn(line).reach + item.width / 2);
+    return inflate(b, item.rot ? past * Math.SQRT2 : past);
+  }
   if (item.type !== "shape" || !item.sketch) return b;
   const { reach } = handDrawn(item);
   return inflate(b, item.rot ? reach * Math.SQRT2 : reach);

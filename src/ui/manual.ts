@@ -474,6 +474,21 @@ const desktopTopics = (linux: boolean): Topic[] => [
     ],
   },
   {
+    id: "tables",
+    icon: "table",
+    title: "Tables",
+    keywords: "table row column cell grid spreadsheet excel google sheets markdown header schedule budget list paste",
+    steps: [
+      "Choose Table in Shapes, or in Add on a phone, and type. Tab goes to the next cell and adds a row after the last one. Enter starts a new line.",
+      "To change words, double-tap a cell. While you type, tap any other cell to go there.",
+      "Select the table and tap a cell. Add row and Add column add one next to it. Table moves or deletes them, and has the header row and line thickness.",
+      "Cell style changes the color, alignment and bold letters of that cell, its row, its column or the whole table.",
+      "Drag a line to make a column or row bigger. Drag a side of the table to change all columns together.",
+      "Color changes the lines. Hand-drawn makes them wobbly and the words handwritten.",
+      "Copy cells in Excel or Google Sheets, or a Markdown table, and paste them on the board. Paste while typing to fill the cells from there.",
+    ],
+  },
+  {
     id: "connectors",
     icon: "connector",
     title: "Sticky connectors",

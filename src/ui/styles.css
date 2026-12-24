@@ -43,6 +43,8 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
 #stage[data-tool="picture"] { cursor: copy; }
 #stage[data-tool="lasso"][data-select="rect"] { cursor: crosshair; }
 #stage[data-panning="true"] { cursor: grabbing !important; }
+#stage[data-line="col"] { cursor: col-resize; }
+#stage[data-line="row"] { cursor: row-resize; }
 
 /* ---------- toolbar ---------- */
 #toolbar {
@@ -2182,3 +2184,11 @@ dialog:has(.writing) { width: min(540px, calc(100vw - 24px)); max-height: calc(1
 @media (max-height: 560px) {
   .writing-lines { max-height: none; overflow: visible; }
 }
+
+/* ---------- tables ---------- */
+.table-menu { width: min(300px, calc(100vw - 16px)); }
+.table-menu .seg { display: flex; margin: 4px 2px; }
+.table-menu .seg button { flex: 1; padding: 0 6px; white-space: nowrap; }
+.table-menu .swatches { gap: 4px; padding: 2px 4px; }
+.table-menu .menu-item:disabled { opacity: 0.45; cursor: default; }
+.swatch.no-fill span { background: linear-gradient(to top right, #fff 46%, #d9435a 46% 54%, #fff 54%); }
