@@ -37,3 +37,4 @@ jobs:
           node website/capture/journey.cjs
           node website/capture/cinema.cjs
           node website/capture/ink.cjs
+          node website/capture/suggest.cjs

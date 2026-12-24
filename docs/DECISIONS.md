@@ -806,3 +806,13 @@ She asked for a side navigation like the one in her notes app, then told us what
 - **Folders are the old collections** (D76), so stars and collections carry over. Empty folders are remembered in settings. The Boards page of Organize boards is gone, and Backlinks has its own menu entry.
 - **Actions open under the row**, with labels, on both desktop and phone. Dragging onto a folder works with a mouse or pen; fingers scroll.
 - No board format change. An older version opening this tab list drops closed boards past its own limits, and this version finds them again without their names.
+
+## D116. Ideas from the website go to an email inbox (2026-12-24)
+
+Josh asked whether the website should have a suggestion box or a small forum. A forum needs accounts and moderation and looks empty until many people use it, so the site gets a short form instead. Only Josh sees what people send.
+
+- **Resend, through one Vercel function.** Josh picked this over a form service whose key sits in the page, and over showing an email address. The address and key live in Vercel's settings because this repository is public.
+- **It looks like Whitey.** Josh asked for something more creative than a plain form, so it is a small board with a sticky note, a sketch pad, device stickers and a paper plane that carries the note off. Papers stay in daylight colors at night to keep the ink readable.
+- **Little to fill in.** Only a note or a sketch is required. Device and email are optional, and the note under the button says who delivers the message and for how long it is kept.
+- **Bots and rude notes.** Josh asked for a bot check like Cloudflare's and for mocking or nude drawings to be rejected. Cloudflare Turnstile checks for bots, and a vision model on Cloudflare Workers AI screens the words and the drawing before the email is sent. One free account covers both, and its limit stops requests rather than charging. Vercel's AI Gateway needs a credit card, and OpenAI's free moderation doesn't judge harassment in pictures. A drawing that can't be screened is never delivered. See [the website guide](../website/README.md#suggestion-form).
+- This is the one exception to the static site in D15. The app itself still sends nothing.

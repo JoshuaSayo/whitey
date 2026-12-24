@@ -2,7 +2,7 @@
 
 To refresh the phone controls, multi-selection in Layers and the two **Semantic Zoom** previews, build the app and run `node website/capture/daily.cjs`. It opens the public Night Class board offline in a clean browser. The Frame contents preview uses a temporary copy with two loose lines in Saturn’s rings and one star crossing the page edge. Check that Layers shows the three notes in Talk plan, with two selected and both Move and Group visible, that the phone selection tools fit, that all six frame names are readable on both screens and that the labels leave the drawings clear. Change the image revision in the page and preview checks when replacing a cached screenshot.
 
-The [public website](https://whitey-app.vercel.app/) is a static page. Vercel serves `website/` as the root with no build step. The editor and desktop installer are separate.
+The [public website](https://whitey-app.vercel.app/) is a static page with one small function for the suggestion form. Vercel serves `website/` as the root with no build step. The editor and desktop installer are separate.
 
 ## Preview and check
 
@@ -22,6 +22,7 @@ node website/capture/check.cjs
 node website/capture/flowchart.cjs
 node website/capture/journey.cjs
 node website/capture/ink.cjs
+node website/capture/suggest.cjs
 ```
 
 Set `PW_CHANNEL=chrome` to use installed Chrome. In PowerShell use `$env:PW_CHANNEL = "chrome"`. Set `SITE_URL` to change the preview origin, including the trailing slash. The checks stub the GitHub response, including offline behavior. They never run an installer.
@@ -155,6 +156,31 @@ To regenerate the original recorded clips, install ffmpeg and run `npm i --no-sa
 ## Deploy on Vercel
 
 The project uses `JoshuaSayo/whitey`, Root Directory `website`, Framework Preset **Other**, and an empty build command. The production branch is `main`. Vercel previews pull requests. `vercel.json` configures clean URLs, media caching, response headers and the site-specific ignore command.
+
+## Suggestion form
+
+**Got an idea?** at `#ideas` posts to `api/suggest.mjs`, a Vercel function that emails the idea through [Resend](https://resend.com). It stores nothing itself. Visitors write on a sticky note, sketch on a small pad or do both. A sketch arrives as a PNG attachment of at most 300 KB. The bulb beside Whitey brightens as the idea grows, and a sent note leaves as a paper plane unless motion is reduced or paused. The bot check needs JavaScript, so without it visitors get a link to GitHub instead.
+
+Set these in the Vercel project's environment variables, then redeploy.
+
+| Name | Value |
+| --- | --- |
+| `RESEND_API_KEY` | A Resend key with sending access only |
+| `SUGGESTIONS_TO` | The address that receives ideas |
+| `TURNSTILE_SITE_KEY` | Site key of a [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) widget in Managed mode that lists this site's hostnames |
+| `TURNSTILE_SECRET_KEY` | The same widget's secret key |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account that runs the screening |
+| `CLOUDFLARE_AI_TOKEN` | A Cloudflare token made from the Workers AI template |
+
+This repository is public, so never write these values in the code, docs or an issue. The sender is `onboarding@resend.dev`, which can only email the address the Resend account was opened with. To send elsewhere, verify a domain in Resend and change `from`.
+
+**Spam.** Turnstile checks that a person is sending the note. It loads only when someone starts one and stays hidden unless it needs a tap. Both of its keys must be set, or the check is off. A hidden field, an origin check, a two-link limit and three ideas per visitor every 10 minutes on each server instance do the rest.
+
+**Rude notes and drawings.** Gemma 4 on Cloudflare Workers AI looks at the words and the drawing before anything is emailed. It blocks nudity, insults, hate, threats, gore and advertising, and asks the visitor to change the note. It can be wrong both ways, most often about whether a doodle is mocking someone. If it can't answer, a note with a drawing is not sent, and words alone arrive with `[Not screened]` in the subject. The free plan covers 10,000 Neurons a day and then refuses until the next day. Without the account ID and token, nothing is screened.
+
+Without the Resend key or address, or if Resend is down, visitors keep their text and see a link to GitHub. The function's log says what went wrong without the idea or any address.
+
+`capture/suggest.cjs` checks the function and the form with stand-ins for Resend and Cloudflare, so it never sends email. It can't tell how well the screening judges. The local preview server doesn't run the function.
 
 ## Artwork
 
