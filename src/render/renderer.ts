@@ -1,4 +1,4 @@
-import { drawBrush, drawKept, forgetBrushPictures, setBrushTips } from "./brush";
+import { drawBrush, drawKept, forgetBrushPictures, MULTIPLY, paintOrder, setBrushTips } from "./brush";
 import { shapeVertices } from "../model/geometry";
 import { inkedBBox, handDrawn, type HandDrawn } from "../model/hand-drawn";
 import { labelFont, measuredLabel, resetShapeLabels } from "./shape-label";
@@ -361,7 +361,7 @@ export class Renderer {
     this.applyView(ctx, v);
     const visible = inflate(visibleWorldRect(v, w, h), 4 / v.zoom);
     const badges: Vec[] = [];
-    const onscreen = this.viewport.visible(this.screenItems(e.items), visible);
+    const onscreen = this.viewport.visible(paintOrder(this.screenItems(e.items)), visible);
     const used = new Set(referencedAssets(onscreen));
     if (typeof e.brush === "object") for (const name of [e.brush.tip, e.brush.grain]) if (name) used.add(name);
     this.assets.trim(used);
@@ -729,9 +729,10 @@ export class Renderer {
     this.exportScale = pixelScale;
     try {
       this.drawBranches(ctx, items);
-      for (const [i, it] of items.entries()) {
+      const before = translationSource && new Map(items.map((it, i) => [it, translationSource[i]]));
+      for (const it of paintOrder(items)) {
         if (isHidden(it)) continue;
-        const original = translationSource?.[i];
+        const original = before?.get(it);
         // Make Room preserves stroke and clip shapes in paint order. Reuse the
         // cached original outline while the preview translates them together.
         if (it.type === "stroke" && it !== original && original?.type === "stroke" &&
@@ -1119,7 +1120,7 @@ export class Renderer {
     ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy);
     // Lines shrink with the preview; keep them at least ~1.4px wide so they stay visible.
     const minW = 1.4 / k;
-    for (const it of items) {
+    for (const it of paintOrder(items)) {
       if (it.type === "stroke" && it.width < minW) this.drawItem(ctx, { ...it, width: minW, brush: undefined });
       else if (it.type === "shape" && it.width < minW) this.drawItem(ctx, { ...it, width: minW });
       else this.drawItem(ctx, it);
@@ -1222,7 +1223,7 @@ export function drawStroke(ctx: CanvasRenderingContext2D, s: StrokeItem, path: P
   }
   ctx.save();
   ctx.globalAlpha = HIGHLIGHT_ALPHA;
-  ctx.globalCompositeOperation = "multiply";
+  ctx.globalCompositeOperation = MULTIPLY;
   ctx.fill(path);
   ctx.restore();
 }

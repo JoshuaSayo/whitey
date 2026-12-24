@@ -18,7 +18,9 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 - To change shapes you already have, select them and tap Hand-drawn. Tap it again for Draw it again, which gives a new version, or Clean lines to go back.
 - Imported Procreate brushes look closer to the originals: scratchy textures stay scratchy, thin ends are the right length and soft edges stay soft. Import a file again to update your brushes.
 - Lace bends with the line, without gaps.
+- Brush lines stay sharp while you zoom in. Before, they went blurry until you stopped.
 - Brush lines stay smooth when you zoom out. Before, edges could look jagged and Hatching could break up.
+- On some Android phones, small blocks could show up in the paint while zooming, mostly where Watercolor, Marker, Wet wash or the highlighter crossed other brush lines. That's fixed. On Android those four now cover thick lines a little more than on a computer.
 - Short lines with imported brushes no longer change thickness when you lift the pen.
 - Brush lines no longer disappear from the board and from exports after the computer's graphics restart. Opening a crowded board could cause that.
 - Boards you save with this version need Whitey 0.2.9 or later. Update your other devices before moving boards to them.

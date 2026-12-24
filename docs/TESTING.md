@@ -3,12 +3,12 @@
 ## Boards list · 2026-12-23
 
 - In the cloud container: typecheck, unit tests and all browser tests, with new ones for folders, dragging, search, Put away, finding forgotten boards, the four toolbar places, and phones upright and sideways at 320 to 740 px.
-- Together with the 0.2.9 brushes and hand-drawn shapes: typecheck, all unit tests and all 486 Playwright cases passed in the same container.
+- Together with the 0.2.9 brushes and hand-drawn shapes: typecheck, all unit tests and all 490 Playwright cases passed in the same container.
 - **Not tested yet:** the installed app on Windows, dragging with a pen, and Android on a real phone.
 
-## Whitey 0.2.9 · Hand-drawn shapes · 2026-12-23
+## Whitey 0.2.9 · Hand-drawn shapes and closer brushes · 2026-12-24
 
-- 735 unit tests, 38 Rust tests (1 ignored), typecheck, rustfmt and clippy passed in a Linux container. All 478 Playwright cases passed there.
+- 740 unit tests, 38 Rust tests (1 ignored), typecheck, rustfmt and clippy passed in a Linux container. All 485 Playwright cases passed there.
 - `e2e/hand-drawn.spec.ts` draws shapes and connectors with the tools and the pen while the switch is on, checks each has its own seed, reloads the board, draws shapes again, goes back to clean lines, undoes and exports an SVG. It also covers the phone layout.
 - Every kind of shape, an elbow connector, dashed, see-through, tiny and thick-pen shapes and a Japanese label were looked at on the board, in SVG and in PNG, and matched. A turned shape was looked at in SVG, and straight and curved connectors on the board only.
 - **Whitey Test on a Windows PC**, build 22d7d40, with simulated mouse input: 19 boards from 0.2.8 kept their content and look. Drawing, holding a rough box, Draw it again, Clean lines, Undo, moving and reopening passed. PNG, PDF, SVG and a 15-second MP4 matched the board.
@@ -18,10 +18,38 @@
 - **That build on the devices** (ec72810): the PC ran at 60 for panning, zooming and dragging with 100, 300 and 600 shapes. The Xiaomi stayed slow, at 18 to 52 with 300 shapes. No outline was cut off in 1,040 shapes on the PC and 312 on the phone, and color, width, size, Undo and PNG export were right.
 - **Why the phone was slow:** drawing 300 small pictures in an otherwise empty page ran at 5 frames per second as image bitmaps and at 60 as canvases, or as parts of one sheet. Android now keeps canvases.
 - **With canvases on the Xiaomi** (96c2291, phone upright, 300 shapes): all in view and panned a little, 55 instead of 5. At normal zoom it stayed slow: panning 26 to 45, zooming 22 to 36 and dragging 29 to 32, with freezes of up to 166 ms. App memory went from 195 to 256 MB in a minute of moving around, didn't grow after that, and fell to 214 MB. The PC stayed at 59 to 61.
-- **With canvases in ordinary memory**, switched on in the running app: panning 36 to 60, zooming 26 to 53, dragging 61 to 62, and a longest freeze of 83 ms. A build with this change has not been measured yet.
+- **With canvases in ordinary memory**, switched on in the running app: panning 36 to 60, zooming 26 to 53, dragging 61 to 62, and a longest freeze of 83 ms.
+- **The final build on the Xiaomi** (a701a2a, phone upright, 300 hand-drawn shapes, 3 rounds): panning 59, 34 and 60, zooming 50, 27 and 53, dragging 61 each time, with a longest freeze of 67 ms. One round in three was slow with clean shapes too (panning 38, zooming 29), and the cause is not known. 100 hand-drawn shapes panned at 60 and zoomed at 58.
+- **Look in that build:** no blur after zooming out and back in, no colored blocks in 30 screenshots, and nothing cut off on 372 shapes. Color, width, size and Undo were right. Old boards and the six imported brushes were unchanged.
+- **Memory on the Xiaomi:** 252 MB after the speed rounds and 183 MB two minutes later. Three minutes of nonstop moving with 300 shapes reached about 640 MB on de9d0c6 and 1c2828f. That was not repeated on the final build.
 - **Whitey Test on a Xiaomi**, build d040bea, with simulated touches: old boards were unchanged and all six imported brushes stayed. Drawing every shape, holding a rough box, Draw it again, Clean lines, Undo, moving, reopening, and PNG, PDF and time-lapse exports passed.
 - **Speed on the Xiaomi with only the shading kept** (clean shapes about 60 in every case): with 300 shapes, panning 28 to 52, zooming 18 to 32 with freezes of up to 0.4 s, dragging 36 to 41. With 100 shapes, panning 31 to 56, zooming 27 to 46, dragging 42.
-- Not checked: a physical pen or finger, the phone held upright on a real device, and the save windows of Windows and Android.
+- Not checked: a physical pen or finger, the final build with the phone sideways, and the save windows of Windows and Android.
+
+### Brushes in 0.2.9
+
+Whitey Test on a Windows 11 laptop (Intel Iris Xe, scale 1.25), with simulated mouse input. The first three lines are from de9d0c6, the others from 851d04e unless they say otherwise:
+
+- **A board of 150 lines** with nine brushes, opened right after starting: no graphics restarts in 3 starts (f48208a had 3 in 3). It had its final look after 0.6 to 0.8 s, and the longest freeze was 200 ms.
+- **Speed:** 40 lines pan and zoom at 60 frames per second. 150 lines pan at 59 to 60 and zoom at 45, with freezes of up to 100 ms.
+- **Watercolor, Wet wash, Marker and highlighter** still darken the lines under them, with no visible difference from 851d04e.
+- **75 hand-drawn shapes with 75 brush lines**, opened once: no restart, final look in 0.6 s, longest freeze 117 ms.
+- **Graphics process ended by hand:** the board, Layers and an export came back the same.
+- **PNG at 1x, 2x and 3x** (7,262 × 5,027): all 150 lines were there, in 0.9 to 1.5 s without writing the file.
+- **40 px lines** keep their thickness on release: Fuzzy ink 8 px, Basic 01 17 px.
+- **The final build** (a701a2a): the 150-line board opened right after starting with no graphics restart (one start), zoomed at 45 to 47 and panned at 59.
+- **Zoomed out to 60% and 26%:** the same as a fresh drawing, apart from 1 pixel at 60%.
+- Not tested: a real pen, other graphics chips, sharper screens, and JPG, PDF or SVG exports of these boards.
+
+On a Xiaomi (Mali-G52 MC2, Android 17, WebView 159), with a scripted two-finger zoom:
+
+- **Blocks in the paint:** in 56 of 60 screenshots with multiply blending (851d04e), in 12 of 2,000 recorded frames without it (de9d0c6), and in none of 1,386 frames without "medium" smoothing too, as in a701a2a. Four large photos showed none in 925 frames (1c2828f). The final build showed none in 1,478 frames, 959 with 40 lines and 519 with 150.
+- **Zoom speed in the final build:** 53 to 54 frames per second with 40 lines. With 150 lines it was 27 in the first round and then 51. The first pan after opening 150 lines still freezes for about 0.75 s, as in earlier builds.
+- **Thin pen lines and text** stay dark under the highlighter, Marker, Watercolor and Wet wash, on the board and in a PNG (a701a2a). Thicker brush lines and writing inside a note still take on a little of the paint's color.
+- **A board of 150 lines** opened 4 times with no graphics restart and no missing lines. Its final look took 5.9 to 6.3 s. PNG exports were complete at 1x, 2x and 3x in 2.5 to 5.8 s, and the app is frozen meanwhile (851d04e).
+- **Lifting the finger after a 5 second scribble** freezes the app for 0.3 to 0.7 s with Lace, Fuzzy ink or Basic 01, but not with the plain pen.
+- **Memory:** 314 MB before, 628 MB after 3 minutes of hard zooming on 40 lines, and 458 MB 2 minutes later. With 150 lines: 368, 726 and 346 MB. It levels off after the first minute. Nothing was closed by Android, and 1.7 GB stayed free.
+- Not tested: other phones, a real finger or pen, lock and unlock, and a forced graphics restart on Android.
 
 ## Whitey 0.2.8 · Closer Procreate brushes and the Comic tab · 2026-12-23
 

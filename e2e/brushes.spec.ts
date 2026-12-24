@@ -540,3 +540,100 @@ test("a small preview of a full board makes no picture for each brush line", asy
   expect(painted).toBeGreaterThan(1000);
   expect(large).toBe(60);
 });
+
+test("brush lines get sharper during a long zoom in, not only after it", async ({ page }) => {
+  await open(page);
+  const widest = await page.evaluate(async () => {
+    const { editor: ed } = (window as any).whitey;
+    ed.setView({ x: 0, y: 0, zoom: 1 });
+    ed.commit([{ id: "z", type: "stroke", color: "#26262e", width: 20, pressure: false, brush: "lace", points: [60, 100, 0.5, 260, 130, 0.5] }], "Test");
+    ed.selection = new Set();
+    await new Promise((r) => setTimeout(r, 400));
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    let widest = 0;
+    CanvasRenderingContext2D.prototype.drawImage = function (this: any, ...a: any[]) {
+      if (this.canvas.isConnected) widest = Math.max(widest, a[0].width);
+      return (draw as any).apply(this, a);
+    };
+    for (let i = 1; i <= 30; i++) {
+      ed.setView({ x: 0, y: 0, zoom: 1.04 ** i });
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    CanvasRenderingContext2D.prototype.drawImage = draw;
+    return widest / (200 * 1.04 ** 30 * devicePixelRatio);
+  });
+  // About as many pixels as the line covers on the screen. Stretched from the start it would be 0.4.
+  expect(widest).toBeGreaterThan(0.7);
+});
+
+test("on Android the board is never multiplied, and writing under a highlighter stays dark", async ({ browser }) => {
+  const context = await browser.newContext({ userAgent: "Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36 Chrome/159.0 Mobile Safari/537.36" });
+  const page = await context.newPage();
+  await open(page);
+  const [multiplied, ink, marked] = await page.evaluate(async () => {
+    const { editor: ed } = (window as any).whitey;
+    let multiplied = 0;
+    const own = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "globalCompositeOperation")!;
+    Object.defineProperty(CanvasRenderingContext2D.prototype, "globalCompositeOperation", { ...own, set(v) { if (v === "multiply") multiplied++; own.set!.call(this, v); } });
+    ed.setLook({ pattern: "none" });
+    ed.setView({ x: 0, y: 0, zoom: 1 });
+    const line = (id: string, y: number, o: object) => ({ id, type: "stroke", color: "#ffe066", width: 30, pressure: false, points: [100, y, 0.5, 400, y, 0.5], ...o });
+    ed.commit([100, 200, 300, 400].flatMap((y, i) => [
+      line("ink" + i, y, { color: "#26262e", width: 8 }),
+      line("over" + i, y, i ? { brush: ["marker", "watercolor", "wash"][i - 1] } : { highlight: true }),
+    ]), "Test");
+    ed.selection = new Set();
+    await new Promise((r) => setTimeout(r, 500));
+    const c = document.querySelector("canvas")!, k = c.width / innerWidth, ctx = c.getContext("2d")!;
+    const at = (y: number) => [...ctx.getImageData(250 * k, y * k, 1, 1).data];
+    return [multiplied, Math.max(...[100, 200, 300, 400].map((y) => at(y)[0])), at(110)[2]];
+  });
+  expect(multiplied).toBe(0);
+  expect(ink).toBeLessThan(50);
+  expect(marked).toBeLessThan(215);
+  // Something in between keeps its place, also once it is out of view.
+  const under = await page.evaluate(async () => {
+    const { editor: ed } = (window as any).whitey, c = document.querySelector("canvas")!, k = c.width / innerWidth;
+    const line = (id: string, o: object) => ({ id, type: "stroke", color: "#ffe066", width: 30, pressure: false, points: [100, 200, 0.5, 700, 200, 0.5], ...o });
+    ed.commit([line("ink", { color: "#26262e", width: 8 }), { id: "n", type: "note", x: 100, y: 150, w: 100, h: 100, text: "", color: "#ffffff" }, line("over", { highlight: true })], "Test");
+    const look = async (x: number) => {
+      ed.setView({ x, y: 0, zoom: 1 });
+      await new Promise((r) => setTimeout(r, 300));
+      return c.getContext("2d")!.getImageData((500 - x) * k, 200 * k, 1, 1).data[0];
+    };
+    return [await look(0), await look(300)];
+  });
+  expect(under[1]).toBe(under[0]);
+  await context.close();
+});
+
+test("on Android brush lines are never shrunk smoothly while zooming out", async ({ browser }) => {
+  const context = await browser.newContext({ userAgent: "Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36 Chrome/159.0 Mobile Safari/537.36" });
+  const page = await context.newPage();
+  await open(page);
+  const [smooth, drawn] = await page.evaluate(async () => {
+    const { editor: ed } = (window as any).whitey;
+    ed.setView({ x: 0, y: 0, zoom: 2 });
+    ed.commit([{ id: "z", type: "stroke", color: "#26262e", width: 20, pressure: false, brush: "lace", points: [60, 100, 0.5, 260, 130, 0.5] }], "Test");
+    ed.selection = new Set();
+    await new Promise((r) => setTimeout(r, 400));
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    let smooth = 0, drawn = 0;
+    CanvasRenderingContext2D.prototype.drawImage = function (this: any, ...a: any[]) {
+      if (this.canvas.isConnected) {
+        drawn++;
+        if (this.imageSmoothingQuality !== "low") smooth++;
+      }
+      return (draw as any).apply(this, a);
+    };
+    for (let i = 1; i <= 40; i++) {
+      ed.setView({ x: 0, y: 0, zoom: 2 * 0.96 ** i });
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    CanvasRenderingContext2D.prototype.drawImage = draw;
+    return [smooth, drawn];
+  });
+  expect(smooth).toBe(0);
+  expect(drawn).toBeGreaterThan(20);
+  await context.close();
+});

@@ -262,4 +262,29 @@ test.describe("on Android", () => {
     expect(drawn.onChip).toBe(0);
     expect(drawn.canvases).toBeGreaterThanOrEqual(2);
   });
+
+  test("pictures are not made again while she zooms out, only after it", async ({ page }) => {
+    await open(page, [shape("a", 200, { label: "", sketch: 11 }), shape("b", 500, { label: "", sketch: 22 })]);
+    const made = await page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame);
+      const ed = (window as any).whitey.editor;
+      ed.setView({ x: 0, y: 0, zoom: 2 });
+      await new Promise((r) => setTimeout(r, 400));
+      let count = 0;
+      const create = document.createElement.bind(document);
+      document.createElement = ((name: string, options?: ElementCreationOptions) => {
+        if (name === "canvas") count++;
+        return create(name, options);
+      }) as typeof document.createElement;
+      for (let i = 1; i <= 30; i++) {
+        ed.setView({ x: 0, y: 0, zoom: 2 * 0.95 ** i });
+        await frame();
+      }
+      const during = count;
+      await new Promise((r) => setTimeout(r, 500));
+      return { during, after: count - during };
+    });
+    expect(made.during).toBe(0);
+    expect(made.after).toBeGreaterThanOrEqual(2);
+  });
 });

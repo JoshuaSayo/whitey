@@ -4,7 +4,8 @@
 import { getStroke } from "perfect-freehand";
 import { builtinBrush, nibPieces, rng, stampsAlong, STRIPS, stripsAlong, strokeSeed, type Grain, type Layer, type Stamp } from "../model/brushes";
 import { itemBBox } from "../model/geometry";
-import type { BBox, StrokeItem } from "../model/types";
+import { writingOnTop } from "../model/paint-order";
+import type { BBox, Item, StrokeItem } from "../model/types";
 import { outlineToPath, toInput } from "./renderer";
 
 type Picture = HTMLCanvasElement | ImageBitmap;
@@ -37,6 +38,15 @@ function surface(w: number, h = w) {
   canvas.addEventListener("contextrestored", () => lost());
   return { canvas, ctx: canvas.getContext("2d")! };
 }
+
+const ANDROID = /Android/.test(navigator.userAgent);
+/**
+ * How paint that lets the lines under it show through meets the board. Not multiplied on Android: on a
+ * Xiaomi (Mali-G52) that punched blocks into the board in 55 of 60 pictures of a zoom, and none without it.
+ * "darken" did the same. Writing under it is painted after it instead (`paintOrder`).
+ */
+export const MULTIPLY: GlobalCompositeOperation = ANDROID ? "source-over" : "multiply";
+export const paintOrder = (items: readonly Item[]): readonly Item[] => (ANDROID ? writingOnTop(items) : items);
 
 /** A few recent values, oldest out first. */
 class Recent<V> {
@@ -313,7 +323,7 @@ function drawStamps(ctx: CanvasRenderingContext2D, stamps: readonly Stamp[], tip
 interface Growing { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; seen: readonly Stamp[]; drawn: number }
 const growing = new Map<string, Growing>();
 /** Mirrored drawing has several lines at once. */
-const MAX_GROWING = (/Android/.test(navigator.userAgent) ? 48 : 128) * 1024 * 1024;
+const MAX_GROWING = (ANDROID ? 48 : 128) * 1024 * 1024;
 let tidyGrowing = 0;
 
 function drawGrowing(ctx: CanvasRenderingContext2D, s: StrokeItem, stamps: readonly Stamp[], tip: HTMLCanvasElement, alpha: number) {
@@ -535,7 +545,6 @@ function lookOf(s: StrokeItem): string {
 }
 
 let keptBytes = 0;
-const ANDROID = /Android/.test(navigator.userAgent);
 const MAX_KEPT = (ANDROID ? 64 : 128) * 1024 * 1024;
 const MAX_SIDE = 4096;
 /** Shrunk more than this, a picture looks jagged. */
@@ -543,6 +552,9 @@ const MOST = 1.6;
 
 /** Time one frame may spend sharpening strokes that already have a picture. */
 const SHARPEN_MS = 12;
+/** The same while she is still zooming in, for pictures stretched more than STRETCH times. */
+const ZOOMING_MS = 4;
+const STRETCH = 1.4;
 /** Time one frame may spend on strokes that have none yet, before the rest wait as a simple line. */
 const FIRST_MS = 60;
 /** A canvas off the screen with no more pixels than this is a preview, not an export. */
@@ -633,7 +645,9 @@ function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElem
   // once and with no frame between them, made the graphics process restart on a PC as the board opened.
   if (!onScreen && canvas.width * canvas.height <= PREVIEW) return null;
   // While she zooms, a softer picture now beats a sharp one after a pause. Exports always get sharp ones.
-  if (onScreen && (had ? !still || spent > SHARPEN_MS : spent > first)) {
+  // Stretched too far it is blurry enough to notice, so a few of those are made again on the way.
+  const blurry = !!had && had.scale * STRETCH < scale;
+  if (onScreen && (had ? (still ? spent > SHARPEN_MS : !blurry || spent > ZOOMING_MS) : spent > first)) {
     drawAgain(still ? 0 : SETTLE_MS + 10);
     return had ? use(had) : "wait";
   }
@@ -703,7 +717,7 @@ export function drawBrush(ctx: CanvasRenderingContext2D, s: StrokeItem, last = t
   const m = ctx.getTransform();
   ctx.save();
   ctx.globalAlpha *= s.opacity ?? 1;
-  if (built?.multiply) ctx.globalCompositeOperation = "multiply";
+  if (built?.multiply) ctx.globalCompositeOperation = MULTIPLY;
   const picture = last && slow ? keptPicture(lookOf(s), itemBBox(s), Math.hypot(m.a, m.b), ctx.canvas, (to) => paint(to, s, true)) : null;
   if (picture === "wait") {
     // For a moment, while a board full of paint opens.
@@ -717,7 +731,9 @@ export function drawBrush(ctx: CanvasRenderingContext2D, s: StrokeItem, last = t
   } else if (picture) {
     const b = itemBBox(s);
     // Much too big for a moment, while she zooms out: without this its edges look jagged.
-    if (picture.scale > Math.hypot(m.a, m.b) * MOST) ctx.imageSmoothingQuality = "medium";
+    // Not on Android: on a Xiaomi (Mali-G52) that left small blocks in the paint now and then. Making smaller
+    // pictures on the way instead cost a third of the speed there, and blurred lines when she zoomed back in.
+    if (!ANDROID && picture.scale > Math.hypot(m.a, m.b) * MOST) ctx.imageSmoothingQuality = "medium";
     ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);
   } else if (slow && (ctx.globalAlpha < 1 || lifts || built?.multiply || (typeof s.brush === "object" && s.brush.grain))) {
     // Overlapping stamps must build up on their own before they meet the board.
