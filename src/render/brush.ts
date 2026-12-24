@@ -555,8 +555,6 @@ const SHARPEN_MS = 12;
 /** The same while she is still zooming in, for pictures stretched more than STRETCH times. */
 const ZOOMING_MS = 4;
 const STRETCH = 1.4;
-/** The same while she zooms out, for pictures this many times too big. */
-const TOO_BIG = 2;
 /** Time one frame may spend on strokes that have none yet, before the rest wait as a simple line. */
 const FIRST_MS = 60;
 /** A canvas off the screen with no more pixels than this is a preview, not an export. */
@@ -625,7 +623,7 @@ function offSurface(w: number, h: number): { canvas: HTMLCanvasElement | Offscre
  * A picture of `b` for `scale`, null to paint it directly, or "wait" when this frame has done enough.
  * `key` is the same for everything that looks the same. A picture more than MOST times too big is made again.
  */
-function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => boolean, { first = FIRST_MS, shrink = ANDROID } = {}): Kept | null | "wait" {
+function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => boolean, first = FIRST_MS): Kept | null | "wait" {
   const now = performance.now();
   const had = kept.get(key);
   const onScreen = canvas.isConnected;
@@ -641,16 +639,15 @@ function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElem
   if (had && had.scale >= scale * 0.999) {
     const fits = had.scale <= scale * MOST || had.by !== canvas;
     if (!fits && !still) drawAgain(SETTLE_MS + 10);
-    // Android can't shrink a brush line smoothly, so there a few are made again on the way.
-    if (fits || (!still && !(shrink && had.scale > scale * TOO_BIG && spent <= ZOOMING_MS))) return use(had);
+    if (fits || !still) return use(had);
   }
   // A small preview paints its lines straight onto itself. A picture for each line of a full board, all at
   // once and with no frame between them, made the graphics process restart on a PC as the board opened.
   if (!onScreen && canvas.width * canvas.height <= PREVIEW) return null;
   // While she zooms, a softer picture now beats a sharp one after a pause. Exports always get sharp ones.
-  // Stretched or shrunk too far it is blurry or jagged enough to notice, so a few are made again on the way.
-  const worn = !!had && (had.scale * STRETCH < scale || had.scale > scale);
-  if (onScreen && (had ? (still ? spent > SHARPEN_MS : !worn || spent > ZOOMING_MS) : spent > first)) {
+  // Stretched too far it is blurry enough to notice, so a few of those are made again on the way.
+  const blurry = !!had && had.scale * STRETCH < scale;
+  if (onScreen && (had ? (still ? spent > SHARPEN_MS : !blurry || spent > ZOOMING_MS) : spent > first)) {
     drawAgain(still ? 0 : SETTLE_MS + 10);
     return had ? use(had) : "wait";
   }
@@ -694,7 +691,6 @@ const asked = new Set<string>();
  */
 export function drawKept(ctx: CanvasRenderingContext2D, key: string, b: BBox, draw: (ctx: CanvasRenderingContext2D) => void): void {
   // Something she is still resizing looks new every frame. Only what stays the same gets a picture.
-  // Clean lines look fine shrunk for a moment. Making 300 shapes again on the way slowed a zoom on a Xiaomi.
   const again = asked.has(key);
   if (!again) {
     if (asked.size >= 5000) asked.clear();
@@ -702,7 +698,7 @@ export function drawKept(ctx: CanvasRenderingContext2D, key: string, b: BBox, dr
   }
   const m = ctx.getTransform();
   const picture = again && ctx.canvas.isConnected
-    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, (to) => { draw(to); return true; }, { first: SHARPEN_MS, shrink: false })
+    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, (to) => { draw(to); return true; }, SHARPEN_MS)
     : null;
   if (picture && picture !== "wait")
     ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);
@@ -735,7 +731,8 @@ export function drawBrush(ctx: CanvasRenderingContext2D, s: StrokeItem, last = t
   } else if (picture) {
     const b = itemBBox(s);
     // Much too big for a moment, while she zooms out: without this its edges look jagged.
-    // Not on Android: on a Xiaomi (Mali-G52) that left small blocks in the paint now and then.
+    // Not on Android: on a Xiaomi (Mali-G52) that left small blocks in the paint now and then. Making smaller
+    // pictures on the way instead cost a third of the speed there, and blurred lines when she zoomed back in.
     if (!ANDROID && picture.scale > Math.hypot(m.a, m.b) * MOST) ctx.imageSmoothingQuality = "medium";
     ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);
   } else if (slow && (ctx.globalAlpha < 1 || lifts || built?.multiply || (typeof s.brush === "object" && s.brush.grain))) {
