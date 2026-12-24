@@ -748,6 +748,38 @@ export class Renderer {
     }
   }
 
+  /**
+   * drawItemsAt in short steps, with `pause` between them, so a small picture of a crowded board never
+   * holds up the app. Use a canvas made for reading, so each step's time is real.
+   * False when `pause` says to stop.
+   */
+  async drawItemsInSteps(ctx: CanvasRenderingContext2D, items: readonly Item[], pixelScale: number, pause: () => Promise<boolean>): Promise<boolean> {
+    const step = (draw: () => void) => {
+      this.exportScale = pixelScale;
+      try {
+        draw();
+      } finally {
+        this.exportScale = null;
+      }
+    };
+    step(() => this.drawBranches(ctx, items));
+    const order = paintOrder(items).filter((it) => !isHidden(it));
+    let many = 4;
+    for (let at = 0; at < order.length; ) {
+      if (!(await pause())) return false;
+      const start = performance.now();
+      const part = order.slice(at, at + many);
+      step(() => part.forEach((it) => this.drawItem(ctx, it)));
+      // Drawing is only noted down until something reads the canvas.
+      ctx.getImageData(0, 0, 1, 1);
+      at += part.length;
+      const took = performance.now() - start;
+      if (took > STEP_MS) many = Math.max(1, Math.floor((many * STEP_MS) / took));
+      else if (took < STEP_MS / 2) many *= 2;
+    }
+    return pause();
+  }
+
   private drawBranches(ctx: CanvasRenderingContext2D, items: readonly Item[]): void {
     ctx.save();
     if (this.branches?.scene !== items) this.branches = { scene: items, lines: mapLinks(items) };
@@ -1201,6 +1233,9 @@ function drawRotateHandle(ctx: CanvasRenderingContext2D, h: Vec, start: Vec): vo
   ctx.lineTo(ax - 0.4, ay - 2.6);
   ctx.stroke();
 }
+
+/** How long one step of drawItemsInSteps may take: about half a frame. */
+const STEP_MS = 8;
 
 /** Any stroke: with its brush, or as plain ink. `last` is false while it is still being drawn. */
 export function paintStroke(ctx: CanvasRenderingContext2D, s: StrokeItem, last = true): void {

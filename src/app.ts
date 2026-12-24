@@ -104,7 +104,7 @@ import { PageReview } from "./ui/page-review";
 import { openExportDialog } from "./ui/export";
 import { FindBar } from "./ui/find";
 import { InkIndex } from "./editor/ink-index";
-import { previewCanvas, thumbnailDataUrl } from "./ui/preview";
+import { previewCanvas, thumbnailDataUrl, thumbnailInSteps } from "./ui/preview";
 import { ICONS, LOGO } from "./ui/icons";
 import { LayersPanel } from "./ui/layers";
 import { Manual, topicsFor } from "./ui/manual";
@@ -322,8 +322,7 @@ export class WhiteyApp implements AppActions {
         this.afterTabsChanged();
       },
       unsaved: (id) => this.isUnsaved(id),
-      thumb: (id) =>
-        id === this.tabs.active ? this.boardThumb() : (tabById(this.tabs, id) ?? this.tabs.closed.find((c) => c.id === id))?.thumb,
+      thumb: (id) => this.listThumb(id),
       drawThumb: (id) => this.closedBoardThumb(id),
       onVisibilityChange: (open) => {
         document.documentElement.toggleAttribute("data-boards", open);
@@ -392,7 +391,7 @@ export class WhiteyApp implements AppActions {
     this.assets.onLoaded((name) => {
       this.layers.refreshThumbnails(name);
       // A board's pictures load one by one; its own little picture is drawn again once they settle.
-      if (this.boardsPanel.open && referencedAssets(this.editor.items).includes(name)) this.pictureSoon();
+      if (this.boardsPanel.showing && referencedAssets(this.editor.items).includes(name)) this.pictureSoon();
     });
     this.renderer.onPicturesLost = () => this.layers.refreshAllThumbnails();
     this.fonts.onChange(() => {
@@ -628,36 +627,58 @@ export class WhiteyApp implements AppActions {
     return thumbnailDataUrl(this.renderer, this.editor.items, 240, 160, paperColor(this.editor.look));
   }
 
+  /** The picture of the board on screen in the Boards list, and what it shows. */
+  private livePicture: { id: string; items: readonly Item[]; look: unknown; url: string | undefined } | null = null;
   private pictureTimer: ReturnType<typeof setTimeout> | undefined;
-  private pictureCost = 0;
+  private pictureRun = 0;
 
-  /**
-   * With the Boards list open, the picture of the board on screen follows a
-   * moment after she stops drawing. A board that is slow to draw waits longer.
-   */
-  private pictureSoon(): void {
+  /** The last picture right away; a newer one follows when the board has changed. */
+  private listThumb(id: string): string | undefined {
+    const tab = tabById(this.tabs, id) ?? this.tabs.closed.find((c) => c.id === id);
+    if (id !== this.tabs.active) return tab?.thumb;
+    const live = this.livePicture?.id === id ? this.livePicture : null;
+    if (live?.items !== this.editor.items || live.look !== this.editor.look) this.pictureSoon(100);
+    return live ? live.url : tab?.thumb;
+  }
+
+  /** With the Boards list on screen, the picture of the board follows a moment after she stops drawing. */
+  private pictureSoon(wait = 800): void {
     clearTimeout(this.pictureTimer);
-    if (!this.boardsPanel.open) return;
-    this.pictureTimer = setTimeout(() => {
-      if (this.input.busy || this.switching) return this.pictureSoon();
-      const start = performance.now();
-      this.boardsPanel.refreshPicture(this.tabs.active);
-      this.pictureCost = performance.now() - start;
-    }, Math.min(8000, 800 + this.pictureCost * 20));
+    const run = ++this.pictureRun;
+    this.pictureTimer = setTimeout(async () => {
+      if (!this.boardsPanel.showing || this.switching) return;
+      const { items, look } = this.editor;
+      const id = this.tabs.active;
+      const url = await thumbnailInSteps(this.renderer, items, 240, 160, paperColor(look), async () =>
+        await this.calm() && run === this.pictureRun && id === this.tabs.active);
+      if (url === undefined) return;
+      this.livePicture = { id, items, look, url: url ?? undefined };
+      this.boardsPanel.refreshPicture(id);
+    }, wait);
+  }
+
+  /** Waits for the next frame, and for as long as she draws or scrolls the Boards list. False when the list is gone. */
+  private async calm(): Promise<boolean> {
+    do await new Promise<void>((next) => requestAnimationFrame(() => setTimeout(next)));
+    while (this.boardsPanel.showing && (this.input.busy || this.boardsPanel.scrolling));
+    return this.boardsPanel.showing;
   }
 
   /** A picture of a closed board that has none, such as one found from its file. Only reads the file. */
-  private async closedBoardThumb(id: string): Promise<string | undefined> {
+  private async closedBoardThumb(id: string): Promise<string | null | undefined> {
     try {
+      if (!(await this.calm())) return undefined;
       const { main, previous } = await this.platform.loadWorkspace(id);
       const json = main ?? previous;
-      if (!json) return undefined;
+      if (!json || !(await this.calm())) return json ? undefined : null;
       const { doc } = parseDocument(json);
-      await this.assets.preview(referencedAssets(doc.items), () => true);
-      return thumbnailDataUrl(this.renderer, doc.items, 240, 160, paperColor(doc.look ?? DEFAULT_LOOK));
+      const photos = referencedAssets(doc.items);
+      if (!(await this.assets.preview(photos, () => this.boardsPanel.showing)) &&
+          photos.some((name) => !this.assets.isMissing(name) && !this.assets.bitmap(name))) return undefined;
+      return await thumbnailInSteps(this.renderer, doc.items, 240, 160, paperColor(doc.look ?? DEFAULT_LOOK), () => this.calm());
     } catch (err) {
       console.warn("no picture for a closed board", id, err);
-      return undefined;
+      return null;
     }
   }
 

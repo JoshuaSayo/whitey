@@ -31,8 +31,8 @@ export interface BoardsHooks {
   putAway(id: string, away: boolean): void;
   unsaved(id: string): boolean;
   thumb(id: string): string | undefined;
-  /** Draw a picture of a board that has none yet, from its file. */
-  drawThumb(id: string): Promise<string | undefined>;
+  /** Draw a picture of a board that has none yet, from its file. Null when there is nothing to show, undefined to try again later. */
+  drawThumb(id: string): Promise<string | null | undefined>;
   onVisibilityChange(open: boolean): void;
 }
 
@@ -72,6 +72,7 @@ export class BoardsPanel {
   private query = "";
   private editing: Editing | null = null;
   private pictures = new Map<string, string | undefined>();
+  private scrolledAt = -Infinity;
   /** Pictures drawn from board files; null when there is nothing to show. */
   private drawn = new Map<string, string | null>();
   private toDraw: string[] = [];
@@ -116,6 +117,16 @@ export class BoardsPanel {
 
   get open(): boolean {
     return !this.panel.hidden;
+  }
+
+  /** The list is on screen, as the panel or as the phone's sheet. */
+  get showing(): boolean {
+    return this.target() !== null;
+  }
+
+  /** The list moved a moment ago. Drawing pictures waits, so it moves smoothly. */
+  get scrolling(): boolean {
+    return performance.now() - this.scrolledAt < 150;
   }
 
   /** The Boards button and its shortcut. */
@@ -241,6 +252,7 @@ export class BoardsPanel {
       });
       const list = document.createElement("div");
       list.className = "bp-list";
+      list.addEventListener("scroll", () => (this.scrolledAt = performance.now()), { passive: true });
       const foot = document.createElement("div");
       foot.className = "bp-foot";
       foot.append(
@@ -452,17 +464,20 @@ export class BoardsPanel {
     pic.replaceChildren(img);
   }
 
-  /** One board at a time, with a pause between, so scrolling stays smooth. */
+  /** One board at a time, and only while the list stands still. */
   private async drawNext(): Promise<void> {
     if (this.drawing) return;
     this.drawing = true;
     try {
       while (this.toDraw.length && this.target()) {
-        const id = this.toDraw.shift()!;
-        if (this.drawn.has(id)) continue;
-        this.drawn.set(id, (await this.hooks.drawThumb(id)) ?? null);
-        this.refreshPicture(id);
         await new Promise((next) => setTimeout(next, 60));
+        if (this.scrolling) continue;
+        const id = this.toDraw.shift();
+        if (!id || this.drawn.has(id)) continue;
+        const thumb = await this.hooks.drawThumb(id);
+        if (thumb === undefined) continue;
+        this.drawn.set(id, thumb);
+        this.refreshPicture(id);
       }
     } finally {
       this.drawing = false;

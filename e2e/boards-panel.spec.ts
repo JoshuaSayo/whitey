@@ -267,3 +267,55 @@ test("a phone on its side: room for the list, and the keyboard hides neither ren
   await expect(sheet.locator(".bp-board")).toHaveCount(1);
   await expect(sheet.locator(".bp-board")).toBeInViewport({ ratio: 0.95 });
 });
+
+test("pictures of crowded boards are drawn in short steps, and wait while the list scrolls", async ({ page: p }) => {
+  await setup(p, { closed: 30 });
+  await p.evaluate(() => {
+    const brushes = ["leaves", "watercolor", "rough-ink", "charcoal"];
+    for (let b = 0; b < 30; b++) {
+      const at = "whitey.board.past" + b;
+      const doc = JSON.parse(localStorage.getItem(at)!);
+      doc.version = 20;
+      doc.items = Array.from({ length: 60 }, (_, i) => ({
+        id: "s" + i, type: "stroke", color: "#2f6f4f", width: 30, brush: brushes[i % 4],
+        points: Array.from({ length: 40 }, (_, n) => [n * 25, i * 14 + Math.sin(n / 3) * 40, 0.5]).flat(),
+      }));
+      localStorage.setItem(at, JSON.stringify(doc));
+    }
+  });
+  await open(p);
+  const list = panel(p).locator(".bp-list");
+  const pictures = panel(p).locator(".bp-board.loose img");
+  const steps = await p.evaluate(async () => {
+    const whitey = (window as any).whitey;
+    const renderer = whitey.renderer;
+    const real = renderer.drawItem;
+    // How many lines one step draws, whatever this computer's speed.
+    let inStep = 0;
+    let most = 0;
+    renderer.drawItem = function (...args: unknown[]) {
+      if (!(args[0] as CanvasRenderingContext2D).canvas.isConnected) {
+        if (!inStep++) setTimeout(() => (inStep = 0));
+        most = Math.max(most, inStep);
+      }
+      return real.apply(this, args);
+    };
+    const el = document.querySelector("#boards-panel .bp-list")!;
+    const shown = () => document.querySelectorAll("#boards-panel .bp-board.loose img").length;
+    await new Promise((r) => setTimeout(r, 200));
+    const before = shown();
+    for (let i = 0; i < 25; i++) {
+      el.scrollTop += 9;
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    const during = shown() - before;
+    while (shown() < 4) await new Promise((r) => setTimeout(r, 50));
+    return { during, most };
+  });
+  // One that was nearly done may still finish.
+  expect(steps.during).toBeLessThanOrEqual(1);
+  expect(steps.most).toBeLessThan(60);
+  await expect(pictures.first()).toBeVisible();
+  await list.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(panel(p).locator("[data-board=past29] img")).toHaveCount(1, { timeout: 20_000 });
+});
