@@ -122,30 +122,35 @@ test("dragging a selected word or dropping something on the board keeps what was
 });
 
 test("words stay where they are when typing starts", async ({ page }) => {
-  await open(page, [table({ header: undefined })]);
+  await open(page, [table({ header: undefined }), { id: "n", type: "note", x: 650, y: 260, w: 220, h: 140, text: "Pack", color: "#fff1a6", fontSize: 40 }]);
   await page.addStyleTag({ content: "#note-editor { caret-color: transparent !important; outline: none !important }" });
-  // The middle of the word "Pack", without the cell's frame.
-  const look = async () => {
-    const png = await page.screenshot({ clip: { x: 328, y: 303, width: 60, height: 24 } });
-    return page.evaluate(async (src) => {
+  // The word "Pack", without the frame around it.
+  const look = async (x: number, y: number, height: number) => {
+    const png = await page.screenshot({ clip: { x, y, width: 60, height } });
+    return page.evaluate(async ({ src, height }) => {
       const img = new Image();
       img.src = src;
       await img.decode();
       const c = document.createElement("canvas").getContext("2d")!;
       c.drawImage(img, 0, 0);
-      const { data } = c.getImageData(0, 0, 60, 24);
-      const rows = [...Array(24).keys()].filter((y) => [...Array(60).keys()].some((x) => data[(y * 60 + x) * 4] < 140));
+      const { data } = c.getImageData(0, 0, 60, height);
+      const rows = [...Array(height).keys()].filter((y) => [...Array(60).keys()].some((x) => data[(y * 60 + x) * 4] < 140));
       return [rows[0], rows[rows.length - 1]];
-    }, `data:image/png;base64,${png.toString("base64")}`);
+    }, { src: `data:image/png;base64,${png.toString("base64")}`, height });
   };
-  const before = await look();
   await page.evaluate(() => (window as any).whitey.editor.setTool("lasso"));
-  await page.mouse.dblclick(420, 315);
-  await expect(typing(page)).toHaveValue("Pack");
-  await page.waitForTimeout(150);
-  const after = await look();
-  expect(Math.abs(after[0] - before[0])).toBeLessThanOrEqual(1);
-  expect(Math.abs(after[1] - before[1])).toBeLessThanOrEqual(1);
+  for (const [x, y, height, at] of [[328, 303, 24, 420], [668, 266, 66, 800]] as const) {
+    const before = await look(x, y, height);
+    expect(before[1] - before[0]).toBeGreaterThan(5);
+    await page.mouse.dblclick(at, 315);
+    await expect(typing(page)).toHaveValue("Pack");
+    await page.waitForTimeout(150);
+    const after = await look(x, y, height);
+    expect(Math.abs(after[0] - before[0])).toBeLessThanOrEqual(1);
+    expect(Math.abs(after[1] - before[1])).toBeLessThanOrEqual(1);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+  }
 });
 
 test("tapping another cell while typing goes there, and rows grow with the words", async ({ page }) => {

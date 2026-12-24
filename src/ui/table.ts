@@ -107,8 +107,9 @@ export class TableTools {
     const tl = worldToScreen(this.ed.view, box.x, box.y);
     const s = this.ta.style;
     s.font = words.font;
+    // Without a unit: Android's font size setting would make a height in pixels bigger.
+    s.lineHeight = String((shown.fontSize * TABLE_LINE) / parseFloat(s.fontSize));
     s.fontSize = `${parseFloat(s.fontSize) * zoom}px`;
-    s.lineHeight = `${shown.fontSize * TABLE_LINE * zoom}px`;
     s.left = `${tl.x}px`;
     s.top = `${tl.y}px`;
     s.width = `${box.w * zoom}px`;
@@ -125,16 +126,17 @@ export class TableTools {
   }
 
   /**
-   * A text box centers a font's whole height on its line, in whole pixels. The board centers the letters.
+   * A text box centers a font's whole height on its line, in whole pixels. The board centers the letters
+   * in a table, and puts their top at the start of the line in a note.
    * This is how much lower the text box has to sit, so the words don't jump.
    */
-  private lift(font: string, line: number): number {
+  lift(font: string, line: number, baseline: "middle" | "top" = "middle"): number {
     this.measure.font = font;
-    this.measure.textBaseline = "middle";
-    const middle = this.measure.measureText("x").fontBoundingBoxAscent;
+    this.measure.textBaseline = baseline;
+    const drawn = this.measure.measureText("x").fontBoundingBoxAscent;
     this.measure.textBaseline = "alphabetic";
     const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = this.measure.measureText("x");
-    return line / 2 + up - middle - (Math.floor((line - up - down) / 2) + up) || 0;
+    return (baseline === "middle" ? line / 2 : 0) + up - drawn - (Math.floor((line - up - down) / 2) + up) || 0;
   }
 
   /** Save the typed words as one undo step. */

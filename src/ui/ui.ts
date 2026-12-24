@@ -41,7 +41,7 @@ import type { PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeItem, ShapeKin
 import { canFlip } from "../model/geometry";
 import { typedUrl } from "../model/links";
 import type { Renderer } from "../render/renderer";
-import { lineHandles, notePadding, rotateHandle, TEXT_LINE } from "../render/renderer";
+import { lineHandles, NOTE_FONT, notePadding, rotateHandle, TEXT_LINE } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
 import { actionForCombo, comboFromEvent, isFunctionKey } from "../model/keybinds";
 import { keymap } from "./keymap";
@@ -2783,7 +2783,9 @@ export class WhiteyUI {
       ta.style.width = `${note.w * v.zoom}px`;
       ta.style.height = `${note.h * v.zoom}px`;
       ta.style.padding = `${notePadding(note) * v.zoom}px`;
-      ta.style.paddingTop = `${(notePadding(note) + photoSpace(note, notePadding(note))) * v.zoom}px`;
+      const size = note.fontSize * v.zoom;
+      const lift = this.tables.lift(`${size}px ${NOTE_FONT}`, size * TEXT_LINE, "top");
+      ta.style.paddingTop = `${Math.max(0, (notePadding(note) + photoSpace(note, notePadding(note))) * v.zoom + lift)}px`;
       ta.style.color = "";
       ta.style.fontFamily = "";
       ta.style.lineHeight = "";

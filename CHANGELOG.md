@@ -8,6 +8,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 - Add, move or delete rows and columns, and drag a line to change a size. Give a cell, a row, a column or the whole table a color, bold letters or another alignment.
 - Tables can look hand-drawn too, with wobbly lines and handwriting. Select one and tap Hand-drawn.
 - Copy cells from Excel or Google Sheets, or a Markdown table, and paste them on the board to get a table.
+- Words in a sticky note no longer move when you start typing, and dragging a selected word no longer leaves a copy of it on the board.
 - Boards you save with this version need this version or later. Update your other devices before moving boards to them.
 
 ## 0.2.11
