@@ -2,7 +2,7 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
-## Next
+## 0.2.12
 
 - Add tables to your boards. Choose Table in the Shapes menu, or in Add on a phone, and start typing. Tab goes to the next cell, and rows grow to fit your words.
 - Add, move or delete rows and columns, and drag a line to change a size. Give a cell, a row, a column or the whole table a color, bold letters or another alignment.

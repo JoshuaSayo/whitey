@@ -27,7 +27,7 @@ const path = require("node:path");
       const note = (id, text, y, color) => ({
         type:"note", frameId:"todo", id, text, x:829, y, w:232, h:145, fontSize:20, color,
       });
-      localStorage.setItem("whitey.workspace", JSON.stringify({format:"whitey", version:21, view:{x:0,y:0,zoom:1}, items:[
+      localStorage.setItem("whitey.workspace", JSON.stringify({format:"whitey", version:22, view:{x:0,y:0,zoom:1}, items:[
         frame("trip", "A day in Japan", 49, 723, 1),
         frame("todo", "Travel checklist", 799, 294, 2),
         step("train", "rect", 78, 326, 144, 98, "#9b5118", "Leave Tokyo"),
@@ -78,5 +78,35 @@ const path = require("node:path");
     await page.evaluate(() => window.whitey.editor.selectExact(["lake"]));
     await page.waitForFunction(() => window.whitey.editor.items.filter(it => it.sketch).length === 7);
     await shot("drawn");
+    // Two tables pasted the way she would from Excel, then styled: one clean, one hand-drawn.
+    await page.evaluate(() => {
+      const ed = window.whitey.editor;
+      ed.commit([], "Start on the tables");
+      ed.setTool("lasso");
+    });
+    const paste = async rows => {
+      await page.evaluate(text => {
+        const data = new DataTransfer();
+        data.setData("text/plain", text);
+        document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData:data, bubbles:true, cancelable:true }));
+      }, rows.map(row => row.join("\t")).join("\n"));
+      await page.waitForFunction(() => window.whitey.editor.selectedTable());
+    };
+    const style = (x, y, color, cols, fills) => page.evaluate(({ x, y, color, cols, fills }) => {
+      const ed = window.whitey.editor, t = ed.selectedTable();
+      const next = { ...t, color, fontSize:22, cols, w:cols.reduce((a, b) => a + b), header:true, cells:t.cells.map((cells, row) => cells.map((c, col) => {
+        const fill = fills[row + "," + col];
+        return { ...c, ...(fill ? { fill } : {}), ...(col === cols.length - 1 ? { align:"right" } : {}) };
+      })) };
+      const fitted = ed.refitTable(next, t);
+      ed.patchItem(t.id, () => ({ ...fitted, x, y }), "Style the table");
+    }, { x, y, color, cols, fills });
+    await paste([["Day","Plan","Bring","Cost"],["Friday","Night train to Kyoto","Tickets, neck pillow","¥13,900"],["Saturday","Temples in the morning, then tea by the river","Comfortable shoes","¥2,400"],["Sunday","Sketch at the market and take the train home","Sketchbook, pens","¥14,600"]]);
+    await style(96, 160, "#7551c3", [140, 440, 240, 140], { "1,0":"#ffe398", "2,0":"#aee8d1", "3,0":"#cfe4ff" });
+    await paste([["Pack","Who","Done"],["Camera and charger","Yuki","Yes"],["Snacks for the train","Ren","Not yet"]]);
+    await style(276, 475, "#287b67", [320, 130, 150], { "1,2":"#aee8d1", "2,2":"#ffd6bf" });
+    await page.locator("#contextbar").getByRole("button", { name:"Hand-drawn", exact:true }).click();
+    await page.evaluate(() => { const ed = window.whitey.editor; ed.selectExact([]); ed.setTool("pen"); });
+    await shot("table");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

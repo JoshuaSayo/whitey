@@ -1,6 +1,6 @@
 # Testing
 
-## Tables · 2026-12-24
+## Whitey 0.2.12 · Tables · 2026-12-24
 
 - `src/model/table.test.ts` covers rows, columns, styles, geometry, reading spreadsheet cells and Markdown, saving and damaged tables. `e2e/tables.spec.ts` adds tables from Shapes and from Add on a phone, types with Tab and by tapping cells, resizes, pastes, undoes, reloads, finds, and exports SVG and PDF.
 - Clean and hand-drawn tables were looked at on the desktop and phone layouts.
@@ -13,7 +13,8 @@
 - **The review's changes on the PC**, build 3fceb83: placing the cursor and selecting words passed in a cell, a note and a text box, as did resizing a table made at 1600% and choosing a style twice. The big table's side handle runs at 38 to 45 frames per second, or 26 to 30 hand-drawn, with no pause over 64 ms.
 - **The same build on the Xiaomi**, with simulated touches: words stay visible sideways with the keyboard open, letters keep their size at 100% and 200% with the phone's larger font size, and Table sits beside Link. The side handle runs at 32 to 35 frames per second (24 to 28 hand-drawn, longest pause 169 ms), a row line at 51 to 59. All 169 boards were unchanged.
 - **Found there and changed since:** dragging a selected word left a copy on the board, and in a cell it lost the words just typed. Words moved down when typing started: 1 to 7 pixels at 100% on the phone in cells, because its font size setting also stretched the lines, and 5 in notes, on every device. Browser tests cover the dragging, and words staying in place in a cell and a note.
-- **Not tested yet:** those last changes on both devices, a pen, a real finger, pasting from the phone's own clipboard, and Google Sheets.
+- **Those last changes on the PC**, build 59f26cf: dragging a word in a cell, a note or a text box leaves no copy and keeps the typing, a picture or text dropped while typing lands on the board with the typed words saved (simulated drops), and words move at most 1 pixel in cells and notes at 100% and 200%. All 184 boards were unchanged.
+- **Not tested yet:** those last changes on the Xiaomi, a pen, a real finger, pasting from the phone's own clipboard, and Google Sheets.
 
 ## Whitey 0.2.11 · Speed and closer brushes · 2026-12-24
 
