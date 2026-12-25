@@ -71,6 +71,10 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 
 **Excalidraw** · Open an `.excalidraw` drawing, or one from Obsidian's Excalidraw plugin, in a new tab as shapes you can edit. Add Excalidraw's shape libraries to My Stuff and use them as stickers on any board.
 
+<p align="center">
+  <a href="https://whitey-app.vercel.app/#plan"><img src="website/media/plan-excalidraw.jpg" width="720" alt="An Excalidraw drawing opened in Whitey: Mount Fuji, a sun, a train and labeled boxes for a day trip"></a>
+</p>
+
 **Quick edits** · Double-tap an empty spot with the lasso to type there. To make things match, copy the style of one shape, line, text box, sticky note or table and paste it onto others.
 
 <p align="center">

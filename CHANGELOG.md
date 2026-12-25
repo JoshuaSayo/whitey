@@ -2,7 +2,7 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
-## Unreleased
+## 0.2.16
 
 - Open Excalidraw drawings in Whitey: choose Menu > Open and pick the file, or drop it on the board. It opens in a new tab as normal shapes, words, arrows and pen lines, and your Excalidraw file stays as it is. Drawings from Obsidian's Excalidraw plugin open too, without their pictures.
 - If something couldn't come along, Whitey tells you what.

@@ -151,5 +151,38 @@ const path = require("node:path");
     await page.evaluate(texts => localStorage.setItem("whitey.e2e.ink", JSON.stringify({ texts })), texts);
     await page.getByRole("button", { name:"Put 340 · 150 · 280 in table" }).waitFor({ timeout:5000 });
     await shot("pen");
+    // An original drawing in Excalidraw's file format, opened the way a visitor would.
+    const base = { angle:0, strokeColor:"#1e1e1e", backgroundColor:"transparent", fillStyle:"solid", strokeWidth:2, strokeStyle:"solid", roughness:1, opacity:100, groupIds:[], roundness:null };
+    const elements = [];
+    const add = (type, x, y, width, height, more = {}) => elements.push({ ...base, type, id:"e" + elements.length, seed:elements.length * 97 + 11, x, y, width, height, ...more });
+    const outline = (x, y, points, color, more = {}) => add("line", x, y, 0, 0, { points:[...points, points[0]], backgroundColor:color, roundness:{ type:2 }, ...more });
+    const box = (x, y, w, h, color, text, more = {}) => {
+      const id = "e" + elements.length;
+      add("rectangle", x, y, w, h, { backgroundColor:color, roundness:{ type:3 }, ...more });
+      add("text", x + 20, y + h / 2 - 12, w - 40, 25, { text, originalText:text, fontSize:24, fontFamily:5, textAlign:"center", verticalAlign:"middle", containerId:id });
+      return id;
+    };
+    const arrow = (x, y, w, from, to) => add("arrow", x, y, w, 0, { points:[[0,0],[w,0]], endArrowhead:"arrow", startBinding:{ elementId:from }, endBinding:{ elementId:to } });
+    add("ellipse", 800, 10, 110, 110, { backgroundColor:"#ffc9c9", strokeColor:"#e03131" });
+    outline(230, 330, [[0,0],[130,-90],[230,-230],[290,-280],[360,-275],[420,-220],[530,-85],[680,0]], "#a5d8ff", { roundness:null });
+    outline(460, 100, [[0,0],[60,-50],[130,-45],[190,10],[150,45],[120,20],[85,60],[55,22],[20,45]], "#ffffff", { roundness:null });
+    outline(70, 120, [[0,30],[30,0],[70,5],[105,-15],[140,10],[180,30],[140,50],[40,50]], "#e7f5ff");
+    outline(900, 190, [[0,30],[30,0],[70,5],[105,-15],[140,10],[180,30],[140,50],[40,50]], "#e7f5ff");
+    add("rectangle", 90, 330, 900, 14, { backgroundColor:"#b2f2bb", strokeColor:"#2f9e44" });
+    for (const [n, x] of [170, 390, 610].entries()) {
+      add("rectangle", x, 252, 205, 66, { backgroundColor:n === 2 ? "#ffd43b" : "#ffec99", roundness:{ type:3 } });
+      for (let i = 0; i < 4; i++) add("rectangle", x + 16 + i * 46, 266, 32, 24, { backgroundColor:"#d0ebff", strokeWidth:1 });
+      for (const w of [30, 150]) add("ellipse", x + w, 308, 24, 24, { backgroundColor:"#495057" });
+    }
+    const a = box(110, 400, 220, 84, "#d0bfff", "Catch the 9:00");
+    const b = box(430, 400, 220, 84, "#ffd8a8", "Lunch by the lake", { fillStyle:"hachure" });
+    const c = box(750, 400, 220, 84, "#b2f2bb", "Home by dinner");
+    arrow(330, 442, 100, a, b);
+    arrow(650, 442, 100, b, c);
+    const [picker] = await Promise.all([page.waitForEvent("filechooser"), page.evaluate(() => void window.whitey.openBoard())]);
+    await picker.setFiles({ name:"Day at Mount Fuji.excalidraw", mimeType:"application/json", buffer:Buffer.from(JSON.stringify({ type:"excalidraw", version:2, elements, appState:{ viewBackgroundColor:"#ffffff" }, files:{} })) });
+    await page.getByRole("tab", { name:"Day at Mount Fuji" }).waitFor();
+    await page.locator(".toast-msg").first().waitFor({ state:"hidden" }).catch(() => {});
+    await shot("excalidraw");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
