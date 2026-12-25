@@ -137,9 +137,19 @@ class Desktop:
 
     def stop(self):
         # Exercise the real window handler. Do not use Quit as a substitute for save.
+        def closed():
+            return subprocess.call(["pgrep", "-x", "whitey"], stdout=subprocess.DEVNULL) == 1
+
         press_close()
-        wait(lambda: subprocess.call(["pgrep", "-x", "whitey"], stdout=subprocess.DEVNULL) == 1,
-             "the window must close after a successful retry")
+        try:
+            wait(closed, "the first key press closes the window", 6)
+        except TimeoutError:
+            # Xvfb sometimes loses the key. Whitey ignores a second request while it is still working
+            # on the first, so a close that is stuck in the app fails below all the same.
+            print("NOTE the window is still open, pressing the key once more. Active window:",
+                  subprocess.run(["xdotool", "getactivewindow", "getwindowname"], capture_output=True, text=True).stdout.strip())
+            press_close()
+            wait(closed, "the window must close after a successful retry")
         with contextlib.suppress(RuntimeError):
             get(self.url, method="DELETE")
 
