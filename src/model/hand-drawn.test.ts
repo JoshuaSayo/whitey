@@ -85,7 +85,7 @@ describe("hand-drawn shapes", () => {
     expect(canSketch({ ...box, frame: "Scene" })).toBe(false);
     const { sketch: _s, ...clean } = box;
     const old = parseDocument(JSON.stringify({ format: "whitey", version: 20, items: [clean], view: { x: 0, y: 0, zoom: 1 } }));
-    expect(old.doc.version).toBe(23);
+    expect(old.doc.version).toBe(24);
     expect(old.doc.items[0]).toEqual(clean);
     for (let i = 0; i < 50; i++) expect(Number.isSafeInteger(newSketch())).toBe(true);
   });

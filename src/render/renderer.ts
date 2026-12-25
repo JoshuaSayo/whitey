@@ -19,6 +19,9 @@ import { branchInk, mapLinks } from "../model/mindmap";
 import { branchState } from "../model/types";
 import { isHidden } from "../model/types";
 import { getStroke } from "perfect-freehand";
+import { ASCENT, EM, type Handwriting } from "../model/handwriting";
+import { keptHandLines, paintHandLine, resetHandLines, type HandLine } from "./handwriting";
+import { isTextProbe } from "./text-probe";
 import type { AssetStore } from "../editor/assets";
 import type { Editor } from "../editor/editor";
 import { dashPattern, dashRuns } from "../model/dash";
@@ -77,6 +80,21 @@ let familyOf: (look: TextLook) => string = (look) => fontStack(look.font);
 export function setTextFamilies(fn: (look: TextLook) => string): void {
   familyOf = fn;
   resetTextLayout();
+}
+
+/** The handwriting a text layer draws with, or null for an ordinary font. The app points this at its FontStore. */
+let handOf: (look: TextLook) => Handwriting | null = () => null;
+export function setHandwriting(fn: typeof handOf): void {
+  handOf = fn;
+}
+
+/** The lines of a text layer in her handwriting, or null for an ordinary font. Leaves its font on `ctx`. */
+export function handText(ctx: CanvasRenderingContext2D, t: TextItem): HandLine[] | null {
+  const hand = handOf(t);
+  if (!hand) return null;
+  const lines = textLines(ctx, t);
+  ctx.font = textFont(t.fontSize, t);
+  return keptHandLines(ctx, hand, t, lines);
 }
 
 /** The CSS font-family list a text layer draws with (its font, or Classic while that loads or is missing). */
@@ -169,6 +187,7 @@ let noteCache = new WeakMap<NoteItem, ReturnType<typeof layoutNote>>();
 export function resetTextLayout(): void {
   layoutCache = new WeakMap();
   noteCache = new WeakMap();
+  resetHandLines();
   resetShapeLabels();
   resetTableLayout();
 }
@@ -1393,7 +1412,9 @@ export function drawText(ctx: CanvasRenderingContext2D, t: TextItem): void {
   const lines = textLines(ctx, t);
   ctx.fillStyle = t.color;
   ctx.font = textFont(t.fontSize, t);
-  if (lettered(t)) return paintLetter(ctx,t,lines,t.fontSize*TEXT_LINE);
+  // A PDF's hidden text is read from ordinary text drawing.
+  const hand = isTextProbe(ctx) ? null : handText(ctx, t);
+  if (lettered(t)) return paintLetter(ctx,t,lines,t.fontSize*TEXT_LINE,hand);
   ctx.textBaseline = "top";
   const align = t.align ?? "left";
   ctx.textAlign = align;
@@ -1401,6 +1422,12 @@ export function drawText(ctx: CanvasRenderingContext2D, t: TextItem): void {
   const lh = t.fontSize * TEXT_LINE;
   // Half the extra line height above the first line, like CSS line-height.
   let y = t.y + (lh - t.fontSize) / 2;
+  if (hand) {
+    const left = (l: HandLine) => (align === "center" ? x - l.width / 2 : align === "right" ? x - l.width : x);
+    hand.forEach((line, i) => paintHandLine(ctx, line, left(line), y + i * lh + (ASCENT / EM) * t.fontSize, t));
+    ctx.textAlign = "left";
+    return;
+  }
   for (const line of lines) {
     ctx.fillText(line, x, y);
     y += lh;

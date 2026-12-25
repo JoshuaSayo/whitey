@@ -1,5 +1,14 @@
 # Testing
 
+## Unreleased · Handwriting fonts · 2026-12-25
+
+- `src/model/handwriting.test.ts` covers the font file and reading the strokes back, damaged files, equal room for every version, the random look (no version twice in a row, the same each time, none when neat, kept on words that weren't touched), format 24 and copying styles. `e2e/handwriting.spec.ts` writes letters with a mouse, uses the font, exports SVG and PDF, changes the slider, shuffles, edits the words, reloads, changes a letter with one Undo, and covers a closed window and an added character at a phone size.
+- **The font file** opened in Chromium, and fontTools read every table and saved it again.
+- **By eye in Chromium**, with letters made by a program: the writing window on a desktop and a phone upright and sideways, text while typing and after, bold, italic, turned and right-aligned text, emoji, Japanese, speech bubbles, a sound effect, and an SVG export.
+- **Speed:** 40 text boxes with 8,600 handwritten letters in view took about 0.09 s per frame while panning in a browser without graphics acceleration. The same letters as pen ink took 0.11 s, and Caveat 0.02 s.
+- In the Linux container: typecheck, 870 unit tests and 558 browser tests passed. After that, drawing small letters was made faster, and the unit tests and the 16 font and handwriting browser tests passed again. No Rust code changed; `cargo fmt` passed, and Clippy and the Rust tests were left to GitHub because the container lacks WebKitGTK.
+- **Not tested yet:** a person's handwriting, a real pen or finger, Windows and Android.
+
 ## Whitey 0.2.16 · Excalidraw drawings and libraries · 2026-12-25
 
 - `src/model/excalidraw.test.ts` covers shapes, labels, arrows, fills, ink, pictures, both library versions, Obsidian notes, script links, damaged files, and free-form outlines (picking, flipping, resizing, repair). `e2e/excalidraw.spec.ts` opens a drawing, reloads it, drops one, refuses other files, adds a library twice on a desktop and a phone size, and fills and empties a shape. The drawing in the tests was written by hand.

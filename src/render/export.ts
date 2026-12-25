@@ -18,10 +18,12 @@ import { FORMAT_INFO, supportsTransparency, type ExportBackground, type ExportFo
 import { connectorPath } from "../model/connector-path";
 import { buildPdf, pdfPageSize } from "../model/pdf";
 import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TableItem, TextItem } from "../model/types";
+import { ASCENT, EM } from "../model/handwriting";
+import { BOLD, type HandLine } from "./handwriting";
 import { fitTable, tableSvg } from "./table";
 import { photoHeight } from "../model/edge";
 import { notePadding } from "./renderer";
-import { HIGHLIGHT_ALPHA, NOTE_FONT, PAPER, TEXT_FONT, TEXT_LINE, clampLines, noteFill, noteLayout, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
+import { HIGHLIGHT_ALPHA, NOTE_FONT, PAPER, TEXT_FONT, TEXT_LINE, clampLines, handText, noteFill, noteLayout, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
 import { itemBBox, itemRotation, localBox, shapeVertices, unionBBox } from "../model/geometry";
 import { CARD_TEXT_H, CARD_W, siteName } from "../model/links";
 
@@ -170,6 +172,18 @@ export async function exportBytes(job: ExportJob): Promise<Uint8Array> {
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const num = (n: number) => String(Math.round(n * 100) / 100);
 
+/** outlineToPath, as SVG. */
+function outlineSvg(o: number[][]): string {
+  if (o.length < 2) return "";
+  let d = `M${num(o[0][0])} ${num(o[0][1])}`;
+  for (let i = 1; i < o.length; i++) {
+    const [x0, y0] = o[i];
+    const [x1, y1] = o[(i + 1) % o.length];
+    d += `Q${num(x0)} ${num(y0)} ${num((x0 + x1) / 2)} ${num((y0 + y1) / 2)}`;
+  }
+  return `${d}Z`;
+}
+
 function strokeSvg(s: StrokeItem): string {
   const p = s.points;
   const see = s.opacity !== undefined && s.opacity < 1 ? ` fill-opacity="${num(s.opacity)}"` : "";
@@ -178,17 +192,7 @@ function strokeSvg(s: StrokeItem): string {
     return `<circle cx="${num(p[0])}" cy="${num(p[1])}" r="${num(r)}" fill="${esc(s.color)}"${see}/>`;
   }
   // The same smooth outlines as on screen (one per dash for dashed ink): quadratic curves through the midpoints.
-  let d = "";
-  for (const o of strokeOutlines(s, true)) {
-    if (o.length < 2) continue;
-    d += `M${num(o[0][0])} ${num(o[0][1])}`;
-    for (let i = 1; i < o.length; i++) {
-      const [x0, y0] = o[i];
-      const [x1, y1] = o[(i + 1) % o.length];
-      d += `Q${num(x0)} ${num(y0)} ${num((x0 + x1) / 2)} ${num((y0 + y1) / 2)}`;
-    }
-    d += "Z";
-  }
+  const d = strokeOutlines(s, true).map(outlineSvg).join("");
   if (!d) return "";
   return s.highlight
     ? `<path d="${d}" fill="${esc(s.color)}" fill-opacity="${HIGHLIGHT_ALPHA}" style="mix-blend-mode:multiply"/>`
@@ -336,6 +340,8 @@ function textSvg(t: TextItem): string {
   const anchor = align === "center" ? "middle" : align === "right" ? "end" : "start";
   const x = align === "center" ? t.x + t.w / 2 : align === "right" ? t.x + t.w : t.x;
   const lh = t.fontSize * TEXT_LINE;
+  const written = handText(measureCtx(), t);
+  if (written) return handSvg(t, written);
   let body = "";
   lines.forEach((line, i) => {
     const y = t.y + (lh - t.fontSize) / 2 + i * lh;
@@ -343,6 +349,25 @@ function textSvg(t: TextItem): string {
   });
   const style = `${t.bold ? ` font-weight="700"` : ""}${t.italic ? ` font-style="italic"` : ""}`;
   return `<g fill="${esc(t.color)}" font-family="${esc(textFamily(t))}" font-size="${num(t.fontSize)}" text-anchor="${anchor}"${style}>${body}</g>`;
+}
+
+/** Text in a handwriting font: outlines, so it looks the same without the font. */
+function handSvg(t: TextItem, lines: HandLine[]): string {
+  const lh = t.fontSize * TEXT_LINE;
+  let d = "", words = "";
+  lines.forEach((line, i) => {
+    const left = t.x + (t.align === "center" ? (t.w - line.width) / 2 : t.align === "right" ? t.w - line.width : 0);
+    const base = t.y + (lh - t.fontSize) / 2 + i * lh + (ASCENT / EM) * t.fontSize;
+    for (const p of line.pieces) {
+      const [a, b, c, e, x, y] = p.matrix;
+      if (p.text) words += `<text transform="matrix(${[a, b, c, e].map((n) => +n.toFixed(4)).join(" ")} ${num(left + x)} ${num(base + y)})" xml:space="preserve">${esc(p.text)}</text>`;
+      else for (const o of p.outlines!) d += outlineSvg(o.map(([px, py]) => [a * px + c * py + left + x, b * px + e * py + base + y]));
+    }
+  });
+  const bold = t.bold ? ` stroke="${esc(t.color)}" stroke-width="${num(BOLD * t.fontSize)}" stroke-linejoin="round"` : "";
+  const look = `${t.bold ? ` font-weight="700"` : ""}${t.italic ? ` font-style="italic"` : ""}`;
+  return `<g fill="${esc(t.color)}" role="img" aria-label="${esc(t.text)}"><path d="${d}"${bold}/>` +
+    `${words && `<g font-family="${esc(textFamily(t))}" font-size="${num(t.fontSize)}"${look}>${words}</g>`}</g>`;
 }
 
 function imageSvg(im: ImageItem, assets: Record<string, string>): string {

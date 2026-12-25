@@ -1,4 +1,5 @@
 import { screenToWorld, worldToScreen } from "../editor/camera";
+import { carryLook } from "../model/handwriting";
 import { BUILTIN_FONTS, CLASSIC } from "../model/fonts";
 import { bboxIntersects, inflate, itemBBox } from "../model/geometry";
 import { newId } from "../model/ids";
@@ -54,10 +55,7 @@ function makeLetter(d: StudioDeps, kind: LetterKind, at: Vec, body: string, acto
   const sound = soundFor(body),
     look = soundLooks[sound];
   const face = actor
-    ? {
-        font: actor.font === CLASSIC ? undefined : actor.font,
-        fontName: d.fonts?.library.find((f) => f.file === actor.font)?.name,
-      }
+    ? (d.fonts?.textFont(actor.font) ?? (actor.font === CLASSIC ? {} : { font: actor.font }))
     : effect
       ? { font: "caveat" }
       : d.fonts?.newTextFont();
@@ -223,14 +221,17 @@ export function editLetter(d: StudioDeps, kind: LetterKind, original?: TextItem)
       for (const k of numbers) l[k] = +input(k).value;
       for (const k of ["paper", "edge", "shadow"] as const) l[k] = input(k).value;
       const size = Math.max(2, Math.min(3000, Number(input("size").value) || 24));
+      const text = words.value || words.placeholder;
+      const written = d.fonts?.textFont(face.value);
       const base = {
         ...t,
-        text: words.value || words.placeholder,
+        text,
+        hand: written?.hand && (t.font === font && t.hand ? carryLook(t.hand, t.text, text) : written.hand),
         letter: l,
         fontSize: size,
         color: input("ink").value,
         font,
-        fontName: d.fonts?.library.find((f) => f.file === font)?.name,
+        fontName: written?.fontName,
         rot: (+input("tilt").value * Math.PI) / 180 || undefined,
       };
       t = fit(d, base, p, size * Number(input("wrap").value));

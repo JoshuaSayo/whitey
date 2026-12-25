@@ -36,6 +36,7 @@ import { AssetStore } from "./editor/assets";
 import { FontStore } from "./editor/fonts";
 import { CLASSIC, type FontEntry } from "./model/fonts";
 import { addFontFiles, pickFontFiles } from "./ui/fonts";
+import { makeHandwriting } from "./ui/handwriting";
 import videoLicense from "../node_modules/mediabunny/LICENSE?raw";
 import roughLicense from "../node_modules/roughjs/LICENSE?raw";
 import lzLicense from "../node_modules/lz-string/LICENSE?raw";
@@ -94,7 +95,7 @@ import { DEFAULT_LOOK, isHidden, type BBox, type BoardLook, type Item, type Vec,
 import { sanitizeFavorites } from "./model/pens";
 import { sanitizeSteady } from "./model/steady";
 import type { BoardFileRef, PickedArchive, Platform, Settings, UpdateInfo } from "./platform/platform";
-import { Renderer, setTextFamilies } from "./render/renderer";
+import { Renderer, setHandwriting, setTextFamilies } from "./render/renderer";
 import { LinkController } from "./ui/links";
 import { importPdf } from "./ui/pdf-import";
 import { chooseParts, showLost } from "./ui/excalidraw";
@@ -254,6 +255,7 @@ export class WhiteyApp implements AppActions {
     this.fonts = new FontStore(platform);
     // Text boxes draw in their font once it has loaded (Classic until then, or when it is missing).
     setTextFamilies((t) => this.fonts.stackFor(t));
+    setHandwriting((t) => this.fonts.handOf(t));
     this.renderer = new Renderer(this.editor, board, overlay, this.assets);
     this.links = new LinkController(this.editor, this.assets, platform, {
       toast: (text, ms) => this.ui.toast(text, ms),
@@ -1344,6 +1346,22 @@ export class WhiteyApp implements AppActions {
       9000,
       { label: "Add fonts", run: () => void this.addFonts() },
     );
+  }
+
+  /** Write a handwriting font, or change the one in `file`. Text on this board follows a changed one. */
+  async makeHandwriting(file?: string): Promise<FontEntry | null> {
+    if (file) await this.fonts.load(file);
+    const made = await makeHandwriting(this.ui, this.fonts, file);
+    if (!made) return null;
+    const ed = this.editor;
+    if (file && file !== made.file && !ed.readOnly && ed.items.some((i) => i.type === "text" && i.font === file)) {
+      ed.commit(
+        ed.items.map((i) => (i.type === "text" && i.font === file ? this.renderer.fitText({ ...i, font: made.file, fontName: made.name }) : i)),
+        "Update handwriting",
+      );
+    }
+    this.ui.toast(file ? `Saved ${made.name}` : `Added ${made.name} to your fonts`);
+    return made;
   }
 
   /** Choose font files and add them to her fonts (text bar, Preferences > Fonts). */
@@ -2499,6 +2517,9 @@ export class WhiteyApp implements AppActions {
           customizeToolbar: () => this.ui.startCustomize(),
           fonts: this.fonts,
           addFonts: () => this.addFonts(),
+          makeHandwriting: (file) => {
+            void this.makeHandwriting(file).then(() => this.openPreferences("fonts"));
+          },
           fontsFolder: async () => {
             if (this.platform.mobile || this.platform.kind !== "tauri") return "";
             const dir = await this.platform.dataLocation().catch(() => "");

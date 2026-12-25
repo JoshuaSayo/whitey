@@ -2,6 +2,14 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## Unreleased
+
+- Make a font from your own handwriting. In the font list or in Preferences > Fonts, choose Make a handwriting font, write your letters, numbers and symbols, and type with them in any text box or speech bubble.
+- It looks written, not typed. Letters change a little from word to word, and more so if you write each one two or three times. Tap Handwriting to go from neat to messy, or Shuffle for another version.
+- You don't have to do it all at once. Your letters are kept when you close the window, and the ones you haven't written show in Caveat.
+- Change a letter any time with the pencil in Preferences > Fonts. The text on your board changes with it.
+- Boards you save with this version need this version or later. Update your other devices before moving boards to them.
+
 ## 0.2.16
 
 - Open Excalidraw drawings in Whitey: choose Menu > Open and pick the file, or drop it on the board. It opens in a new tab as normal shapes, words, arrows and pen lines, and your Excalidraw file stays as it is. Drawings from Obsidian's Excalidraw plugin open too, without their pictures.

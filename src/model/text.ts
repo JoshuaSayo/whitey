@@ -1,7 +1,7 @@
 // Pure helpers for styling text layers (size, bold, italic, alignment, color). No DOM.
 
 import { CLASSIC, isFontFile, isFontRef } from "./fonts";
-import type { Item, TextAlign, TextItem } from "./types";
+import type { HandLook, Item, TextAlign, TextItem } from "./types";
 
 /** Font sizes offered in the size list and stepped through by the − and + buttons (like Canva). */
 export const FONT_SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 56, 64, 72, 96, 120, 160] as const;
@@ -23,6 +23,8 @@ export interface TextStylePatch {
   font?: string;
   /** Her font's name, kept on the text box with the font. */
   fontName?: string;
+  /** How a handwriting font varies. Changing the font without it takes it off. */
+  hand?: HandLook;
 }
 
 /** The same text layer with a style patch applied (the same object when nothing changes). */
@@ -50,12 +52,14 @@ export function styleTextItem(t: TextItem, patch: TextStylePatch): TextItem {
   if (patch.font !== undefined && (patch.font === CLASSIC || isFontRef(patch.font))) {
     delete next.font;
     delete next.fontName;
+    if (patch.font !== t.font) delete next.hand;
     if (patch.font !== CLASSIC) {
       next.font = patch.font;
       const name = patch.fontName ?? (t.font === patch.font ? t.fontName : undefined);
       if (isFontFile(patch.font) && name) next.fontName = name;
     }
   }
+  if (patch.hand) next.hand = patch.hand;
   return sameText(t, next) ? t : next;
 }
 
@@ -69,7 +73,10 @@ function sameText(a: TextItem, b: TextItem): boolean {
     !!a.italic === !!b.italic &&
     (a.align ?? "left") === (b.align ?? "left") &&
     a.font === b.font &&
-    a.fontName === b.fontName
+    a.fontName === b.fontName &&
+    a.hand?.seed === b.hand?.seed &&
+    a.hand?.messy === b.hand?.messy &&
+    a.hand?.words === b.hand?.words
   );
 }
 

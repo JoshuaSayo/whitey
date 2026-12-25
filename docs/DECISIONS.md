@@ -939,3 +939,16 @@ Josh wants Excalidraw's users to feel at home in Whitey, and gave the go for ope
 - **No library ships with Whitey.** The public collection is under MIT, but some packs copy existing characters. My Stuff links to Excalidraw's own site instead.
 - **Files are untrusted.** Sizes and counts are limited, links must be http or https, every item passes the same checks as a board file, and SVG pictures are drawn to PNG as images, where scripts can't run.
 - **Obsidian's notes** hold the drawing as LZ-compressed text, so `lz-string` (MIT) was added. Pictures live in other files of the vault and can't be found from one note.
+
+## D127. Fonts from her own handwriting (2026-12-25)
+
+Josh asked for a handwriting font made inside Whitey, realistic, with some randomness, covering letters, numbers and symbols.
+
+- **A real font file.** `src/model/handwriting-file.ts` writes a TrueType font and puts the pen strokes in a private `WHTY` table. It is stored like any added font, so typing, board copies, backups and missing fonts work without new code or a new kind of file.
+- **Drawn from the strokes.** On the board, each letter picks one of the versions she wrote, never the same one twice in a row within a word, with small changes in size, height, slant and place. Real pen pressure sets the thickness. The font file shows the first version of each letter. OpenType's contextual alternates could swap versions but not vary size, slant or position.
+- **Versions of a letter take the same room**, so text wraps the same while typing and after, whichever version shows.
+- **The look is saved, format 24.** A text box keeps a seed and how messy it is (`hand`). Each word has its own number, so correcting or adding a word leaves the others as they were.
+- **Missing letters use Caveat**, then the device's font. She can stop after a few letters and still use the font.
+- **Editing makes a new file** and moves the text on the open board to it, in one Undo step. Other boards keep the version they were made with, because changing boards she can't see could move their lines.
+- **Unsaved letters** stay in the web view's storage until she saves the font.
+- **Not included:** joined-up writing, handwriting fonts on sticky notes and in tables, and a button to export the font for other apps.

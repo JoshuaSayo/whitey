@@ -1,0 +1,168 @@
+import { readFileSync } from "node:fs";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { expect, test, type Page } from "@playwright/test";
+
+// v0.2.17: a font from her own handwriting (D127), written in a window inside Whitey.
+
+const text = (id: string, y: number, extra: object = {}) => ({ id, type: "text", x: 0, y, w: 360, h: 52, text: "lol hill", color: "#26262e", fontSize: 40, ...extra });
+
+async function open(page: Page, items: object[] = [], mobile = false) {
+  await page.addInitScript(([list, phone]) => {
+    if (sessionStorage.getItem("e2e-seeded")) return;
+    sessionStorage.setItem("e2e-seeded", "1");
+    localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
+    localStorage.setItem("whitey.workspace", JSON.stringify({ format: "whitey", version: 24, items: list, view: { x: -100, y: -200, zoom: 1 } }));
+    if (phone) localStorage.setItem("whitey.e2e.mobile", "1");
+  }, [items, mobile] as const);
+  await page.goto("/");
+  await expect(page.locator(".save-state")).toHaveText(/Saved|New board/);
+}
+
+const items = (page: Page) => page.evaluate(() => (window as any).whitey.editor.items as any[]);
+const library = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("whitey.settings")!).fonts ?? []);
+const select = (page: Page, id: string) => page.evaluate((i) => {
+  const ed = (window as any).whitey.editor;
+  ed.setTool("lasso");
+  ed.select([i]);
+}, id);
+
+/** Write one stroke on the pad, as parts of its size. */
+async function stroke(page: Page, ...points: [number, number][]) {
+  const r = (await page.locator(".hw-pad").boundingBox())!;
+  const at = ([x, y]: [number, number]) => [r.x + r.width * x, r.y + r.height * y] as const;
+  await page.mouse.move(...at(points[0]));
+  await page.mouse.down();
+  for (const p of points.slice(1)) await page.mouse.move(...at(p), { steps: 6 });
+  await page.mouse.up();
+}
+const char = (page: Page, c: string) => page.locator(`.hw-chars button[data-char="${c}"]`);
+
+/** Two versions of l, one of h, i and o, saved as "My hand". */
+async function writeFont(page: Page) {
+  await char(page, "l").click();
+  await stroke(page, [0.5, 0.2], [0.5, 0.7]);
+  await page.getByRole("button", { name: "Write another version" }).click();
+  await stroke(page, [0.52, 0.2], [0.48, 0.7], [0.53, 0.7]);
+  await char(page, "o").click();
+  await stroke(page, [0.55, 0.45], [0.45, 0.45], [0.45, 0.7], [0.55, 0.7], [0.55, 0.45]);
+  await char(page, "h").click();
+  await stroke(page, [0.45, 0.2], [0.45, 0.7], [0.45, 0.5], [0.55, 0.5], [0.55, 0.7]);
+  await page.locator(".hw-next").click(); // on to i, which isn't written yet
+  await expect(page.locator(".hw-now strong")).toHaveText("i");
+  await stroke(page, [0.5, 0.45], [0.5, 0.7]);
+  await expect(page.locator('.hw-sets [aria-selected="true"] small')).toHaveText("4/26");
+  await page.locator(".hw-name").fill("My hand");
+  await page.locator(".hw-save").click();
+  await expect(page.locator(".toast-msg", { hasText: "Added My hand to your fonts" })).toBeVisible();
+}
+
+async function useFont(page: Page) {
+  await select(page, "t1");
+  await page.locator("#contextbar .font-pick").click();
+  await page.locator(".popover.font-menu").getByRole("button", { name: "Make a handwriting font…" }).click();
+  await writeFont(page);
+  await expect.poll(async () => (await items(page))[0].hand).toBeTruthy();
+}
+
+async function exportAs(page: Page, format: string) {
+  await page.keyboard.press("Control+Shift+E");
+  const dlg = page.locator("dialog[open]");
+  await dlg.getByRole("radio", { name: format }).click();
+  const download = page.waitForEvent("download");
+  await dlg.getByRole("button", { name: `Export ${format}` }).click();
+  return readFileSync(await (await download).path());
+}
+
+test("letters written in the window become a font, and the text that asked for it uses it", async ({ page }) => {
+  await open(page, [text("t1", 0)]);
+  await useFont(page);
+  const [t] = await items(page);
+  expect(t).toMatchObject({ fontName: "My hand", hand: { messy: 4 } });
+  await expect.poll(() => library(page)).toEqual([{ file: t.font, name: "My hand", hand: true }]);
+
+  // A picture made of outlines, with the words still there for a reader.
+  const svg = (await exportAs(page, "SVG")).toString();
+  expect(svg).toContain('aria-label="lol hill"');
+  expect(svg).not.toMatch(/<text/);
+  const pdf = await getDocument({ data: new Uint8Array(await exportAs(page, "PDF")), verbosity: 0 }).promise;
+  const words = (await (await pdf.getPage(1)).getTextContent()).items.map((i: any) => i.str).join(" ");
+  expect(words).toContain("lol hill");
+});
+
+test("Messy and Shuffle change the look, one word fixed keeps the others, and it stays after a restart", async ({ page }) => {
+  await open(page, [text("t1", 0)]);
+  await useFont(page);
+  const look = async () => (await items(page))[0].hand;
+  const first = await look();
+  await page.locator("#contextbar").getByRole("button", { name: "Handwriting" }).click();
+  const menu = page.locator(".popover.hand-menu");
+  await menu.getByLabel("Neat to messy").fill("9");
+  await expect.poll(look).toEqual({ ...first, messy: 9 });
+  await menu.getByRole("button", { name: "Shuffle" }).click();
+  await expect.poll(async () => (await look()).seed).not.toBe(first.seed);
+  const shuffled = await look();
+  await page.keyboard.press("Escape");
+
+  await page.evaluate(() => (window as any).whitey.ui.editNote("t1"));
+  const box = page.locator("textarea:focus");
+  await box.fill("lol big hill");
+  await page.keyboard.press("Escape");
+  await expect.poll(async () => (await items(page))[0].text).toBe("lol big hill");
+  const longer = await look();
+  expect(longer).toMatchObject({ seed: shuffled.seed, messy: 9 });
+  expect(longer.words).toHaveLength(3);
+  await expect(page.locator(".save-state")).toHaveText("Saved");
+
+  await page.reload();
+  await expect.poll(look).toEqual(longer);
+  await expect.poll(() => page.evaluate(() => {
+    const w = (window as any).whitey;
+    return !!w.fonts.handOf(w.editor.items[0]);
+  })).toBe(true);
+});
+
+test("changing a letter later updates the text on the board, in one undo step", async ({ page }) => {
+  await open(page, [text("t1", 0), text("t2", 100)]);
+  await useFont(page);
+  const old = (await items(page))[0].font;
+  await page.evaluate(() => (window as any).whitey.openPreferences("fonts"));
+  await page.getByRole("button", { name: "Edit My hand" }).click();
+  await char(page, "o").click();
+  await expect(page.locator(".hw-undo")).toBeEnabled();
+  await page.locator(".hw-clear").click();
+  await expect(char(page, "o")).not.toHaveClass(/written/);
+  await stroke(page, [0.4, 0.5], [0.6, 0.5], [0.5, 0.7], [0.4, 0.5]);
+  await page.locator(".hw-save").click();
+  await expect.poll(async () => (await items(page))[0].font).not.toBe(old);
+  const [t1, t2] = await items(page);
+  expect(t2).not.toHaveProperty("font");
+  await expect.poll(() => library(page)).toEqual([{ file: t1.font, name: "My hand", hand: true }]);
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => (window as any).whitey.editor.undo());
+  expect((await items(page))[0].font).toBe(old);
+});
+
+test("on a phone, a closed window keeps the letters, and other characters can be added", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, [], true);
+  const start = () => page.evaluate(() => void (window as any).whitey.makeHandwriting());
+  await start();
+  await stroke(page, [0.5, 0.45], [0.5, 0.7]);
+  await expect(char(page, "a")).toHaveClass(/written/);
+  await page.locator(".hw-close").click();
+  await expect(page.locator(".toast-msg", { hasText: "Your letters are kept" })).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".save-state")).toHaveText(/Saved|New board/);
+  await start();
+  await expect(char(page, "a")).toHaveClass(/written/);
+
+  await page.getByRole("tab", { name: /Extras/ }).click();
+  await page.locator(".hw-other").fill("ж");
+  await page.locator(".hw-other").press("Enter");
+  await expect(page.locator(".hw-now strong")).toHaveText("ж");
+  await stroke(page, [0.4, 0.45], [0.6, 0.7]);
+  await expect(char(page, "ж")).toHaveClass(/written/);
+  const sizes = await page.locator(".handwriting").evaluate((d) => [d.scrollWidth, d.clientWidth, d.getBoundingClientRect().bottom, innerHeight]);
+  expect(sizes[0]).toBeLessThanOrEqual(sizes[1]);
+  expect(sizes[2]).toBeLessThanOrEqual(sizes[3]);
+});

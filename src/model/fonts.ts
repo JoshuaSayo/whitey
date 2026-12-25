@@ -56,6 +56,8 @@ export function isFontRef(v: unknown): v is string {
 export interface FontEntry {
   file: string;
   name: string;
+  /** Made in Whitey from her handwriting, so it can be edited. */
+  hand?: true;
 }
 
 /** A font name safe to show and save: no control characters, single spaces, at most 80 characters. */
@@ -78,7 +80,7 @@ export function sanitizeFontLibrary(raw: unknown): FontEntry[] {
     if (!e || typeof e !== "object" || !isFontFile(e.file) || seen.has(e.file)) continue;
     const name = cleanFontName(e.name) || nameFromFileName(e.file);
     seen.add(e.file);
-    out.push({ file: e.file, name });
+    out.push({ file: e.file, name, ...(e.hand === true ? { hand: true as const } : {}) });
     if (out.length >= MAX_LIBRARY) break;
   }
   return out;
