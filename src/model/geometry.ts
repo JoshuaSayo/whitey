@@ -1,7 +1,7 @@
 import { brushReach } from "./brushes";
 import { outlineVertices } from "./outline-shape";
 import { minCol } from "./table";
-import { lettered, hasTail, tailTip } from "./lettering";
+import { GLOW, lettered, hasTail, tailTip } from "./lettering";
 import { inCrop, insidePanel, isPanel, withinMask } from "./masks";
 import { frameState, isHidden } from "./types";
 import { connectorBounds, connectorPath } from "./connector-path";
@@ -214,7 +214,7 @@ export function itemBBox(item: Item): BBox {
     }
   }
   if(lettered(item)){
-    const pad=item.fontSize*(item.letter.border/200+item.letter.offset/100+(item.letter.kind==="thought"?.2:0));
+    const pad=item.fontSize*(item.letter.border/200+item.letter.offset/100+(item.letter.kind==="thought"?.2:item.letter.kind==="system"?GLOW:0));
     if(hasTail(item.letter)){
       const {x,y}=tailTip(item);
       b=unionBBox(b,{minX:x,minY:y,maxX:x,maxY:y});

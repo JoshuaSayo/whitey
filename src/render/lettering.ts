@@ -1,10 +1,10 @@
 import { isTextProbe } from "./text-probe";
 import { ASCENT, DESCENT, EM } from "../model/handwriting";
 import { paintHandLine, type HandLine } from "./handwriting";
-import { balloonEdge, hasTail, insideWidth, wordLift, type Balloon } from "../model/lettering";
+import { balloonEdge, GLOW, HALVES, hasTail, insideWidth, wordLift, type Balloon } from "../model/lettering";
 
 /** The same outline and text run are used for the canvas, thumbnails, exported files and replay. */
-function contour(t: Balloon) {
+function contour(t: Balloon, lines: number) {
   const { w, h, letter: l } = t,
     path = new Path2D(),
     rx = w / 2,
@@ -13,18 +13,37 @@ function contour(t: Balloon) {
     path.roundRect(-rx, -ry, w, h, Math.min(6, w / 8, h / 8));
     return path;
   }
+  if (l.kind === "system") {
+    path.rect(-rx, -ry, w, h);
+    return path;
+  }
+  if (l.kind === "message") {
+    // The little corner sits on the side the tail is set to, so Flip moves it.
+    const r = Math.min(t.fontSize * 0.8, rx, ry), s = l.tx < 0.5 ? 1 : -1;
+    path.moveTo(-s * rx, ry);
+    path.lineTo(-s * rx, -ry + r);
+    path.quadraticCurveTo(-s * rx, -ry, s * (r - rx), -ry);
+    path.lineTo(s * (rx - r), -ry);
+    path.quadraticCurveTo(s * rx, -ry, s * rx, r - ry);
+    path.lineTo(s * rx, ry - r);
+    path.quadraticCurveTo(s * rx, ry, s * (rx - r), ry);
+    path.closePath();
+    return path;
+  }
+  // One line can't fill two halves.
+  const kind = l.kind === "double" && lines < 2 ? "speech" : l.kind;
   const tx = w * (l.tx - 0.5),
     ty = h * (l.ty - 0.5),
     start = Math.atan2(ty / ry, tx / rx);
   const dist = Math.hypot(tx / rx, ty / ry);
   const thought = l.kind === "thought",
     spiky = l.kind === "shout" || l.kind === "impact";
-  const tail = hasTail(l) && dist > balloonEdge(l.kind, start) && !thought;
+  const tail = hasTail(l) && dist > balloonEdge(kind, start) && !thought;
   const gap = tail ? Math.min(0.26, (0.24 * Math.min(rx, ry)) / Math.hypot(Math.sin(start) * rx, Math.cos(start) * ry)) : 0;
-  const n = spiky ? (l.kind === "shout" ? 38 : 24) : 160;
+  const n = spiky ? (l.kind === "shout" ? 38 : 24) : l.kind === "scream" ? 420 : 160;
   for (let i = 0; i <= n; i++) {
     const a = start + gap + ((Math.PI * 2 - 2 * gap) * i) / n;
-    const r = spiky ? (i % 2 ? 0.8 : 1) : balloonEdge(l.kind, a);
+    const r = spiky ? (i % 2 ? 0.8 : 1) : balloonEdge(kind, a);
     path.lineTo(rx * Math.cos(a) * r, ry * Math.sin(a) * r);
   }
   if (tail && l.kind === "phone") {
@@ -100,6 +119,54 @@ function paintFlash(c: CanvasRenderingContext2D, t: Balloon) {
     c.closePath();
   }
   c.fill();
+  c.restore();
+}
+
+/** A window of light: a soft shine around the frame and a second, finer frame inside. */
+function paintSystem(c: CanvasRenderingContext2D, t: Balloon, path: Path2D) {
+  const { w, h, letter: l, fontSize: s } = t;
+  c.save();
+  c.lineJoin = "round";
+  c.globalAlpha *= 0.13;
+  for (let i = 5; i > 0; i--) {
+    c.lineWidth = (2 * GLOW * s * i) / 5;
+    c.stroke(path);
+  }
+  c.restore();
+  fillPaper(c, l, path);
+  if (!l.border) return;
+  c.stroke(path);
+  c.save();
+  c.globalAlpha *= 0.55;
+  c.lineWidth /= 2;
+  const gap = Math.min(0.2 * s, w / 8, h / 8);
+  c.strokeRect(gap - w / 2, gap - h / 2, w - 2 * gap, h - 2 * gap);
+  c.restore();
+}
+
+/** Paper that fades out, without an outline. */
+function paintGlow(c: CanvasRenderingContext2D, t: Balloon) {
+  const { w, h, letter: l } = t;
+  c.save();
+  c.globalAlpha *= l.opacity / 100;
+  c.scale(w / 2, h / 2);
+  const light = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  light.addColorStop(0, l.paper);
+  light.addColorStop(0.68, l.paper);
+  light.addColorStop(0.82, l.edge + "66");
+  light.addColorStop(1, l.edge + "00");
+  c.fillStyle = light;
+  c.beginPath();
+  c.arc(0, 0, 1, 0, 2 * Math.PI);
+  c.fill();
+  c.restore();
+}
+
+function fillPaper(c: CanvasRenderingContext2D, l: Balloon["letter"], path: Path2D) {
+  c.save();
+  c.globalAlpha *= l.opacity / 100;
+  c.fillStyle = l.paper;
+  c.fill(path);
   c.restore();
 }
 
@@ -193,8 +260,9 @@ export function paintLetter(c: CanvasRenderingContext2D, t: Balloon, lines: stri
   c.strokeStyle = l.edge;
   accents(c, t);
   if (l.kind === "ribbon") paintRibbon(c, t, offset);
+  else if (l.kind === "glow") paintGlow(c, t);
   else if (!effect) {
-    const path = contour(t);
+    const path = contour(t, lines.length);
     if (offset) {
       c.save();
       c.translate(offset, offset);
@@ -202,14 +270,11 @@ export function paintLetter(c: CanvasRenderingContext2D, t: Balloon, lines: stri
       c.fill(path);
       c.restore();
     }
-    c.fillStyle = l.paper;
-    c.save();
-    c.globalAlpha *= l.opacity / 100;
-    c.fill(path);
-    c.restore();
+    if (l.kind === "system") paintSystem(c, t, path);
+    else fillPaper(c, l, path);
     if (l.kind === "whisper") c.setLineDash([0.02 * s, 0.21 * s]);
     if (l.kind === "flash") paintFlash(c, t);
-    else if (l.border) c.stroke(path);
+    else if (l.border && l.kind !== "system") c.stroke(path);
   }
   c.textBaseline = "middle";
   c.textAlign = "center";
@@ -225,10 +290,16 @@ export function paintLetter(c: CanvasRenderingContext2D, t: Balloon, lines: stri
   c.translate(0, (-wordLift(l.kind) * h) / 2);
   c.scale(stretch, 1);
   const arc = effect && !flat ? (l.curve * s) / 100 : 0;
+  // A double balloon has the first half of the lines at the top left, the rest at the bottom right.
+  const split = l.kind === "double" && lines.length > 1 ? Math.ceil(lines.length / 2) : 0;
   lines.forEach((line, row) => {
-    const y = (row - (lines.length - 1) / 2) * lineHeight;
+    const lower = row >= split,
+      side = split && (lower ? 1 : -1);
+    const y = split
+      ? (side * HALVES.y * h) / 2 + (row - (lower ? split : 0) - ((lower ? lines.length - split : split) - 1) / 2) * lineHeight
+      : (row - (lines.length - 1) / 2) * lineHeight;
     const total = c.measureText(line).width;
-    const x = ((!t.align ? -1 : t.align === "right" ? 1 : 0) * Math.max(0, room - total)) / 2;
+    const x = ((!t.align ? -1 : t.align === "right" ? 1 : 0) * Math.max(0, room - total)) / 2 + (side * HALVES.x * w) / 2;
     const draw = (text: string, limit: number, shift: number, edge: boolean) => {
       const written = text === line ? hand?.[row] : undefined;
       if (!written) return edge ? c.strokeText(text, shift / stretch, shift, limit) : c.fillText(text, shift / stretch, shift, limit);

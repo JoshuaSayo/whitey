@@ -3,34 +3,56 @@ import { isHidden, type Item, type Letter, type LetterKind, type TextItem, type 
 export const styles: Record<LetterKind, string> = {
   speech: "Dialogue",
   rounded: "Rounded",
+  double: "Double",
   thought: "Thought",
+  fluffy: "Fluffy",
+  flash: "Flash",
   shout: "Shout",
+  scream: "Scream",
+  impact: "Impact",
   whisper: "Whisper",
   shaky: "Shaky",
+  sad: "Sad",
   phone: "Phone",
+  message: "Message",
+  system: "System",
+  dark: "Dark",
+  glow: "Glow",
   heart: "Heart",
-  flash: "Flash",
   narration: "Narration",
   ribbon: "Ribbon",
-  impact: "Impact",
   effect: "Sound effect",
 };
 export type Balloon = TextItem & { letter: Letter };
 export function lettered(i?: Item): i is Balloon {
   return i?.type === "text" && !!i.letter;
 }
-const TAILLESS = new Set<LetterKind>(["narration", "ribbon", "flash", "effect"]);
+const TAILLESS = new Set<LetterKind>(["narration", "ribbon", "flash", "message", "system", "glow", "effect"]);
 export const hasTail = (l: Letter) => !TAILLESS.has(l.kind);
+/** Colors a balloon starts with, where they aren't dark on white. */
+const COLORS: Partial<Record<LetterKind, { paper: string; edge: string; ink?: string }>> = {
+  heart: { paper: "#ffe4ec", edge: "#c8446f" },
+  ribbon: { paper: "#ffe08a", edge: "#28233b" },
+  sad: { paper: "#e9eef6", edge: "#56627d" },
+  message: { paper: "#cfe5ff", edge: "#6a93c4" },
+  system: { paper: "#12264a", edge: "#5cc8ff", ink: "#eaf7ff" },
+  dark: { paper: "#17131f", edge: "#6d3fa0", ink: "#ffffff" },
+  glow: { paper: "#ffe9a8", edge: "#ffb84d" },
+  effect: { paper: "#759fbc", edge: "#ffffff" },
+};
+const INK = "#282339";
+/** The color of the words in a new balloon. */
+export const inkFor = (kind: LetterKind) => COLORS[kind]?.ink ?? INK;
 export function lettering(kind: LetterKind = "speech"): Letter {
   const sfx = kind === "effect";
   return {
     kind,
     tx: 0.22,
     ty: 1.32,
-    paper: sfx ? "#759fbc" : kind === "heart" ? "#ffe4ec" : kind === "ribbon" ? "#ffe08a" : "#ffffff",
-    edge: sfx ? "#ffffff" : kind === "heart" ? "#c8446f" : "#28233b",
-    padding: 18,
-    border: sfx ? 5 : 3,
+    paper: COLORS[kind]?.paper ?? "#ffffff",
+    edge: COLORS[kind]?.edge ?? "#28233b",
+    padding: kind === "system" ? 45 : 18,
+    border: sfx || kind === "scream" ? 5 : kind === "message" ? 0 : 3,
     opacity: 100,
     shadow: sfx ? "#8198ad" : "#5834a9",
     offset: 0,
@@ -149,12 +171,24 @@ export function margin(t: Balloon) {
 }
 /** How much of the box's width and height the words may use, so they stay inside the outline. */
 const AREA: Record<LetterKind, number> = {
-  speech: 0.72, rounded: 0.88, thought: 0.72, shout: 0.61, whisper: 0.72, shaky: 0.66, phone: 0.8,
-  heart: 0.56, flash: 0.55, narration: 1, ribbon: 0.74, impact: 0.61, effect: 1,
+  speech: 0.72, rounded: 0.88, double: 0.45, thought: 0.72, fluffy: 0.66, flash: 0.55, shout: 0.61, scream: 0.46,
+  impact: 0.61, whisper: 0.72, shaky: 0.66, sad: 0.64, phone: 0.8, message: 0.9, system: 1, dark: 0.6, glow: 0.62,
+  heart: 0.56, narration: 1, ribbon: 0.74, effect: 1,
 };
 export const areaFactor = (kind: LetterKind) => AREA[kind];
 /** How far above the middle the words sit, in half heights: a heart and a ribbon have their room higher up. */
 export const wordLift = (kind: LetterKind) => (kind === "ribbon" ? 0.19 : kind === "heart" ? 0.12 : 0);
+
+/** How far a system window shines past its box, in ems. */
+export const GLOW = 0.45;
+/** The two round halves of a double balloon: `x`, `y` from the middle to a half's own middle, and its radii. */
+export const HALVES = { x: 0.36, y: 0.42, rx: 0.64, ry: 0.58 } as const;
+/** From inside an ellipse at (x, y) to its edge along a direction. */
+function ellipseEdge(x: number, y: number, dx: number, dy: number): number {
+  const ux = dx / HALVES.rx, uy = dy / HALVES.ry, px = x / HALVES.rx, py = y / HALVES.ry;
+  const a = ux * ux + uy * uy, b = ux * px + uy * py;
+  return (b + Math.sqrt(b * b - a * (px * px + py * py - 1))) / a;
+}
 
 /** A heart's edge along one direction: (x² + y² - 1)³ = x²y³, stretched to fill the box. */
 function heartEdge(a: number): number {
@@ -170,7 +204,7 @@ function heartEdge(a: number): number {
 
 /**
  * How far a balloon's edge is from its middle in direction `a` (radians, down is positive),
- * where 1 is the ellipse that fills the box. Narration, ribbons and spiky balloons draw their own.
+ * where 1 is the ellipse that fills the box. Narration, ribbons, messages, system windows and shouts draw their own.
  */
 export function balloonEdge(kind: LetterKind, a: number): number {
   const x = Math.abs(Math.cos(a)), y = Math.abs(Math.sin(a));
@@ -178,6 +212,15 @@ export function balloonEdge(kind: LetterKind, a: number): number {
     case "rounded": return (x ** 5 + y ** 5) ** -0.2;
     case "phone": return 1 / Math.max(x, y, (x + y) / 1.7);
     case "shaky": return 0.93 + 0.045 * Math.sin(9 * a + 0.6) + 0.02 * Math.sin(16 * a);
+    case "double": {
+      const c = Math.cos(a), s = Math.sin(a);
+      return Math.max(ellipseEdge(-HALVES.x, -HALVES.y, c, s), ellipseEdge(HALVES.x, HALVES.y, c, s));
+    }
+    case "fluffy": return 0.82 + 0.18 * Math.sqrt(Math.abs(Math.sin(3.5 * (a + 0.16 * Math.sin(2 * a + 1)))));
+    case "scream": return 1 - (0.36 + 0.06 * Math.sin(5 * a)) * Math.sqrt(Math.abs(Math.sin(7 * (a + 0.09 * Math.sin(3 * a)))));
+    // Sinks in at the top and hangs down in drops.
+    case "sad": return 0.9 - 0.1 * Math.exp(-(((a + Math.PI / 2) / 0.45) ** 2)) + 0.1 * Math.max(0, Math.sin(a)) * Math.cos(9 * (a - Math.PI / 2));
+    case "dark": return 0.88 + 0.07 * Math.sin(11 * a + 0.8 * Math.sin(3 * a)) + 0.05 * Math.sin(23 * a + 1);
     case "heart": return heartEdge(a);
     case "thought": return 0.925 + 0.074 * Math.cos(12 * a);
     case "flash": return 0.8;
@@ -192,6 +235,8 @@ export function insideWidth(t: Balloon) {
 }
 export function letterHeight(t: Balloon, linesHeight: number) {
   const l = t.letter;
+  // Each half holds half of the lines, and one of them the odd line.
+  if (l.kind === "double") return (linesHeight / 2 + t.fontSize * 0.65 + margin(t) * 2) / 0.38;
   const h =
     (linesHeight + margin(t) * 2 + (l.kind === "effect" ? (Math.abs(l.curve) * t.fontSize) / 100 : 0)) / areaFactor(l.kind);
   // A long line would press a heart flat.
@@ -214,6 +259,19 @@ const looks: Record<string, LetterKind> = {
   love: "heart",
   flash: "flash",
   ribbon: "ribbon",
+  double: "double",
+  fluffy: "fluffy",
+  happy: "fluffy",
+  scream: "scream",
+  sad: "sad",
+  weak: "sad",
+  message: "message",
+  text: "message",
+  system: "system",
+  status: "system",
+  dark: "dark",
+  monster: "dark",
+  glow: "glow",
 };
 const tags: Record<string, LetterKind> = {
   dialogue: "speech",

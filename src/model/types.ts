@@ -219,8 +219,8 @@ export type TextAlign = "left" | "center" | "right";
 
 /** Plain text without a paper background (a "text layer"). Wraps within `w`; `h` fits the text. */
 export type LetterKind =
-  | "speech" | "rounded" | "thought" | "shout" | "whisper" | "shaky" | "phone" | "heart" | "flash"
-  | "narration" | "ribbon" | "impact" | "effect";
+  | "speech" | "rounded" | "double" | "thought" | "fluffy" | "flash" | "shout" | "scream" | "impact" | "whisper"
+  | "shaky" | "sad" | "phone" | "message" | "system" | "dark" | "glow" | "heart" | "narration" | "ribbon" | "effect";
 export interface Letter {
   kind: LetterKind;
   /** Tail tip relative to the local text box. May extend beyond it. */

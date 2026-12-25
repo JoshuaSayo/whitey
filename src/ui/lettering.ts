@@ -6,6 +6,7 @@ import { newId } from "../model/ids";
 import {
   areaFactor,
   hasTail,
+  inkFor,
   lettered,
   lettering,
   linkBalloons,
@@ -71,7 +72,8 @@ function makeLetter(d: StudioDeps, kind: LetterKind, at: Vec, body: string, acto
       rot: effect ? (look.tilt * Math.PI) / 180 : undefined,
       align: "center",
       bold: effect && sound === "slash" ? true : undefined,
-      color: actor?.color ?? (effect ? look.color : "#282339"),
+      // A character's color is meant for light paper.
+      color: effect ? (actor?.color ?? look.color) : inkFor(kind) === inkFor("speech") ? (actor?.color ?? inkFor(kind)) : inkFor(kind),
       ...face,
       fontSize: size,
       x: at.x,
@@ -84,7 +86,10 @@ function makeLetter(d: StudioDeps, kind: LetterKind, at: Vec, body: string, acto
 }
 function fit(d: StudioDeps, t: Balloon, at: Vec, limit: number) {
   const stretch = t.letter.kind === "effect" ? t.letter.stretch / 100 : 1;
-  const measure = d.renderer.measureText(t.text || "…", t.fontSize, limit, t);
+  const text = t.text || "…";
+  let measure = d.renderer.measureText(text, t.fontSize, limit, t);
+  // Two halves need two lines.
+  if (t.letter.kind === "double" && measure.h < 2 * t.fontSize) measure = d.renderer.measureText(text, t.fontSize, measure.w * 0.7, t);
   const w = Math.max(t.fontSize * 3, (measure.w * stretch + 2 * margin(t)) / areaFactor(t.letter.kind));
   const fitted = d.renderer.fitText({ ...t, w }) as Balloon;
   return { ...fitted, x: at.x - w / 2, y: at.y - fitted.h / 2 };
@@ -290,10 +295,8 @@ export function editLetter(d: StudioDeps, kind: LetterKind, original?: TextItem)
           if (face.value === CLASSIC) face.value = "caveat";
           setSound(soundFor(words.value));
         } else {
-          if (t.letter.kind === "effect") {
-            input("tilt").value = "0";
-            input("ink").value = "#282339";
-          }
+          if (t.letter.kind === "effect") input("tilt").value = "0";
+          if (t.letter.kind === "effect" || input("ink").value === inkFor(t.letter.kind)) input("ink").value = inkFor(kind);
           t = { ...t, bold: original?.bold, letter: { ...lettering(kind), cue: t.letter.cue } };
           configure();
         }

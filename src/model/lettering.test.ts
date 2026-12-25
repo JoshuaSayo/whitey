@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDocument, parseDocument, serializeDocument } from "./document";
-import { areaFactor, balloonEdge, hasTail, lettering, wordLift, parseScript, pointAt, tailTip, linkBalloons, readLetter, styles, type Balloon } from "./lettering";
+import { areaFactor, balloonEdge, HALVES, hasTail, letterHeight, margin, lettering, wordLift, parseScript, pointAt, tailTip, linkBalloons, readLetter, styles, type Balloon } from "./lettering";
 import { bboxIntersects, itemBBox } from "./geometry";
 import { layerEntries, layerLabel } from "./layers";
 import { asPanel, slicePlan } from "./panels";
@@ -55,23 +55,34 @@ describe("editable lettering", () => {
     all.forEach((t, i) => expect(doc.items[i + 1]).toMatchObject(t));
   });
   it("keeps the words of the newer balloons inside their outline", () => {
-    for (const kind of ["rounded", "shaky", "phone", "heart", "flash"] as const) {
+    for (const kind of ["rounded", "fluffy", "scream", "shaky", "sad", "phone", "dark", "heart", "flash"] as const) {
       const f = areaFactor(kind), y = wordLift(kind);
       for (const [cx, cy] of [[-f, -f - y], [f, -f - y], [f, f - y], [-f, f - y], [0, -f - y], [f, -y]])
         // Words rarely reach the very corner of their room.
         expect(Math.hypot(cx, cy) * 0.93, kind).toBeLessThan(balloonEdge(kind, Math.atan2(cy, cx)));
     }
   });
+  it("keeps both halves of a double balloon's words inside", () => {
+    const words = { w: 200, h: 2 * 24 * 1.3 };
+    const t = { ...bubble(), fontSize: 24, letter: lettering("double") };
+    t.w = (words.w + 2 * margin(t)) / areaFactor("double");
+    t.h = letterHeight(t, words.h);
+    for (const side of [-1, 1])
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const x = side * HALVES.x + (sx * words.w * 0.93) / t.w, y = side * HALVES.y + (sy * words.h * 0.47) / t.h;
+        expect(Math.hypot(x, y)).toBeLessThan(balloonEdge("double", Math.atan2(y, x)));
+      }
+  });
   it("draws balloons that fill their box", () => {
-    for (const kind of ["rounded", "phone", "heart"] as const) {
+    for (const kind of ["rounded", "double", "phone", "heart"] as const) {
       const at = Array.from({ length: 720 }, (_, i) => (i * Math.PI) / 360).map((a) => ({ x: Math.cos(a) * balloonEdge(kind, a), y: Math.sin(a) * balloonEdge(kind, a) }));
       for (const reach of [Math.max(...at.map((p) => p.x)), -Math.min(...at.map((p) => p.x)), Math.max(...at.map((p) => p.y)), -Math.min(...at.map((p) => p.y))])
         expect(reach, kind).toBeCloseTo(1, 1);
     }
   });
   it("reads the newer balloons from brackets only, so a character can be called Flash", () => {
-    expect(parseScript("Yuna (phone): Hello?\nHaru (love): You.\nFlash: Wait up").map((c) => [c.speaker, c.kind])).toEqual([
-      ["Yuna", "phone"], ["Haru", "heart"], ["Flash", "speech"],
+    expect(parseScript("Yuna (phone): Hello?\nHaru (love): You.\nFlash: Wait up\n(system): Level up!\nKing (dark): Kneel\nYuna (text): ok").map((c) => [c.speaker, c.kind])).toEqual([
+      ["Yuna", "phone"], ["Haru", "heart"], ["Flash", "speech"], ["", "system"], ["King", "dark"], ["Yuna", "message"],
     ]);
     expect(hasTail(lettering("ribbon"))).toBe(false);
   });

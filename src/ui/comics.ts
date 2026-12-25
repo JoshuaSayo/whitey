@@ -6,7 +6,7 @@ import { reviewSection } from "./section-review";
 import { placeSection } from "./place-section";
 import { referencedAssets } from "../model/assets";
 import { itemBBox, itemsBBox, isPickable } from "../model/geometry";
-import { lettered, parseScript, styles } from "../model/lettering";
+import { lettered, lettering, parseScript, styles } from "../model/lettering";
 import { captureInPanel, isPanel } from "../model/masks";
 import { newId } from "../model/ids";
 import { parseClip, serializeClip, translateAll, withNewIds } from "../model/paste";
@@ -184,6 +184,14 @@ export function openComics(d: StudioDeps, board: string, page: Page, showFolder 
     const paths = {
       speech: "M7 3H27Q35 3 35 11T27 19H18L10 24L12 19H7Q1 19 1 11T7 3Z",
       rounded: "M9 3H27Q35 3 35 9V13Q35 19 27 19H18L10 24L12 19H9Q1 19 1 13V9Q1 3 9 3Z",
+      double: "M12 2C19 2 22 6 21 10C30 9 36 12 36 17C36 22 31 24 26 24C19 24 16 21 17 17C8 18 2 15 2 10C2 5 6 2 12 2ZM27 24L31 26Z",
+      fluffy: "M9 6Q12 0 18 4Q25 0 28 6Q36 6 34 13Q35 20 27 18Q23 23 18 19L11 25L12 19Q4 21 4 14Q0 7 9 6Z",
+      scream: "M1 2Q9 6 13 5Q15 4 16 0Q19 5 23 5Q29 4 36 1Q32 7 33 10Q35 13 38 14Q31 15 30 18Q31 21 33 25Q26 20 22 19Q18 20 15 25Q14 20 11 18Q6 18 0 21Q5 15 5 12Q4 7 1 2Z",
+      sad: "M12 4Q18 9 24 4Q34 4 34 12Q34 21 30 17Q27 23 24 18L20 20L12 25L14 19Q11 23 8 18Q3 20 3 12Q3 4 12 4Z",
+      message: "M7 4H31Q35 4 35 8V17Q35 21 31 21H2V8Q2 4 7 4ZM9 10H28M9 15H21",
+      system: "M2 3H36V23H2ZM5 6H33V20H5ZM10 11H28M10 15H22",
+      dark: "M6 5L9 6Q13 1 17 4L22 2L24 5Q31 3 32 8L36 10L33 13Q34 18 28 18L25 20L20 18L10 25L12 19L7 19L6 16Q1 15 4 11L1 8L5 8Z",
+      glow: "M19 6C27 6 31 9 31 13S27 20 19 20S7 17 7 13S11 6 19 6ZM19 1V2M19 24V25M4 5L5 6M34 5L33 6M4 21L5 20M34 21L33 20M1 13H2M36 13H37",
       thought:
         "M7 17Q0 17 3 10Q0 4 9 5Q13 0 18 4Q25 0 29 5Q38 5 34 13Q35 18 25 17Q21 21 15 17Q12 20 7 17M10 21a1 1 0 1 0 2 0a1 1 0 1 0-2 0Z",
       shout: "M2 3L11 6L14 1L20 5L27 1L27 6L35 4L32 11L36 16L27 16L26 22L18 18L12 24L10 18L1 19L4 12Z",
@@ -198,13 +206,14 @@ export function openComics(d: StudioDeps, board: string, page: Page, showFolder 
       effect: "M2 17L8 5L15 13L22 2L28 11L36 5M4 23L32 16",
     };
     for (const key of Object.keys(styles) as (keyof typeof styles)[]) {
+      const { paper, edge } = lettering(key);
       const b = button(styles[key], () => {
         close();
         editLetter(d, key);
       });
       b.insertAdjacentHTML(
         "afterbegin",
-        `<svg viewBox="0 0 38 26" aria-hidden="true"><path d="${paths[key]}" ${key === "whisper" ? 'stroke-dasharray="2 3"' : ""}/></svg>`,
+        `<svg viewBox="0 0 38 26" aria-hidden="true"><path d="${paths[key]}" ${key === "whisper" ? 'stroke-dasharray="2 3"' : key === "system" || key === "dark" ? `style="fill:${paper};stroke:${edge}"` : ""}/></svg>`,
       );
       picks.append(b);
     }

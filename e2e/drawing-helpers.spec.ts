@@ -112,17 +112,19 @@ test("Shift colors changes everything selected as one step", async ({ page }) =>
 
 test("the newer balloons are placed, saved and drawn", async ({ page }) => {
   await start(page, []);
-  for (const [name, kind] of [["Heart", "heart"], ["Phone", "phone"], ["Flash", "flash"], ["Ribbon", "ribbon"], ["Shaky", "shaky"], ["Rounded", "rounded"]]) {
+  for (const [name, kind] of [["Heart", "heart"], ["Phone", "phone"], ["Flash", "flash"], ["Ribbon", "ribbon"], ["Shaky", "shaky"], ["Rounded", "rounded"], ["Double", "double"], ["System", "system"], ["Dark", "dark"]]) {
     await page.evaluate(() => (window as any).whitey.ui.actions.comics("draw"));
     await page.locator(".bubble-picks").getByRole("button", { name, exact: true }).click();
     await page.getByLabel("Words", { exact: true }).fill("You came back!");
     await page.getByRole("button", { name: "Place on board" }).click();
     expect((await board(page)).at(-1).letter.kind).toBe(kind);
     // Flashes and ribbons have no tail to aim.
-    await expect(page.locator(".tail-knob")).toBeVisible({ visible: !["flash", "ribbon"].includes(kind) });
+    await expect(page.locator(".tail-knob")).toBeVisible({ visible: !["flash", "ribbon", "system"].includes(kind) });
   }
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("whitey.workspace")!).items.length)).toBe(6);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("whitey.workspace")!).items.length)).toBe(9);
   await page.reload();
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
-  expect((await board(page)).map((i) => i.letter?.kind)).toEqual(["heart", "phone", "flash", "ribbon", "shaky", "rounded"]);
+  expect((await board(page)).map((i) => i.letter?.kind)).toEqual(["heart", "phone", "flash", "ribbon", "shaky", "rounded", "double", "system", "dark"]);
+  // Light words on dark paper.
+  expect((await board(page)).at(-1).color).toBe("#ffffff");
 });
