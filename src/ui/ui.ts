@@ -39,6 +39,7 @@ import { BUILTIN_FONTS, CLASSIC, isFontFile, type FontEntry } from "../model/fon
 import type { FontStore } from "../editor/fonts";
 import { connectorMenu } from "./connector";
 import { buildMainMenu, showMenuUpdate } from "./mainMenu";
+import { sideTabsWidth } from "./tabs";
 import { detachLine, isConnector, isLine, pinned } from "../model/connectors";
 import type { PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeItem, ShapeKind, TextAlign, TextItem, Vec, View } from "../model/types";
 import { canFlip } from "../model/geometry";
@@ -2368,6 +2369,7 @@ export class WhiteyUI {
     let bottom = pos === "bottom" ? 120 : 56;
     let left = pos === "left" ? 76 : 8;
     if (!this.isPhone() && this.actions.boardsOpen()) left += BOARDS_PANEL_W;
+    left += sideTabsWidth();
     let right = pos === "right" ? 76 : 8;
     const dock = this.toolbar.querySelector<HTMLElement>(".dock");
     if (dock && getComputedStyle(dock).position === "fixed") {

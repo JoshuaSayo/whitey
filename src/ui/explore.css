@@ -35,7 +35,7 @@
 
 #record-badge { display: none; }
 html[data-recording]:where(:not([data-presenting]):not([data-focus=true])) #record-badge {
-  display: flex; position: fixed; left: 16px; bottom: 64px; align-items: center; gap: 6px; z-index: 7;
+  display: flex; position: fixed; left: calc(16px + var(--tabs-w)); bottom: 64px; align-items: center; gap: 6px; z-index: 7;
   font: inherit; font-size: 12px; font-weight: 700; color: #883c57; cursor: pointer;
   padding: 4px 12px 4px 7px; background: #fff8f6; border: 1px solid #edbcc4; border-radius: 18px; box-shadow: var(--shadow);
 }
@@ -47,7 +47,7 @@ html[data-recording] .tab[aria-selected=true]::before {
 @keyframes recording-light { to { fill: #ffebee; } }
 @media (prefers-reduced-motion: reduce) { #record-badge .camera-light { animation: none; } }
 html[data-recording][data-toolbar-pos=bottom] #record-badge { bottom: 126px; }
-html[data-recording][data-toolbar-pos=left] #record-badge { left: 74px; }
+html[data-recording][data-toolbar-pos=left] #record-badge { left: calc(74px + var(--tabs-w)); }
 html[data-recording][data-toolbar-pos=phone] #record-badge { bottom: 118px; left: 8px; border-radius: 50%; padding: 4px; }
 [data-toolbar-pos=phone] #record-badge span { display: none; }
 @media (max-height: 500px) { html[data-recording][data-toolbar-pos=phone] #record-badge { bottom: 58px; left: 68px; } }

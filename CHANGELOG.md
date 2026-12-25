@@ -4,9 +4,13 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 
 ## Unreleased
 
-- Write numbers in a table with your pen. Pause for a moment and Whitey shows what it read. Check it, then tap Fill in, or Change to fix one first. Totals count the new numbers.
+- Write numbers in a table with your pen. Pause for a moment and Whitey shows what it read. Check it, then tap Put in table, or Change to fix one first. Totals count the new numbers.
 - Numbers written on a table stay in their cells when you move or resize it, or change its rows and columns.
 - For numbers you wrote earlier, select the table and tap Read numbers. On Android, this is also where you download the handwriting reader if you haven't yet.
+- Tabs keep their names when many boards are open, with a line between them. Before, a full row of tabs could shrink to single letters with wide gaps. Turn the mouse wheel over the tabs to reach the rest.
+- Group your tabs: right-click a tab and choose Add to a group. Click the group's name to fold its tabs away. Groups are your folders in Boards, so boards already in a folder show up grouped.
+- Put the tabs down the side: right-click a tab and choose Tabs down the side, or turn it on in Preferences > General.
+- Tabs you haven't used for 5 minutes sleep, so many open boards use less memory. They open as before, with their Undo.
 
 ## 0.2.14
 

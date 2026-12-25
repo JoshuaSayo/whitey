@@ -5,11 +5,20 @@
 - `src/model/pen-cells.test.ts` covers which cell each stroke belongs to (numbers that stick out, touch, or are taller than the row, turned tables, a decimal point, drawings), guesses as numbers, and filling in. `e2e/pen-cells.spec.ts` writes with a mouse, fills in, changes, keeps ink, undoes, and covers a phone's download and a PC without a reader. The browser tests use a stand-in for the reader.
 - **Reading, on the Linux reader only:** 380 numbers of 1 to 4 digits, traced from scanned handwritten digits (MNIST) and put side by side. The first guess was right for 163 of 200 single digits (most misses were a 1 that wasn't read at all) and for 147 of 180 longer numbers.
 - **Finding the cell:** 60 made-up tables of 18 full cells per size. With writing 34 high in rows of 37, 97% of the numbers were grouped correctly; at 44 high, 84%; at 22 high, over 99%.
-- In the Linux container: typecheck, 833 unit tests and 536 browser tests passed. No Rust code changed, so Clippy and the Rust tests were left to GitHub.
+- In the Linux container: typecheck, 843 unit tests and 547 browser tests passed, together with the tabs below. No Rust code changed, so Clippy and the Rust tests were left to GitHub.
 - **Whitey Test on a Windows PC**, build deaf8b9, with neat simulated pen strokes and Windows' reader: the card, Change, Fill in, the total, Undo and Read numbers worked. The right number was offered for all 27 drawn, among them 1s and 7s alone, two-stroke 4s and decimals. Windows' own first guess for a 1 alone was sometimes a dot. All older boards were unchanged.
 - **Whitey Test on a Xiaomi**, same build: Read numbers, the download offer, typing the numbers, Fill in and Undo worked, and all 177 older boards were unchanged. **Found there and changed since:** numbers written with an imported brush were ignored without a message. They are read now, covered by unit and browser tests. Read numbers started off the edge of the phone's bar, where it was hard to find. It comes first now.
 - **Josh on the Xiaomi**, same build, after downloading the reader: Android read 4 of 4 handwritten two-digit numbers right the first time, from Read numbers, and Fill in and the total worked. For the 69, Android's own first guess was Ga, and Whitey took 69 from its other guesses. **Found there and changed since:** adding a row, or moving or resizing the table, left the ink behind. It follows its cell now, covered by unit and browser tests.
-- **Not tested yet:** a real pen on the PC, messy writing, and the card appearing by itself on Android.
+- **The card on the Xiaomi**, same build, with simulated pen and finger strokes: it came up by itself after a pause, and Change, Fill in, the total and Undo worked. The right number was offered for all 24 drawn and for one written with a finger. Android's own first guess was right for 19 of the 24: it read a 1 alone as the letter l and 99.5 as 99,5, which Whitey corrects. After Keep ink the card stayed away with no word about it, so the message says so now.
+- The button was named Fill in in these builds. It is Put in table now.
+- **Not tested yet:** a real pen, and messy writing.
+
+## Unreleased · Tabs: names, groups and down the side · 2026-12-25
+
+- The report was reproduced first: 16 open boards in a 1534 px window gave wide tabs with one letter each, as in Josh's screenshot of a Windows PC.
+- `src/model/tab-groups.test.ts` covers gathering a folder's tabs, reordering, keyboard steps past and inside groups, and colors. `e2e/tabs.spec.ts` covers 16 tabs in a wide window, the wheel, letters in a narrow one, making, folding, renaming, dragging, closing and ungrouping groups, and tabs down the side with a restart and a small window. A sleeping tab comes back with the same Undo and Redo.
+- In the Linux container: typecheck, 819 unit tests and 537 browser tests passed. No Rust code changed, so Clippy and the Rust tests were left to GitHub.
+- **Not tested yet:** the Windows app, how much memory sleeping tabs free there, a pen or finger on the tabs, and a tablet.
 
 ## Whitey 0.2.14 · Double-tap to type, copy and paste style · 2026-12-24
 

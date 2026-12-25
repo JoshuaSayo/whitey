@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // Boards in tabs (v0.1.16): her board from before tabs becomes tab 1, New board
 // with templates, the save prompt, closing and reopening, renaming and moving
@@ -315,6 +315,197 @@ test.describe("boards in tabs", () => {
     await expect(page.locator("#tabstrip")).toBeHidden();
     await page.keyboard.press("Escape");
     await expect(page.locator("#tabstrip")).toBeVisible();
+  });
+});
+
+const NAMES = ["Beach episode", "Lin and Mara", "Quick notes", "Quarter plan", "Bakery map", "Episode 12"];
+const many = (n: number, active = 0) => {
+  const tabs = [...Array(n)].map((_, i) => ({ id: i ? `bd${i}aa` : "main", name: `${NAMES[i % NAMES.length]} ${i + 1}` }));
+  return { "whitey.tabs": JSON.stringify({ version: 1, tabs, active: tabs[active].id, closed: [] }) };
+};
+const tabIds = (page: Page) => tabList(page).then((l) => l.tabs.map((t: { id: string }) => t.id));
+const settings = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("whitey.settings") ?? "{}"));
+const tab = (page: Page, id: string) => page.locator(`.tab[data-tab="${id}"]`);
+async function drag(page: Page, from: Locator, to: Locator, part = 0.25) {
+  const a = (await from.boundingBox())!;
+  const b = (await to.boundingBox())!;
+  await page.mouse.move(a.x + 30, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width * part, b.y + b.height * part, { steps: 8 });
+  await page.mouse.up();
+}
+
+test.describe("many tabs", () => {
+  test("a wide window keeps the names and a line between tabs, and the wheel reaches the rest", async ({ page }) => {
+    await page.setViewportSize({ width: 1534, height: 700 });
+    await open(page, { extra: many(16, 15) });
+    await expect(page.locator("#tabstrip")).not.toHaveClass(/compact/);
+    await expect(page.locator(".tab-name").last()).toBeVisible();
+    expect(await page.locator(".tab").nth(12).evaluate((t) => getComputedStyle(t, "::after").width)).toBe("1.5px");
+    await expect(tab(page, "bd15aa")).toBeInViewport();
+    await expect(tab(page, "main")).not.toBeInViewport();
+    await tab(page, "bd14aa").hover();
+    await page.mouse.wheel(0, -5000);
+    await expect(tab(page, "main")).toBeInViewport();
+    // Drawing the strip again, as a save does, leaves it where she scrolled it.
+    await page.evaluate(() => (window as any).whitey.tabStrip.render());
+    await expect(tab(page, "main")).toBeInViewport();
+    await tab(page, "main").click();
+    await expect(tab(page, "main")).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("letters in a narrow window are only as wide as the letter", async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 700 });
+    await open(page, { extra: many(7) });
+    await expect(page.locator("#tabstrip")).toHaveClass(/compact/);
+    expect((await tab(page, "bd3aa").boundingBox())!.width).toBeLessThan(50);
+  });
+});
+
+test("a tab she hasn't used for a while sleeps, and wakes with its Undo and Redo", async ({ page }) => {
+  await open(page);
+  await draw(page, 500, 300);
+  await draw(page, 500, 400);
+  await page.keyboard.press("Control+z");
+  await expect.poll(async () => (await itemIds(page)).length).toBe(4);
+  const before = await itemIds(page);
+  await page.keyboard.press("Control+n");
+  await expect(page.locator(".tab")).toHaveCount(2);
+  const asleep = (later: number) =>
+    page.evaluate((ms) => {
+      const app = (window as any).whitey;
+      app.sleepTabs(Date.now() + ms);
+      return !!app.sessions.get("main").asleep;
+    }, later);
+  expect(await asleep(60_000)).toBe(false);
+  expect(await asleep(6 * 60_000)).toBe(true);
+  await page.locator(".tab").first().click();
+  await expect.poll(() => itemIds(page)).toEqual(before);
+  await page.keyboard.press("Control+z");
+  expect(await itemIds(page)).toEqual(["n1", "n2", "k1"]);
+  await page.keyboard.press("Control+y");
+  await page.keyboard.press("Control+y");
+  expect(await itemIds(page)).toHaveLength(5);
+});
+
+test.describe("tab groups", () => {
+  const grouped = { boardLabels: { bd1aa: { collection: "Comic" }, bd3aa: { collection: "Comic" } } };
+
+  test("a group is a folder: make one from a tab, add to it, fold, rename and ungroup", async ({ page }) => {
+    await open(page, { extra: many(5) });
+    await tab(page, "bd1aa").click({ button: "right" });
+    await page.getByText("Add to a group…").click();
+    await page.locator("dialog input").fill("<b>Comic");
+    await page.locator("dialog input").press("Enter");
+    const label = page.locator(".tab-group");
+    await expect(label).toHaveText("<b>Comic");
+    await tab(page, "bd3aa").click({ button: "right" });
+    await page.getByText("Add to a group…").click();
+    await page.locator(".menu-item", { hasText: "<b>Comic" }).click();
+    await expect.poll(() => tabIds(page)).toEqual(["main", "bd1aa", "bd3aa", "bd2aa", "bd4aa"]);
+    // Boards shows the same folder.
+    await page.keyboard.press("b");
+    await expect(page.locator("#boards-panel .bp-folder")).toContainText("<b>Comic");
+    await page.keyboard.press("b");
+
+    await label.click();
+    await expect(label).toHaveAttribute("aria-expanded", "false");
+    await expect(label.locator("small")).toHaveText("2");
+    await expect(page.locator(".tab")).toHaveCount(3);
+    // The board on screen is never folded out of sight.
+    await page.keyboard.press("Control+Tab");
+    await expect(tab(page, "bd1aa")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(".tab")).toHaveCount(4);
+
+    await label.click({ button: "right" });
+    await page.getByText("Rename group…").click();
+    await page.locator("dialog input").fill("Bakery");
+    await page.locator("dialog input").press("Enter");
+    await expect(label.locator("span")).toHaveText("Bakery");
+    await expect(label).toHaveAttribute("aria-expanded", "false");
+    await expect.poll(() => settings(page)).toMatchObject({ boardLabels: { bd1aa: { collection: "Bakery" }, bd3aa: { collection: "Bakery" } } });
+    await label.click({ button: "right" });
+    await page.locator(".menu-item", { hasText: "Ungroup" }).click();
+    await expect(label).toHaveCount(0);
+    await expect(page.locator(".tab")).toHaveCount(5);
+  });
+
+  test("folders she already has gather their tabs; dragging joins, leaves and moves a group", async ({ page }) => {
+    await open(page, { extra: many(5), settings: grouped });
+    await expect.poll(() => tabIds(page)).toEqual(["main", "bd1aa", "bd3aa", "bd2aa", "bd4aa"]);
+    await drag(page, tab(page, "bd4aa"), tab(page, "bd3aa"));
+    await expect.poll(() => tabIds(page)).toEqual(["main", "bd1aa", "bd4aa", "bd3aa", "bd2aa"]);
+    await expect(tab(page, "bd4aa")).toHaveAttribute("data-in", "Comic");
+    await drag(page, tab(page, "bd4aa"), tab(page, "main"));
+    await expect.poll(() => tabIds(page)).toEqual(["bd4aa", "main", "bd1aa", "bd3aa", "bd2aa"]);
+    await expect(tab(page, "bd4aa")).not.toHaveAttribute("data-in", "Comic");
+    await drag(page, page.locator(".tab-group"), tab(page, "bd4aa"));
+    await expect.poll(() => tabIds(page)).toEqual(["bd1aa", "bd3aa", "bd4aa", "main", "bd2aa"]);
+    await expect(page.locator(".tab-group")).toHaveAttribute("aria-expanded", "true");
+    // Folded, it still moves with all its tabs.
+    await page.locator(".tab-group").click();
+    await drag(page, page.locator(".tab-group"), tab(page, "bd2aa"), 0.9);
+    await expect.poll(() => tabIds(page)).toEqual(["bd4aa", "main", "bd2aa", "bd1aa", "bd3aa"]);
+  });
+
+  test("closing a group closes its tabs and keeps the boards in their folder", async ({ page }) => {
+    await open(page, { extra: many(5, 1), settings: grouped });
+    await page.locator(".tab-group").click({ button: "right" });
+    await page.getByText("Close its tabs").click();
+    await expect.poll(() => tabIds(page)).toEqual(["main", "bd2aa", "bd4aa"]);
+    expect((await tabList(page)).closed.map((t: { id: string }) => t.id).sort()).toEqual(["bd1aa", "bd3aa"]);
+    expect((await settings(page)).boardLabels).toEqual(grouped.boardLabels);
+  });
+});
+
+test.describe("tabs down the side", () => {
+  test("switch from a tab's menu; the board's controls make room; small windows go back to the top", async ({ page }) => {
+    await open(page, { extra: many(6), settings: { boardLabels: { bd1aa: { collection: "Comic" }, bd2aa: { collection: "Comic" } } } });
+    await tab(page, "main").click({ button: "right" });
+    await page.locator(".menu-item", { hasText: "Tabs down the side" }).click();
+    const strip = page.locator("#tabstrip");
+    const width = (await strip.boundingBox())!.width;
+    expect((await strip.boundingBox())!.height).toBe(800);
+    const first = (await tab(page, "main").boundingBox())!;
+    const last = (await tab(page, "bd5aa").boundingBox())!;
+    expect(last.y).toBeGreaterThan(first.y + 100);
+    const bar = (await page.locator("#toolbar").boundingBox())!;
+    expect(bar.x).toBeGreaterThan(width);
+    expect(bar.height).toBeLessThan(60);
+    expect(bar.y).toBeLessThan(20);
+    await page.locator(".boards-open").click();
+    expect((await page.locator("#boards-panel").boundingBox())!.x).toBeGreaterThan(width);
+    await page.locator(".boards-open").click();
+
+    await drag(page, tab(page, "bd5aa"), tab(page, "main"));
+    await expect.poll(() => tabIds(page)).toEqual(["bd5aa", "main", "bd1aa", "bd2aa", "bd3aa", "bd4aa"]);
+    await tab(page, "main").focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(tab(page, "bd1aa")).toHaveAttribute("aria-selected", "true");
+
+    await page.keyboard.press("Control+\\");
+    await expect(strip).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(strip).toBeVisible();
+
+    await page.setViewportSize({ width: 800, height: 700 });
+    await expect.poll(async () => (await strip.boundingBox())!.width).toBe(800);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect.poll(async () => (await strip.boundingBox())!.width).toBe(width);
+    await expect.poll(async () => (await settings(page)).sideTabs).toBe(true);
+    await page.reload();
+    await expect.poll(async () => (await strip.boundingBox())!.width).toBe(width);
+  });
+
+  test("Preferences has the same choice", async ({ page }) => {
+    await open(page);
+    await page.keyboard.press("Control+,");
+    await page.locator("dialog").getByText("General", { exact: true }).first().click();
+    const pref = page.locator('[data-pref="side-tabs"]');
+    await pref.click();
+    await expect(page.locator("html")).toHaveAttribute("data-tabs", "side");
+    await pref.click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-tabs", "side");
   });
 });
 

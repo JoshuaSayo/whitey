@@ -27,6 +27,28 @@ export interface HistoryState {
   redo: readonly HistoryEntry[];
 }
 
+/**
+ * The same steps with fresh copies of their items. Paths, brush stamps, layouts and
+ * sizes are remembered per item object, so steps kept for later would hold on to all
+ * of them. Items and lists that steps share stay shared, and so do their points.
+ */
+export function withoutCaches(state: HistoryState): HistoryState {
+  const items = new Map<Item, Item>();
+  const lists = new Map<readonly Item[], readonly Item[]>();
+  const item = (it: Item) => {
+    let copy = items.get(it);
+    if (!copy) items.set(it, (copy = { ...it }));
+    return copy;
+  };
+  const list = (from: readonly Item[]) => {
+    let copy = lists.get(from);
+    if (!copy) lists.set(from, (copy = from.map(item)));
+    return copy;
+  };
+  const entry = (e: HistoryEntry): HistoryEntry => ({ ...e, before: list(e.before), after: list(e.after) });
+  return { undo: state.undo.map(entry), redo: state.redo.map(entry) };
+}
+
 export class History {
   private undoStack: HistoryEntry[] = [];
   private redoStack: HistoryEntry[] = [];

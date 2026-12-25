@@ -16,7 +16,7 @@ import {
 } from "./editor/archive";
 import { openBackupAll, openRestoreAll } from "./ui/archive";
 import { boardLabels, type Labels } from "./model/library";
-import { changeFolder, cleanFolders, setLabel } from "./model/directory";
+import { changeFolder, cleanFolders, folderNames, matchFolder, setLabel } from "./model/directory";
 import { BoardsPanel } from "./ui/boards-panel";
 import { portableItem } from "./model/portable";
 import { openIdeas } from "./ui/ideas";
@@ -44,7 +44,7 @@ import { Editor, PEN_COLORS, PEN_WIDTHS, type Tool } from "./editor/editor";
 import { InputController } from "./editor/input";
 import { referencedAssets } from "./model/assets";
 import { createDocument, DocumentError, parseDocument, sanitizeOpacity, serializeDocument } from "./model/document";
-import type { HistoryState } from "./model/history";
+import { withoutCaches, type HistoryState } from "./model/history";
 import {
   MAIN_BOARD,
   MAX_TABS,
@@ -54,7 +54,6 @@ import {
   cleanName,
   closeTab,
   defaultTabs,
-  moveTab,
   neighborTab,
   newBoardId,
   parseTabs,
@@ -74,6 +73,7 @@ import { TEMPLATES, buildTemplate, templateById, type TemplateId } from "./model
 import { fitView } from "./editor/camera";
 import { paperColor } from "./render/renderer";
 import { TabStrip, openTemplatePicker } from "./ui/tabs";
+import { gatherTabs, orderTabs, stepTab } from "./model/tab-groups";
 import {
   DEFAULT_HIGHLIGHTER_COLOR,
   DEFAULT_NOTE_COLOR,
@@ -175,11 +175,18 @@ function friendlyTime(ms: number, now = new Date()): string {
 /** A tab that is not on screen, as she left it this run. */
 interface BoardSession {
   history: HistoryState;
+  /** When she left it (ms since epoch). */
+  leftAt: number;
+  asleep?: true;
   /** The board as JSON when it had changes not saved yet (she saves only when asked). */
   unsaved: string | null;
   /** Changed since its last backup copy. */
   changed: boolean;
 }
+
+/** A tab she left this long ago sleeps: everything worked out for drawing its board is let go (D125). */
+const SLEEP_AFTER_MS = 5 * 60 * 1000;
+const SLEEP_CHECK_MS = 60 * 1000;
 
 /** Wires the editor, renderer, UI, persistence and OS integration together. */
 export class WhiteyApp implements AppActions {
@@ -293,9 +300,40 @@ export class WhiteyApp implements AppActions {
       newBoard: () => void this.newBoard(),
       close: (id) => void this.closeTab(id),
       rename: (id, name) => this.renameTab(id, name),
-      move: (id, to) => this.moveTab(id, to),
+      arrange: (order, moved) => {
+        this.tabs = orderTabs(this.tabs, order);
+        if (moved && moved.folder !== this.folderOf(moved.id)) this.setLabels(setLabel(this.settings.boardLabels ?? {}, moved.id, { folder: moved.folder }));
+        else this.afterTabsChanged();
+        void this.saveTabList();
+      },
+      step: (id, dir) => {
+        this.tabs = stepTab(this.tabs, id, dir, (t) => this.folderOf(t));
+        void this.saveTabList();
+        this.afterTabsChanged();
+      },
       reopen: (id) => void this.reopenTab(id),
       unsaved: (id) => this.isUnsaved(id),
+      folderOf: (id) => this.folderOf(id),
+      folders: () => folderNames(boardLabels(this.tabs, this.settings.boardLabels), cleanFolders(this.settings.boardFolders)),
+      setFolder: (id, folder) => this.setLabels(setLabel(this.settings.boardLabels ?? {}, id, { folder: folder && this.matchFolder(folder) })),
+      renameFolder: (from, to) => {
+        const next = this.matchFolder(to);
+        // Changing only the capitals is a rename too.
+        this.renameFolder(from, next.toLocaleLowerCase() === from.toLocaleLowerCase() ? to : next);
+      },
+      isFolded: (folder) => !!this.settings.boardsPanel?.foldedTabs?.includes(folder),
+      setFolded: (folder, on) => {
+        this.foldTabs(folder, on);
+        this.tabStrip.render();
+      },
+      closeGroup: (folder) => void this.closeGroup(folder),
+      ungroup: (folder) => {
+        let labels = this.settings.boardLabels ?? {};
+        for (const { id } of this.tabs.tabs) if (this.folderOf(id) === folder) labels = setLabel(labels, id, { folder: "" });
+        this.setLabels(labels);
+      },
+      onSide: () => !!this.settings.sideTabs,
+      setSide: (on) => this.setSideTabs(on),
       toggleBoards: () => this.toggleBoards(),
     });
     this.boardsPanel = new BoardsPanel(this.ui, {
@@ -314,10 +352,7 @@ export class WhiteyApp implements AppActions {
       star: (id, on) => this.setLabels(setLabel(this.settings.boardLabels ?? {}, id, { star: on })),
       move: (id, folder) => this.setLabels(setLabel(this.settings.boardLabels ?? {}, id, { folder })),
       addFolder: (name) => this.setLabels(this.settings.boardLabels ?? {}, [...cleanFolders(this.settings.boardFolders), name]),
-      changeFolder: (from, to) => {
-        const next = changeFolder(this.settings.boardLabels ?? {}, cleanFolders(this.settings.boardFolders), from, to);
-        this.setLabels(next.labels, next.folders);
-      },
+      changeFolder: (from, to) => this.renameFolder(from, to),
       putAway: (id, away) => {
         this.tabs = setAway(this.tabs, id, away);
         void this.saveTabList();
@@ -502,6 +537,7 @@ export class WhiteyApp implements AppActions {
         return false;
       });
 
+    setInterval(() => this.sleepTabs(), SLEEP_CHECK_MS);
     await this.loadTabList();
     await this.findLostBoards();
     await this.loadBoard(this.tabs.active);
@@ -745,6 +781,11 @@ export class WhiteyApp implements AppActions {
 
   /** The tab strip, the Boards button and the window title follow the tab list. */
   private afterTabsChanged(): void {
+    const gathered = gatherTabs(this.tabs, (id) => this.folderOf(id));
+    if (gathered !== this.tabs) {
+      this.tabs = gathered;
+      void this.saveTabList();
+    }
     this.connected.tabsChanged();
     this.tabStrip.render();
     this.boardsPanel.refresh();
@@ -782,10 +823,20 @@ export class WhiteyApp implements AppActions {
     this.pageReview.dismiss();
     this.connected.leaving(id);
     const left = this.autosaver.detach();
-    this.sessions.set(id, { history: this.editor.history.save(), unsaved: left.dirty ? json : null, changed: left.changed });
+    this.sessions.set(id, { history: this.editor.history.save(), leftAt: Date.now(), unsaved: left.dirty ? json : null, changed: left.changed });
     this.pictureOfLeft(id);
     this.autosaver.enabled = false;
     this.editor.readOnly = true;
+  }
+
+  /** Tabs she hasn't used for a while keep their Undo steps, but not what was worked out for drawing them. */
+  private sleepTabs(now = Date.now()): void {
+    if (this.switching || this.input.busy) return;
+    for (const s of this.sessions.values()) {
+      if (s.asleep || now - s.leftAt < SLEEP_AFTER_MS) continue;
+      s.history = withoutCaches(s.history);
+      s.asleep = true;
+    }
   }
 
   /** Show another open board (a tab, Ctrl+Tab, the Boards sheet). */
@@ -1036,10 +1087,49 @@ export class WhiteyApp implements AppActions {
     this.afterTabsChanged();
   }
 
-  private moveTab(id: string, to: number): void {
-    this.tabs = moveTab(this.tabs, id, to);
-    void this.saveTabList();
-    this.afterTabsChanged();
+  /** A board's folder, which is also its tab group; "" for none. */
+  private folderOf(id: string): string {
+    const labels = this.settings.boardLabels;
+    return (labels && Object.hasOwn(labels, id) && labels[id].collection) || "";
+  }
+
+  /** The folder she means by a typed name: one she has, or a new one. */
+  private matchFolder(typed: string): string {
+    return matchFolder(boardLabels(this.tabs, this.settings.boardLabels), cleanFolders(this.settings.boardFolders), typed);
+  }
+
+  /** Rename a folder and its tab group; "" removes it and keeps its boards. */
+  private renameFolder(from: string, to: string): void {
+    const folded = this.settings.boardsPanel?.foldedTabs?.includes(from);
+    this.foldTabs(from, false);
+    if (folded && to) this.foldTabs(to, true);
+    const next = changeFolder(this.settings.boardLabels ?? {}, cleanFolders(this.settings.boardFolders), from, to);
+    this.setLabels(next.labels, next.folders);
+  }
+
+  private foldTabs(folder: string, on: boolean): void {
+    const rest = (this.settings.boardsPanel?.foldedTabs ?? []).filter((f) => f !== folder);
+    this.settings.boardsPanel = { ...this.settings.boardsPanel, foldedTabs: on ? [...rest, folder] : rest };
+    this.scheduleSettingsSave();
+  }
+
+  /** Close every tab of a group, the one on screen last so no other board of it is opened on the way. */
+  private async closeGroup(folder: string): Promise<void> {
+    const active = this.tabs.active;
+    const ids = this.tabs.tabs.map((t) => t.id).filter((id) => this.folderOf(id) === folder);
+    for (const id of [...ids.filter((i) => i !== active), ...ids.filter((i) => i === active)]) {
+      await this.closeTab(id);
+      // She chose Cancel, or it is the only tab left.
+      if (tabById(this.tabs, id)) return;
+    }
+    if (ids.length > 1) this.ui.toast(`Closed ${ids.length} tabs. Find them in Boards, in “${folder}”.`, 3500);
+  }
+
+  private setSideTabs(on: boolean): void {
+    this.settings.sideTabs = on || undefined;
+    this.scheduleSettingsSave();
+    this.tabStrip.place();
+    this.ui.refreshToolbar();
   }
 
   private pendingTab(): string | undefined {
@@ -1545,7 +1635,7 @@ export class WhiteyApp implements AppActions {
     this.settings.boardLabels = boardLabels(this.tabs, labels);
     if (folders) this.settings.boardFolders = cleanFolders(folders);
     this.scheduleSettingsSave();
-    this.boardsPanel.refresh();
+    this.afterTabsChanged();
   }
 
   backlinks(): void {
@@ -1812,8 +1902,7 @@ export class WhiteyApp implements AppActions {
       (n, of) => say(`Restoring board ${n} of ${of}…`)));
     if (extras) await restoreScripts(extras, plan.ids);
     await this.showRestored(plan.tabs);
-    this.settings.boardLabels = boardLabels(this.tabs, plan.labels);
-    this.scheduleSettingsSave();
+    this.setLabels(plan.labels);
     const n = plan.ids.size;
     return [
       `Restored ${n} board${n === 1 ? "" : "s"}.`,
@@ -2250,6 +2339,7 @@ export class WhiteyApp implements AppActions {
     const toolbar = sanitizeToolbar(s.toolbar);
     s.toolbar = toolbarSettings(toolbar);
     this.ui.setToolbarLayout(toolbar);
+    this.tabStrip.place();
     this.applySaving();
   }
 
@@ -2372,6 +2462,8 @@ export class WhiteyApp implements AppActions {
             const dir = await this.platform.dataLocation().catch(() => "");
             return dir ? `${dir}${this.platform.linux ? "/" : "\\"}fonts` : "";
           },
+          sideTabs: () => !!this.settings.sideTabs,
+          setSideTabs: (on) => this.setSideTabs(on),
           wheel: () => this.input.wheelMode,
           setWheel: (m: WheelMode) => {
             this.applyWheel(m);

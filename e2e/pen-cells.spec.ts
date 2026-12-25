@@ -50,13 +50,13 @@ const select = (page: Page) => page.evaluate(() => {
 test("numbers written in cells are offered after a pause, fill in with one tap and undo in one step", async ({ page }) => {
   await open(page, [table()]);
   await write(page, 350, 320, "12");
-  await expect(card(page).getByRole("button").first()).toHaveText("Fill in 12");
+  await expect(card(page).getByRole("button").first()).toHaveText("Put 12 in table");
   // Nothing goes in before the tap, and the card stays off the table.
   expect(await costs(page)).toEqual(["Cost", "", "", "=SUM(B2:B3)"]);
   expect((await card(page).boundingBox())!.y).toBeGreaterThan(460);
   await write(page, 350, 370, "3OO");
   await expect(card(page)).toHaveCount(0);
-  await card(page).getByRole("button", { name: "Fill in 12 · 300" }).click();
+  await card(page).getByRole("button", { name: "Put 12 · 300 in table" }).click();
   expect(await costs(page)).toEqual(["Cost", "12", "300", "=SUM(B2:B3)"]);
   expect(await strokes(page)).toBe(0);
   await expect(card(page)).toHaveCount(0);
@@ -72,7 +72,7 @@ test("numbers drawn with a paint brush are read too", async ({ page }) => {
     const ed = (window as any).whitey.editor;
     ed.commit(ed.items.map((i: any) => (i.type === "stroke" ? { ...i, brush: "watercolor", width: 20 } : i)), "Paint");
   });
-  await card(page).getByRole("button", { name: "Fill in 12" }).click();
+  await card(page).getByRole("button", { name: "Put 12 in table" }).click();
   expect(await costs(page)).toEqual(["Cost", "12", "", "=SUM(B2:B3)"]);
 });
 
@@ -84,7 +84,7 @@ test("a wrong number is changed beside its ink, and an empty line stays in ink",
   await expect(page.getByLabel("Cell B2")).toHaveValue("17");
   await page.getByLabel("Cell B2").fill("11");
   await page.getByLabel("Cell B3").clear();
-  await button(page, "Fill in").click();
+  await button(page, "Put in table").click();
   expect(await costs(page)).toEqual(["Cost", "11", "", "=SUM(B2:B3)"]);
   expect(await strokes(page)).toBe(1);
 });
@@ -103,7 +103,7 @@ test("Keep ink stops the offers for that table, and Read numbers on its bar stil
   await open(page, [table([["Day", "Cost"], ["Mon", "20"], ["Tue", ""], ["Wed", ""]]), ink("old", 350, 320)], { texts: { old: "25" } });
   await write(page, 350, 370, "7");
   // The older ink isn't part of the offer.
-  await expect(card(page).getByRole("button").first()).toHaveText("Fill in 7");
+  await expect(card(page).getByRole("button").first()).toHaveText("Put 7 in table");
   await card(page).getByRole("button", { name: "Keep ink" }).click();
   await write(page, 350, 420, "9");
   await page.waitForTimeout(1600);
@@ -113,7 +113,7 @@ test("Keep ink stops the offers for that table, and Read numbers on its bar stil
   await expect(page.getByLabel("Cell B2")).toHaveValue("25");
   await expect(page.getByRole("dialog")).toContainText("B2, replaces 20");
   await expect(page.getByLabel("Cell B4")).toHaveValue("9");
-  await button(page, "Fill in").click();
+  await button(page, "Put in table").click();
   expect(await costs(page)).toEqual(["Cost", "25", "7", "9"]);
   await expect(onBar(page, "Read numbers")).toHaveCount(0);
   // Filling in starts the offers again.
@@ -124,7 +124,7 @@ test("Keep ink stops the offers for that table, and Read numbers on its bar stil
     ed.commit(ed.items.map((i: any) => (i.id === "t" ? { ...i, cells: i.cells.map((r: any, n: number) => (n === 3 ? [r[0], { text: "" }] : r)) } : i)), "Clear");
   });
   await write(page, 350, 420, "5");
-  await expect(card(page).getByRole("button").first()).toHaveText("Fill in 5");
+  await expect(card(page).getByRole("button").first()).toHaveText("Put 5 in table");
 });
 
 test("many numbers are checked in the list, not on the card", async ({ page }) => {
@@ -132,7 +132,7 @@ test("many numbers are checked in the list, not on the card", async ({ page }) =
   for (const [x, y, n] of [[350, 320, 1], [350, 370, 2], [350, 420, 3], [230, 320, 4]] as const) await write(page, x, y, String(n));
   await card(page).getByRole("button", { name: "Check 4 numbers" }).click();
   await expect(page.getByLabel("Cell A2")).toHaveValue("4");
-  await button(page, "Fill in").click();
+  await button(page, "Put in table").click();
   expect(await costs(page)).toEqual(["Cost", "1", "2", "3"]);
 });
 
@@ -144,9 +144,9 @@ test("without a reader the numbers can be typed beside the ink", async ({ page }
   await select(page);
   await onBar(page, "Read numbers").click();
   await expect(page.locator(".writing-status")).toContainText("Windows");
-  await expect(button(page, "Fill in")).toBeDisabled();
+  await expect(button(page, "Put in table")).toBeDisabled();
   await page.getByLabel("Cell B2").fill("12");
-  await button(page, "Fill in").click();
+  await button(page, "Put in table").click();
   expect(await costs(page)).toEqual(["Cost", "12", "", "=SUM(B2:B3)"]);
 });
 
@@ -162,11 +162,11 @@ test("a phone asks before the download, then offers what is written, inside the 
   await onBar(page, "Read numbers").click();
   await button(page, "Download reader").click();
   await expect(page.getByLabel("Cell B2")).toHaveValue("12");
-  await expect(button(page, "Fill in")).toBeInViewport();
+  await expect(button(page, "Put in table")).toBeInViewport();
   await button(page, "Cancel").click();
   await page.evaluate(() => { const ed = (window as any).whitey.editor; ed.select([]); ed.setTool("pen"); });
   // With the pen back in hand, the new number is offered. The older one isn't.
-  await expect(card(page).getByRole("button").first()).toHaveText("Fill in 8");
+  await expect(card(page).getByRole("button").first()).toHaveText("Put 8 in table");
   const box = (await card(page).boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(360);

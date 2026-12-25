@@ -13,6 +13,7 @@ import { NOTE_PAPERS } from "../model/palettes";
 import type { EdgeSide, EdgeSticker, ImageItem, Item, Vec } from "../model/types";
 import { noteFill, type Renderer } from "../render/renderer";
 import { ICONS } from "./icons";
+import { sideTabsWidth } from "./tabs";
 import type { WhiteyUI } from "./ui";
 import "./edge.css";
 
@@ -245,8 +246,9 @@ export class EdgeNotes {
       if (!c || !isTucked(c) || !this.editable(c)) return;
       const {clientX:x,clientY:y}=e;
       if (x<0 || x>innerWidth || y<0 || y>innerHeight) return;
-      if (x<42 || x>innerWidth-42) {
-        const side=x<42?"left":"right";
+      const leftEdge=sideTabsWidth()+42;
+      if (x<leftEdge || x>innerWidth-42) {
+        const side=x<leftEdge?"left":"right";
         if (side!==c.edge) this.ed.patchItem(id,()=>tucked(c,side),"Move edge sticker");
       } else this.restore(c,screenToWorld(this.ed.view,x,y));
     };

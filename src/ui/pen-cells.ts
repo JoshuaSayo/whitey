@@ -124,7 +124,7 @@ export class PenCells {
       card.append(b);
     };
     const few = answers.length <= MAX_ON_CARD;
-    if (few) button(`Fill in ${answers.map((a) => a.text).join(" · ")}`, () => this.fill(table, answers), ICONS.check);
+    if (few) button(`Put ${answers.map((a) => a.text).join(" · ")} in table`, () => this.fill(table, answers), ICONS.check);
     button(few ? "Change" : `Check ${answers.length} numbers`, () => {
       this.close();
       this.review(table, answers);
@@ -133,7 +133,7 @@ export class PenCells {
       this.kept.add(table.id);
       this.fresh.clear();
       this.later();
-      this.ui.toast("Kept as ink. Whitey stops asking for this table. To fill in numbers, select it and tap Read numbers.", 6000);
+      this.ui.toast("Kept as ink. Whitey stops asking for this table. To use its numbers later, select it and tap Read numbers.", 6000);
     });
     document.getElementById("app")!.append(card);
     this.card = card;
@@ -185,7 +185,7 @@ export class PenCells {
         <div class="writing-lines"></div>
         <div class="actions">
           <button class="secondary">Cancel</button>
-          <button class="primary" disabled>Fill in</button>
+          <button class="primary" disabled>Put in table</button>
         </div>`;
       root.querySelector("p")!.textContent = "The numbers go in their cells and replace the ink."
         + (all.length > rows.length ? ` These are the first ${rows.length} of ${all.length}.` : "");
