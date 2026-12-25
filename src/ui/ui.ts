@@ -35,7 +35,7 @@ import { openFrameOverview } from "./frame-overview";
 import { newId } from "../model/ids";
 import { copyStyle, hasStyle, pasteStyle, type StyleClip } from "../model/style";
 import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextStylePatch } from "../model/text";
-import { DEFAULT_MESSY, MESSY_MAX, carryLook, newLook } from "../model/handwriting";
+import { DEFAULT_MESSY, MESSY_MAX, carryLook, newLook } from "../model/hand-look";
 import { BUILTIN_FONTS, CLASSIC, isFontFile, type FontEntry } from "../model/fonts";
 import type { FontStore } from "../editor/fonts";
 import { connectorMenu } from "./connector";

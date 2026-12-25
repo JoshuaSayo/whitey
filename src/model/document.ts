@@ -11,7 +11,7 @@ import { cleanConnector, followTargets } from "./connectors";
 import { isAssetName, sanitizeAssets, sanitizeEmbeds } from "./assets";
 import { cardFields } from "./edge";
 import { cleanFontName, isFontFile, isFontRef } from "./fonts";
-import { cleanLook } from "./handwriting";
+import { cleanLook } from "./hand-look";
 import { cleanUrl, placeholderTitle } from "./links";
 import { DEFAULT_NOTE_COLOR, NOTE_PAPERS, normalizeHex } from "./palettes";
 import {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { carryLook, cleanHandwriting, cleanLook, glyphOf, oneChar, wobbles, type Handwriting, type HandVersion } from "./handwriting";
+import { carryLook, cleanLook, wobbles } from "./hand-look";
+import { cleanHandwriting, glyphOf, oneChar, type Handwriting, type HandVersion } from "./handwriting";
 import { handwritingFont, readHandwriting } from "./handwriting-file";
 import { parseDocument } from "./document";
 import { readFontNames } from "./fonts";

@@ -1,6 +1,7 @@
 // Draws text in a handwriting font from its strokes, each letter a little different.
 
-import { DEFAULT_MESSY, EM, SPACE, glyphOf, wobbles, type Handwriting } from "../model/handwriting";
+import { DEFAULT_MESSY, wobbles } from "../model/hand-look";
+import { EM, SPACE, glyphOf, type Handwriting } from "../model/handwriting";
 import type { HandLook, TextItem } from "../model/types";
 import { outlineToPath } from "./renderer";
 

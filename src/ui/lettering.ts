@@ -1,5 +1,5 @@
 import { screenToWorld, worldToScreen } from "../editor/camera";
-import { carryLook } from "../model/handwriting";
+import { carryLook } from "../model/hand-look";
 import { BUILTIN_FONTS, CLASSIC } from "../model/fonts";
 import { bboxIntersects, inflate, itemBBox } from "../model/geometry";
 import { newId } from "../model/ids";

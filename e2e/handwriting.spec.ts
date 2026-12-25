@@ -166,3 +166,50 @@ test("on a phone, a closed window keeps the letters, and other characters can be
   expect(sizes[0]).toBeLessThanOrEqual(sizes[1]);
   expect(sizes[2]).toBeLessThanOrEqual(sizes[3]);
 });
+
+test("a shaky mouse is steadied, and a line that leaves the pad stays on it", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => void (window as any).whitey.makeHandwriting());
+  await expect(page.locator(".hw-now strong")).toHaveText("a");
+  const written = (c: string) => page.evaluate((ch) => {
+    const d = JSON.parse(localStorage.getItem("whitey.handwriting.")!);
+    const points: number[] = d.chars.find((e: any) => e[0] === ch)[1][0][0].points;
+    return { xs: points.filter((_, i) => i % 3 === 0), ys: points.filter((_, i) => i % 3 === 1) };
+  }, c);
+  const r = (await page.locator(".hw-pad").boundingBox())!;
+  const perUnit = 1260 / r.height;
+  // Along a level line, 3 pixels up and down at every step.
+  await page.mouse.move(r.x + 100, r.y + 150);
+  await page.mouse.down();
+  for (let i = 1; i <= 60; i++) await page.mouse.move(r.x + 100 + i * 4, r.y + 150 + (i % 2 ? 3 : -3));
+  await page.mouse.up();
+  const { ys } = await written("a");
+  const inside = ys.slice(3, -3);
+  expect((Math.max(...inside) - Math.min(...inside)) / perUnit).toBeLessThan(3);
+
+  await page.locator(".hw-next").click();
+  await stroke(page, [0.5, 0.5], [2, 0.5]);
+  const { xs } = await written("b");
+  expect(Math.max(...xs)).toBeLessThan((r.width / 2 + 3) * perUnit); // give or take the border
+});
+
+test("a board copy takes the handwriting to a fresh device, where it can be changed", async ({ page, browser }) => {
+  await open(page, [text("t1", 0)]);
+  await useFont(page);
+  await page.evaluate(() => (window as any).whitey.saveCopy());
+  await expect(page.locator(".toast-msg").last()).toContainText("Saved a copy as whiteboard.whitey");
+  const copy = await page.evaluate(() => JSON.parse(localStorage.getItem("whitey.files")!)["whiteboard.whitey"]);
+  const device = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const fresh = await device.newPage();
+  await open(fresh);
+  const pick = fresh.waitForEvent("filechooser");
+  await fresh.evaluate(() => void (window as any).whitey.openBoard());
+  await (await pick).setFiles({ name: "Story.whitey", mimeType: "application/json", buffer: Buffer.from(copy) });
+  await expect(fresh.locator(".toast-msg", { hasText: "Opened Story.whitey in a new tab" })).toBeVisible();
+  expect((await items(fresh))[0]).toEqual((await items(page))[0]);
+  await expect.poll(() => library(fresh)).toEqual(await library(page));
+  await fresh.evaluate(() => (window as any).whitey.openPreferences("fonts"));
+  await fresh.getByRole("button", { name: "Edit My hand" }).click();
+  await expect(fresh.locator('.hw-chars button[data-char="l"]')).toHaveClass(/written/);
+  await device.close();
+});

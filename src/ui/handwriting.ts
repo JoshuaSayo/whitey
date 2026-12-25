@@ -5,6 +5,7 @@ import {
   CHAR_SETS, EM, GUIDES, MAX_VERSIONS, THICK, charName, cleanHandwriting, glyphOf, oneChar, packHandwriting,
   type HandStroke, type HandVersion, type Handwriting,
 } from "../model/handwriting";
+import { Steadier, type SteadyPoint } from "../model/steady";
 import { handwritingDraft } from "../platform/handwriting-draft";
 import { handLines, paintHandLine } from "../render/handwriting";
 import { ICONS } from "./icons";
@@ -14,7 +15,11 @@ import "./handwriting.css";
 /** The part of a font size the pad shows, from its top down to its bottom edge. */
 const PAD = { top: -880, height: 1260 };
 const INK = "#26262e";
+/** Steady lines for a mouse or a finger, whose shake would show in every word. A pen writes as it is. */
+const STEADY = 6;
 const SAMPLE = "The quick brown fox jumps over the lazy dog";
+
+const clamp = (v: number, most: number) => Math.min(most, Math.max(0, v));
 
 function surface(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   const ratio = window.devicePixelRatio || 1;
@@ -83,7 +88,7 @@ export function makeHandwriting(ui: WhiteyUI, fonts: FontStore, file = ""): Prom
       const current = (): HandVersion => chars.get(char)?.[slot] ?? [];
       const hand = (): Handwriting => ({ name: name.value.trim(), thick: Number(thick.value), chars });
 
-      let live: { id: number; stroke: { pen: boolean; points: number[] } } | null = null;
+      let live: { id: number; stroke: { pen: boolean; points: number[] }; steady: Steadier } | null = null;
       /** A resting palm must not write once a pen has been used. */
       let penSeen = false;
 
@@ -113,7 +118,7 @@ export function makeHandwriting(ui: WhiteyUI, fonts: FontStore, file = ""): Prom
           ctx.lineTo(w - 14, at);
           ctx.stroke();
         }
-        const ink = live ? [...current(), live.stroke] : current();
+        const ink = live ? [...current(), { ...live.stroke, points: withInk(live.stroke.points, live.steady.clone().finish()) }] : current();
         if (ink.length) drawInk(ctx, ink, w, h);
       };
 
@@ -277,30 +282,37 @@ export function makeHandwriting(ui: WhiteyUI, fonts: FontStore, file = ""): Prom
       find(".hw-undo").onclick = () => write(current().slice(0, -1));
       find(".hw-clear").onclick = () => write([]);
 
-      const point = (e: PointerEvent): [number, number, number] => {
-        const r = pad.getBoundingClientRect(), k = PAD.height / r.height;
-        return [(e.clientX - r.left - r.width / 2) * k, (e.clientY - r.top) * k + PAD.top, e.pointerType === "pen" && e.pressure > 0 ? e.pressure : 0.5];
+      /** The pen on the pad, in screen pixels from its left top corner. Past the edge it stays on the edge, where it can be seen. */
+      const at = (e: PointerEvent, r = pad.getBoundingClientRect()): [number, number, number, number] =>
+        [clamp(e.clientX - r.left, r.width), clamp(e.clientY - r.top, r.height), e.pointerType === "pen" && e.pressure > 0 ? e.pressure : 0.5, e.timeStamp];
+      /** A stroke's points with new ones in font units, without those too close together to matter. */
+      const withInk = (points: readonly number[], ink: readonly SteadyPoint[]): number[] => {
+        const out = [...points], k = PAD.height / pad.clientHeight;
+        for (const s of ink) {
+          const p = [(s.x - pad.clientWidth / 2) * k, s.y * k + PAD.top, s.p], n = out.length;
+          if (!n || Math.hypot(p[0] - out[n - 3], p[1] - out[n - 2]) >= 10) out.push(...p);
+        }
+        return out;
       };
       pad.onpointerdown = (e) => {
         if (e.pointerType === "pen") penSeen = true;
         if (live || e.button !== 0 || (penSeen && e.pointerType === "touch")) return;
         e.preventDefault();
         pad.setPointerCapture(e.pointerId);
-        live = { id: e.pointerId, stroke: { pen: e.pointerType === "pen", points: point(e) } };
+        const pen = e.pointerType === "pen", [x, y, p, t] = at(e);
+        live = { id: e.pointerId, stroke: { pen, points: withInk([], [{ x, y, p }]) }, steady: new Steadier(pen ? 0 : STEADY, x, y, p, t) };
         paintPad();
       };
       pad.onpointermove = (e) => {
         if (live?.id !== e.pointerId) return;
-        const pts = live.stroke.points;
-        for (const ce of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
-          const p = point(ce);
-          if (Math.hypot(p[0] - pts[pts.length - 3], p[1] - pts[pts.length - 2]) >= 5) pts.push(...p);
-        }
+        const r = pad.getBoundingClientRect();
+        const samples = e.getCoalescedEvents?.() ?? [];
+        for (const ce of samples.length ? samples : [e]) live.stroke.points = withInk(live.stroke.points, live.steady.push(...at(ce, r)));
         paintPad();
       };
       pad.onpointerup = pad.onpointercancel = (e) => {
         if (live?.id !== e.pointerId) return;
-        const stroke: HandStroke = live.stroke;
+        const stroke: HandStroke = { ...live.stroke, points: withInk(live.stroke.points, live.steady.finish()) };
         live = null;
         write([...current(), stroke]);
       };

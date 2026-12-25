@@ -946,6 +946,7 @@ Josh asked for a handwriting font made inside Whitey, realistic, with some rando
 
 - **A real font file.** `src/model/handwriting-file.ts` writes a TrueType font and puts the pen strokes in a private `WHTY` table. It is stored like any added font, so typing, board copies, backups and missing fonts work without new code or a new kind of file.
 - **Drawn from the strokes.** On the board, each letter picks one of the versions she wrote, never the same one twice in a row within a word, with small changes in size, height, slant and place. Real pen pressure sets the thickness. The font file shows the first version of each letter. OpenType's contextual alternates could swap versions but not vary size, slant or position.
+- **A mouse or finger is steadied** in the writing window, with the board's Steady lines at 6 of 10, because the same shake would show in every word. A pen writes as it is. Lines stop at the edge of the pad.
 - **Versions of a letter take the same room**, so text wraps the same while typing and after, whichever version shows.
 - **The look is saved, format 24.** A text box keeps a seed and how messy it is (`hand`). Each word has its own number, so correcting or adding a word leaves the others as they were.
 - **Missing letters use Caveat**, then the device's font. She can stop after a few letters and still use the font.

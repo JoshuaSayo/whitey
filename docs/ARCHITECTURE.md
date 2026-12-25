@@ -30,7 +30,8 @@ src/                      web layer (runs in WebView2)
     style.ts              copy and paste style: what each kind of item gives and takes (D122)
     outline-shape.ts      free-form outlines of a shape: checks, corners and smooth curves (D126)
     excalidraw.ts         reads Excalidraw drawings, libraries and Obsidian notes, and turns their elements into items (D126)
-    handwriting.ts        her handwriting fonts: the characters to write, their outlines, and the random look of each word (D127)
+    handwriting.ts        her handwriting fonts: the characters to write, their outlines (D127)
+    hand-look.ts          the random look of text in one (seed, neat to messy); no libraries, because board files load it
     handwriting-file.ts   writes that as a TrueType file and reads the strokes back from one
     history.ts            snapshot undo/redo
     document.ts           versioned format, validation, migrations, serialize

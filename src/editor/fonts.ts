@@ -22,7 +22,8 @@ import {
   type FontEntry,
 } from "../model/fonts";
 import { handwritingFont, readHandwriting } from "../model/handwriting-file";
-import { newLook, type Handwriting } from "../model/handwriting";
+import { newLook } from "../model/hand-look";
+import { type Handwriting } from "../model/handwriting";
 import type { HandLook, Item } from "../model/types";
 import type { Platform } from "../platform/platform";
 import { canHash, digestHex, digestName, fromBase64, toBase64 } from "./assets";
