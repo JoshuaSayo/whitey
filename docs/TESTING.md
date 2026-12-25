@@ -3,7 +3,7 @@
 ## Unreleased · Double-tap to type, copy and paste style · 2026-12-24
 
 - `src/model/style.test.ts` covers what each kind of item gives and takes. `e2e/quick-edit.spec.ts` double-taps with a mouse and a finger, checks what must not start typing (single and slow taps, loops, locked words, other tools), and pastes styles with the keys, the button and the phone dock, with Undo and a reload.
-- In the Linux container, together with math in tables: typecheck, 814 unit tests passed, and so did the browser tests for tables, quick edits and the main board. GitHub runs the full set. No Rust code changed, so the Rust checks were left to GitHub.
+- In the Linux container, together with math in tables: typecheck, 814 unit tests and 529 browser tests passed. No Rust code changed, so the Rust checks were left to GitHub.
 - **Whitey Test on a Windows PC**, build 738e39b, at 125% display scale with simulated mouse and keyboard, together with table math: double-tapping at 30, 100 and 200%, in a frame and a panel, every pair of styles, the keys, another board, Undo, formulas, Total and Average, pasting results into Excel as numbers, reopening and PNG export passed. The camera moved at 48 to 60 frames per second with a few pauses up to 0.9 seconds while another program was rendering video. Whether that program caused them is not proven. All 189 older boards kept the same contents.
 - **Whitey Test on a Xiaomi**, same build, with simulated touches: double-tapping with the real keyboard, 16 pinches that never started typing, every pair of styles, another board, all the table math, the menus upright and sideways, and reopening passed. 150 lines panned at 49 to 60 frames per second, longest pause 51 ms. All 173 older boards were unchanged.
 - **Found there and changed since:** "Style copied" could cover Paste style for a moment when the menu was opened quickly. The message goes away when the menu opens, and a browser test covers it.
@@ -16,7 +16,8 @@
 - `src/model/quick-math.test.ts` and `e2e/tables.spec.ts` cover Total, Average and Count from the Table menu: where the result goes, its name, a second column, rows, an empty column and a full table, by mouse and by touch.
 - Looked at in Chromium: a 60-row table scrolled to its end, a turned hand-drawn table, and an upright phone with the keyboard open.
 - In the Linux container: typecheck, 802 unit tests and 523 browser tests passed.
-- **Not tested yet:** the Windows and Android apps, a real phone keyboard, a pen, and pasting results into Excel or Google Sheets.
+- **Whitey Test on a Windows PC and a Xiaomi**, build 738e39b, in the same round as double-tap typing above: formulas, messages, Total and Average with a mouse and with touches, a row added under a list, Undo and Redo, the real phone keyboard and reopening passed. Results pasted into Excel as numbers.
+- **Not tested yet:** a pen, a real finger and Google Sheets.
 
 ## Whitey 0.2.13 · Comic panel layouts · 2026-12-24
 
