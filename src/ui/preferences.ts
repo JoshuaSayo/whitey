@@ -129,6 +129,8 @@ export interface PrefsHooks {
   addFonts(): Promise<FontEntry[]>;
   /** Open the writing window for a new handwriting font or the one in `file`, then come back here. */
   makeHandwriting(file?: string): void;
+  /** Save the handwriting font in `file` for other apps. */
+  exportHandwriting(file: string): void;
   /** Where her font files are kept, to tell her (empty on Android). */
   fontsFolder(): Promise<string>;
 }
@@ -449,6 +451,12 @@ function fontsPane(pane: HTMLElement, hooks: PrefsHooks): void {
     });
     r.append(use);
     if (written) {
+      const out = el("button", "pref-chip", "Export");
+      out.type = "button";
+      out.dataset.tip = "Save as a font file for other apps";
+      out.setAttribute("aria-label", `Export ${name} for other apps`);
+      out.addEventListener("click", () => hooks.exportHandwriting(ref));
+      r.append(out);
       const edit = el("button", "pref-icon-btn");
       edit.type = "button";
       edit.innerHTML = ICONS.pen;

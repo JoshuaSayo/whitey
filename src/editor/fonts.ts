@@ -302,6 +302,15 @@ export class FontStore {
     return kept;
   }
 
+  /** Her handwriting as a file for other apps, or null when `file` isn't handwriting. */
+  async exportHand(file: string): Promise<{ name: string; bytes: Uint8Array } | null> {
+    await this.load(file);
+    const hand = this.hands.get(file);
+    if (!hand) return null;
+    const name = this.nameOf(file, hand.name);
+    return { name: `${name.replace(/[\\/:*?"<>|]/g, "").trim() || "My handwriting"}.ttf`, bytes: handwritingFont({ ...hand, name }) };
+  }
+
   /** Take a font off her list. Its file stays, so text that already uses it keeps it. */
   remove(file: string): void {
     if (!this.lib.some((f) => f.file === file)) return;

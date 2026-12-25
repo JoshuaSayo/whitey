@@ -1300,7 +1300,7 @@ dialog:has(.prefs-dlg) { width: min(820px, calc(100vw - 24px)); height: min(640p
 .font-remove svg { width: 18px; height: 18px; }
 .font-remove.armed { width: auto; padding: 0 10px; font: inherit; font-size: 12.5px; font-weight: 600; background: #fde3e7; color: var(--danger); animation: key-shake 0.35s; white-space: nowrap; }
 @media (max-width: 600px) {
-  .font-row { flex-wrap: wrap; }
+  .font-row { flex-wrap: wrap; column-gap: 10px; }
   .font-row .pref-words { flex-basis: 100%; }
   .font-own-head { flex-wrap: wrap; }
 }

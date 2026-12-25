@@ -138,7 +138,9 @@ export class TauriPlatform implements Platform {
   }
   async saveExportFile(defaultName: string, bytes: Uint8Array, format: FileFormat) {
     const info = fileInfo(format);
-    const path = await save({ defaultPath: defaultName, filters: [{ name: `${info.label} file`, extensions: [info.ext] }] });
+    // Not every Android knows a type for fonts.
+    const filters = this.mobile && format === "ttf" ? ANDROID_SAVE_FILTERS : [{ name: `${info.label} file`, extensions: [info.ext] }];
+    const path = await save({ defaultPath: defaultName, filters });
     if (!path) return null;
     // Raw body (no JSON or base64); the path goes in a header, percent-encoded so any name is safe.
     await invoke<void>("write_export_file", bytes, { headers: { "x-path": encodeURIComponent(path) } });

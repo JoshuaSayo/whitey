@@ -213,3 +213,42 @@ test("a board copy takes the handwriting to a fresh device, where it can be chan
   await expect(fresh.locator('.hw-chars button[data-char="l"]')).toHaveClass(/written/);
   await device.close();
 });
+
+test("an exported font works outside Whitey, and Whitey can take it back", async ({ page, browser }) => {
+  await open(page, [text("t1", 0)]);
+  await useFont(page);
+  await page.evaluate(() => (window as any).whitey.openPreferences("fonts"));
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export My hand for other apps" }).click();
+  const saved = await download;
+  expect(saved.suggestedFilename()).toBe("My hand.ttf");
+  await expect(page.locator(".toast-msg", { hasText: "Saved My hand.ttf" })).toBeVisible();
+  const path = await saved.path();
+
+  // An ordinary web page: "ll" shows two different l's of the same width.
+  const other = await browser.newPage();
+  const seen = await other.evaluate(async (b64) => {
+    const face = new FontFace("Mine", `url(data:font/ttf;base64,${b64})`);
+    document.fonts.add(await face.load());
+    const draw = (s: string) => {
+      const c = document.createElement("canvas").getContext("2d")!;
+      c.font = "100px Mine";
+      c.fillText(s, 0, 100);
+      const w = Math.round(c.measureText("l").width);
+      const cut = (x: number) => [...c.getImageData(x, 0, w, 150).data].filter((_, i) => i % 4 === 3).map((v) => (v > 127 ? 1 : 0)).join("");
+      return { first: cut(0), second: cut(w), width: c.measureText(s).width, one: c.measureText("l").width };
+    };
+    return draw("ll");
+  }, readFileSync(path).toString("base64"));
+  expect(seen.first).toContain("1");
+  expect(seen.second).not.toBe(seen.first);
+  expect(seen.width).toBeCloseTo(2 * seen.one);
+
+  await open(other);
+  await other.evaluate(() => (window as any).whitey.openPreferences("fonts"));
+  const pick = other.waitForEvent("filechooser");
+  await other.getByRole("button", { name: "Add a font file…" }).click();
+  await (await pick).setFiles({ name: "My hand.ttf", mimeType: "font/ttf", buffer: readFileSync(path) });
+  await expect(other.getByRole("button", { name: "Edit My hand" })).toBeVisible();
+  await other.close();
+});

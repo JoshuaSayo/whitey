@@ -1364,6 +1364,22 @@ export class WhiteyApp implements AppActions {
     return made;
   }
 
+  /** Save her handwriting as a font file that other apps can use. */
+  async exportHandwriting(file: string): Promise<void> {
+    try {
+      const font = await this.fonts.exportHand(file);
+      if (!font) {
+        this.ui.toast("Whitey can't find this font's letters.", 5000);
+        return;
+      }
+      const name = await this.platform.saveExportFile(font.name, font.bytes, "ttf");
+      if (!name) return;
+      this.ui.toast(this.platform.mobile ? `Saved ${name}. Add it in any app that takes your own fonts.` : `Saved ${name}. Open it and choose Install to use it in other apps.`, 8000);
+    } catch (err) {
+      this.ui.toast(`The font could not be saved: ${String(err)}`, 6000);
+    }
+  }
+
   /** Choose font files and add them to her fonts (text bar, Preferences > Fonts). */
   async addFonts(): Promise<FontEntry[]> {
     const files = await pickFontFiles(this.platform.mobile);
@@ -2520,6 +2536,7 @@ export class WhiteyApp implements AppActions {
           makeHandwriting: (file) => {
             void this.makeHandwriting(file).then(() => this.openPreferences("fonts"));
           },
+          exportHandwriting: (file) => void this.exportHandwriting(file),
           fontsFolder: async () => {
             if (this.platform.mobile || this.platform.kind !== "tauri") return "";
             const dir = await this.platform.dataLocation().catch(() => "");

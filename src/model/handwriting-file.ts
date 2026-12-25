@@ -6,6 +6,8 @@ import { cleanFontName, sniffFont } from "./fonts";
 import { ASCENT, DESCENT, EM, SPACE, cleanHandwriting, coveredChars, glyphOf, packHandwriting, type Glyph, type Handwriting } from "./handwriting";
 
 const TABLE = "WHTY";
+/** Versions of an empty space. Three make a second "the" in a row differ from the first. */
+const SPACES = 3;
 
 class Out {
   readonly bytes: number[] = [];
@@ -69,7 +71,7 @@ function cmap(codes: readonly number[]): Out {
 }
 
 function names(family: string): Out {
-  const texts: [number, string][] = [[1, family], [2, "Regular"], [3, `Whitey ${family}`], [4, family], [5, "Version 1.0"], [6, "Whitey-Handwriting"]];
+  const texts: [number, string][] = [[1, family], [2, "Regular"], [3, `Whitey ${family}`], [4, family], [5, "Version 1.0"], [6, `${family.replace(/[^A-Za-z0-9]/g, "").slice(0, 50) || "Handwriting"}-Regular`]];
   const recs = new Out(), strings = new Out();
   for (const [id, text] of texts) {
     recs.u16(3, 1, 0x409, id, text.length * 2, strings.bytes.length);
@@ -78,13 +80,46 @@ function names(family: string): Out {
   return new Out().u16(0, texts.length, 6 + 12 * texts.length).raw(recs.bytes).raw(strings.bytes);
 }
 
+/**
+ * The rule other programs vary her letters by (OpenType "calt"): after a character's first
+ * version comes the next one's second, and so on. `versions` lists each character's glyphs.
+ */
+function gsub(versions: readonly (readonly number[])[]): Out {
+  const most = Math.max(...versions.map((v) => v.length));
+  const coverage = (glyphs: readonly number[]) => new Out().u16(1, glyphs.length, ...[...glyphs].sort((a, b) => a - b));
+  const lookup = (type: number, tables: readonly Out[]) => {
+    const out = new Out().u16(type, 0, tables.length);
+    let at = 6 + 2 * tables.length;
+    for (const t of tables) { out.u16(at); at += t.bytes.length; }
+    for (const t of tables) out.raw(t.bytes);
+    return out;
+  };
+  const when: Out[] = [], swaps: Out[] = [];
+  for (let n = 1; n < most; n++) {
+    const next = versions.filter((v) => v.length > n), first = coverage(next.map((v) => v[0]));
+    const before = coverage(versions.flatMap((v) => v[n - 1] ?? []));
+    // One character before, one to change, none after; it is changed by lookup n.
+    when.push(new Out().u16(3, 1, 18, 1, 18 + before.bytes.length, 0, 1, 0, n).raw(before.bytes).raw(first.bytes));
+    swaps.push(lookup(1, [new Out().u16(2, 6 + 2 * next.length, next.length, ...next.map((v) => v[n])).raw(first.bytes)]));
+  }
+  const lookups = [lookup(6, when), ...swaps], list = new Out().u16(lookups.length);
+  let at = 2 + 2 * lookups.length;
+  for (const l of lookups) { list.u16(at); at += l.bytes.length; }
+  for (const l of lookups) list.raw(l.bytes);
+  const tag = (t: string) => [...t].map((c) => c.charCodeAt(0));
+  const scripts = new Out().u16(2).raw(tag("DFLT")).u16(14).raw(tag("latn")).u16(14).u16(4, 0).u16(0, 0xffff, 1, 0);
+  const features = new Out().u16(1).raw(tag("calt")).u16(8).u16(0, 1, 0);
+  return new Out().u16(1, 0, 10, 10 + scripts.bytes.length, 10 + scripts.bytes.length + features.bytes.length)
+    .raw(scripts.bytes).raw(features.bytes).raw(list.bytes);
+}
+
 const sum32 = (b: readonly number[]) => {
   let sum = 0;
   for (let i = 0; i < b.length; i += 4) sum = (sum + (((b[i] << 24) | ((b[i + 1] ?? 0) << 16) | ((b[i + 2] ?? 0) << 8) | (b[i + 3] ?? 0)) >>> 0)) >>> 0;
   return sum;
 };
 
-/** The font file. It shows each character's first version; Whitey draws the others from the strokes. */
+/** The font file. Whitey draws from the strokes in it. Other programs use its letters, with every version she wrote. */
 export function handwritingFont(raw: Handwriting): Uint8Array {
   const strokes = new TextEncoder().encode(JSON.stringify(packHandwriting(raw)));
   // Drawn from the strokes as they are stored, so a reopened font keeps the same widths.
@@ -96,6 +131,16 @@ export function handwritingFont(raw: Handwriting): Uint8Array {
     shapes.push(g ? shapeOf(g.versions[0]) : EMPTY);
     widths.push(g?.advance ?? SPACE);
   }
+  // The other versions come after all the characters. A space has them too, so words don't all start alike.
+  const versions = chars.map(([, c], i) => {
+    const g = glyphOf(h, c), at = [i + 1];
+    for (let n = 1; n < (g?.versions.length ?? SPACES); n++) {
+      at.push(shapes.length);
+      shapes.push(g ? shapeOf(g.versions[n]) : EMPTY);
+      widths.push(g?.advance ?? SPACE);
+    }
+    return at;
+  });
   const inked = shapes.filter((s) => s.contours);
   const low = (i: number) => Math.min(0, ...inked.map((s) => s.box[i])), high = (i: number) => Math.max(0, ...inked.map((s) => s.box[i]));
   const count = shapes.length;
@@ -111,11 +156,11 @@ export function handwritingFont(raw: Handwriting): Uint8Array {
   const os2 = new Out()
     .u16(4, Math.round(widths.reduce((a, b) => a + b, 0) / count), 400, 5, 0, 650, 600, 0, 75, 650, 600, 0, 350, 50, 300, 0)
     .u8(2, 0, 5, 0, 0, 0, 0, 0, 0, 0).u32(1, 0, 0, 0).raw([...TABLE].map((c) => c.charCodeAt(0)))
-    .u16(0x00c0, bmp[0], bmp[bmp.length - 1], ASCENT, -DESCENT, 0, ASCENT, DESCENT).u32(1, 0).u16(420, 660, 0, 32, 1);
+    .u16(0x00c0, bmp[0], bmp[bmp.length - 1], ASCENT, -DESCENT, 0, ASCENT, DESCENT).u32(1, 0).u16(420, 660, 0, 32, 2);
   const post = new Out().u32(0x30000, 0).u16(-100, 50).u32(0, 0, 0, 0, 0);
 
   const tables: [string, ArrayLike<number>][] = [
-    ["OS/2", os2.bytes], [TABLE, strokes], ["cmap", cmap(codes).bytes], ["glyf", glyf.bytes.length ? glyf.bytes : [0, 0, 0, 0]], ["head", head.bytes], ["hhea", hhea.bytes],
+    ["GSUB", gsub(versions).bytes], ["OS/2", os2.bytes], [TABLE, strokes], ["cmap", cmap(codes).bytes], ["glyf", glyf.bytes.length ? glyf.bytes : [0, 0, 0, 0]], ["head", head.bytes], ["hhea", hhea.bytes],
     ["hmtx", hmtx.bytes], ["loca", loca.bytes], ["maxp", maxp.bytes], ["name", names(cleanFontName(h.name) || "My handwriting").bytes], ["post", post.bytes],
   ];
   const log = Math.floor(Math.log2(tables.length)), search = 16 * 2 ** log;

@@ -31,6 +31,18 @@ describe("a handwriting font", () => {
     expect(readHandwriting(bytes)).toEqual(hand);
   });
 
+  it("carries every version, so other apps can vary the letters", () => {
+    const tables = (h: Handwriting) => {
+      const dv = new DataView(handwritingFont(h).buffer), at: Record<string, number> = {};
+      for (let i = 0; i < dv.getUint16(4); i++) at[String.fromCharCode(...[0, 1, 2, 3].map((k) => dv.getUint8(12 + i * 16 + k)))] = dv.getUint32(12 + i * 16 + 8);
+      return { dv, at };
+    };
+    const { dv, at } = tables(hand);
+    expect(at.GSUB).toBeGreaterThan(0);
+    // .notdef, two spaces, ', l and the two curly quotes; then 2 more of each space and 2 more of l.
+    expect(dv.getUint16(at.maxp + 4)).toBe(7 + 4 + 2);
+  });
+
   it("ignores other fonts and damaged files", () => {
     const bytes = handwritingFont(hand);
     expect(readHandwriting(bytes.slice(0, 40))).toBeNull();

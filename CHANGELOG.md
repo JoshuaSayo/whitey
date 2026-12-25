@@ -8,6 +8,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 - It looks written, not typed. Letters change a little from word to word, and more so if you write each one two or three times. Tap Handwriting to go from neat to messy, or Shuffle for another version.
 - You don't have to do it all at once. Your letters are kept when you close the window, and the ones you haven't written show in Caveat.
 - Change a letter any time with the pencil in Preferences > Fonts. The text on your board changes with it.
+- Use your handwriting in other apps: tap Export beside it in Preferences > Fonts, then install the file on your computer or add it in an app that takes your own fonts.
 - Boards you save with this version need this version or later. Update your other devices before moving boards to them.
 
 ## 0.2.16
