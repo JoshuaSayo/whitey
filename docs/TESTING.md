@@ -4,7 +4,10 @@
 
 - `src/model/style.test.ts` covers what each kind of item gives and takes. `e2e/quick-edit.spec.ts` double-taps with a mouse and a finger, checks what must not start typing (single and slow taps, loops, locked words, other tools), and pastes styles with the keys, the button and the phone dock, with Undo and a reload.
 - In the Linux container, together with math in tables: typecheck, 814 unit tests passed, and so did the browser tests for tables, quick edits and the main board. GitHub runs the full set. No Rust code changed, so the Rust checks were left to GitHub.
-- **Not tested yet:** Windows, the Xiaomi, a pen and a real finger.
+- **Whitey Test on a Windows PC**, build 738e39b, at 125% display scale with simulated mouse and keyboard, together with table math: double-tapping at 30, 100 and 200%, in a frame and a panel, every pair of styles, the keys, another board, Undo, formulas, Total and Average, pasting results into Excel as numbers, reopening and PNG export passed. The camera moved at 48 to 60 frames per second with a few pauses up to 0.9 seconds while another program was rendering video. Whether that program caused them is not proven. All 189 older boards kept the same contents.
+- **Whitey Test on a Xiaomi**, same build, with simulated touches: double-tapping with the real keyboard, 16 pinches that never started typing, every pair of styles, another board, all the table math, the menus upright and sideways, and reopening passed. 150 lines panned at 49 to 60 frames per second, longest pause 51 ms. All 173 older boards were unchanged.
+- **Found there and changed since:** "Style copied" could cover Paste style for a moment when the menu was opened quickly. The message goes away when the menu opens, and a browser test covers it.
+- **Not tested yet:** a pen, a real finger and the Windows save window.
 
 ## Math in table cells · 2026-12-24
 
