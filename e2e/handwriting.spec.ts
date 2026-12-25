@@ -242,6 +242,28 @@ test("on a phone, a closed window keeps the letters, and other characters can be
   expect(sizes[2]).toBeLessThanOrEqual(sizes[3]);
 });
 
+test("on a phone on its side, Save font needs no scrolling, and scrolling over the slider doesn't move it", async ({ browser }) => {
+  const phone = await browser.newContext({ viewport: { width: 830, height: 360 }, hasTouch: true, isMobile: true });
+  const page = await phone.newPage();
+  await open(page, [], true);
+  await page.evaluate(() => void (window as any).whitey.makeHandwriting());
+  for (const part of [".hw-name", ".hw-save", ".hw-next", ".hw-pad"]) await expect(page.locator(part)).toBeInViewport({ ratio: 1 });
+
+  const dialog = page.locator("dialog[open]"), thick = page.locator(".hw-thick");
+  await dialog.evaluate((d) => (d.scrollTop = 1000));
+  const top = await dialog.evaluate((d) => d.scrollTop);
+  const before = await thick.inputValue();
+  const r = (await thick.boundingBox())!;
+  const touch = await phone.newCDPSession(page);
+  const x = r.x + r.width - 8, y = r.y + r.height / 2;
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 8; i++) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + i * 10 > 355 ? 355 : y + i * 10 }] });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(() => dialog.evaluate((d) => d.scrollTop)).toBeLessThan(top);
+  await expect(thick).toHaveValue(before);
+  await phone.close();
+});
+
 test("a shaky mouse is steadied, and a line that leaves the pad stays on it", async ({ page }) => {
   await open(page);
   await page.evaluate(() => void (window as any).whitey.makeHandwriting());

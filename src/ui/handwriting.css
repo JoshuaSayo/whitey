@@ -62,7 +62,12 @@ dialog:has(.handwriting) { width: min(720px, calc(100vw - 24px)); max-height: ca
 @media (min-width: 601px) and (max-height: 560px) {
   .hw-chars { flex-wrap: nowrap; overflow-x: auto; min-height: 40px; padding: 3px; scrollbar-width: none; }
   .hw-chars > * { flex: none; }
-  .hw-paper { height: clamp(150px, 100dvh - 190px, 300px); }
+  .hw-paper { height: clamp(140px, 100dvh - 206px, 300px); }
+  /* The name and Save font take the title's place, so they need no scrolling. */
+  .dlg.handwriting { position: relative; }
+  .handwriting .actions { position: absolute; top: 18px; right: 68px; margin: 0; }
+  .handwriting header span { position: absolute; clip-path: inset(50%); }
+  .handwriting .hw-name { flex: 0 1 190px; }
   .hw-now { flex-direction: row; gap: 8px; }
   .hw-now strong { font-size: 34px; }
 }

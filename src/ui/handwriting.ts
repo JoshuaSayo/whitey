@@ -328,6 +328,10 @@ export function makeHandwriting(ui: WhiteyUI, fonts: FontStore, file = ""): Prom
       words.oninput = paintSample;
       thick.oninput = () => { showSide(); paintPad(); paintSample(); };
       thick.onchange = name.onchange = keep;
+      // A swipe that starts on the slider scrolls the window, so it puts the thickness back.
+      let was = thick.value;
+      thick.onpointerdown = () => { was = thick.value; };
+      thick.onpointercancel = () => { thick.value = was; thick.oninput!(new Event("input")); keep(); };
       let sure = false;
       restart.onclick = () => {
         if (!sure) {
