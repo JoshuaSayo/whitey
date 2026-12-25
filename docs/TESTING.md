@@ -6,7 +6,9 @@
 - **21 public libraries** (459 drawings) opened in Chromium on Linux without an error or a blank picture. The largest, 139 icons in 4.9 MB, took 0.25 s to open and 1 s to show every picture.
 - **Seven of them as whole drawings** opened without an error. Four were looked over by eye on the board: stick figures, two sets of characters and a Christmas set. The Christmas set was also checked as an SVG export, and its 500 items panned at 60 frames per second in a headless browser.
 - In the Linux container: typecheck, 859 unit tests and 553 browser tests passed. No Rust code changed, so Clippy and the Rust tests were left to GitHub.
-- **Not tested yet:** Windows, a phone, a file from someone's real Obsidian vault, and side by side with Excalidraw itself.
+- **Whitey Test on a Windows PC**, build 0d6902a, with simulated mouse and keyboard: the file picker, dropping from Explorer, a mixed drawing and an Obsidian-style note with the right messages, a library added twice, Fill and No fill, editing, reopening, PNG and PDF passed. The Christmas drawing (532 items) panned and zoomed at 60 frames per second, longest pause 0.03 s. The largest library opened in 0.17 s. All older boards were unchanged.
+- **Whitey Test on a Xiaomi**, same build, with simulated touches: the same checks passed, upright and sideways, and Android Back closes only the library window. The Christmas drawing opened in 1.1 s, panned at 57 to 60 frames per second and zoomed at 47 to 57, without specks, blocks or missing fills. All 181 older boards were unchanged. **Found there and changed since:** sideways, the library window opened with its title cut off. A simulated pinch also zoomed the whole page once; page zoom is now turned off in CSS, which hasn't been checked on the phone.
+- **Not tested yet:** a real pen or two-finger pinch, a file from someone's real Obsidian vault, and side by side with Excalidraw itself.
 
 ## Whitey 0.2.15 · Pen numbers in table cells · 2026-12-25
 

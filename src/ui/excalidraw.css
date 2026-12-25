@@ -1,7 +1,8 @@
+.excalidraw-dialog h2:focus { outline: none; }
 .excalidraw-dialog ul { margin: 0; padding-left: 18px; line-height: 1.5; }
 .excalidraw-dialog li + li { margin-top: 6px; }
 .excalidraw-dialog .actions { flex-wrap: wrap; }
-.library-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; max-height: min(52vh, 440px); overflow-y: auto; }
+.library-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; max-height: clamp(100px, 100dvh - 230px, 440px); overflow-y: auto; }
 .library-part { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 6px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
 .library-part:hover { background: var(--surface-2); }
 .library-part:has(:checked) { border-color: var(--accent); }

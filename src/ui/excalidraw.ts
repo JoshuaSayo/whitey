@@ -75,7 +75,11 @@ export async function chooseParts(d: StudioDeps, library: Library, file: string,
   }
   d.ui.openDialog((root, close) => {
     root.classList.add("excalidraw-dialog");
-    root.append(el("h2", "", "What do you want to keep?"), el("p", "", `Ticked drawings go to My Stuff, in the folder ${folder}.`));
+    // Focus on the list or a button would scroll the title out of a sideways phone.
+    const title = el("h2", "", "What do you want to keep?");
+    title.tabIndex = -1;
+    title.autofocus = true;
+    root.append(title, el("p", "", `Ticked drawings go to My Stuff, in the folder ${folder}.`));
     const list = el("div", "library-parts");
     const boxes: HTMLInputElement[] = [], pictures: HTMLImageElement[] = [];
     for (const part of parts) {
@@ -107,8 +111,6 @@ export async function chooseParts(d: StudioDeps, library: Library, file: string,
       for (const b of free()) b.checked = on;
       sync();
     };
-    // Otherwise the list itself takes the focus and shows a thick ring.
-    add.autofocus = true;
     cancel.onclick = close;
     const open = () => root.isConnected && !!root.closest("dialog")?.open;
     const picture = (i: number) => (pictures[i].src ||= thumbnailDataUrl(d.renderer, parts[i].items, 180, 105, "#fff") ?? "");

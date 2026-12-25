@@ -66,10 +66,10 @@ test("dropping a drawing on the board opens it", async ({ page }) => {
   expect(await items(page)).toHaveLength(4);
 });
 
-for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 780 }]) {
+for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 780 }, { width: 740, height: 330 }]) {
   test(`a library goes to My Stuff once, as one group each (${size.width} wide)`, async ({ page }) => {
     await page.setViewportSize(size);
-    await start(page, size.width < 500);
+    await start(page, size.width < 1000);
     const add = async () => {
       await page.evaluate(() => window.whitey.comics("library"));
       const [picker] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Add an Excalidraw library…" }).click()]);
@@ -79,6 +79,9 @@ for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 780 }]) 
     let dialog = await add();
     await expect(dialog.locator(".library-part")).toHaveCount(3);
     await expect(dialog.locator("img[src^='data:']")).toHaveCount(3);
+    // A sideways phone shows the title and the buttons without scrolling.
+    await expect(dialog.locator("h2")).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole("button", { name: "Add 3" })).toBeInViewport({ ratio: 1 });
     await dialog.getByRole("checkbox", { name: "Box" }).uncheck();
     await dialog.getByRole("button", { name: "Add 2" }).click();
     await expect(page.getByLabel("Filter by folder")).toHaveValue("Tiny things");
