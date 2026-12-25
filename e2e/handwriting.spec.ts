@@ -136,10 +136,82 @@ test("changing a letter later updates the text on the board, in one undo step", 
   await expect.poll(async () => (await items(page))[0].font).not.toBe(old);
   const [t1, t2] = await items(page);
   expect(t2).not.toHaveProperty("font");
-  await expect.poll(() => library(page)).toEqual([{ file: t1.font, name: "My hand", hand: true }]);
+  await expect.poll(() => library(page)).toEqual([{ file: t1.font, name: "My hand", hand: true, was: [old] }]);
   await page.keyboard.press("Escape");
   await page.evaluate(() => (window as any).whitey.editor.undo());
   expect((await items(page))[0].font).toBe(old);
+});
+
+test("text with an earlier version of a font keeps it in a speech bubble, and a copy of it adds nothing to the list", async ({ page }) => {
+  await open(page, [text("t1", 0), text("t2", 100)]);
+  await useFont(page);
+  const old = (await items(page))[0].font;
+  await page.evaluate(() => (window as any).whitey.openPreferences("fonts"));
+  await page.getByRole("button", { name: "Edit My hand" }).click();
+  await char(page, "o").click();
+  await page.locator(".hw-clear").click();
+  await stroke(page, [0.4, 0.5], [0.6, 0.5], [0.5, 0.7], [0.4, 0.5]);
+  await page.locator(".hw-save").click();
+  await expect.poll(async () => (await items(page))[0].font).not.toBe(old);
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => (window as any).whitey.editor.undo());
+  const list = await library(page);
+
+  await select(page, "t1");
+  await page.locator("#contextbar").getByText("Lettering", { exact: true }).click();
+  await expect(page.locator(".letter-dialog .face option:checked")).toHaveText("My hand (as it was)");
+  await page.getByRole("button", { name: "Apply lettering", exact: true }).click();
+  expect((await items(page))[0]).toMatchObject({ font: old, fontName: "My hand", letter: {} });
+
+  await page.evaluate(() => (window as any).whitey.saveCopy());
+  await expect(page.locator(".toast-msg").last()).toContainText("Saved a copy as whiteboard.whitey");
+  const copy = await page.evaluate(() => JSON.parse(localStorage.getItem("whitey.files")!)["whiteboard.whitey"]);
+  const pick = page.waitForEvent("filechooser");
+  await page.evaluate(() => void (window as any).whitey.openBoard());
+  await (await pick).setFiles({ name: "Story.whitey", mimeType: "application/json", buffer: Buffer.from(copy) });
+  await expect(page.locator(".toast-msg", { hasText: "Opened Story.whitey in a new tab" })).toBeVisible();
+  expect((await items(page))[0].font).toBe(old);
+  expect(await library(page)).toEqual(list);
+});
+
+test("a board full of handwriting is drawn from pictures, which follow its color", async ({ page }) => {
+  await open(page, [text("t1", 0)]);
+  await useFont(page);
+  const pan = () => page.evaluate(async () => {
+    const { editor: ed, renderer } = (window as any).whitey;
+    let fills = 0;
+    const fill = CanvasRenderingContext2D.prototype.fill;
+    CanvasRenderingContext2D.prototype.fill = function (...a: any[]) {
+      if (this.canvas === renderer.mainCtx.canvas) fills++;
+      return (fill as any).apply(this, a);
+    };
+    for (let i = 0; i < 40; i++) {
+      fills = 0;
+      ed.setView({ x: -100 + (i % 2), y: -200, zoom: 1 });
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    }
+    CanvasRenderingContext2D.prototype.fill = fill;
+    // The darkest ink, in reddish pixels of the last box.
+    const c = renderer.mainCtx, box = ed.items.at(-1);
+    const d = c.getImageData(box.x + 100, box.y + 200, box.w, 60).data;
+    let red = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 150 && d[i + 1] < 90) red++;
+    return { fills, red };
+  });
+  await page.evaluate(() => {
+    const { editor: ed, renderer } = (window as any).whitey;
+    const t = ed.items[0];
+    ed.commit(Array.from({ length: 6 }, (_, i) => renderer.fitText({ ...t, id: `b${i}`, y: i * 60, text: "hello hill hi ".repeat(20), w: 900, fontSize: 14, hand: { seed: i + 1, messy: 4 } })), "fill");
+  });
+  const before = await pan();
+  expect(before.fills).toBeLessThan(120); // about 200 if every letter were filled
+  expect(before.red).toBe(0);
+  await page.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    ed.commit(ed.items.map((i: any) => ({ ...i, color: "#e00000" })), "color");
+  });
+  expect((await pan()).red).toBeGreaterThan(20);
 });
 
 test("on a phone, a closed window keeps the letters, and other characters can be added", async ({ page }) => {

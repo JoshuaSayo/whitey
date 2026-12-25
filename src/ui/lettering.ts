@@ -27,10 +27,10 @@ import { ICONS } from "./icons";
 import type { StudioDeps } from "./export";
 import type { ScriptDraft } from "../platform/comics";
 
-export function fontMenu(d: StudioDeps, select: HTMLSelectElement, value?: string) {
+export function fontMenu(d: StudioDeps, select: HTMLSelectElement, value?: string, missing = "Missing font") {
   for (const f of BUILTIN_FONTS) select.add(new Option(f.name, f.id));
   for (const f of d.fonts?.library ?? []) select.add(new Option(f.name, f.file));
-  if (value && !Array.from(select.options).some((o) => o.value === value)) select.add(new Option("Missing font", value));
+  if (value && !Array.from(select.options).some((o) => o.value === value)) select.add(new Option(missing, value));
   select.value = value ?? CLASSIC;
 }
 
@@ -173,7 +173,9 @@ export function editLetter(d: StudioDeps, kind: LetterKind, original?: TextItem)
     const stage = find<HTMLElement>(".art-stage"),
       save = find<HTMLButtonElement>(".primary");
     for (const [id, label] of Object.entries(styles)) select.add(new Option(label, id));
-    fontMenu(d, face, t.font);
+    // A font that isn't in her list, such as an earlier version of her handwriting, keeps its name.
+    const { font: hadFont, fontName: hadName } = t;
+    fontMenu(d, face, hadFont, hadFont && d.fonts ? d.fonts.nameOf(hadFont, hadName) + (d.fonts.handOf(t) ? " (as it was)" : "") : undefined);
     join.add(new Option("Free tail", ""));
     for (const i of source)
       if (lettered(i) && i.letter.kind !== "effect" && i.id !== t.id && !isHidden(i) && i.panelId === t.panelId)
@@ -231,7 +233,7 @@ export function editLetter(d: StudioDeps, kind: LetterKind, original?: TextItem)
         fontSize: size,
         color: input("ink").value,
         font,
-        fontName: written?.fontName,
+        fontName: written?.fontName ?? (font === hadFont ? hadName : undefined),
         rot: (+input("tilt").value * Math.PI) / 180 || undefined,
       };
       t = fit(d, base, p, size * Number(input("wrap").value));

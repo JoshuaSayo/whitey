@@ -58,6 +58,16 @@ export interface FontEntry {
   name: string;
   /** Made in Whitey from her handwriting, so it can be edited. */
   hand?: true;
+  /** Files of its earlier versions, newest first, so a copy that brings one back doesn't list it again. */
+  was?: readonly string[];
+}
+
+const MAX_WAS = 100;
+/** `entry` after an edit, remembering the version it takes the place of. */
+export function replacing(entry: FontEntry, old: FontEntry | undefined): FontEntry {
+  if (!old) return entry;
+  const was = [old.file, ...(old.was ?? [])].filter((f, i, all) => f !== entry.file && all.indexOf(f) === i).slice(0, MAX_WAS);
+  return { ...entry, was };
 }
 
 /** A font name safe to show and save: no control characters, single spaces, at most 80 characters. */
@@ -80,7 +90,8 @@ export function sanitizeFontLibrary(raw: unknown): FontEntry[] {
     if (!e || typeof e !== "object" || !isFontFile(e.file) || seen.has(e.file)) continue;
     const name = cleanFontName(e.name) || nameFromFileName(e.file);
     seen.add(e.file);
-    out.push({ file: e.file, name, ...(e.hand === true ? { hand: true as const } : {}) });
+    const was = Array.isArray(e.was) ? e.was.filter(isFontFile).slice(0, MAX_WAS) : [];
+    out.push({ file: e.file, name, ...(e.hand === true ? { hand: true as const } : {}), ...(was.length ? { was } : {}) });
     if (out.length >= MAX_LIBRARY) break;
   }
   return out;

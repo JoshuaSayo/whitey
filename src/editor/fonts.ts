@@ -17,6 +17,7 @@ import {
   sanitizeDefaultFont,
   sanitizeFontLibrary,
   sniffFont,
+  replacing,
   uniqueFontName,
   type BuiltinFontId,
   type FontEntry,
@@ -291,7 +292,7 @@ export class FontStore {
     const bytes = handwritingFont({ ...hand, name });
     const { entry } = await this.add(new Blob([bytes as BlobPart]), `${name}.ttf`);
     if (!replaces || replaces === entry.file) return entry;
-    const kept = { ...entry, name };
+    const kept = replacing({ ...entry, name }, this.lib.find((f) => f.file === replaces));
     const at = this.lib.findIndex((f) => f.file === replaces);
     const lib = this.lib.filter((f) => f.file !== replaces && f.file !== entry.file);
     lib.splice(at < 0 ? lib.length : at, 0, kept);
@@ -341,7 +342,7 @@ export class FontStore {
       this.pending.delete(file);
     }
     let added = false;
-    if (!this.lib.some((f) => f.file === file)) {
+    if (!this.lib.some((f) => f.file === file || f.was?.includes(file))) {
       const own = readFontNames(bytes);
       const name = own ? fontDisplayName(own, file) : cleanFontName(remembered) || fontDisplayName(null, file);
       this.lib = [...this.lib, { file, name: uniqueFontName(name, this.lib), ...(readHandwriting(bytes) ? { hand: true as const } : {}) }];

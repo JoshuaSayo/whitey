@@ -13,6 +13,7 @@ import {
   nameFromFileName,
   readFontNames,
   sanitizeDefaultFont,
+  replacing,
   sanitizeFontLibrary,
   sniffFont,
   uniqueFontName,
@@ -119,6 +120,15 @@ describe("fonts", () => {
     expect(fontStack(undefined)).toBe(CLASSIC_STACK);
     expect(fontStack(CLASSIC)).toBe(CLASSIC_STACK);
     expect(fontStack("caveat")).toBe(`"Whitey Caveat", ${CLASSIC_STACK}`);
+  });
+
+  it("remembers the earlier versions of edited handwriting, each once", () => {
+    const first = { file: FILE, name: "Mine", hand: true as const };
+    const second = replacing({ ...first, file: OTHER }, first);
+    expect(second).toEqual({ file: OTHER, name: "Mine", hand: true, was: [FILE] });
+    expect(replacing(first, second).was).toEqual([OTHER]); // edited back to how it began
+    expect(replacing(first, undefined)).toBe(first);
+    expect(sanitizeFontLibrary([{ ...second, was: ["../x", FILE] }])).toEqual([second]);
   });
 
   it("keeps her font list tidy and the default font real", () => {

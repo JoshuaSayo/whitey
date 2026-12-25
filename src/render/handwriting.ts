@@ -87,6 +87,15 @@ export function keptHandLines(ctx: CanvasRenderingContext2D, h: Handwriting, t: 
   return laid;
 }
 
+const keys = new WeakMap<readonly HandLine[], number>();
+let lastKey = 0;
+/** Names a laid-out text box: the same for as long as `keptHandLines` returns the same lines. */
+export function handKey(laid: readonly HandLine[]): number {
+  let key = keys.get(laid);
+  if (!key) keys.set(laid, (key = ++lastKey));
+  return key;
+}
+
 /** How much wider each stroke gets in bold, in font sizes. */
 export const BOLD = 0.04;
 
