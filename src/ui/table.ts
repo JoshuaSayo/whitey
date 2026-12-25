@@ -162,9 +162,8 @@ export class TableTools {
   }
 
   /** Column letters and row numbers while a formula is typed, clear of the bars and of a text box lifted above the keyboard. */
-  showNames(bar: HTMLElement): void {
+  showNames(bar: HTMLElement, free: { top: number; left: number }): void {
     if (!startsFormula(this.ta.value)) return this.renderer.setCellNames(null);
-    const free = this.ui.chromeInsets();
     let top = free.top;
     if (this.ta.dataset.lifted !== undefined) top = this.ta.getBoundingClientRect().bottom + 4;
     else if (!bar.hidden && !bar.classList.contains("as-dock")) {

@@ -12,7 +12,9 @@
 ## Math in table cells · 2026-12-24
 
 - `src/model/formula.test.ts` covers the order of operations, the four functions, words that only look like math, every message, loops, 2,000 cells that build on each other, copying, Find, and formulas when rows and columns are added, deleted or moved. `e2e/tables.spec.ts` types formulas on the desktop and phone layouts and reads the results from copied text, SVG and PDF.
-- The Xiaomi check of build 738e39b found that the keyboard hid a low table while a formula was typed. The board moves up for that now. A browser test covers two heights upright and one sideways, with the view put back afterwards.
+- The Xiaomi check of build 738e39b found that the keyboard hid a low table while a formula was typed. The board moves up for that now. A browser test covers two heights upright and two sideways, with the view put back afterwards.
+- **Rechecked on the Xiaomi**, build 65b5b8a, with simulated touches: low tables upright move above the keyboard and back, plain words stay visible, and "Style copied" is gone when the Style menu opens. All 175 older boards were unchanged. Sideways the real keyboard left only 123 pixels, so no rows showed. **Changed since:** the buttons at the top make way too, and a browser test uses that height.
+- **Speed on the PC**, same build, with nothing else rendering: drawing, moving and panning 150 lines ran at 60 frames per second, longest pause 20 ms. Version 0.2.12 did the same, longest pause 27 ms.
 - `src/model/quick-math.test.ts` and `e2e/tables.spec.ts` cover Total, Average and Count from the Table menu: where the result goes, its name, a second column, rows, an empty column and a full table, by mouse and by touch.
 - Looked at in Chromium: a 60-row table scrolled to its end, a turned hand-drawn table, and an upright phone with the keyboard open.
 - In the Linux container: typecheck, 802 unit tests and 523 browser tests passed.

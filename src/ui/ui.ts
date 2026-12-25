@@ -2731,12 +2731,10 @@ export class WhiteyUI {
     const id = this.editingId;
     if (!id) return;
     this.editingId = null;
-    this.contextbar.classList.remove("typing-away");
     const text = this.noteEditor.value;
     this.noteEditor.hidden = true;
     this.noteEditor.blur();
-    // After the tap that ended the typing, so nothing moves under her finger.
-    if (this.moved) setTimeout(() => this.moveBack(), 400);
+    this.typingOver();
     const ed = this.editor;
     ed.setEditingNote(null);
     const idx = ed.items.findIndex((i) => i.id === id);
@@ -2792,9 +2790,9 @@ export class WhiteyUI {
     const note = this.editor.interactionItems.find((i) => i.id === id);
     if (!note || (note.type !== "note" && note.type !== "text" && !(note.type === "table" && this.tables.position(note)))) {
       this.editingId = null;
-      this.contextbar.classList.remove("typing-away");
       this.renderer.setDraft(null);
       this.noteEditor.hidden = true;
+      this.typingOver();
       this.editor.setEditingNote(null);
       return;
     }
@@ -2804,8 +2802,9 @@ export class WhiteyUI {
     delete ta.dataset.lifted;
     if (note.type === "table") {
       this.undoTextZoom(ta);
-      if (this.isPhone() || this.actions.isMobile()) this.keepTypingVisible(ta);
-      this.tables.showNames(this.contextbar);
+      const mobile = this.isPhone() || this.actions.isMobile();
+      if (mobile) this.keepTypingVisible(ta);
+      this.tables.showNames(this.contextbar, mobile ? this.typingRoom() : this.chromeInsets());
       return;
     }
     ta.style.left = `${tl.x}px`;
@@ -2869,6 +2868,18 @@ export class WhiteyUI {
     if (to !== ed.view) ed.setView(to);
   }
 
+  /** Bring back what made way for typing, but after the tap that ended it: a button must not appear under her finger. */
+  private typingOver(): void {
+    const dock = this.contextbar.classList;
+    if (!this.moved && !dock.contains("typing-away")) return;
+    setTimeout(() => {
+      if (this.editingId) return;
+      dock.remove("typing-away");
+      this.noteEditor.removeAttribute("data-tight");
+      this.moveBack();
+    }, 400);
+  }
+
   /** Typing is over: put the board back, unless it was moved since. */
   private moveBack(): void {
     if (!this.moved || this.editingId) return;
@@ -2879,9 +2890,10 @@ export class WhiteyUI {
 
   /** What the bars and the keyboard leave free for typing, down to `limit`. */
   private typingRoom() {
-    const { top, left, bottom, right } = this.chromeInsets();
+    const { top: under, left, bottom, right } = this.chromeInsets();
+    let top = under;
     const dock = this.contextbar;
-    const compact = window.innerHeight - bottom - top < 52;
+    let compact = window.innerHeight - bottom - top < 52;
     // The status row can give way to a line of writing on very short screens.
     let limit = window.innerHeight - bottom + (compact ? 44 : 0);
     // Above the keyboard of a phone on its side there is no room for the selection's buttons as well.
@@ -2894,6 +2906,11 @@ export class WhiteyUI {
     if (!away) limit = Math.min(limit, above);
     // The status row goes too then.
     else if (formula) limit = window.innerHeight - 4;
+    // A tall keyboard under a phone on its side leaves about 120 pixels: the buttons at the top go as well.
+    const tight = formula && away && limit - top < 110;
+    this.noteEditor.toggleAttribute("data-tight", tight);
+    if (tight) top = 4;
+    if (formula && away) compact = limit - top < 52;
     return { top, left, right, limit, compact, formula };
   }
 

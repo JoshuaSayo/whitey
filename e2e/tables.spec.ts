@@ -481,7 +481,7 @@ test("Total and Average from the Table menu, on the desktop and on a phone", asy
 
 test("on a phone, the keyboard doesn't hide the table a formula is about", async ({ browser }) => {
   // Upright with a low table, and on its side: the size with the keyboard open and how many rows fit then.
-  for (const [name, width, height, open_, x, y, least] of [["upright", 390, 780, 480, 14, 520, 5], ["lower", 390, 780, 480, 14, 600, 5], ["sideways", 780, 360, 190, 100, 160, 2]] as const) {
+  for (const [name, width, height, open_, x, y, least] of [["upright", 390, 780, 480, 14, 520, 5], ["lower", 390, 780, 480, 14, 600, 5], ["sideways", 780, 360, 190, 100, 160, 2], ["tall-keyboard", 780, 360, 123, 100, 160, 2]] as const) {
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
     const page = await context.newPage();
     const cells = [["Chapter", "Words", "Pages"], ["One", "1,200", "4"], ["Two", "950", "3"], ["Three", "850", "2"], ["Total", "", ""]].map((r) => r.map((text) => ({ text })));
@@ -517,6 +517,20 @@ test("on a phone, the keyboard doesn't hide the table a formula is about", async
     await page.keyboard.press("Escape");
     await expect.poll(view).toEqual(before);
     expect((await words(page))[4][1]).toBe("=SUM(B2:B4)");
+
+    // The buttons at the top make way too. A tap where one was ends the typing without pressing it.
+    if (name === "tall-keyboard") {
+      await page.evaluate(() => (window as any).whitey.ui.editNote("t"));
+      const menu = page.locator('.appbar [data-tour="menu"]');
+      await expect(menu).toBeHidden();
+      const box = (await menu.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(typing(page)).toBeHidden();
+      await expect(menu).toBeVisible();
+      await expect(page.locator(".popover")).toHaveCount(0);
+      expect((await words(page))[4][1]).toBe("=SUM(B2:B4)");
+      await expect.poll(view).toEqual(before);
+    }
 
     // A board she moves herself stays where she puts it.
     if (name === "upright") {
