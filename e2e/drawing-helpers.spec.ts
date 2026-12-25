@@ -148,11 +148,11 @@ test("a short word in a Double balloon stays whole, a Message flips on its own, 
   await page.getByRole("button", { name: "Flip left to right" }).click();
   expect((await board(page)).at(-1).letter.tx).toBeCloseTo(1 - message.letter.tx);
 
-  await page.locator("#contextbar").getByText("Color", { exact: true }).click();
+  await page.locator(".btn.text-color").click();
   await page.getByText("Shift colors…").click();
   const light = page.locator("[data-shift=light]");
   await light.focus();
-  await page.keyboard.press("ArrowRight");
+  for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowLeft");
   const paper = async () => (await board(page)).at(-1).letter.paper;
   await expect.poll(paper).not.toBe(message.letter.paper);
   await page.keyboard.press("Control+z");
