@@ -105,7 +105,7 @@ export function overlappingEntries(items: readonly Item[], entries: readonly Lay
   return entries.filter((e) => e.ids.some((id) => bboxIntersects(itemBBox(byId.get(id)!), area)));
 }
 
-const SHAPE_NAMES = { diamond: "Diamond", triangle:"Triangle", rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow" } as const;
+const SHAPE_NAMES = { diamond: "Diamond", triangle:"Triangle", rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow", free: "Shape" } as const;
 
 /** A short, friendly name for a layer row. */
 export function layerLabel(entry: LayerEntry, byId: ReadonlyMap<string, Item>): string {

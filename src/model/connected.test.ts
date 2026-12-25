@@ -29,7 +29,7 @@ const read = (version: number, board?: string) =>
 it("upgrades v17 without granting old or malicious files a local address", () => {
   const prior = read(17);
   expect(prior.migratedFrom).toBe(17);
-  expect(prior.doc.version).toBe(22);
+  expect(prior.doc.version).toBe(23);
   expect(prior.doc.items[0].jump).toEqual({ kind: "frame", id: f.id });
   expect(read(17, "ref2").doc.items[0].jump).toBeUndefined();
   for (const id of ["", "../../log", "C:/files", "https://example.org", "a".repeat(33)])

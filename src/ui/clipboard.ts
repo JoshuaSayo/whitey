@@ -1,3 +1,4 @@
+import { EXCALIDRAW_RE } from "../editor/excalidraw-import";
 import { frameMembers } from "../model/board-frames";
 import { omittedClipboardPng } from "../platform/clipboard";
 import { captureInPanel } from "../model/masks";
@@ -37,6 +38,7 @@ export interface ClipboardHooks {
   /** A pasted or dropped web address: make a link card for it. */
   pasteOutline?(text: string): boolean;
   pastePdf(file: File, at: Vec | null): void;
+  openExcalidraw(file: File): void;
   pasteLink(url: string, at: Vec | null): void;
 }
 
@@ -155,6 +157,11 @@ export class ClipboardController {
       else this.hooks.pastePdf(pdfs[0], at);
       return;
     }
+    const drawing = [...(dt.files ?? [])].find((f) => EXCALIDRAW_RE.test(f.name));
+    if (drawing) {
+      this.hooks.openExcalidraw(drawing);
+      return;
+    }
     const images = imageFiles(dt);
     const plain = dt.getData("text/plain") ?? "";
     if (!at && this.hooks.pasteOutline?.(plain)) return;
@@ -178,7 +185,7 @@ export class ClipboardController {
       this.hooks.addFontFiles(fonts);
       return;
     }
-    if (files.length > 0) this.hooks.toast("Only PDF pages, pictures (PNG, JPEG, GIF, WebP, BMP), text and font files can be pasted or dropped.", 4000);
+    if (files.length > 0) this.hooks.toast("Only Excalidraw files, PDF pages, pictures (PNG, JPEG, GIF, WebP, BMP), text and font files can be pasted or dropped.", 4000);
   }
 
   /** Items copied inside Whitey: same place when it is in view, else the middle of the view. */

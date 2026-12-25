@@ -37,7 +37,7 @@ describe("format 10 and cropping", () => {
   it("leaves format 9 pictures and ordinary rectangles untouched", () => {
     const items = [photo, pen, { ...panel, panel: undefined }];
     const result = parseDocument(JSON.stringify({ ...createDocument(), version: 9, items }));
-    expect(result.doc.version).toBe(22);
+    expect(result.doc.version).toBe(23);
     expect(result.doc.items).toEqual(items);
     expect(result.droppedItems).toBe(0);
   });

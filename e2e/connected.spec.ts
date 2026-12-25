@@ -43,7 +43,7 @@ async function setup(p: Page, phone = false) {
     save("workspace", { format: "whitey", version: 17, view, items: [note] });
     save("board.ref2", {
       format: "whitey",
-      version: 22,
+      version: 23,
       view,
       items: [
         frame,

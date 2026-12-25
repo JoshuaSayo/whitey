@@ -207,7 +207,7 @@ export class BrowserPlatform implements Platform {
     return new Promise<{ path: string; name: string; json: string } | null>((resolve) => {
       const input = document.createElement("input");
       input.type = "file";
-      input.accept = ".whitey,application/json";
+      input.accept = ".whitey,.excalidraw,.excalidrawlib,.md,application/json";
       input.oncancel = () => resolve(null);
       input.onchange = async () => {
         const f = input.files?.[0];

@@ -69,6 +69,8 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 
 **Tabs** · Keep up to 30 boards open. Group related tabs and fold a group away, or put the tabs down the side of the window.
 
+**Excalidraw** · Open an `.excalidraw` drawing, or one from Obsidian's Excalidraw plugin, in a new tab as shapes you can edit. Add Excalidraw's shape libraries to My Stuff and use them as stickers on any board.
+
 **Quick edits** · Double-tap an empty spot with the lasso to type there. To make things match, copy the style of one shape, line, text box, sticky note or table and paste it onto others.
 
 <p align="center">

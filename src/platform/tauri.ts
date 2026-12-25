@@ -15,6 +15,10 @@ import { defaultSettings, type FetchedPage, type InkGroup, type InkStatus, type 
 
 const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
 
+const OPEN_FILTERS = [
+  { name: "Whitey boards and Excalidraw files", extensions: ["whitey", "excalidraw", "excalidrawlib", "md"] },
+];
+
 const ARCHIVE_FILTERS = [{ name: "Whitey backup", extensions: [ARCHIVE_EXT] }];
 
 /**
@@ -118,7 +122,7 @@ export class TauriPlatform implements Platform {
     return typeof path === "string" ? path : null;
   }
   async openBoardFile() {
-    const path = await this.pickFile(FILTERS);
+    const path = await this.pickFile(OPEN_FILTERS);
     if (!path) return null;
     const json = await this.readBoardFile(path);
     return { path, name: await this.boardName(path, displayName(path)), json };

@@ -1,5 +1,13 @@
 # Testing
 
+## Whitey 0.2.16 · Excalidraw drawings and libraries · 2026-12-25
+
+- `src/model/excalidraw.test.ts` covers shapes, labels, arrows, fills, ink, pictures, both library versions, Obsidian notes, script links, damaged files, and free-form outlines (picking, flipping, resizing, repair). `e2e/excalidraw.spec.ts` opens a drawing, reloads it, drops one, refuses other files, adds a library twice on a desktop and a phone size, and fills and empties a shape. The drawing in the tests was written by hand.
+- **21 public libraries** (459 drawings) opened in Chromium on Linux without an error or a blank picture. The largest, 139 icons in 4.9 MB, took 0.25 s to open and 1 s to show every picture.
+- **Seven of them as whole drawings** opened without an error. Four were looked over by eye on the board: stick figures, two sets of characters and a Christmas set. The Christmas set was also checked as an SVG export, and its 500 items panned at 60 frames per second in a headless browser.
+- In the Linux container: typecheck, 859 unit tests and 553 browser tests passed. No Rust code changed, so Clippy and the Rust tests were left to GitHub.
+- **Not tested yet:** Windows, a phone, a file from someone's real Obsidian vault, and side by side with Excalidraw itself.
+
 ## Whitey 0.2.15 · Pen numbers in table cells · 2026-12-25
 
 - `src/model/pen-cells.test.ts` covers which cell each stroke belongs to (numbers that stick out, touch, or are taller than the row, turned tables, a decimal point, drawings), guesses as numbers, and filling in. `e2e/pen-cells.spec.ts` writes with a mouse, fills in, changes, keeps ink, undoes, and covers a phone's download and a PC without a reader. The browser tests use a stand-in for the reader.

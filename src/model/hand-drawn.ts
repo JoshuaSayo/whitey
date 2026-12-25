@@ -1,8 +1,9 @@
 import rough from "roughjs";
 import { connectorPath } from "./connector-path";
 import { itemBBox, inflate, shapeVertices } from "./geometry";
+import { outlineCorners } from "./outline-shape";
 import { tableLines } from "./table";
-import type { BBox, Item, ShapeItem, Vec } from "./types";
+import type { BBox, Item, Outline, ShapeItem, Vec } from "./types";
 
 // Hand-drawn shapes: a saved random number (`sketch`) decides everything about how
 // one shape wobbles, so it looks the same after every redraw, save and export, and
@@ -43,6 +44,8 @@ export interface HandDrawn {
   shade: string;
   shadeWidth: number;
   shadeAlpha: number;
+  /** The clean outline, for a solid fill color under the wobbly line. */
+  body: string;
   x: number;
   y: number;
   /** How far the ink goes past the clean shape's own box. */
@@ -52,6 +55,15 @@ export interface HandDrawn {
 const gen = rough.generator();
 type Opts = NonNullable<Parameters<typeof gen.line>[4]>;
 type Set = ReturnType<typeof gen.line>["sets"][number];
+
+// An outline can have hundreds of corners. Moving a shape keeps the same one.
+const outlineKeys = new WeakMap<Outline, string>();
+function outlineKey(o?: Outline): string | undefined {
+  if (!o) return;
+  let key = outlineKeys.get(o);
+  if (!key) outlineKeys.set(o, key = JSON.stringify(o));
+  return key;
+}
 
 const byItem = new WeakMap<ShapeItem, HandDrawn>();
 type Drawing = Omit<HandDrawn, "look" | "x" | "y">;
@@ -66,7 +78,7 @@ export function handDrawn(s: ShapeItem): HandDrawn {
   // Moving a shape makes a new item each frame. Its drawing stays the same.
   const at = (p: Vec) => [p.x - x, p.y - y];
   const c = s.connector ? connectorPath(s) : null;
-  const look = JSON.stringify([s.sketch, s.kind, s.width, s.fill, !!s.dash, s.x2 - s.x1, s.y2 - s.y1, c && [c.points.map(at), c.heads.length]],
+  const look = JSON.stringify([s.sketch, s.kind, s.width, s.fill, !!s.dash, s.x2 - s.x1, s.y2 - s.y1, !!s.paint, outlineKey(s.outline), c && [c.points.map(at), c.heads.length]],
     (_key, v) => (typeof v === "number" ? Number(v.toPrecision(7)) : v));
   let drawing = byLook.get(look);
   if (!drawing) {
@@ -112,16 +124,19 @@ function draw(s: ShapeItem, x: number, y: number): Drawing {
     for (const [i, tip] of tips.entries())
       heads += ink.add(gen.linearPath(tip.map(local), { ...calm, seed: s.sketch! + 7 + i, roughness: 0.6, bowing: 0.8 }).sets);
     const b = itemBBox(s);
-    return { line, heads, shade, shadeWidth: 0, shadeAlpha: 0, reach: ink.past({ minX: b.minX - x, minY: b.minY - y, maxX: b.maxX - x, maxY: b.maxY - y }, s.width) };
+    return { line, heads, shade, shadeWidth: 0, shadeAlpha: 0, body: "", reach: ink.past({ minX: b.minX - x, minY: b.minY - y, maxX: b.maxX - x, maxY: b.maxY - y }, s.width) };
   }
 
   const W = w / k, H = h / k;
   const vertices = shapeVertices(s)?.map((v): [number, number] => [(v.x - x) / k, (v.y - y) / k]);
   const r = Math.min(W, H) * hand.corner;
-  const sets = vertices ? gen.polygon(vertices, opts).sets
+  const sets = s.outline?.smooth ? gen.curve(closed(outlineCorners(s, s.outline)).map((v): [number, number] => [(v.x - x) / k, (v.y - y) / k]), opts).sets
+    : vertices ? gen.polygon(vertices, opts).sets
     : s.kind === "ellipse" ? gen.ellipse(W / 2, H / 2, W, H, opts).sets
     : gen.path(`M${r} 0L${W - r} 0Q${W} 0 ${W} ${r}L${W} ${H - r}Q${W} ${H} ${W - r} ${H}L${r} ${H}Q0 ${H} 0 ${H - r}L0 ${r}Q0 0 ${r} 0`, opts).sets;
-  const line = ink.add(sets);
+  const line = s.width ? ink.add(sets) : "";
+  // A shape without a line is still shaded with a pencil of ordinary size.
+  const pencil = s.width || Math.min(2, size / 20);
   if (s.fill) {
     const edge = vertices ?? (s.kind === "ellipse" ? around(W, H) : [[0, 0], [W, 0], [W, H], [0, H]] as [number, number][]);
     // Pull the shading in a little: loose ends then land on the outline, not far past it.
@@ -136,14 +151,20 @@ function draw(s: ShapeItem, x: number, y: number): Drawing {
       fillStyle: hand.shading,
       hachureAngle: hand.lean,
       // Never more than about 60 lines, however thin the pen or big the box.
-      hachureGap: Math.max((s.width / k) * hand.gap, Math.hypot(W, H) / 60) * (hand.shading === "cross-hatch" ? 1.5 : 1),
+      hachureGap: Math.max((pencil / k) * hand.gap, Math.hypot(W, H) / 60) * (hand.shading === "cross-hatch" ? 1.5 : 1),
       fillWeight: 1,
     }).sets.filter((set) => set.type === "fillSketch"));
   }
+  const c = r * k;
   return {
     line, heads, shade,
-    shadeWidth: s.width * 0.55,
-    shadeAlpha: hand.shading === "hachure" ? 0.34 : 0.26,
+    shadeWidth: pencil * 0.55,
+    // A fill color of its own is drawn as picked. Shading in the line's color stays light.
+    shadeAlpha: s.paint ? 1 : hand.shading === "hachure" ? 0.34 : 0.26,
+    body: !s.paint || s.fill ? ""
+      : vertices ? "M" + vertices.map(([a, b]) => `${a * k} ${b * k}`).join("L") + "Z"
+      : s.kind === "ellipse" ? `M0 ${h / 2}A${w / 2} ${h / 2} 0 1 1 ${w} ${h / 2}A${w / 2} ${h / 2} 0 1 1 0 ${h / 2}Z`
+      : `M${c} 0L${w - c} 0Q${w} 0 ${w} ${c}L${w} ${h - c}Q${w} ${h} ${w - c} ${h}L${c} ${h}Q0 ${h} 0 ${h - c}L0 ${c}Q0 0 ${c} 0Z`,
     reach: ink.past(inflate({ minX: 0, minY: 0, maxX: w, maxY: h }, s.width / 2 + 1), s.width),
   };
 }
@@ -190,6 +211,8 @@ function arrowHead(s: ShapeItem): Vec[] {
   const barb = (d: number) => ({ x: s.x2 - len * Math.cos(angle + d), y: s.y2 - len * Math.sin(angle + d) });
   return [barb(-0.45), { x: s.x2, y: s.y2 }, barb(0.45)];
 }
+
+const closed = (corners: Vec[]) => [...corners, corners[0]];
 
 function around(w: number, h: number): [number, number][] {
   return Array.from({ length: 36 }, (_v, i) => {

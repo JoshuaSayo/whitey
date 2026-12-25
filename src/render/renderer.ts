@@ -1438,10 +1438,15 @@ function drawSketch(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   const { line, heads } = partsOfSketch(h);
   const shade = (to: CanvasRenderingContext2D) => {
     to.lineJoin = to.lineCap = "round";
-    to.strokeStyle = s.color;
+    to.strokeStyle = s.paint ?? s.color;
     to.lineWidth = h.shadeWidth;
     to.setLineDash([]);
     to.stroke(sketchPath(h.shade));
+  };
+  const paint = (to: CanvasRenderingContext2D) => {
+    if (!h.body) return;
+    to.fillStyle = s.paint!;
+    to.fill(sketchPath(h.body));
   };
   ctx.save();
   ctx.translate(h.x, h.y);
@@ -1452,7 +1457,8 @@ function drawSketch(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   // `reach` counts from the clean shape's box, which already has room for half its line.
   const area = inflate({ minX: 0, minY: 0, maxX: Math.abs(s.x2 - s.x1), maxY: Math.abs(s.y2 - s.y1) }, h.reach + s.width / 2 + 1);
   if (!straight && ctx.globalAlpha === 1) {
-    drawKept(ctx, `${h.look}|${s.color}`, area, (to) => {
+    drawKept(ctx, `${h.look}|${s.color}|${s.paint}`, area, (to) => {
+      paint(to);
       if (h.shade) {
         to.save();
         to.globalAlpha = h.shadeAlpha;
@@ -1468,11 +1474,12 @@ function drawSketch(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
     ctx.restore();
     return;
   }
+  paint(ctx);
   if (h.shade) {
     // See-through: the shading shows through the outline, so it needs a picture of its own.
     ctx.save();
     ctx.globalAlpha *= h.shadeAlpha;
-    drawKept(ctx, `${h.look}|${s.color}|shade`, area, shade);
+    drawKept(ctx, `${h.look}|${s.paint ?? s.color}|shade`, area, shade);
     ctx.restore();
   }
   ctx.stroke(line);
@@ -1609,11 +1616,14 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   if (s.fill && (vertices || s.kind === "rect" || s.kind === "ellipse")) {
     ctx.save();
     ctx.globalAlpha *= 0.16;
-    ctx.fillStyle = s.color;
+    ctx.fillStyle = s.paint ?? s.color;
     ctx.fill();
     ctx.restore();
+  } else if (s.paint) {
+    ctx.fillStyle = s.paint;
+    ctx.fill();
   }
-  ctx.stroke();
+  if (s.width) ctx.stroke();
   drawLabel(ctx, s);
   if (see || s.dash) ctx.restore();
 }

@@ -1,3 +1,4 @@
+import { canLabel } from "../model/shape-label";
 import { canSketch, withSketch } from "../model/sketch";
 import type { CellAt } from "../model/table";
 import { brushKey, brushWidth, cleanBrushSizes, type MyBrush, type StrokeBrush } from "../model/brushes";
@@ -692,10 +693,30 @@ export class Editor {
     const next = this.items.map((it) => {
       if (!this.selection.has(it.id)) return it;
       if (it.type === "note") return it.color === noteColor ? it : { ...it, color: noteColor };
+      // Without a line, the fill is all there is to see.
+      if (it.type === "shape" && it.paint && !it.width) return it.paint === color ? it : { ...it, paint: color };
       if (it.type === "stroke" || it.type === "shape" || it.type === "text" || it.type === "table") return it.color === color ? it : { ...it, color };
       return it;
     });
     if (next.some((it, i) => it !== this.items[i])) this.commit(next, "Recolor");
+  }
+
+  /** Selected shapes with an inside to fill. */
+  selectedFillable(): ShapeItem[] {
+    return this.items.filter((it): it is ShapeItem => this.selection.has(it.id) && canLabel(it));
+  }
+
+  /** Fill the selected shapes with a color, or empty them with null. */
+  paintSelection(color: string | null): void {
+    const next = this.items.map((it) => {
+      if (!this.selection.has(it.id) || !canLabel(it)) return it;
+      if (color) return it.paint === color ? it : { ...it, paint: color };
+      if (!it.paint && !it.fill) return it;
+      const { paint: _paint, ...rest } = it;
+      // An empty shape with no line would be invisible.
+      return { ...rest, fill: false, width: it.width || 2 };
+    });
+    if (next.some((it, i) => it !== this.items[i])) this.commit(next, color ? "Fill" : "No fill");
   }
 
   /** The paper color for new sticky notes. Notes already on the board keep theirs. */

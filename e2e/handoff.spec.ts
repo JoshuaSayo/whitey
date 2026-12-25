@@ -12,7 +12,7 @@ const note = {
   color: "#ffd960",
   text: "Keep me",
 };
-const doc = (items: object[]) => ({ format: "whitey", version: 22, items, view: { x: 0, y: 0, zoom: 1 } });
+const doc = (items: object[]) => ({ format: "whitey", version: 23, items, view: { x: 0, y: 0, zoom: 1 } });
 const picture = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
   "base64",

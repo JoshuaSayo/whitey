@@ -17,6 +17,7 @@ import { thumbnailDataUrl } from "./preview";
 import type { StudioDeps } from "./export";
 import { destination, editLetter, fontMenu, placeCue } from "./lettering";
 import { ICONS } from "./icons";
+import { LIBRARIES_URL, openLibraryFile, pickLibrary } from "./excalidraw";
 import "./comics.css";
 
 export type Page = "panels" | "draw" | "script" | "library";
@@ -99,7 +100,7 @@ function draggable(d: StudioDeps, b: HTMLButtonElement, place: (world: Vec) => v
   );
 }
 
-export function openComics(d: StudioDeps, board: string, page: Page) {
+export function openComics(d: StudioDeps, board: string, page: Page, showFolder = "") {
   const { editor: ed } = d;
   d.fonts?.state("caveat");
   if (ed.readOnly || ed.presenting) return;
@@ -320,8 +321,23 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
     };
     refresh = update;
     update();
+    const packs = document.createElement("div");
+    packs.className = "add-library";
+    const find = document.createElement("a");
+    find.href = LIBRARIES_URL;
+    find.textContent = "Find libraries";
+    find.onclick = (e) => {
+      e.preventDefault();
+      void d.platform.openUrl(LIBRARIES_URL);
+    };
+    packs.append(button("Add an Excalidraw library…", async () => {
+      const file = await pickLibrary(d.platform.mobile);
+      if (file) await openLibraryFile(d, file, (f) => openComics(d, board, "library", f));
+    }), find);
+    stash.before(packs);
     function show() {
-      const selected = filter.value;
+      const selected = showFolder || filter.value;
+      showFolder = "";
       filter.replaceChildren(new Option("All folders", ""));
       for (const f of new Set(list.map((a) => a.folder).filter(Boolean))) filter.add(new Option(f, f));
       filter.value = selected;
@@ -476,7 +492,10 @@ export function openComics(d: StudioDeps, board: string, page: Page) {
     };
     filter.onchange = search.oninput = show;
     message.textContent = "Saved locally across boards. Tap, or hold and drag to reuse.";
+    const fresh = !!showFolder;
     show();
+    // On a phone the new drawings would start below the fold.
+    if (fresh) filter.scrollIntoView({ block: "start" });
   }
   const pages: readonly Page[] = ["panels", "draw", "script", "library"];
   const tabs = root.querySelectorAll<HTMLButtonElement>("nav button");

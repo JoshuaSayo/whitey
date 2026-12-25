@@ -1,4 +1,5 @@
 import { cleanSketch } from "./sketch";
+import { cleanOutline } from "./outline-shape";
 import { cleanTable } from "./table";
 import { cleanBrush } from "./brushes";
 import { isBoardId } from "./tabs";
@@ -102,6 +103,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   20: (doc) => ({ ...doc, version: 21 }),
   // 21 → 22 only added tables. Existing items are unchanged.
   21: (doc) => ({ ...doc, version: 22 }),
+  // 22 → 23 only added fill colors and free-form shapes. Existing shapes are unchanged.
+  22: (doc) => ({ ...doc, version: 23 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -221,7 +224,10 @@ export function sanitizeItem(raw: any): Item | null {
     case "shape": {
       const panel = cleanPanel(raw.panel);
       if (raw.panel && (!panel || !["rect", "ellipse"].includes(raw.kind))) return null;
-      if (!["rect", "ellipse", "diamond", "triangle", "line", "arrow"].includes(raw.kind)) return null;
+      if (!["rect", "ellipse", "diamond", "triangle", "line", "arrow", "free"].includes(raw.kind)) return null;
+      const outline = raw.kind === "free" ? cleanOutline(raw.outline) : undefined;
+      if (raw.kind === "free" && !outline) return null;
+      const paint = !frame && !panel && raw.kind !== "line" && raw.kind !== "arrow" ? normalizeHex(raw.paint) : null;
       if (![raw.x1, raw.y1, raw.x2, raw.y2, raw.width].every(isNum) || typeof raw.color !== "string") return null;
       return {
         ...base,
@@ -235,6 +241,8 @@ export function sanitizeItem(raw: any): Item | null {
         color: raw.color,
         width: raw.width,
         fill: !frame && !!raw.fill,
+        ...(outline ? { outline } : {}),
+        ...(paint ? { paint } : {}),
         ...(frame ? { frame } : {}),
         ...(frame && Number.isSafeInteger(raw.frameOrder) && raw.frameOrder >= 0 && raw.frameOrder < 2 ** 40
           ? { frameOrder: raw.frameOrder as number } : {}),

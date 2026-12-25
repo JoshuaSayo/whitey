@@ -208,7 +208,7 @@ function shapeSvg(s: ShapeItem): string {
   const minY = Math.min(s.y1, s.y2);
   const w = Math.abs(s.x2 - s.x1);
   const h = Math.abs(s.y2 - s.y1);
-  const fill = s.fill && s.kind !== "line" && s.kind !== "arrow" ? `fill="${esc(s.color)}" fill-opacity="0.16"` : `fill="none"`;
+  const fill = s.fill && s.kind !== "line" && s.kind !== "arrow" ? `fill="${esc(s.paint ?? s.color)}" fill-opacity="0.16"` : `fill="${s.paint ?? "none"}"`;
   if (s.frame) {
     const color=esc(s.color), bar=Math.min(32,h);
     const ctx=document.createElement("canvas").getContext("2d")!;
@@ -274,7 +274,8 @@ function sketchSvg(s: ShapeItem, dash: number[], see: string): string {
   const h = handDrawn(s);
   const dashes = dash.length ? ` stroke-dasharray="${dash.map(num).join(" ")}"` : "";
   return `<g transform="translate(${num(h.x)} ${num(h.y)})" fill="none" stroke="${esc(s.color)}" stroke-width="${num(s.width)}" stroke-linecap="round" stroke-linejoin="round"${see}>` +
-    (h.shade ? `<path d="${h.shade}" stroke-width="${num(h.shadeWidth)}" stroke-opacity="${h.shadeAlpha}"/>` : "") +
+    (h.body ? `<path d="${h.body}" fill="${s.paint}" stroke="none"/>` : "") +
+    (h.shade ? `<path d="${h.shade}" stroke="${esc(s.paint ?? s.color)}" stroke-width="${num(h.shadeWidth)}" stroke-opacity="${h.shadeAlpha}"/>` : "") +
     `<path d="${h.line}"${dashes}/>` + (h.heads ? `<path d="${h.heads}"/>` : "") + "</g>";
 }
 

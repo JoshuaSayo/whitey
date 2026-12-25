@@ -63,14 +63,17 @@ function withStyle(it: Styled, from: Styled): Item {
   // Ink and shapes. A highlighter only shares its width with another highlighter.
   if (kindOf(it) !== kindOf(from) && (kindOf(it) === "highlighter" || kindOf(from) === "highlighter")) return patch(it, { color: from.color });
   const line = { color: from.color, opacity: from.opacity };
+  // Only a filled shape can go without a line. Panels may too.
+  const bare = from.type === "shape" && !from.width && !(it.type === "shape" && !isLine(it) && isPanel(it) === isPanel(from));
+  const width = bare ? it.width || 2 : from.width;
   if (it.type === "stroke") {
     if (from.type === "stroke") return patch(it, { ...line, width: from.width, dash: from.dash, brush: from.brush });
-    return patch(it, { ...line, width: from.width, dash: from.dash, brush: undefined });
+    return patch(it, { ...line, width, dash: from.dash, brush: undefined });
   }
   // A brush is many times wider than the pen, which would swallow a shape.
   if (from.type === "stroke") return patch(it, from.brush ? line : { ...line, width: from.width, dash: from.dash });
-  let shape: ShapeItem = patch(it, { ...line, width: from.width, dash: from.dash });
-  if (!isLine(it) && !isLine(from)) shape = patch(shape, { fill: from.fill });
+  let shape: ShapeItem = patch(it, { ...line, width, dash: from.dash });
+  if (!isLine(it) && !isLine(from)) shape = patch(shape, { fill: from.fill, paint: isPanel(it) ? undefined : from.paint });
   if (isPanel(shape) && isPanel(from)) shape = patch(shape, { panel: patch(shape.panel, { radius: from.panel.radius }) });
   if (isConnector(shape) && isConnector(from)) {
     shape = patch(shape, { connector: patch(shape.connector, { route: from.connector.route, heads: from.connector.heads }) });

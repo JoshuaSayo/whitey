@@ -38,6 +38,7 @@ import { CLASSIC, type FontEntry } from "./model/fonts";
 import { addFontFiles, pickFontFiles } from "./ui/fonts";
 import videoLicense from "../node_modules/mediabunny/LICENSE?raw";
 import roughLicense from "../node_modules/roughjs/LICENSE?raw";
+import lzLicense from "../node_modules/lz-string/LICENSE?raw";
 import fontLicenses from "./assets/fonts/OFL.txt?raw";
 import { Autosaver, type SaveStatus } from "./editor/autosave";
 import { Editor, PEN_COLORS, PEN_WIDTHS, type Tool } from "./editor/editor";
@@ -96,6 +97,9 @@ import type { BoardFileRef, PickedArchive, Platform, Settings, UpdateInfo } from
 import { Renderer, setTextFamilies } from "./render/renderer";
 import { LinkController } from "./ui/links";
 import { importPdf } from "./ui/pdf-import";
+import { chooseParts, showLost } from "./ui/excalidraw";
+import { importDrawing, nameOf } from "./editor/excalidraw-import";
+import { readExcalidraw, type Drawing } from "./model/excalidraw";
 import { ClipboardController } from "./ui/clipboard";
 import { offerInkGesture } from "./ui/ink-gesture";
 import { offerContinuation } from "./ui/continue-end";
@@ -512,6 +516,7 @@ export class WhiteyApp implements AppActions {
       pasteOutline: text => this.ui.maps.paste(text) || this.ui.tables.paste(text, this.ui.screenCenter()),
       pastePdf: (file, at) => this.openPdf(file, at),
       pasteLink: (url, at) => void this.links.addCard(url, at),
+      openExcalidraw: (file) => void file.text().then((text) => this.openExcalidraw({ path: "", name: file.name }, text)),
     });
   }
 
@@ -1417,9 +1422,46 @@ export class WhiteyApp implements AppActions {
       this.rememberRecent(file, "opened", res.doc.items);
       return true;
     } catch (err) {
+      if (err instanceof DocumentError && (err.code === "not-json" || err.code === "not-whitey")) return this.openExcalidraw(file, json);
       this.ui.toast(err instanceof DocumentError ? err.message : `Could not open the file: ${String(err)}`, 5000);
       return false;
     }
+  }
+
+  /** An Excalidraw drawing opens as a new board, a library goes to My Stuff. The file itself is only read. */
+  private async openExcalidraw(file: BoardFileRef, source: string): Promise<boolean> {
+    const found = readExcalidraw(source);
+    if (!found) {
+      this.ui.toast("That file isn’t a Whitey board or an Excalidraw drawing.", 5000);
+      return false;
+    }
+    try {
+      if (found.kind === "library") {
+        await chooseParts(this.comicDeps(), found, file.name, (folder) => this.comics("library", folder));
+        return true;
+      }
+      return await this.openDrawing(file, found);
+    } catch (err) {
+      console.warn("Excalidraw file not opened", err);
+      this.ui.toast(`Could not open the file: ${String(err)}`, 5000);
+      return false;
+    }
+  }
+
+  private async openDrawing(file: BoardFileRef, drawing: Drawing): Promise<boolean> {
+    if (this.tabsFull()) return false;
+    const { items, lost } = await importDrawing(this.comicDeps(), drawing.elements, drawing.files);
+    if (!items.length) {
+      this.ui.toast("There is nothing in that drawing that Whitey can show.", 5000);
+      return false;
+    }
+    const name = nameOf(file.name);
+    if (!(await this.addBoard(name, { ...createDocument(), items, look: drawing.look }, itemsBBox(items)))) return false;
+    this.ui.toast(`Opened ${name} in a new tab`, 2500);
+    // A dropped file has no address to open it from again.
+    if (file.path) this.rememberRecent(file, "opened", items);
+    showLost(this, name, lost);
+    return true;
   }
 
   // ------------------------------------------------------------ recent boards
@@ -1607,7 +1649,7 @@ export class WhiteyApp implements AppActions {
       if(t?.type==="text")editLetter(this.comicDeps(),t.letter?.kind??"speech",t);
       return;
     }
-    openComics(this.comicDeps(),this.tabs.active,page);
+    openComics(this.comicDeps(),this.tabs.active,page,id);
   }
 
   studio(mode: "crop" | "panel" | "reader") {
@@ -2875,7 +2917,11 @@ export class WhiteyApp implements AppActions {
       rough.className = "about-fonts";
       rough.innerHTML = "<summary>Hand-drawn shapes · Rough.js 4.6.6 (MIT)</summary><pre></pre>";
       rough.querySelector("pre")!.textContent = "Includes hachure-fill, path-data-parser, points-on-curve and points-on-path by the same author, under the same license (Copyright (c) 2020 and 2023 Preet Shihn).\n\n" + roughLicense;
-      root.append(p, credits, video, rough, actions);
+      const lz = document.createElement("details");
+      lz.className = "about-fonts";
+      lz.innerHTML = "<summary>Obsidian drawings · lz-string 1.5.0 (MIT)</summary><pre></pre>";
+      lz.querySelector("pre")!.textContent = lzLicense;
+      root.append(p, credits, video, rough, lz, actions);
     });
   }
 }

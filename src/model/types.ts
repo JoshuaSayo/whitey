@@ -77,6 +77,14 @@ export interface StrokeItem extends BaseItem {
 
 export type ShapeKind = "rect" | "ellipse" | "diamond" | "triangle" | "line" | "arrow";
 
+/** A closed outline of any form (format 23). Read-only: drawings and hit tests are cached by it. */
+export interface Outline {
+  /** Corners as [x, y, x, y, …], from 0 to 1 across the shape's box. The last one joins the first. */
+  readonly points: readonly number[];
+  /** A curve through the corners instead of straight sides. */
+  readonly smooth?: true;
+}
+
 /** A connector stores target item IDs and keeps the last endpoints if a target goes away. */
 export const routeHint = Symbol("routeHint");
 export interface Connector {
@@ -98,7 +106,9 @@ export interface ShapeItem extends BaseItem {
   frameOrder?: number;
   panel?: PanelStyle;
   type: "shape";
-  kind: ShapeKind;
+  /** "free" has the form in `outline` (format 23). It comes from imported drawings, so no tool makes one. */
+  kind: ShapeKind | "free";
+  outline?: Outline;
   /** Editable text centered inside an ordinary closed shape. */
   label?: string;
   /** Only lines and arrows can be sticky (format 8). */
@@ -108,9 +118,12 @@ export interface ShapeItem extends BaseItem {
   x2: number;
   y2: number;
   color: string;
+  /** 0 draws no line, for a shape that is only its fill color. */
   width: number;
   /** Soft translucent fill (rect/ellipse only). */
   fill: boolean;
+  /** The color inside a closed shape, "#rrggbb" (format 23). Solid, or soft (shaded when hand-drawn) together with `fill`. */
+  paint?: string;
   /** Turn in radians around the box center (rect/ellipse only; lines and arrows turn their end points). */
   rot?: number;
   /** Hand-drawn look: the random number that decides this shape's wobble (src/model/hand-drawn.ts). Left out for clean shapes. */
@@ -345,7 +358,8 @@ export const DOC_FORMAT = "whitey";
 /** 19 adds brushes for pen ink. */
 /** 21 adds hand-drawn shapes. */
 /** 22 adds tables. */
-export const DOC_VERSION = 22;
+/** 23 adds fill colors and free-form shapes. */
+export const DOC_VERSION = 23;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

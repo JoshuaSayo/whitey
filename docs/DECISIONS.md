@@ -925,3 +925,17 @@ Josh asked for inactive tabs to sleep, as browsers do. Whitey already loaded onl
 - **Compressing the steps was tried and dropped.** A crowded board froze the window for 8 seconds and the result was no smaller than the numbers in memory.
 - **Changes not saved yet** (when she saves only when asked) stay in memory as before.
 - **Nothing marks a sleeping tab**, because it opens like any other.
+
+## D126. Excalidraw drawings, shape libraries and fill colors (2026-12-25)
+
+Josh wants Excalidraw's users to feel at home in Whitey, and gave the go for opening their drawings and shape libraries. The file format was read from Excalidraw's documentation and source, and checked against 21 public libraries.
+
+- **A drawing opens as a new board.** Nothing on her other boards changes, and the file is only read. Saving as Excalidraw is not part of this.
+- **Real items, not a picture.** Boxes, arrows, words, ink and pictures can be edited. What has no match is counted and listed once, in plain words. Small differences in style are not listed.
+- **Two additions to shapes, format 23.** Most library drawings are closed, often curved outlines filled with solid colors, which Whitey had no way to keep. `paint` is a fill color apart from the line's, and `outline` holds a free-form shape. Turning them into pictures instead would have lost editing, recoloring and sharp zooming.
+- **Fill in the Color menu.** Imported fills would otherwise be stuck in their color. It works on every closed shape. A shape without a line takes a new Color as its fill, and emptying it brings a line back, so it can't become invisible.
+- **Long paths become ink.** Whitey's connectors bend in fixed ways. An arrow with more bends keeps its exact path as a pen line, and the list says that it no longer follows.
+- **Libraries go to My Stuff**, each drawing as one group, in a folder named after the file. She ticks what to keep. The same drawing always gets the same id, so adding a library again doesn't double it.
+- **No library ships with Whitey.** The public collection is under MIT, but some packs copy existing characters. My Stuff links to Excalidraw's own site instead.
+- **Files are untrusted.** Sizes and counts are limited, links must be http or https, every item passes the same checks as a board file, and SVG pictures are drawn to PNG as images, where scripts can't run.
+- **Obsidian's notes** hold the drawing as LZ-compressed text, so `lz-string` (MIT) was added. Pictures live in other files of the vault and can't be found from one note.

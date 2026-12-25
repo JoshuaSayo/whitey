@@ -138,6 +138,8 @@
 }
 .comic-shelf .filter-shelf button {
   white-space: nowrap;
+  flex: none;
+  width: auto;
 }
 .bubble-picks,
 .stash,

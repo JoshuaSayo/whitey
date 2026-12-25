@@ -31,7 +31,7 @@ export function editShapeLabel(ui:WhiteyUI, ed:Editor, renderer:Renderer, shape:
   ui.closePopover();
   ui.openDialog((root,close)=>{
     root.classList.add("diagram-dialog","shape-label");
-    root.innerHTML = `<h2>${ICONS[shape.kind]} Edit label</h2>
+    root.innerHTML = `<h2>${ICONS[shape.kind === "free" ? "diamond" : shape.kind]} Edit label</h2>
       <canvas width="760" height="242" aria-label="Shape preview"></canvas>
       <textarea autofocus rows="3" maxlength="240" aria-label="Shape label" placeholder="Give this step a name"></textarea>
       <div class="actions"><small></small><button class="secondary">Cancel</button>

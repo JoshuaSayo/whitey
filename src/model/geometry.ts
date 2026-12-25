@@ -1,4 +1,5 @@
 import { brushReach } from "./brushes";
+import { outlineVertices } from "./outline-shape";
 import { minCol } from "./table";
 import { lettered, hasTail, tailTip } from "./lettering";
 import { inCrop, insidePanel, isPanel, withinMask } from "./masks";
@@ -361,6 +362,7 @@ function strokeHit(s: StrokeItem, p: Vec, tol: number): boolean {
 
 /** Unrotated polygon vertices shared by selection, canvas and SVG. */
 export function shapeVertices(s: ShapeItem): Vec[] | undefined {
+  if (s.outline) return outlineVertices(s, s.outline);
   if (s.kind !== "diamond" && s.kind !== "triangle") return;
   const {cx,cy,w,h} = localBox(s);
   const apex = { x:cx, y:cy-h/2 };
@@ -385,13 +387,13 @@ function shapeHit(s: ShapeItem, p: Vec, tol: number): boolean {
   const maxY = Math.max(y1, y2);
   const vertices = shapeVertices(s);
   if (vertices) {
-    if ((s.label || s.fill) && pointInPolygon(p.x, p.y, vertices.flatMap(v => [v.x, v.y]))) return true;
+    if ((s.label || s.fill || s.paint) && pointInPolygon(p.x, p.y, vertices.flatMap(v => [v.x, v.y]))) return true;
     return vertices.some((v, i) => distToSegmentSq(p, v, vertices[(i+1)%vertices.length]) <= r*r);
   }
   if (s.kind === "rect") {
     const inside = p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY;
     if (s.frame && inside && p.y < minY + 32) return true;
-    if ((s.fill || s.label) && inside) return true;
+    if ((s.fill || s.paint || s.label) && inside) return true;
     const outer = p.x >= minX - r && p.x <= maxX + r && p.y >= minY - r && p.y <= maxY + r;
     const inner = p.x > minX + r && p.x < maxX - r && p.y > minY + r && p.y < maxY - r;
     return outer && !inner;
@@ -404,7 +406,7 @@ function shapeHit(s: ShapeItem, p: Vec, tol: number): boolean {
   const nx = (p.x - cx) / rx;
   const ny = (p.y - cy) / ry;
   const d = Math.sqrt(nx * nx + ny * ny);
-  if ((s.fill || s.label) && d <= 1) return true;
+  if ((s.fill || s.paint || s.label) && d <= 1) return true;
   // approximate distance to outline in world units
   return Math.abs(d - 1) * Math.min(rx, ry) <= r;
 }
@@ -562,7 +564,7 @@ export function scaleItem(item: Item, ax: number, ay: number, sx: number, sy: nu
         y1: ty(item.y1),
         x2: tx(item.x2),
         y2: ty(item.y2),
-        width: item.panel && item.width === 0 ? 0 : Math.max(0.5, item.width * k),
+        width: item.width === 0 ? 0 : Math.max(0.5, item.width * k),
       };
     case "note": {
       const xA = tx(item.x);
@@ -643,7 +645,7 @@ function scaleTurned(
   const ncy = ty(cy);
   switch (item.type) {
     case "shape": {
-      let width = item.panel && item.width === 0 ? 0 : Math.max(0.5, item.width * k);
+      let width = item.width === 0 ? 0 : Math.max(0.5, item.width * k);
       let nw = w * fw, nh = h * fh;
       if (sx !== sy && sx > 0 && sy > 0 && (sx === 1 || sy === 1)) {
         // Fit the projected width or height including ink. An ellipse reaches
@@ -659,8 +661,10 @@ function scaleTurned(
         nw *= factor;
         nh *= factor;
       }
-      if (item.panel?.outline && item.x2 < item.x1) nw = -nw;
-      if (item.panel?.outline && (item.y2 < item.y1) !== (sx * sy < 0)) nh = -nh;
+      // Corners are kept relative to x1 and y1, so a mirrored outline stays mirrored.
+      const cornered = item.outline ?? item.panel?.outline;
+      if (cornered && item.x2 < item.x1) nw = -nw;
+      if (cornered && (item.y2 < item.y1) !== (sx * sy < 0)) nh = -nh;
       return { ...item, x1: ncx - nw / 2, y1: ncy - nh / 2, x2: ncx + nw / 2, y2: ncy + nh / 2, width };
     }
     case "note": {

@@ -16,7 +16,7 @@ export function similarKind(it: Item): string | undefined {
     case "shape":
       if (it.panel || it.frame) return;
       if (it.connector) return "Connectors";
-      return { line:"Lines", arrow:"Arrows", ellipse:"Ovals", rect:"Rectangles",
+      return { line:"Lines", arrow:"Arrows", ellipse:"Ovals", rect:"Rectangles", free:"Shapes",
         diamond:"Diamonds", triangle:"Triangles" }[it.kind];
   }
 }

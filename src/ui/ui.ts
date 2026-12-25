@@ -1567,6 +1567,29 @@ export class WhiteyUI {
         }
         p.append(t, papers);
       }
+      const shapes = ed.selectedFillable();
+      if (shapes.length) {
+        const t = document.createElement("div");
+        t.className = "menu-title";
+        t.textContent = "Fill";
+        const fills = document.createElement("div");
+        fills.className = "row fills";
+        for (const c of colors.active.colors) {
+          const b = swatch(c, () => {
+            this.closePopover();
+            ed.paintSelection(c);
+          }, "fill", `Fill with ${describeColor(c)}`);
+          b.setAttribute("aria-pressed", String(shapes.every((s) => s.paint === c)));
+          fills.append(b);
+        }
+        p.append(t, fills);
+        if (shapes.some((s) => s.paint || s.fill)) {
+          p.append(this.menuItem("noFill", "No fill", "", () => {
+            this.closePopover();
+            ed.paintSelection(null);
+          }));
+        }
+      }
       p.append(
         this.menuItem("eyedropper", "Pick a color from the board", "kb:eyedropper", () =>
           this.startEyedropper((hex) => ed.recolorSelection(hex), "Tap a color on the board for the selection"),

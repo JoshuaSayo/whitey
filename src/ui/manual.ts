@@ -19,7 +19,7 @@ export interface ManualHooks {
   toggleMiniMap(): void;
   openReplay(): void;
   openReader(): void;
-  openComics(page?: "panels"): void;
+  openComics(page?: "panels" | "library"): void;
   openPoses():void;
   openAcademy(): void;
   openAids(): void;
@@ -266,11 +266,12 @@ const desktopTopics = (linux: boolean): Topic[] => [
     id: "rotate",
     icon: "rotate",
     title: "Turning and recoloring",
-    keywords: "rotate turn tilt angle spin upside down sideways recolor recolour color colour change selection",
+    keywords: "fill inside solid rotate turn tilt angle spin upside down sideways recolor recolour color colour change selection",
     steps: [
       "Select something with the lasso. Tap Rotate in the little bar to turn it a quarter.",
       "Or drag the round handle under the dashed box to turn it any way. It clicks into place when it's upright or at 45°; hold Shift for 15° steps.",
       "Tap Color in the little bar to change the color of selected drawings and shapes. (Notes have their own paper colors, and text has its own A button.)",
+      "For a box or another closed shape, Color also has Fill. Pick a color for the inside, or No fill to empty it.",
     ],
     showMe: '[data-tour="lasso"]',
     actions: [{ label: "Try the lasso", run: tool("lasso"), close: true }],
@@ -494,6 +495,21 @@ const desktopTopics = (linux: boolean): Topic[] => [
       "Color changes the lines. Hand-drawn makes them wobbly and the words handwritten.",
       "Copy cells in Excel or Google Sheets, or a Markdown table, and paste them on the board. Paste while typing to fill the cells from there.",
     ],
+  },
+  {
+    id: "excalidraw",
+    icon: "handDrawn",
+    title: "Excalidraw drawings and libraries",
+    keywords: "excalidraw obsidian import open file excalidrawlib library libraries sticker stickers pack shapes convert plugin markdown",
+    steps: [
+      "Choose Menu > Open and pick an .excalidraw file, or drop one on the board. It opens in a new tab, and the file itself stays as it is.",
+      "Everything becomes normal Whitey items you can move, recolor and erase. Hand-drawn shapes keep that look, with a new wobble.",
+      "Whitey lists what it couldn't bring along, such as a missing picture.",
+      "Drawings from Obsidian's Excalidraw plugin (.excalidraw.md) open too. Their pictures are separate files, so add those yourself.",
+      "For ready-made stickers, download a library from libraries.excalidraw.com. Then choose Menu > Comics & replay > Lettering, script & My Stuff, open My Stuff and tap Add an Excalidraw library. Tick the ones you want.",
+      "Libraries are made by many people. Check with the maker before you sell something that uses one.",
+    ],
+    actions: [{ label: "Open My Stuff", run: (_e, h) => h.openComics("library"), close: true }],
   },
   {
     id: "connectors",

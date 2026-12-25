@@ -43,9 +43,11 @@ const examples: [number, { id: string; [key: string]: unknown }][] = [
   [18, { ...card, id: "local", jump: { kind: "frame", id: "next", board: "other" } }],
   [19, { ...ink, id: "paint", brush: { tip: photo, spacing: 0.1, size: 8.8 } }],
   [21, { ...shape, id: "drawn", sketch: 90210, label: "Lantern" }],
+  [23, { ...shape, id: "painted", width: 0, paint: "#ffec99" }],
+  [23, { ...shape, id: "leaf shape", kind: "free", paint: "#2f9e44", outline: { points: [0, 0.5, 0.5, 0, 1, 0.5, 0.5, 1], smooth: true } }],
 ];
 
-it.each(Array.from({ length: 21 }, (_, n) => n + 1))("keeps the work in a format %i board across migration, save and handoff", version => {
+it.each(Array.from({ length: DOC_VERSION }, (_, n) => n + 1))("keeps the work in a format %i board across migration, save and handoff", version => {
   const items: { id: string; [key: string]: unknown }[] = [
     { ...card, id: "note", x: 480, color: version < 5 ? "lemon" : "#acfeca" },
     ...examples.filter(([since]) => version >= since).map(([, item]) => item),
