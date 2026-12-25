@@ -2,6 +2,11 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## Unreleased
+
+- Write numbers in a table with your pen. Pause for a moment and Whitey shows what it read. Check it, then tap Fill in, or Change to fix one first. Totals count the new numbers.
+- For numbers you wrote earlier, select the table and tap Read numbers. On Android, this is also where you download the handwriting reader if you haven't yet.
+
 ## 0.2.14
 
 - Do math in a table. Start a cell with =, like =SUM(B2:B5) or =B2*3, and it shows the result. AVERAGE and COUNT work too. Double-tap the cell to change the formula.

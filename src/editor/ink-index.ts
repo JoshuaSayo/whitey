@@ -10,6 +10,9 @@ import type { Editor } from "./editor";
 
 export type InkState = "checking" | "unavailable" | "needs-download" | "downloading" | "reading" | "ready" | "error";
 
+/** Strokes to read together: the ones given, else those with these ids on the board. */
+export interface ReadableLine { ids: string[]; strokes?: StrokeItem[] }
+
 /** Lines sent to the recognizer per call. */
 const BATCH = 12;
 /** Wait this long after the last change before reading new handwriting. */
@@ -127,16 +130,16 @@ export class InkIndex {
   /** A lasso may contain only part of a Find result. Always read its exact strokes.
    * Let Find and the dialog share one native recognizer without overlapping calls. */
   private queue: Promise<void> = Promise.resolve();
-  private batch(lines: InkLine[], byId: Map<string, Item>): Promise<string[][]> {
+  private batch(lines: ReadableLine[], byId: Map<string, Item>): Promise<string[][]> {
     const read = this.queue.then(() => this.platform.recognizeInk(lines.map(l => {
-      const strokes = l.ids.map(id => byId.get(id)).filter((s): s is StrokeItem => s?.type === "stroke");
+      const strokes = l.strokes ?? l.ids.map(id => byId.get(id)).filter((s): s is StrokeItem => s?.type === "stroke");
       return { ids: l.ids, strokes: inkStrokesForRecognizer(strokes) };
     })));
     this.queue = read.then(() => {}, () => {});
     return read;
   }
 
-  async readSelection(lines: InkLine[], live: () => boolean): Promise<string[][]> {
+  async readSelection(lines: readonly ReadableLine[], live: () => boolean): Promise<string[][]> {
     const byId = new Map(this.editor.items.map(i => [i.id, i]));
     const result: string[][] = [];
     for (let i = 0; i < lines.length && live(); i += BATCH) {

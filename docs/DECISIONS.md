@@ -887,3 +887,15 @@ Two small ideas from the Excalidraw research. Josh asked for small ones to be co
 - **Never words, places or cells.** Pictures, link cards, pose guides and board frames are left out.
 - **Copying several things** keeps one style for each kind, so a box with a title can be matched to another box with a title in one go.
 - **The copied style lasts until Whitey closes** and works on other boards. It doesn't touch the clipboard. No format change.
+
+## D123. Pen numbers in table cells (2026-12-25)
+
+Josh asked about handwritten numbers after table math (D121): write a number in a cell with the pen, Whitey reads it into the cell, and she checks it.
+
+- **Nothing goes in without a tap.** The Linux reader got about 5 in 6 handwritten test numbers right the first time, and one wrong digit makes a total wrong. The other two readers couldn't be measured here.
+- **The offer waits 1.2 seconds** after the last stroke and steps aside for the next number, then shows them together. Up to three are named on the card. More open in a list, each beside its ink.
+- **Only what looks like a number in an empty cell is offered**: at least one guess must have a digit in it. Words, drawings and notes over filled cells are left alone. Letters that look like digits are read as digits (O is 0, l is 1).
+- **Keep ink** stops the offers for that table until Whitey restarts, for tables meant to stay handwritten. Read numbers on the selected table's bar reads all its ink, also over filled cells, and says what it would replace.
+- **The order of the strokes tells numbers apart** (`src/model/pen-cells.ts`), since writing is often taller than a row. A number belongs to the cell its middle is in.
+- **The same readers as Find** (D23, D97), on the device. No new download and no native code. On Android the download is offered only from Read numbers, never while writing.
+- **No format change.** The number is ordinary cell text, and filling in is one undo step.

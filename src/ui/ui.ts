@@ -16,6 +16,7 @@ import { isIdea } from "../model/mindmap";
 import type { InkIndex } from "../editor/ink-index";
 import { canRead } from "../model/ink-text";
 import { reviewWriting } from "./ink-text";
+import { PenCells } from "./pen-cells";
 import "./pen.css";
 import { filters, type LassoFilter } from "../model/pen-controls";
 import { MapTools } from "./mindmap";
@@ -270,6 +271,7 @@ export class WhiteyUI {
   readonly edges: EdgeNotes;
   readonly maps: MapTools;
   readonly tables: TableTools;
+  readonly penCells: PenCells;
   private toolbar = $("#toolbar");
   private contextbar = $("#contextbar");
   private statusbar = $("#statusbar");
@@ -337,6 +339,7 @@ export class WhiteyUI {
     this.boardTools = new BoardTools(this, editor, renderer, actions);
     this.maps = new MapTools(editor, this);
     this.tables = new TableTools(editor, this, renderer, this.noteEditor);
+    this.penCells = new PenCells(this, editor, () => actions.ink, renderer);
     this.buildToolbar();
     // Panels already leave room for one 54px row. Reserve any additional rows.
     new ResizeObserver(() => {
@@ -2177,7 +2180,18 @@ export class WhiteyUI {
         bar.append(labeledButton("panels", title, null, () => this.actions.studio("panel")));
       }
     }
-    if (!ed.readOnly && one?.type === "table") this.tables.controls(bar);
+    if (!ed.readOnly && one?.type === "table") {
+      this.tables.controls(bar);
+      if (this.penCells.has(one)) {
+        const read = labeledButton("inkText", "Read numbers", null, () => {
+          this.commitNoteEdit();
+          const table = ed.selectedTable();
+          if (table) this.penCells.review(table);
+        });
+        read.dataset.tip = "Put the numbers you wrote with the pen in their cells";
+        bar.append(read);
+      }
+    }
     // Group and Ungroup come first, with words, so they are easy to find.
     // Bring to front / Send to back stay as keyboard shortcuts only (Ctrl+] / Ctrl+[).
     const writing = !ed.readOnly && sel.some(canRead);

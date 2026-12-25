@@ -1,5 +1,13 @@
 # Testing
 
+## Unreleased · Pen numbers in table cells · 2026-12-25
+
+- `src/model/pen-cells.test.ts` covers which cell each stroke belongs to (numbers that stick out, touch, or are taller than the row, turned tables, a decimal point, drawings), guesses as numbers, and filling in. `e2e/pen-cells.spec.ts` writes with a mouse, fills in, changes, keeps ink, undoes, and covers a phone's download and a PC without a reader. The browser tests use a stand-in for the reader.
+- **Reading, on the Linux reader only:** 380 numbers of 1 to 4 digits, traced from scanned handwritten digits (MNIST) and put side by side. The first guess was right for 163 of 200 single digits (most misses were a 1 that wasn't read at all) and for 147 of 180 longer numbers.
+- **Finding the cell:** 60 made-up tables of 18 full cells per size. With writing 34 high in rows of 37, 97% of the numbers were grouped correctly; at 44 high, 84%; at 22 high, over 99%.
+- In the Linux container: typecheck, 833 unit tests and 536 browser tests passed. No Rust code changed, so Clippy and the Rust tests were left to GitHub.
+- **Not tested yet:** a real pen, Windows' reader, Android's reader, and the Windows and Android apps.
+
 ## Whitey 0.2.14 · Double-tap to type, copy and paste style · 2026-12-24
 
 - `src/model/style.test.ts` covers what each kind of item gives and takes. `e2e/quick-edit.spec.ts` double-taps with a mouse and a finger, checks what must not start typing (single and slow taps, loops, locked words, other tools), and pastes styles with the keys, the button and the phone dock, with Undo and a reload.

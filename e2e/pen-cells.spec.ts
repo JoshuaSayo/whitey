@@ -1,0 +1,152 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Numbers written with the pen on a table. The reader is a stand-in: `texts` says what each stroke reads as.
+
+const table = (cells = [["Day", "Cost"], ["Mon", ""], ["Tue", ""], ["Total", "=SUM(B2:B3)"]], more: object = {}) => ({
+  id: "t", type: "table", x: 200, y: 260, w: 240, h: 200, cols: [120, 120], rows: [50, 50, 50, 50], fontSize: 16, width: 1.28, color: "#2e7bd6", header: true,
+  cells: cells.map((r) => r.map((text) => ({ text }))), ...more,
+});
+const ink = (id: string, x: number, y: number) => ({
+  id, type: "stroke", color: "#755aeb", width: 3, pressure: false, points: [x, y, .5, x + 14, y + 12, .5, x, y + 28, .5],
+});
+async function open(page: Page, items: object[], fake: object = {}, mobile = false) {
+  await page.addInitScript(({ items, fake, mobile }) => {
+    if (sessionStorage.seed) return;
+    sessionStorage.seed = "1";
+    if (mobile) localStorage.setItem("whitey.e2e.mobile", "1");
+    localStorage.setItem("whitey.e2e.ink", JSON.stringify({ texts: {}, ...fake }));
+    localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
+    localStorage.setItem("whitey.workspace", JSON.stringify({ format: "whitey", version: 22, items, view: { x: 0, y: 0, zoom: 1 } }));
+  }, { items, fake, mobile });
+  await page.goto("/");
+  await expect(page.locator(".save-state")).toHaveText(/Saved/);
+  await page.evaluate(() => (window as any).whitey.editor.setTool("pen"));
+}
+const items = (page: Page) => page.evaluate(() => (window as any).whitey.editor.items as any[]);
+const costs = async (page: Page) => (await items(page)).find((i) => i.id === "t").cells.map((r: any[]) => r[1].text);
+const strokes = async (page: Page) => (await items(page)).filter((i) => i.type === "stroke").length;
+const card = (page: Page) => page.getByRole("group", { name: "Pen numbers" });
+const onBar = (page: Page, name: string) => page.locator("#contextbar").getByRole("button", { name, exact: true });
+const button = (page: Page, name: string) => page.getByRole("dialog").getByRole("button", { name, exact: true });
+/** Draw one stroke that the reader will read as `text`. */
+async function write(page: Page, x: number, y: number, text: string) {
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 14, y + 12, { steps: 4 });
+  await page.mouse.move(x, y + 28, { steps: 4 });
+  await page.mouse.up();
+  await page.evaluate((text) => {
+    const fake = JSON.parse(localStorage.getItem("whitey.e2e.ink")!);
+    fake.texts[(window as any).whitey.editor.items.at(-1).id] = text;
+    localStorage.setItem("whitey.e2e.ink", JSON.stringify(fake));
+  }, text);
+}
+const select = (page: Page) => page.evaluate(() => {
+  const ed = (window as any).whitey.editor;
+  ed.setTool("lasso");
+  ed.select(["t"]);
+});
+
+test("numbers written in cells are offered after a pause, fill in with one tap and undo in one step", async ({ page }) => {
+  await open(page, [table()]);
+  await write(page, 350, 320, "12");
+  await expect(card(page).getByRole("button").first()).toHaveText("Fill in 12");
+  // Nothing goes in before the tap, and the card stays off the table.
+  expect(await costs(page)).toEqual(["Cost", "", "", "=SUM(B2:B3)"]);
+  expect((await card(page).boundingBox())!.y).toBeGreaterThan(460);
+  await write(page, 350, 370, "3OO");
+  await expect(card(page)).toHaveCount(0);
+  await card(page).getByRole("button", { name: "Fill in 12 · 300" }).click();
+  expect(await costs(page)).toEqual(["Cost", "12", "300", "=SUM(B2:B3)"]);
+  expect(await strokes(page)).toBe(0);
+  await expect(card(page)).toHaveCount(0);
+  await page.keyboard.press("Control+z");
+  expect(await costs(page)).toEqual(["Cost", "", "", "=SUM(B2:B3)"]);
+  expect(await strokes(page)).toBe(2);
+});
+
+test("a wrong number is changed beside its ink, and an empty line stays in ink", async ({ page }) => {
+  await open(page, [table()]);
+  await write(page, 350, 320, "17");
+  await write(page, 350, 370, "8");
+  await card(page).getByRole("button", { name: "Change" }).click();
+  await expect(page.getByLabel("Cell B2")).toHaveValue("17");
+  await page.getByLabel("Cell B2").fill("11");
+  await page.getByLabel("Cell B3").clear();
+  await button(page, "Fill in").click();
+  expect(await costs(page)).toEqual(["Cost", "11", "", "=SUM(B2:B3)"]);
+  expect(await strokes(page)).toBe(1);
+});
+
+test("words, drawings beside the table and filled cells are left alone", async ({ page }) => {
+  await open(page, [table([["Day", "Cost"], ["Mon", "20"], ["Tue", ""], ["Wed", ""]])]);
+  await write(page, 350, 320, "25");
+  await write(page, 350, 370, "Mon");
+  await write(page, 700, 370, "42");
+  await expect.poll(() => page.evaluate(() => (window as any).whiteyInkCalls ?? 0)).toBeGreaterThan(0);
+  await page.waitForTimeout(1500);
+  await expect(card(page)).toHaveCount(0);
+});
+
+test("Keep ink stops the offers for that table, and Read numbers on its bar still reads all of it", async ({ page }) => {
+  await open(page, [table([["Day", "Cost"], ["Mon", "20"], ["Tue", ""], ["Wed", ""]]), ink("old", 350, 320)], { texts: { old: "25" } });
+  await write(page, 350, 370, "7");
+  // The older ink isn't part of the offer.
+  await expect(card(page).getByRole("button").first()).toHaveText("Fill in 7");
+  await card(page).getByRole("button", { name: "Keep ink" }).click();
+  await write(page, 350, 420, "9");
+  await page.waitForTimeout(1600);
+  await expect(card(page)).toHaveCount(0);
+  await select(page);
+  await onBar(page, "Read numbers").click();
+  await expect(page.getByLabel("Cell B2")).toHaveValue("25");
+  await expect(page.getByRole("dialog")).toContainText("B2, replaces 20");
+  await expect(page.getByLabel("Cell B4")).toHaveValue("9");
+  await button(page, "Fill in").click();
+  expect(await costs(page)).toEqual(["Cost", "25", "7", "9"]);
+  await expect(onBar(page, "Read numbers")).toHaveCount(0);
+});
+
+test("many numbers are checked in the list, not on the card", async ({ page }) => {
+  await open(page, [table([["Day", "Cost"], ["", ""], ["", ""], ["", ""]])]);
+  for (const [x, y, n] of [[350, 320, 1], [350, 370, 2], [350, 420, 3], [230, 320, 4]] as const) await write(page, x, y, String(n));
+  await card(page).getByRole("button", { name: "Check 4 numbers" }).click();
+  await expect(page.getByLabel("Cell A2")).toHaveValue("4");
+  await button(page, "Fill in").click();
+  expect(await costs(page)).toEqual(["Cost", "1", "2", "3"]);
+});
+
+test("without a reader the numbers can be typed beside the ink", async ({ page }) => {
+  await open(page, [table(), ink("a", 350, 320)], { missing: true });
+  await write(page, 350, 370, "7");
+  await page.waitForTimeout(1600);
+  await expect(card(page)).toHaveCount(0);
+  await select(page);
+  await onBar(page, "Read numbers").click();
+  await expect(page.locator(".writing-status")).toContainText("Windows");
+  await expect(button(page, "Fill in")).toBeDisabled();
+  await page.getByLabel("Cell B2").fill("12");
+  await button(page, "Fill in").click();
+  expect(await costs(page)).toEqual(["Cost", "12", "", "=SUM(B2:B3)"]);
+});
+
+test("a phone asks before the download, then offers what is written, inside the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page, [table(undefined, { x: 60 }), ink("a", 210, 320)], { download: true, texts: { a: "12" } }, true);
+  await write(page, 210, 370, "8");
+  await page.waitForTimeout(1600);
+  await expect(card(page)).toHaveCount(0);
+  await select(page);
+  await page.locator("#contextbar").getByRole("button", { name: "Read numbers" }).click();
+  await button(page, "Download reader").click();
+  await expect(page.getByLabel("Cell B2")).toHaveValue("12");
+  await expect(button(page, "Fill in")).toBeInViewport();
+  await button(page, "Cancel").click();
+  await page.evaluate(() => { const ed = (window as any).whitey.editor; ed.select([]); ed.setTool("pen"); });
+  // With the pen back in hand, the new number is offered. The older one isn't.
+  await expect(card(page).getByRole("button").first()).toHaveText("Fill in 8");
+  const box = (await card(page).boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+  expect(box.y + box.height).toBeLessThan(740);
+});

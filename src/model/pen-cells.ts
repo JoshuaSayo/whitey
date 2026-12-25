@@ -1,0 +1,180 @@
+import { bboxIntersects, itemBBox, itemsBBox, rotateItem } from "./geometry";
+import { isNumber } from "./formula";
+import { canRead } from "./ink-text";
+import { deleteItems } from "./operations";
+import { cellAt, setCellText, type CellAt } from "./table";
+import type { BBox, Item, StrokeItem, TableItem } from "./types";
+
+// Numbers written with the pen on a table: which cell each stroke belongs to, what the
+// device's handwriting reader's guesses are as numbers, and putting them in the cells. Pure.
+
+/** The ink on one cell. */
+export interface PenCell {
+  at: CellAt;
+  /** The strokes on the board. */
+  ink: StrokeItem[];
+  /** The same strokes as if the table weren't turned, for reading and for the preview. */
+  strokes: StrokeItem[];
+  bbox: BBox;
+}
+
+/** A number has few strokes. More than this is a drawing. */
+const MAX_STROKES = 40;
+
+const width = (b: BBox) => b.maxX - b.minX;
+const height = (b: BBox) => b.maxY - b.minY;
+const middle = (b: BBox) => ({ x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 });
+const gapX = (a: BBox, b: BBox) => Math.max(a.minX, b.minX) - Math.min(a.maxX, b.maxX);
+const gapY = (a: BBox, b: BBox) => Math.max(a.minY, b.minY) - Math.min(a.maxY, b.maxY);
+
+interface Mark { strokes: StrokeItem[]; box: BBox }
+
+/** Join marks that belong together, directly or through others. */
+function join(marks: readonly Mark[], together: (a: BBox, b: BBox) => boolean): Mark[] {
+  const out: Mark[] = [];
+  for (const mark of marks) {
+    let all = mark;
+    for (let i = out.length - 1; i >= 0; i--) {
+      if (!together(all.box, out[i].box)) continue;
+      all = merge(out[i], all);
+      out.splice(i, 1);
+      i = out.length;
+    }
+    out.push(all);
+  }
+  return out;
+}
+const merge = (a: Mark, b: Mark): Mark => {
+  const strokes = [...a.strokes, ...b.strokes];
+  return { strokes, box: itemsBBox(strokes) };
+};
+
+/** Strokes of one digit cross each other. Digits in two rows can touch too, but together they are much taller. */
+const crossing = (a: BBox, b: BBox) =>
+  -gapX(a, b) >= 0.3 * Math.min(width(a), width(b)) && -gapY(a, b) >= 0.25 * Math.min(height(a), height(b)) &&
+  Math.max(a.maxY, b.maxY) - Math.min(a.minY, b.minY) <= 1.35 * Math.max(height(a), height(b));
+const isSmall = (b: BBox, big: BBox) => height(b) <= 0.35 * height(big) && width(b) <= 1.2 * height(big);
+
+/** Whether a stroke goes on with the number written just before it. */
+function goesOn(a: BBox, b: BBox): boolean {
+  const tall = Math.max(height(a), height(b));
+  if (gapX(a, b) > 0.35 * tall) return false;
+  const small = isSmall(a, b) || isSmall(b, a);
+  return small ? gapY(a, b) <= 0.2 * tall : Math.abs(middle(a).y - middle(b).y) <= 0.45 * tall;
+}
+
+/** Strokes in the order they were written, cut wherever the pen went on to another number. */
+function inTurn(marks: readonly Mark[]): Mark[] {
+  const out: Mark[] = [];
+  for (const mark of marks) {
+    const last = out.at(-1);
+    if (last && goesOn(last.box, mark.box)) out[out.length - 1] = merge(last, mark);
+    else out.push(mark);
+  }
+  return out;
+}
+
+/** The top of a 5 or a decimal point can sit on a line of the table: it goes with the digit it is close to. */
+function attachSmall(marks: readonly Mark[], row: (b: BBox) => number | undefined): Mark[] {
+  const groups = new Map(marks.map((m) => [m, [m]]));
+  // From small to big, so that what a mark has gathered goes along with it.
+  for (const mark of [...marks].sort((a, b) => height(a.box) - height(b.box))) {
+    let near: Mark | null = null, best = Infinity;
+    for (const other of groups.keys()) {
+      if (other === mark || !isSmall(mark.box, other.box)) continue;
+      const reach = 0.3 * height(other.box);
+      const apart = Math.hypot(Math.max(0, gapX(mark.box, other.box)), Math.max(0, gapY(mark.box, other.box)));
+      if (apart > reach) continue;
+      // A digit in the same row wins.
+      const d = apart + (row(mark.box) === row(other.box) ? 0 : reach);
+      if (d < best) [near, best] = [other, d];
+    }
+    if (!near) continue;
+    groups.get(near)!.push(...groups.get(mark)!);
+    groups.delete(mark);
+  }
+  return [...groups.values()].map((g) => g.reduce(merge));
+}
+
+/** The pen writing on each cell of a table, row by row. Lines across it and drawings on it are left out. */
+export function penCells(items: readonly Item[], table: TableItem): PenCell[] {
+  const flat = { ...table, rot: undefined };
+  const cx = table.x + table.w / 2, cy = table.y + table.h / 2;
+  const around = itemBBox(table);
+  const own = new Map<string, StrokeItem>();
+  const marks: Mark[] = [];
+  // Ink under the table is hidden by its paper.
+  for (const it of items.slice(items.indexOf(table) + 1)) {
+    if (!canRead(it) || !bboxIntersects(itemBBox(it), around)) continue;
+    const stroke = rotateItem(it, cx, cy, -(table.rot ?? 0)) as StrokeItem;
+    const box = itemBBox(stroke), at = cellAt(flat, middle(box));
+    if (!at || height(box) > 2 * table.rows[at.row] || width(box) > 1.1 * table.cols[at.col]) continue;
+    own.set(it.id, it);
+    marks.push({ strokes: [stroke], box });
+  }
+  if (marks.length > MAX_STROKES * 50) return [];
+  const found = new Map<string, PenCell>();
+  const add = (at: CellAt | null, strokes: StrokeItem[]) => {
+    if (!at) return;
+    const key = `${at.row},${at.col}`;
+    const all = [...(found.get(key)?.strokes ?? []), ...strokes];
+    found.set(key, { at, strokes: all, ink: [], bbox: itemsBBox(all) });
+  };
+  // Row by row, writing can be taller than the cells and touch the row above. The order of the strokes
+  // still tells the numbers apart, and a number belongs where its middle is.
+  for (const number of attachSmall(inTurn(marks), (b) => cellAt(flat, middle(b))?.row)) {
+    const at = cellAt(flat, middle(number.box));
+    if (at && width(number.box) <= 1.1 * table.cols[at.col]) add(at, number.strokes);
+    // Two numbers side by side that nearly touch: digit by digit.
+    else for (const digit of join(number.strokes.map((s) => ({ strokes: [s], box: itemBBox(s) })), crossing)) add(cellAt(flat, middle(digit.box)), digit.strokes);
+  }
+  const order = new Map([...own.keys()].map((id, i) => [id, i]));
+  return [...found.values()]
+    .filter((c) => c.strokes.length <= MAX_STROKES)
+    .map((c) => {
+      const strokes = [...c.strokes].sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+      return { ...c, strokes, ink: strokes.map((s) => own.get(s.id)!) };
+    })
+    .sort((a, b) => a.at.row - b.at.row || a.at.col - b.at.col);
+}
+
+/** Letters a reader mistakes digits for. */
+const ALIKE: Record<string, string> = {
+  O: "0", o: "0", D: "0", Q: "0", l: "1", I: "1", i: "1", "|": "1", "!": "1", Z: "2", z: "2",
+  A: "4", S: "5", s: "5", b: "6", G: "6", T: "7", "?": "7", B: "8", g: "9", q: "9",
+};
+
+/** One guess as a number, or null. A lone slash is a slanted 1, but 1/2 is not a number. */
+function asNumber(guess: string): { text: string; exact: boolean } | null {
+  // Readers put spaces between digits written far apart, and see a comma for a point.
+  const text = guess.replace(/\s+/g, "").replace(/[−–—_]/g, "-").replace(/[.,]+$/, "").replace(/^([^,]*),(\d{1,2}|\d{4,})$/, "$1.$2");
+  if (isNumber(text)) return { text, exact: true };
+  const alike = text === "/" ? "1" : [...text].map((c) => ALIKE[c] ?? c).join("");
+  return isNumber(alike) ? { text: alike, exact: false } : null;
+}
+
+/** The reader's guesses for a cell as numbers, most likely first. */
+export function penNumbers(guesses: readonly string[]): string[] {
+  const found = guesses.flatMap((guess, i) => {
+    const n = asNumber(guess);
+    return n ? [{ text: n.text, rank: n.exact ? i : i + 1.5 }] : [];
+  });
+  return [...new Set(found.sort((a, b) => a.rank - b.rank).map((f) => f.text))].slice(0, 4);
+}
+
+/** Whether a number is likely: at least one guess has a digit in it. "so" could be 50, but most likely isn't. */
+export const readsAsNumber = (guesses: readonly string[]) => guesses.some((g) => /\d/.test(g) && asNumber(g));
+
+export interface PenAnswer extends PenCell { text: string }
+
+/**
+ * The board with the numbers in their cells instead of the ink. Cells with nothing typed keep their ink.
+ * Null when the table or some of the ink has changed since it was read.
+ */
+export function fillFromPen(items: readonly Item[], table: TableItem, answers: readonly PenAnswer[], fit: (next: TableItem, before: TableItem) => TableItem): readonly Item[] | null {
+  const filled = answers.filter((a) => a.text.trim());
+  const here = new Set(items);
+  if (!filled.length || !here.has(table) || filled.some((a) => a.ink.some((s) => !here.has(s)))) return null;
+  const next = fit(filled.reduce((t, a) => setCellText(t, a.at, a.text.trim()), table), table);
+  return deleteItems(items, new Set(filled.flatMap((a) => a.ink.map((s) => s.id)))).map((it) => (it === table ? next : it));
+}
