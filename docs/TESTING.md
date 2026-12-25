@@ -11,6 +11,7 @@
 - **Josh on the Xiaomi**, same build, after downloading the reader: Android read 4 of 4 handwritten two-digit numbers right the first time, from Read numbers, and Fill in and the total worked. For the 69, Android's own first guess was Ga, and Whitey took 69 from its other guesses. **Found there and changed since:** adding a row, or moving or resizing the table, left the ink behind. It follows its cell now, covered by unit and browser tests.
 - **The card on the Xiaomi**, same build, with simulated pen and finger strokes: it came up by itself after a pause, and Change, Fill in, the total and Undo worked. The right number was offered for all 24 drawn and for one written with a finger. Android's own first guess was right for 19 of the 24: it read a 1 alone as the letter l and 99.5 as 99,5, which Whitey corrects. After Keep ink the card stayed away with no word about it, so the message says so now.
 - The button was named Fill in in these builds. It is Put in table now.
+- **Whitey Test on the Windows PC**, build dcab258 with the tabs below, simulated pen: ink stayed in its cell, and one Undo restored everything, after adding, moving and deleting rows, adding and moving columns, dragging a row and a column line, and moving, resizing, turning, copying and deleting the table. The numbers then went in the right rows. The card came back after Keep ink once Put in table was used.
 - **Not tested yet:** a real pen, and messy writing.
 
 ## Unreleased · Tabs: names, groups and down the side · 2026-12-25
@@ -18,7 +19,8 @@
 - The report was reproduced first: 16 open boards in a 1534 px window gave wide tabs with one letter each, as in Josh's screenshot of a Windows PC.
 - `src/model/tab-groups.test.ts` covers gathering a folder's tabs, reordering, keyboard steps past and inside groups, and colors. `e2e/tabs.spec.ts` covers 16 tabs in a wide window, the wheel, letters in a narrow one, making, folding, renaming, dragging, closing and ungrouping groups, and tabs down the side with a restart and a small window. A sleeping tab comes back with the same Undo and Redo.
 - In the Linux container: typecheck, 819 unit tests and 537 browser tests passed. No Rust code changed, so Clippy and the Rust tests were left to GitHub.
-- **Not tested yet:** the Windows app, how much memory sleeping tabs free there, a pen or finger on the tabs, and a tablet.
+- **Whitey Test on a Windows PC**, build dcab258, with 30 tabs: names and lines between tabs stayed, the wheel scrolled, and making, folding, renaming and ungrouping a group and turning side tabs on and off worked. An 880 px window went back to the strip along the top. A tab asleep after 7 minutes opened in 118 ms with its Undo and Redo right.
+- **Not tested yet:** how much memory sleeping tabs free in the Windows app, a pen or finger on the tabs, and a tablet.
 
 ## Whitey 0.2.14 · Double-tap to type, copy and paste style · 2026-12-24
 
