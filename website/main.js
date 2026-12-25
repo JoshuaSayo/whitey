@@ -103,7 +103,6 @@ function download(release, type, suffix) {
     $("#digest").hidden = false;
   }
   if (type === "flatpak") {
-    $("[data-install]").textContent = "flatpak install --user --or-update ./" + name;
     $("[data-linux-digest]").textContent = hash;
     $("[data-linux-source]").href = releases + "/tag/" + tag;
     $("[data-guide]").hidden = true;

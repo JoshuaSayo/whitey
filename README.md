@@ -44,7 +44,7 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 | --- | --- |
 | Windows 10 or 11 · x64 | Run the Windows installer. Whitey offers updates in the app. |
 | [Android](docs/ANDROID.md) 7 or later | Use the ARM64 APK or the 32-bit APK for older ARM devices. Install updates over the existing app to keep your boards. |
-| [Linux](docs/LINUX.md) · x86-64 | Install the Flatpak. Use the same account when updating. |
+| [Linux](docs/LINUX.md) · x86-64 | Install the Flatpak with one command. Updates then come through Flatpak. |
 
 **Brushes** · Tap the pen again to pick from 29 brushes, from pencil and charcoal to watercolor, oil and comic clouds, leaves and lace. Import tips from Photoshop (`.abr`), Procreate (`.brush`, `.brushset`) or a picture. Procreate brushes follow the preview saved in the file.
 

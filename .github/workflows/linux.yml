@@ -38,7 +38,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
-            librsvg2-dev patchelf flatpak desktop-file-utils appstream
+            librsvg2-dev patchelf flatpak desktop-file-utils appstream appstream-compose
       - run: npm ci
       - run: npm run app:build -- --no-bundle --config src-tauri/tauri.ci.conf.json
       - name: Bundle the release binary and validate desktop files
@@ -78,7 +78,7 @@ jobs:
       - name: Install the desktop and verified public predecessor
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends flatpak fuse3 xdg-desktop-portal xdg-desktop-portal-gtk \
+          sudo apt-get install -y --no-install-recommends flatpak ostree fuse3 xdg-desktop-portal xdg-desktop-portal-gtk \
             libwebkit2gtk-4.1-0 libayatana-appindicator3-1 webkit2gtk-driver xvfb xauth xdotool xclip openbox dbus-x11 imagemagick
           test -c /dev/fuse
           dir="$RUNNER_TEMP/package-test"
@@ -115,6 +115,8 @@ jobs:
           # on installation, even if this runtime is already present.
           flatpak install --user --or-update --noninteractive -y "$dir"/Whitey_*_x86_64.flatpak
           offline --after "$(node -p "require('./package.json').version")"
+      - name: Update through a signed source with a throwaway key
+        run: bash scripts/linux/test-source.sh "$RUNNER_TEMP/package-test/previous.flatpak" "$RUNNER_TEMP"/package-test/Whitey_*_x86_64.flatpak
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -939,3 +939,14 @@ Josh wants Excalidraw's users to feel at home in Whitey, and gave the go for ope
 - **No library ships with Whitey.** The public collection is under MIT, but some packs copy existing characters. My Stuff links to Excalidraw's own site instead.
 - **Files are untrusted.** Sizes and counts are limited, links must be http or https, every item passes the same checks as a board file, and SVG pictures are drawn to PNG as images, where scripts can't run.
 - **Obsidian's notes** hold the drawing as LZ-compressed text, so `lz-string` (MIT) was added. Pictures live in other files of the vault and can't be found from one note.
+
+## D128. Linux updates from Whitey's own source (2026-12-25)
+
+Josh asked for automatic updates on Linux and chose a source Whitey hosts itself.
+
+- **Flathub was not used.** Its rules on AI-written code make acceptance uncertain. Whitey can still go there later.
+- **GitHub Pages holds a signed Flatpak repository.** It is free for a public repository. It has one version, rebuilt from the latest release, so it stays near 14 MB and no state is kept between releases. Older versions remain on the releases page.
+- **It publishes the tested file.** The workflow runs when a release is published, never for a draft. It checks the build attestation first, and the app inside is the same commit the tests installed.
+- **A separate signing key.** Flatpak checks signatures with GnuPG, which the Windows updater key can't do. The public half is in the repository, and signing stops if the secret doesn't match it.
+- **The downloadable file has no source inside.** Flatpak would need the signing key at build time, including for pull requests, and it doesn't add the source to a copy that is already installed. People who installed from a file run two commands once instead.
+- **No pop-up in Whitey.** Flatpak apps can't update themselves from inside. The software app or `flatpak update` does it.

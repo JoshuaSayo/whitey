@@ -5,7 +5,7 @@
 1. A stable tag such as `v0.2.0` starts [Release](../.github/workflows/release.yml). The Windows job signs the update and creates a **draft** with the installer, its `.sig` and `latest.json`. Android signs and adds both APKs. See [Android signing](ANDROID.md#signing).
 2. The [Linux workflow](../.github/workflows/linux.yml) builds one x86-64 Flatpak. Ubuntu installs a public predecessor, edits a board offline and closes the app. After upgrading it checks the saved bytes before launch, the restored edit, portal access, recovery and a Windows handoff. Fedora, Debian and Arch guests exercise the same bundle. The release job matches its SHA-256 with the build output, attests the file and uploads it to the draft.
 3. The last job creates `SHA256SUMS.txt` and the verification table. A complete draft has seven files. Finish the checks below before publishing.
-4. Windows checks [the stable feed](https://github.com/JoshuaSayo/whitey/releases/latest/download/latest.json) 20 seconds after startup and every six hours when online. Accepting an update saves and backs up the board, checks the installer signature and reopens Whitey. Android reads the same version and notes, then offers the APK for the phone. On Linux, [install the new bundle](LINUX.md) under the same account.
+4. Windows checks [the stable feed](https://github.com/JoshuaSayo/whitey/releases/latest/download/latest.json) 20 seconds after startup and every six hours when online. Accepting an update saves and backs up the board, checks the installer signature and reopens Whitey. Android reads the same version and notes, then offers the APK for the phone. On Linux, publishing starts [Linux update source](../.github/workflows/linux-source.yml). It checks the attestation of the released Flatpak, signs it and puts it on GitHub Pages for `flatpak update`. The page holds only the latest version, about 14 MB.
 
 Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whitey`) are outside the install folder, so updating never touches them.
 
@@ -22,7 +22,12 @@ Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whi
    Or on github.com: Settings > Secrets and variables > Actions > New repository secret, name `TAURI_SIGNING_PRIVATE_KEY`, value = the file's contents.
    The key has no password. If you regenerate it with a password, also add `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and put the new public key in `tauri.conf.json`.
 2. **Workflow permissions:** Settings > Actions > General > Workflow permissions must allow "Read and write" (or the workflow's own `contents: write` must not be blocked by an organization policy) so it can create releases.
-3. Keep the repository **public**, or see below.
+3. **Linux update source.** The key pair is separate from the updater key.
+   - Public key: `packaging/linux/update-key.asc`. Installed copies trust only this key.
+   - Private key: the `FLATPAK_SIGNING_KEY` secret, as exported by `gpg --armor --export-secret-keys`, without a passphrase. Keep a backup. If it is lost, every Linux user has to add the source again by hand.
+   - Settings > Pages > Source must be **GitHub Actions**.
+   - Settings > Environments > github-pages must allow deployments from tags matching `v*`. By default it allows only `main`, and publishing a release runs from its tag.
+4. Keep the repository **public**, or see below.
 
 ## Cutting a release
 
@@ -39,7 +44,7 @@ Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whi
 5. Check the draft has one Windows installer, its signature, the updater JSON, both Android APKs, the x86-64 Flatpak and checksums. Verify signatures, versions, SHA-256s and build attestations for the four installers (`gh attestation verify <file> --repo JoshuaSayo/whitey`). Compare the tested bundle hash with the draft. Review installed desktop results. Open the returned board on Windows, check its code, original items and attachments, then test another edit and restart. Record physical device gaps separately.
    After approval, publish with `gh release edit vX.Y.Z --repo JoshuaSayo/whitey --draft=false --latest`.
 
-6. Download each public asset and verify the updater. On the [website](https://whitey-app.vercel.app/#download), check the summary, Windows installer, both Android links, Linux bundle, checksums and install command. When GitHub is unavailable the releases and setup guide links must stay usable.
+6. Download each public asset and verify the updater. Check that the Linux update source workflow passed. If it failed, run it again from Actions, which always uses the latest release. On the [website](https://whitey-app.vercel.app/#download), check the summary, Windows installer, both Android links, Linux bundle, checksums and install command. When GitHub is unavailable the releases and setup guide links must stay usable.
 
 ### Memory check
 

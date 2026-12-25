@@ -26,6 +26,10 @@ install -Dm644 LICENSE "$files/share/licenses/$id/LICENSE"
 install -Dm644 src-tauri/models/README.md "$files/share/licenses/$id/handwriting-reader.md"
 install -Dm644 src-tauri/models/LICENSE "$files/share/licenses/$id/handwriting-reader-LICENSE"
 
+# Software apps read the name, picture and description from this catalog entry.
+appstreamcli compose --prefix=/ --origin="$id" --result-root="$files" --data-dir="$files/share/app-info/xmls" \
+  --icons-dir="$files/share/app-info/icons/flatpak" --components="$id" "$files"
+
 # Picture and link previews use HTTPS. Documents go through the file chooser.
 flatpak build-finish --command=whitey --socket=wayland --socket=fallback-x11 \
   --share=ipc --share=network --device=dri --env=GTK_USE_PORTAL=1 "$src"

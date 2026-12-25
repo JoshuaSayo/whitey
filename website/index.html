@@ -1724,15 +1724,16 @@
               <small>x86-64 <span data-meta="flatpak"></span></small>
             </div>
             <details>
-              <summary>Install, update and keep a copy</summary>
+              <summary>Install with automatic updates</summary>
               <p>Set up <a href="https://flatpak.org/setup/" target="_blank" rel="noopener">Flatpak and Flathub</a> on your desktop. Whitey comes directly from <a data-linux-source href="https://github.com/JoshuaSayo/whitey/releases" rel="noopener" target="_blank">GitHub</a>. Stay online for installation and updates. The first install may also download the GNOME runtime.</p>
+              <p>Open a terminal and run this command. New versions then arrive with your other Flatpak apps.</p>
+              <code data-install>flatpak install --user https://joshuasayo.github.io/whitey/whitey.flatpakref</code>
+              <button type="button" data-copy-install>Copy command</button>
+              <span role="status" data-copy-result></span>
+              <p>Already installed Whitey from a file? <a href="https://github.com/JoshuaSayo/whitey/blob/main/docs/LINUX.md" target="_blank" rel="noopener">Switch it over once</a> to get updates. Your boards stay.</p>
               <div data-package hidden>
-                <p>Check that the SHA-256 of your download matches this one.</p>
+                <p>If you download the file instead, check that its SHA-256 matches this one. It gets no automatic updates.</p>
                 <code data-linux-digest></code>
-                <p>Close Whitey. Open a terminal in the download folder and run this command. To keep your boards, update from the same Linux account.</p>
-                <code data-install></code>
-                <button type="button" data-copy-install>Copy command</button>
-                <span role="status" data-copy-result></span>
               </div>
               <p>Open Whitey from your applications menu and draw offline. Use <b>Boards &amp; backups → Save a copy</b> to keep a file outside the app. Find and Make it text read English and Filipino handwriting offline, with nothing extra to download.</p>
             </details>

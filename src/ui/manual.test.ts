@@ -6,7 +6,7 @@ it("gives Linux users the right backup, handwriting and update instructions", ()
   const get = (id: string) => topics.find(t => t.id === id);
   expect(get("startup")).toBeUndefined();
   expect(get("updates")?.actions ?? []).toEqual([]);
-  expect(get("updates")?.steps.join(" ")).toContain("--or-update");
+  expect(get("updates")?.steps.join(" ")).toContain("flatpak update");
   expect(get("saving")?.steps.join(" ")).toContain("Save a copy");
   expect(get("ink-text")?.steps.join(" ")).toContain("type");
   expect(topics.flatMap(t => t.steps).join(" ")).not.toMatch(/Windows|Documents > Whitey/);

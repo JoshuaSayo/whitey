@@ -266,7 +266,7 @@ const mockDownloads = require("./preview.cjs");
     await published.locator('#preview [aria-label="Close preview"]').click();
     await published.waitForFunction(() => document.activeElement?.matches('#linux a[aria-haspopup="dialog"]'));
     await published.locator("#linux summary").click();
-    assert.equal(await published.locator("[data-install]").textContent(), "flatpak install --user --or-update ./" + name);
+    assert.equal(await published.locator("[data-install]").textContent(), "flatpak install --user https://joshuasayo.github.io/whitey/whitey.flatpakref");
     assert.equal(await published.locator("[data-linux-digest]").textContent(), "b".repeat(64));
     assert.ok(await published.locator("#linux").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     const command = published.locator("[data-install]");

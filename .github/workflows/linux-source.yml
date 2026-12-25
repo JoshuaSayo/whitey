@@ -1,0 +1,59 @@
+name: Linux update source
+
+# After a release is published, sign its Flatpak and put it on GitHub Pages, where
+# `flatpak update` and software apps look for new versions. Setup: docs/RELEASING.md.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  attestations: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: linux-source
+
+jobs:
+  publish:
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends flatpak ostree
+      # Always the latest stable release, so running this again is safe.
+      - name: Download the latest Flatpak and check that the release workflow built it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir "$RUNNER_TEMP/download"
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'Whitey_*_x86_64.flatpak' --dir "$RUNNER_TEMP/download"
+          gh attestation verify "$RUNNER_TEMP"/download/*.flatpak --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+      - name: Sign it and build the update source
+        env:
+          SIGNING_KEY: ${{ secrets.FLATPAK_SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::Add the FLATPAK_SIGNING_KEY repository secret (see docs/RELEASING.md)."
+            exit 1
+          fi
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+          gpg --batch --quiet --import <<< "$SIGNING_KEY"
+          bash scripts/linux/publish-source.sh "$RUNNER_TEMP"/download/*.flatpak "$RUNNER_TEMP/source"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/source
+          retention-days: 1
+      - id: deploy
+        uses: actions/deploy-pages@v5

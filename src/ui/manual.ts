@@ -745,9 +745,10 @@ const desktopTopics = (linux: boolean): Topic[] => [
     keywords: "update new version install upgrade notification later changelog what's new release notes",
     ...(linux ? {
       steps: [
-        "Get the new Linux Flatpak from the Whitey website. Close Whitey first.",
-        "Open a terminal in the download folder and run flatpak install --user --or-update ./FILE.flatpak with the downloaded filename.",
-        "Open Whitey again. Your boards and backups stay in the app folder.",
+        "New versions come through Flatpak, with your other apps. Your software app may install them for you.",
+        "To update now, close Whitey, open a terminal and run flatpak update.",
+        "Installed Whitey from a downloaded file? It gets no updates until you switch it over once. The Linux guide on the Whitey website has the two commands.",
+        "Your boards and backups stay in the app folder.",
       ],
     } : {
       steps: [

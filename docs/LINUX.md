@@ -5,8 +5,31 @@ Use Whitey offline on an x86-64 Linux desktop. Open a board, sketch or annotate 
 ## Install or update
 
 1. Set up [Flatpak and Flathub for your distribution](https://flatpak.org/setup/). Your desktop also needs a working file picker and document portal. Connect to the internet for installation. The first install downloads a shared GNOME runtime, which can be larger than Whitey.
-2. Open [Whitey’s latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and download the file ending in `_x86_64.flatpak` under **Assets**. Whitey distributes the file directly. Flathub supplies its runtime. These examples use v0.2.0. Use the exact filename you downloaded.
-3. Open a terminal in the download folder. Compare the result below with the SHA-256 on that release. Stop if the name or checksum differs.
+2. Open a terminal and run this command. Agree if Flatpak offers to add Flathub, which supplies the runtime.
+
+```sh
+flatpak install --user https://joshuasayo.github.io/whitey/whitey.flatpakref
+```
+
+3. Open Whitey from your applications menu or run `flatpak run io.github.joshuasayo.whitey`.
+
+New versions now arrive with the rest of your Flatpak apps. Some software apps install them on their own and others ask first. To update by hand, close Whitey and run `flatpak update`. Every update is signed, and Flatpak refuses one signed by anybody else. A new version can take about 10 minutes to appear after its release.
+
+### If you installed Whitey from a file
+
+A copy installed from a downloaded `.flatpak` file gets no updates. Switch it over once from the same user account. Your boards stay. Save your work, close Whitey and run both commands.
+
+```sh
+flatpak remote-add --user --if-not-exists whitey https://joshuasayo.github.io/whitey/whitey.flatpakrepo
+flatpak install --user --reinstall whitey io.github.joshuasayo.whitey
+```
+
+### Install from a file instead
+
+Use this for one particular version, without automatic updates.
+
+1. Open [Whitey’s latest release](https://github.com/JoshuaSayo/whitey/releases/latest) and download the file ending in `_x86_64.flatpak` under **Assets**. Whitey distributes the file directly. Flathub supplies its runtime. These examples use v0.2.0. Use the exact filename you downloaded.
+2. Open a terminal in the download folder. Compare the result below with the SHA-256 on that release. Stop if the name or checksum differs.
 
 ```sh
 sha256sum Whitey_0.2.0_x86_64.flatpak
@@ -23,7 +46,7 @@ flatpak run io.github.joshuasayo.whitey
 
 - Try the [Night Class sample](https://whitey-app.vercel.app/#sections) or choose **Menu → Open** to load a copy of a board. To move between devices, use **Boards & backups → Device handoff**, transfer the file yourself and compare the code before opening it. Each copy saves separately.
 - The Flatpak keeps your boards, pictures, fonts and backups under `~/.var/app/io.github.joshuasayo.whitey/data/io.github.joshuasayo.whitey/boards/`. Use **Boards & backups → Save a copy** for a separate file. Use the system picker to grant access where you want to save it.
-- To update, save your work and close Whitey. Download and verify the next bundle and repeat the install command with the new filename. Stay online while Flatpak checks its runtime source. Keep the same user account. There is no automatic Linux app update.
+- Updates keep your boards. Stay on the same user account. A copy installed from a file updates only when you [switch it over](#if-you-installed-whitey-from-a-file) or install the next file.
 - To remove the app, save copies outside the app folder first. Run `flatpak uninstall --user io.github.joshuasayo.whitey`. Keep the app data if you want to recover the workspace later.
 
 ## What to expect
