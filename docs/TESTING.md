@@ -1,6 +1,6 @@
 # Testing
 
-## Unreleased · Pen numbers in table cells · 2026-12-25
+## Whitey 0.2.15 · Pen numbers in table cells · 2026-12-25
 
 - `src/model/pen-cells.test.ts` covers which cell each stroke belongs to (numbers that stick out, touch, or are taller than the row, turned tables, a decimal point, drawings), guesses as numbers, and filling in. `e2e/pen-cells.spec.ts` writes with a mouse, fills in, changes, keeps ink, undoes, and covers a phone's download and a PC without a reader. The browser tests use a stand-in for the reader.
 - **Reading, on the Linux reader only:** 380 numbers of 1 to 4 digits, traced from scanned handwritten digits (MNIST) and put side by side. The first guess was right for 163 of 200 single digits (most misses were a 1 that wasn't read at all) and for 147 of 180 longer numbers.
@@ -15,7 +15,7 @@
 - **Whitey Test on the Windows PC**, build dcab258 with the tabs below, simulated pen: ink stayed in its cell, and one Undo restored everything, after adding, moving and deleting rows, adding and moving columns, dragging a row and a column line, and moving, resizing, turning, copying and deleting the table. The numbers then went in the right rows. The card came back after Keep ink once Put in table was used.
 - **Not tested yet:** a real pen, and messy writing.
 
-## Unreleased · Tabs: names, groups and down the side · 2026-12-25
+## Whitey 0.2.15 · Tabs: names, groups and down the side · 2026-12-25
 
 - The report was reproduced first: 16 open boards in a 1534 px window gave wide tabs with one letter each, as in Josh's screenshot of a Windows PC.
 - `src/model/tab-groups.test.ts` covers gathering a folder's tabs, reordering, keyboard steps past and inside groups, and colors. `e2e/tabs.spec.ts` covers 16 tabs in a wide window, the wheel, letters in a narrow one, making, folding, renaming, dragging, closing and ungrouping groups, and tabs down the side with a restart and a small window. A sleeping tab comes back with the same Undo and Redo.

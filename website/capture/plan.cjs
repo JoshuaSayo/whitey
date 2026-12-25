@@ -12,6 +12,7 @@ const path = require("node:path");
       return route.fulfill({ path: path.resolve("dist", url.pathname.slice(1) || "index.html") });
     });
     await page.addInitScript(() => {
+      localStorage.setItem("whitey.e2e.ink", JSON.stringify({ texts: {} }));
       localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
       const shape = (id, kind, x, y, w, h, color, label) => ({
         type: "shape", id, kind, x1: x, x2: x+w, y1: y, y2: y+h, color, label, width: 3, fill: true,
@@ -112,5 +113,43 @@ const path = require("node:path");
     await page.locator("#contextbar").getByRole("button", { name:"Hand-drawn", exact:true }).click();
     await page.evaluate(() => { const ed = window.whitey.editor; ed.selectExact([]); ed.setTool("pen"); });
     await shot("table");
+    // Three prices written with the pen. Browsers have no handwriting reader, so the app's test stand-in gives the answers.
+    await page.evaluate(() => { const ed = window.whitey.editor; ed.commit([], "Start on the pen numbers"); ed.setTool("lasso"); });
+    await paste([["Train snacks","Cost in ¥"],["Rice balls",""],["Green tea",""],["Melon bread",""],["Total","=SUM(B2:B4)"]]);
+    await style(316, 170, "#7551c3", [270, 250], { "1,0":"#ffe398", "2,0":"#aee8d1", "3,0":"#cfe4ff" });
+    await page.evaluate(() => { const ed = window.whitey.editor, t = ed.selectedTable();
+      ed.commit([{ ...t, rows:t.rows.map(() => 72), h:360, cells:t.cells.map(r => r.map(({ align, ...c }) => c)) }], "Room to write", []);
+      ed.setTool("pen"); });
+    const digits = {
+      0:[[[.34,.02],[.1,.2],[.03,.6],[.2,.97],[.47,.88],[.6,.45],[.48,.08],[.3,.03]]],
+      1:[[[.32,.02],[.27,.5],[.22,1]]],
+      2:[[[.05,.22],[.2,.03],[.46,.05],[.54,.27],[.34,.6],[.03,.96],[.3,.92],[.62,.97]]],
+      3:[[[.08,.1],[.34,.01],[.53,.18],[.42,.4],[.22,.46],[.47,.52],[.56,.75],[.36,.98],[.03,.9]]],
+      4:[[[.36,.02],[.2,.32],[.04,.6],[.3,.6],[.66,.56]],[[.5,.32],[.46,.65],[.42,1.02]]],
+      5:[[[.17,.05],[.1,.42],[.36,.37],[.57,.6],[.44,.92],[.05,.93]],[[.17,.05],[.36,.05],[.58,.01]]],
+      8:[[[.5,.12],[.25,.02],[.1,.2],[.3,.44],[.5,.72],[.3,.98],[.07,.78],[.3,.47],[.52,.2],[.45,.08]]],
+    };
+    const texts = {};
+    for (const [row, number] of ["340", "150", "280"].entries()) {
+      let x = 612;
+      for (const [n, digit] of [...number].entries()) {
+        for (const [part, points] of digits[digit].entries()) {
+          const at = i => points[Math.max(0, Math.min(points.length - 1, i))];
+          for (let i = 0; i < points.length - 1; i++) for (let k = i ? 1 : 0; k <= 8; k++) {
+            // A smooth curve through the points.
+            const u = k / 8, [p, q, r, s] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+            const c = d => (2*q[d] + (r[d]-p[d])*u + (2*p[d]-5*q[d]+4*r[d]-s[d])*u*u + (3*q[d]-p[d]-3*r[d]+s[d])*u*u*u) / 2;
+            await page.mouse.move(x + c(0) * 42, 170 + 72 * (row + 1) + 15 + c(1) * 42);
+            if (!i && !k) await page.mouse.down();
+          }
+          await page.mouse.up();
+          texts[await page.evaluate(() => window.whitey.editor.items.at(-1).id)] = n || part ? "" : number;
+        }
+        x += 38;
+      }
+    }
+    await page.evaluate(texts => localStorage.setItem("whitey.e2e.ink", JSON.stringify({ texts })), texts);
+    await page.getByRole("button", { name:"Put 340 · 150 · 280 in table" }).waitFor({ timeout:5000 });
+    await shot("pen");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
