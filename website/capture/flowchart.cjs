@@ -129,6 +129,8 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
       await page.locator('#collect .still:not([hidden]) img[src="/media/pdf-pages.jpg"]').evaluate(img => img.decode());
       await page.locator('#collect .clips').getByText("Edge stickers", { exact: true }).click();
       await page.locator('#collect .still:not([hidden]) img[src="/media/edge-notes.jpg"]').evaluate(img => img.decode());
+      await page.locator('#collect .clips').getByText("Your handwriting", { exact: true }).click();
+      await page.locator('#collect .still:not([hidden]) img[src="/media/handwriting-font.jpg"]').evaluate(img => img.decode());
       await page.locator('.categories a[href="#save"]').click();
       await page.locator("#save").waitFor();
       for (const [label,file] of [["Device handoff","handoff"],["Backup preview","backup"],["Export options","export"]]) {

@@ -2,7 +2,7 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
-## Unreleased
+## 0.2.17
 
 - Make a font from your own handwriting. In the font list or in Preferences > Fonts, choose Make a handwriting font, write your letters, numbers and symbols, and type with them in any text box or speech bubble.
 - It looks written, not typed. Letters change a little from word to word, and more so if you write each one two or three times. Tap Handwriting to go from neat to messy, or Shuffle for another version.

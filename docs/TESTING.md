@@ -1,6 +1,6 @@
 # Testing
 
-## Unreleased · Handwriting fonts · 2026-12-25
+## Whitey 0.2.17 · Handwriting fonts · 2026-12-25
 
 - `src/model/handwriting.test.ts` covers the font file and reading the strokes back, damaged files, equal room for every version, the random look (no version twice in a row, the same each time, none when neat, kept on words that weren't touched), format 24 and copying styles. `e2e/handwriting.spec.ts` writes letters with a mouse, uses the font, exports SVG and PDF, changes the slider, shuffles, edits the words, reloads, changes a letter with one Undo, and covers a closed window and an added character at a phone size.
 - **The font file** opened in Chromium, and fontTools read every table and saved it again. An exported one also took turns between the versions of a letter in HarfBuzz and on an ordinary web page, and Whitey took it back as editable handwriting.
@@ -13,7 +13,7 @@
 - **Whitey Test on the PC**, build 977bf94: 20 duplicated boxes with a width each panned and zoomed at 60 frames per second, and resizing, retyping or shuffling one left the others alone. 120 duplicates in view, each with its own text size, ran at 11 frames per second (100 ran at 56).
 - **Whitey Test on a Xiaomi**, build 977bf94, with simulated touch, upright and sideways: writing, Android Back, typing with the phone's keyboard, Neat to Messy, Shuffle, editing a letter, reopening and export passed. 22 full boxes panned and zoomed at 60 frames per second, with a pause of 0.3 to 0.4 s in two of three zoom runs with one font. All 186 older boards were unchanged. **Found there and changed since:** exporting a font twice to one folder named the second file `Phone hand.ttf (1)`, and the bottom edge of Save font was cut off upright.
 - **Whitey Test on the Xiaomi**, build bc26640: two exports became `Phone hand.ttf` and `Phone hand (1).ttf`, both valid, and Google Drive is still offered. Save font shows whole upright. **Found there and changed since:** sideways it needed scrolling, and a swipe starting on the thickness slider moved it.
-- In the Linux container: typecheck, 874 unit tests and 563 browser tests passed. No Rust code changed; `cargo fmt` passed, and Clippy and the Rust tests were left to GitHub because the container lacks WebKitGTK.
+- In the Linux container: typecheck, 874 unit tests and 563 browser tests passed. One browser test for the phone fixes came after that, and the handwriting tests passed again. No Rust code changed; `cargo fmt` passed, and Clippy and the Rust tests were left to GitHub because the container lacks WebKitGTK.
 - **Not tested yet:** a person's handwriting, a real pen or finger, choosing Install for an exported font in Windows, an exported font in another Android app, exporting a board as a picture on the phone, and the last two changes above on a phone.
 
 ## Whitey 0.2.16 · Excalidraw drawings and libraries · 2026-12-25
