@@ -231,6 +231,14 @@ export interface Letter {
   shadow:string; offset:number; curve:number; stretch:number;
   gradient:boolean; rays:"none"|"burst"|"speed"|"wind"|"pulse"|"slash";
 }
+/** The random look of text in a handwriting font. Saved, so it only changes when she asks. */
+export interface HandLook {
+  readonly seed: number;
+  /** 0 (neat, every letter alike) to 10. */
+  readonly messy: number;
+  /** One number per word once words were added or removed, so the others keep their look. Left out: worked out from `seed`. */
+  readonly words?: readonly number[];
+}
 export interface TextItem extends BaseItem {
   letter?: Letter;
   type: "text";
@@ -252,6 +260,8 @@ export interface TextItem extends BaseItem {
   font?: string;
   /** Her font's name, so a board opened where the font is missing can say which one (and find it again by name). */
   fontName?: string;
+  /** How a handwriting font varies in this text (format 24). */
+  hand?: HandLook;
   /** Turn in radians around the center. */
   rot?: number;
   /** A web address the text opens (format 7). */
@@ -359,7 +369,8 @@ export const DOC_FORMAT = "whitey";
 /** 21 adds hand-drawn shapes. */
 /** 22 adds tables. */
 /** 23 adds fill colors and free-form shapes. */
-export const DOC_VERSION = 23;
+/** 24 adds the look of text in a handwriting font. */
+export const DOC_VERSION = 24;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

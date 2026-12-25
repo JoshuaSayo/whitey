@@ -11,12 +11,14 @@ import { cleanConnector, followTargets } from "./connectors";
 import { isAssetName, sanitizeAssets, sanitizeEmbeds } from "./assets";
 import { cardFields } from "./edge";
 import { cleanFontName, isFontFile, isFontRef } from "./fonts";
+import { cleanLook } from "./hand-look";
 import { cleanUrl, placeholderTitle } from "./links";
 import { DEFAULT_NOTE_COLOR, NOTE_PAPERS, normalizeHex } from "./palettes";
 import {
   DOC_FORMAT,
   DOC_VERSION,
   type BoardLook,
+  type HandLook,
   type Item,
   type PaperColor,
   type Pattern,
@@ -105,6 +107,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   21: (doc) => ({ ...doc, version: 22 }),
   // 22 → 23 only added fill colors and free-form shapes. Existing shapes are unchanged.
   22: (doc) => ({ ...doc, version: 23 }),
+  // 23 → 24 only added the look of handwriting fonts. Existing text is unchanged.
+  23: (doc) => ({ ...doc, version: 24 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -177,10 +181,11 @@ function link(raw: any): { link?: string } {
 }
 
 /** A text box's font, left out for Classic or anything unknown; her fonts keep their name. */
-function textFont(raw: any): { font?: string; fontName?: string } {
+function textFont(raw: any): { font?: string; fontName?: string; hand?: HandLook } {
   if (!isFontRef(raw.font)) return {};
   const name = isFontFile(raw.font) ? cleanFontName(raw.fontName) : "";
-  return { font: raw.font, ...(name ? { fontName: name } : {}) };
+  const hand = isFontFile(raw.font) ? cleanLook(raw.hand) : undefined;
+  return { font: raw.font, ...(name ? { fontName: name } : {}), ...(hand ? { hand } : {}) };
 }
 
 /** Validate one item; invalid items are dropped rather than failing the whole board. */

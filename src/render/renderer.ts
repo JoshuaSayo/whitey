@@ -19,6 +19,9 @@ import { branchInk, mapLinks } from "../model/mindmap";
 import { branchState } from "../model/types";
 import { isHidden } from "../model/types";
 import { getStroke } from "perfect-freehand";
+import { ASCENT, EM, type Handwriting } from "../model/handwriting";
+import { handKey, keptHandLines, paintHandLine, resetHandLines, type HandLine } from "./handwriting";
+import { isTextProbe } from "./text-probe";
 import type { AssetStore } from "../editor/assets";
 import type { Editor } from "../editor/editor";
 import { dashPattern, dashRuns } from "../model/dash";
@@ -77,6 +80,21 @@ let familyOf: (look: TextLook) => string = (look) => fontStack(look.font);
 export function setTextFamilies(fn: (look: TextLook) => string): void {
   familyOf = fn;
   resetTextLayout();
+}
+
+/** The handwriting a text layer draws with, or null for an ordinary font. The app points this at its FontStore. */
+let handOf: (look: TextLook) => Handwriting | null = () => null;
+export function setHandwriting(fn: typeof handOf): void {
+  handOf = fn;
+}
+
+/** The lines of a text layer in her handwriting, or null for an ordinary font. Leaves its font on `ctx`. */
+export function handText(ctx: CanvasRenderingContext2D, t: TextItem): HandLine[] | null {
+  const hand = handOf(t);
+  if (!hand) return null;
+  const lines = textLines(ctx, t);
+  ctx.font = textFont(t.fontSize, t);
+  return keptHandLines(ctx, hand, t, lines);
 }
 
 /** The CSS font-family list a text layer draws with (its font, or Classic while that loads or is missing). */
@@ -169,6 +187,7 @@ let noteCache = new WeakMap<NoteItem, ReturnType<typeof layoutNote>>();
 export function resetTextLayout(): void {
   layoutCache = new WeakMap();
   noteCache = new WeakMap();
+  resetHandLines();
   resetShapeLabels();
   resetTableLayout();
 }
@@ -357,6 +376,7 @@ export class Renderer {
   }
 
   private renderMain(): void {
+    sharp = 0;
     const ctx = this.mainCtx;
     const e = this.editor;
     const v = e.view;
@@ -1388,12 +1408,21 @@ export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w
   ctx.closePath();
 }
 
+/**
+ * On an ordinary screen a picture of small letters is a little soft. This many letters a frame
+ * are filled directly, which stays quick, so only a board full of handwriting uses pictures.
+ */
+const SHARP_LETTERS = 800;
+let sharp = 0;
+
 export function drawText(ctx: CanvasRenderingContext2D, t: TextItem): void {
   if (!t.text) return;
   const lines = textLines(ctx, t);
   ctx.fillStyle = t.color;
   ctx.font = textFont(t.fontSize, t);
-  if (lettered(t)) return paintLetter(ctx,t,lines,t.fontSize*TEXT_LINE);
+  // A PDF's hidden text is read from ordinary text drawing.
+  const hand = isTextProbe(ctx) ? null : handText(ctx, t);
+  if (lettered(t)) return paintLetter(ctx,t,lines,t.fontSize*TEXT_LINE,hand);
   ctx.textBaseline = "top";
   const align = t.align ?? "left";
   ctx.textAlign = align;
@@ -1401,6 +1430,23 @@ export function drawText(ctx: CanvasRenderingContext2D, t: TextItem): void {
   const lh = t.fontSize * TEXT_LINE;
   // Half the extra line height above the first line, like CSS line-height.
   let y = t.y + (lh - t.fontSize) / 2;
+  if (hand) {
+    const left = (l: HandLine) => (align === "center" ? x - l.width / 2 : align === "right" ? x - l.width : x);
+    // Letters lean and drift a little outside the box.
+    const room = t.fontSize / 2;
+    const area = { minX: Math.min(t.x, ...hand.map(left)) - room, minY: t.y - room, maxX: Math.max(t.x, ...hand.map((l) => left(l) + l.width)) + room, maxY: t.y + hand.length * lh + room };
+    const fill = (to: CanvasRenderingContext2D) => {
+      to.fillStyle = t.color;
+      to.font = textFont(t.fontSize, t);
+      hand.forEach((line, i) => paintHandLine(to, line, left(line), y + i * lh + (ASCENT / EM) * t.fontSize, t));
+    };
+    if (devicePixelRatio < 1.5) sharp += t.text.length;
+    if (devicePixelRatio < 1.5 && sharp <= SHARP_LETTERS) fill(ctx);
+    // Filling thousands of letters is slow, so a box that stays the same is drawn from a picture.
+    else drawKept(ctx, `hand|${handKey(hand)}|${t.color}|${align}|${align === "left" ? 0 : t.w}`, area, fill);
+    ctx.textAlign = "left";
+    return;
+  }
   for (const line of lines) {
     ctx.fillText(line, x, y);
     y += lh;

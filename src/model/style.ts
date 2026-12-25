@@ -49,6 +49,7 @@ function withStyle(it: Styled, from: Styled): Item {
     const text = styleTextItem(it, {
       fontSize: from.fontSize, bold: !!from.bold, italic: !!from.italic, align: from.align ?? "left",
       color: from.color, font: from.font ?? CLASSIC, fontName: from.fontName,
+      hand: from.hand && { seed: from.hand.seed, messy: from.hand.messy },
     });
     return text.letter && from.letter ? patch(text, { letter: patch(text.letter, letterLook(from.letter)) }) : text;
   }

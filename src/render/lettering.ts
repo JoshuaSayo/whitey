@@ -1,4 +1,6 @@
 import { isTextProbe } from "./text-probe";
+import { ASCENT, DESCENT, EM } from "../model/handwriting";
+import { paintHandLine, type HandLine } from "./handwriting";
 import { hasTail, insideWidth, type Balloon } from "../model/lettering";
 
 /** The same outline and text run are used for the canvas, thumbnails, exported files and replay. */
@@ -113,7 +115,7 @@ function accents(c: CanvasRenderingContext2D, t: Balloon) {
   c.restore();
 }
 
-export function paintLetter(c: CanvasRenderingContext2D, t: Balloon, lines: string[], lineHeight: number) {
+export function paintLetter(c: CanvasRenderingContext2D, t: Balloon, lines: string[], lineHeight: number, hand: HandLine[] | null = null) {
   const { w, h, letter: l, fontSize: s } = t,
     effect = l.kind === "effect",
     // A PDF's hidden text needs each line once and whole, not its shadow or curved letters.
@@ -161,16 +163,25 @@ export function paintLetter(c: CanvasRenderingContext2D, t: Balloon, lines: stri
     const y = (row - (lines.length - 1) / 2) * lineHeight;
     const total = c.measureText(line).width;
     const x = ((!t.align ? -1 : t.align === "right" ? 1 : 0) * Math.max(0, room - total)) / 2;
+    const draw = (text: string, limit: number, shift: number, edge: boolean) => {
+      const written = text === line ? hand?.[row] : undefined;
+      if (!written) return edge ? c.strokeText(text, shift / stretch, shift, limit) : c.fillText(text, shift / stretch, shift, limit);
+      c.save();
+      c.translate(shift / stretch, shift);
+      c.scale(Math.min(1, limit / written.width), 1);
+      paintHandLine(c, written, -written.width / 2, ((ASCENT - DESCENT) / 2 / EM) * s, t, edge);
+      c.restore();
+    };
     const ink = (text: string, limit: number) => {
       if (effect && offset) {
         c.save();
         c.fillStyle = c.strokeStyle = l.shadow;
-        if (l.border) c.strokeText(text, offset / stretch, offset, limit);
-        c.fillText(text, offset / stretch, offset, limit);
+        if (l.border) draw(text, limit, offset, true);
+        draw(text, limit, offset, false);
         c.restore();
       }
-      if (effect && l.border) c.strokeText(text, 0, 0, limit);
-      c.fillText(text, 0, 0, limit);
+      if (effect && l.border) draw(text, limit, 0, true);
+      draw(text, limit, 0, false);
     };
     c.save();
     c.translate(x, y);

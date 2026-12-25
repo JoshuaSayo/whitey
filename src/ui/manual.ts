@@ -392,11 +392,14 @@ const desktopTopics = (linux: boolean): Topic[] => [
     icon: "text",
     title: "Fonts for text",
     keywords:
-      "font fonts typeface lettering serif sans mono monospace cursive handwriting handwritten script lora inter jetbrains caveat ttf otf woff add import install file family style",
+      "font fonts typeface lettering serif sans mono monospace cursive handwriting handwritten script lora inter jetbrains caveat ttf otf woff add import install file family style own hand write letters neat messy shuffle random export word canva other apps",
     steps: [
       "Select a text box, then tap the font name at the start of its bar. Each font shows in its own letters: Whitey's five first, then yours.",
       "Whitey's fonts work the same on your computer and your phone: Classic (the usual one), Lora (book-like), Inter (plain), JetBrains Mono (even letters, for lists) and Caveat (handwritten).",
       "To use your own font, pick Add a font file… at the bottom of that list, or in Menu > Workspace > Preferences > Fonts, and choose a .ttf or .otf file. You can also drop font files onto the board.",
+      "To make a font from your own handwriting, pick Make a handwriting font… in the same places. Write each letter between the lines with your pen, finger or mouse. Do as many as you like: letters you skip show in Caveat, and your letters are kept if you close the window. Writing them two or three times makes your text look more natural.",
+      "Text in your handwriting is a little different each time, like real writing. Select it and tap Handwriting to make it neater or messier, or Shuffle for another version. To change a letter later, tap the pencil beside the font in Preferences > Fonts.",
+      "To use your handwriting in other apps, tap Export beside it in Preferences > Fonts and save the file. On a computer, open the file and install it, and it joins the fonts in Word and other programs. On a phone, add the file in an app that takes your own fonts. After you change letters, export and install it again.",
       "Preferences > Fonts shows every font with a sample line, picks the font new text boxes start in, and removes fonts of yours you don't want in the list (text that already uses one keeps it).",
       "Save a copy as… takes your fonts along, so the board looks the same on another computer. If a board uses a font this device doesn't have, its text shows in Classic until you add that font.",
       "Sticky notes keep their own handwriting font.",

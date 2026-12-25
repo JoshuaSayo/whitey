@@ -1291,13 +1291,16 @@ dialog:has(.prefs-dlg) { width: min(820px, calc(100vw - 24px)); height: min(640p
 .font-own-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 4px; }
 .font-own-head .pref-label { margin: 0; }
 .font-own-head .pref-primary svg { width: 18px; height: 18px; }
+.font-own-head .pref-label { margin-right: auto; }
+.font-write { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
+.font-write svg { width: 18px; height: 18px; }
 .font-empty { padding: 8px 0 4px; }
 .font-where { padding: 8px 0 10px; border-top: 1px dashed var(--line); margin-top: 4px; }
 .font-remove { flex: none; }
 .font-remove svg { width: 18px; height: 18px; }
 .font-remove.armed { width: auto; padding: 0 10px; font: inherit; font-size: 12.5px; font-weight: 600; background: #fde3e7; color: var(--danger); animation: key-shake 0.35s; white-space: nowrap; }
 @media (max-width: 600px) {
-  .font-row { flex-wrap: wrap; }
+  .font-row { flex-wrap: wrap; column-gap: 10px; }
   .font-row .pref-words { flex-basis: 100%; }
   .font-own-head { flex-wrap: wrap; }
 }

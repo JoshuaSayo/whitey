@@ -80,7 +80,9 @@ export function parseExtras(json: string | null): ArchiveExtras | null {
 export function mergeSettings<T extends object>(here: T, backup: Record<string, unknown>): T {
   const now = here as Record<string, any>;
   const kept = Object.fromEntries(Object.entries(now).filter(([k]) => STAYS_HERE.includes(k)));
-  const fonts = sanitizeFontLibrary([...sanitizeFontLibrary(backup.fonts), ...sanitizeFontLibrary(now.fonts)]);
+  const both = [...sanitizeFontLibrary(backup.fonts), ...sanitizeFontLibrary(now.fonts)];
+  // Handwriting edited since then is already here in its newer version.
+  const fonts = sanitizeFontLibrary(both.filter((f) => !both.some((o) => o.was?.includes(f.file))));
   const brushes = cleanMyBrushes([...cleanMyBrushes(backup.brushes), ...cleanMyBrushes(now.brushes)]);
   return { ...backup, ...kept, autoUpdate: backup.autoUpdate !== false, ...(fonts.length ? { fonts } : {}), ...(brushes.length ? { brushes } : {}) } as T;
 }

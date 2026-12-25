@@ -81,7 +81,13 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <a href="https://whitey-app.vercel.app/#plan"><img src="website/media/plan-table.jpg" width="720" alt="A three-day trip plan in Whitey as a table with colored cells and the costs added up in a Total row, and a hand-drawn packing table below it"></a>
 </p>
 
-**Handwriting** · Find searches your pen writing on Windows, Android and Linux, on your own device. Windows uses its installed Handwriting feature (English). Android asks before a one-time download. The Linux app includes its reader. Clear writing works best.
+**Your own handwriting font** · Write your letters, numbers and symbols once, even with a mouse, then type with them in text boxes and speech bubbles. Every word varies a little, from neat to messy as you like. Export the font to use it in other apps.
+
+<p align="center">
+  <a href="https://whitey-app.vercel.app/#collect"><img src="website/media/handwriting-font.jpg" width="720" alt="A trip diary and a speech bubble in Whitey, typed in a handwriting font, with a slider from neat to messy and a Shuffle button"></a>
+</p>
+
+**Handwriting search** · Find searches your pen writing on Windows, Android and Linux, on your own device. Windows uses its installed Handwriting feature (English). Android asks before a one-time download. The Linux app includes its reader. Clear writing works best.
 
 **Your files** · Whitey saves boards and backups on your device. To switch devices, choose **Boards & backups → Device handoff**, transfer the file and compare the codes. Each copy is independent. Before uninstalling, choose **Boards & backups → Back up all boards** to keep every board, My Stuff, scripts and your preferences in one file.
 

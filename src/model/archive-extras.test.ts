@@ -39,6 +39,13 @@ describe("what a backup carries besides boards", () => {
   });
 });
 
+it("doesn't list an earlier version of edited handwriting again", () => {
+  const other = `${"d".repeat(64)}.ttf`;
+  const old = { file: font, name: "Mine", hand: true }, edited = { file: other, name: "Mine", hand: true, was: [font] };
+  expect((mergeSettings({ fonts: [edited] }, { fonts: [old] }) as any).fonts).toEqual([edited]);
+  expect((mergeSettings({ fonts: [old] }, { fonts: [edited] }) as any).fonts).toEqual([edited]);
+});
+
 it("suggests a backup after two weeks, only if something changed, and waits after Not now", () => {
   const last = 1000, later = last + REMIND_AFTER;
   expect(backupDue(later, last, undefined, last + 1)).toBe(true);

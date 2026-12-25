@@ -17,11 +17,15 @@ import {
   sanitizeDefaultFont,
   sanitizeFontLibrary,
   sniffFont,
+  replacing,
   uniqueFontName,
   type BuiltinFontId,
   type FontEntry,
 } from "../model/fonts";
-import type { Item } from "../model/types";
+import { handwritingFont, readHandwriting } from "../model/handwriting-file";
+import { newLook } from "../model/hand-look";
+import { type Handwriting } from "../model/handwriting";
+import type { HandLook, Item } from "../model/types";
 import type { Platform } from "../platform/platform";
 import { canHash, digestHex, digestName, fromBase64, toBase64 } from "./assets";
 
@@ -84,6 +88,8 @@ export class FontStore {
   private states = new Map<string, State>();
   private pending = new Map<string, Promise<void>>();
   private listeners = new Set<() => void>();
+  /** Handwriting made in Whitey, by its font file. */
+  private hands = new Map<string, Handwriting>();
   private lib: FontEntry[] = [];
   private def = CLASSIC;
   /** Called when her list or the default font changes, so the app saves them. */
@@ -116,10 +122,15 @@ export class FontStore {
   }
 
   /** Font fields for a new text box: the default font, with her font's name. */
-  newTextFont(): { font?: string; fontName?: string } {
-    if (this.def === CLASSIC) return {};
-    const mine = this.lib.find((f) => f.file === this.def);
-    return mine ? { font: mine.file, fontName: mine.name } : { font: this.def };
+  newTextFont(): { font?: string; fontName?: string; hand?: HandLook } {
+    return this.textFont(this.def);
+  }
+
+  /** Font fields for text in `ref`. Handwriting gets a random look of its own. */
+  textFont(ref: string): { font?: string; fontName?: string; hand?: HandLook } {
+    if (ref === CLASSIC) return {};
+    const mine = this.lib.find((f) => f.file === ref);
+    return { font: ref, ...(mine ? { fontName: mine.name } : {}), ...(mine?.hand || this.hands.has(ref) ? { hand: newLook() } : {}) };
   }
 
   onChange(fn: () => void): void {
@@ -162,7 +173,14 @@ export class FontStore {
 
   /** CSS font-family list for a text box (Classic while its font loads or when it is missing). */
   stackFor(t: { font?: string; fontName?: string }): string {
-    return fontStack(this.resolve(t));
+    const ref = this.resolve(t);
+    // Characters she hasn't written show in Whitey's own handwritten font.
+    return ref && this.hands.has(ref) ? `"${fontFamily(ref)}", ${fontStack(HAND_FONT)}` : fontStack(ref);
+  }
+
+  /** The strokes a text box draws with, when its font is handwriting made in Whitey. */
+  handOf(t: { font?: string; fontName?: string }): Handwriting | null {
+    return this.hands.get(this.resolve(t) ?? "") ?? null;
   }
 
   /** Load a font (once); resolves when it is ready or known to be missing. */
@@ -180,9 +198,10 @@ export class FontStore {
           ? builtinFaces(b.id as BuiltinFontId).map(
               (f) => new FontFace(family, `url("${f.url}") format("woff2")`, { style: f.style, weight: f.weight, unicodeRange: f.unicodeRange }),
             )
-          : [new FontFace(family, (await this.platform.readFont(ref)) as BufferSource)];
+          : [new FontFace(family, (await this.readFile(ref)) as BufferSource)];
         if (!faces.length) throw new Error("font files are missing from the app");
         await Promise.all(faces.map((f) => f.load()));
+        if (this.hands.has(ref)) await this.load(HAND_FONT);
         for (const f of faces) document.fonts.add(f);
         this.states.set(ref, "ready");
       } catch (err) {
@@ -193,6 +212,19 @@ export class FontStore {
     })();
     this.pending.set(ref, done);
     return done;
+  }
+
+  private async readFile(ref: string): Promise<Uint8Array> {
+    const bytes = await this.platform.readFont(ref);
+    this.noteHand(ref, bytes);
+    return bytes;
+  }
+
+  /** Remember the strokes in a font Whitey made. True when it is one. */
+  private noteHand(file: string, bytes: Uint8Array): boolean {
+    const hand = readHandwriting(bytes);
+    if (hand) this.hands.set(file, hand);
+    return !!hand;
   }
 
   /** Wait for the fonts these items show (before an export draws them). */
@@ -237,15 +269,47 @@ export class FontStore {
     } catch {
       throw new FontError(`${fileName} looks damaged, so Whitey can't use it.`);
     }
+    const hand = this.noteHand(name, bytes);
+    if (hand) await this.load(HAND_FONT);
     await this.platform.saveFont(name, bytes);
     document.fonts.add(face);
     this.states.set(name, "ready");
     this.pending.set(name, Promise.resolve());
-    const entry = { file: name, name: uniqueFontName(fontDisplayName(readFontNames(bytes), fileName), this.lib) };
+    const entry: FontEntry = { file: name, name: uniqueFontName(fontDisplayName(readFontNames(bytes), fileName), this.lib), ...(hand ? { hand: true as const } : {}) };
     this.lib = [...this.lib, entry];
     this.persist();
     this.emit();
     return { entry, added: true };
+  }
+
+  /**
+   * Keep handwriting as a font in her list, in place of the version it was edited from.
+   * Text elsewhere keeps the old file, so its letters don't change by themselves.
+   */
+  async saveHand(hand: Handwriting, replaces?: string): Promise<FontEntry> {
+    const others = this.lib.filter((f) => f.file !== replaces);
+    const name = uniqueFontName(cleanFontName(hand.name) || "My handwriting", others);
+    const bytes = handwritingFont({ ...hand, name });
+    const { entry } = await this.add(new Blob([bytes as BlobPart]), `${name}.ttf`);
+    if (!replaces || replaces === entry.file) return entry;
+    const kept = replacing({ ...entry, name }, this.lib.find((f) => f.file === replaces));
+    const at = this.lib.findIndex((f) => f.file === replaces);
+    const lib = this.lib.filter((f) => f.file !== replaces && f.file !== entry.file);
+    lib.splice(at < 0 ? lib.length : at, 0, kept);
+    this.lib = lib;
+    if (this.def === replaces) this.def = kept.file;
+    this.persist();
+    this.emit();
+    return kept;
+  }
+
+  /** Her handwriting as a file for other apps, or null when `file` isn't handwriting. */
+  async exportHand(file: string): Promise<{ name: string; bytes: Uint8Array } | null> {
+    await this.load(file);
+    const hand = this.hands.get(file);
+    if (!hand) return null;
+    const name = this.nameOf(file, hand.name);
+    return { name: `${name.replace(/[\\/:*?"<>|]/g, "").trim() || "My handwriting"}.ttf`, bytes: handwritingFont({ ...hand, name }) };
   }
 
   /** Take a font off her list. Its file stays, so text that already uses it keeps it. */
@@ -278,10 +342,10 @@ export class FontStore {
       this.pending.delete(file);
     }
     let added = false;
-    if (!this.lib.some((f) => f.file === file)) {
+    if (!this.lib.some((f) => f.file === file || f.was?.includes(file))) {
       const own = readFontNames(bytes);
       const name = own ? fontDisplayName(own, file) : cleanFontName(remembered) || fontDisplayName(null, file);
-      this.lib = [...this.lib, { file, name: uniqueFontName(name, this.lib) }];
+      this.lib = [...this.lib, { file, name: uniqueFontName(name, this.lib), ...(readHandwriting(bytes) ? { hand: true as const } : {}) }];
       added = true;
     }
     void this.load(file);
@@ -343,7 +407,8 @@ export class FontStore {
       if (handLabel(it) && this.state(HAND_FONT) === "ready") refs.add(HAND_FONT);
       if (it.type !== "text") continue;
       const r = this.resolve(it);
-      if (r) refs.add(r);
+      // Handwriting is drawn as outlines there; only the characters she hasn't written need a font.
+      if (r) refs.add(this.hands.has(r) ? HAND_FONT : r);
     }
     const rules: string[] = [];
     for (const ref of refs) {

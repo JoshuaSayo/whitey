@@ -35,6 +35,7 @@ import { openFrameOverview } from "./frame-overview";
 import { newId } from "../model/ids";
 import { copyStyle, hasStyle, pasteStyle, type StyleClip } from "../model/style";
 import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextStylePatch } from "../model/text";
+import { DEFAULT_MESSY, MESSY_MAX, carryLook, newLook } from "../model/hand-look";
 import { BUILTIN_FONTS, CLASSIC, isFontFile, type FontEntry } from "../model/fonts";
 import type { FontStore } from "../editor/fonts";
 import { connectorMenu } from "./connector";
@@ -154,6 +155,8 @@ export interface AppActions {
   readonly fonts: FontStore;
   /** Choose font files and add them to her fonts; resolves with the fonts picked. */
   addFonts(): Promise<FontEntry[]>;
+  /** Write a new handwriting font, or change the one in `file`. Null when it was closed without one. */
+  makeHandwriting(file?: string): Promise<FontEntry | null>;
 }
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -256,6 +259,9 @@ function sep(): HTMLElement {
   s.className = "sep";
   return s;
 }
+
+/** A text box with other words. Handwriting keeps its look for the words that stay. */
+const rewrite = (t: TextItem, text: string): TextItem => ({ ...t, text, ...(t.hand ? { hand: carryLook(t.hand, t.text, text) } : {}) });
 
 export class WhiteyUI {
   private readonly boardTools: BoardTools;
@@ -2476,7 +2482,34 @@ export class WhiteyUI {
     color.innerHTML = `<span class="text-color-a">A</span><span class="text-color-bar"></span>`;
     (color.lastElementChild as HTMLElement).style.background = st.color ?? "linear-gradient(90deg,#d9435a,#ee8427,#3b9a5e,#2e7bd6,#7b5bd5)";
     color.addEventListener("click", () => this.showTextColorMenu(color, st.color));
-    bar.append(fontBtn, stepper, bold, italic, align, color);
+    bar.append(fontBtn);
+    if (texts.every((t) => this.actions.fonts.handOf(t))) {
+      const look = labeledButton("handwriting", "Handwriting", null, () => this.showHandMenu(look));
+      look.dataset.popoverOwner = "hand-look";
+      look.dataset.tip = "How neat or messy it looks";
+      bar.append(look);
+    }
+    bar.append(stepper, bold, italic, align, color);
+  }
+
+  /** Neat to messy, and Shuffle, for selected text in a handwriting font. */
+  private showHandMenu(anchor: HTMLElement): void {
+    const texts = this.editor.selectedItems().filter((i): i is TextItem => i.type === "text");
+    this.popover(anchor, (p) => {
+      p.classList.add("hand-menu");
+      const row = document.createElement("label");
+      row.className = "hand-messy";
+      row.innerHTML = `<span>Neat</span><input type="range" min="0" max="${MESSY_MAX}" step="1" aria-label="Neat to messy"><span>Messy</span>`;
+      const range = row.querySelector("input")!;
+      range.value = String(texts[0]?.hand?.messy ?? DEFAULT_MESSY);
+      range.addEventListener("change", () => this.restyleText("Handwriting", (t) => ({ hand: { ...(t.hand ?? newLook()), messy: Number(range.value) } })));
+      const shuffle = document.createElement("button");
+      shuffle.type = "button";
+      shuffle.className = "btn wide";
+      shuffle.innerHTML = `${ICONS.shuffle}<span>Shuffle</span>`;
+      shuffle.addEventListener("click", () => this.restyleText("Shuffle handwriting", (t) => ({ hand: newLook(t.hand?.messy) })));
+      p.append(row, shuffle);
+    });
   }
 
   /** One font in the Font list: its name in the font itself, ticked when it is in use. */
@@ -2522,13 +2555,22 @@ export class WhiteyUI {
         p.append(title("Your fonts"));
         for (const f of fonts.library) p.append(this.fontRow(f.file, f.name, current));
         // A font this text uses that isn't in her list (removed, or from another computer).
-        if (gone?.font) p.append(this.fontRow(gone.font, fonts.nameOf(gone.font, gone.fontName), current, fonts.resolve(gone) === null));
+        if (gone?.font) p.append(this.fontRow(gone.font, fonts.nameOf(gone.font, gone.fontName) + (fonts.handOf(gone) ? " (as it was)" : ""), current, fonts.resolve(gone) === null));
       }
       p.append(sep());
       p.append(
         this.menuItem("plus", "Add a font file…", null, () => {
           void this.actions.addFonts().then((added) => {
             if (added.length) void this.pickFont(added[0].file);
+          });
+        }),
+      );
+      p.append(
+        this.menuItem("handwriting", "Make a handwriting font…", null, () => {
+          const ids = sel.map((t) => t.id);
+          void this.actions.makeHandwriting().then((made) => {
+            // The text it was started from gets it, if it is still selected.
+            if (made && ids.length && ids.every((id) => this.editor.selection.has(id))) void this.pickFont(made.file);
           });
         }),
       );
@@ -2541,8 +2583,7 @@ export class WhiteyUI {
   async pickFont(ref: string): Promise<void> {
     const fonts = this.actions.fonts;
     await fonts.load(ref);
-    const fontName = isFontFile(ref) ? fonts.library.find((f) => f.file === ref)?.name : undefined;
-    this.restyleText("Font", { font: ref, ...(fontName ? { fontName } : {}) });
+    this.restyleText("Font", (t) => (t.font === ref ? {} : { ...fonts.textFont(ref), font: ref }));
   }
 
   /** Restyle the selected text layers as one undo step, refitting their height to the new look. */
@@ -2788,7 +2829,7 @@ export class WhiteyUI {
         !added.before.some(i => i.id === id)) {
       const connected = ed.items;
       const target = note.type === "text"
-        ? this.renderer.fitText({ ...note, text, w: this.textWidth(note, text) })
+        ? this.renderer.fitText({ ...rewrite(note, text), w: this.textWidth(note, text) })
         : this.renderer.fitList({ ...note, text });
       if (ed.dropLastStep("Connect and continue", id)) {
         if (!text.trim()) {
@@ -2805,7 +2846,7 @@ export class WhiteyUI {
         if (!ed.dropLastStep("Add text", id)) ed.commit(ed.items.filter((i) => i.id !== id), "Delete text", []);
         return;
       }
-      const fitted = this.renderer.fitText({ ...note, text, w: this.textWidth(note, text) });
+      const fitted = this.renderer.fitText({ ...rewrite(note, text), w: this.textWidth(note, text) });
       // Typing into a box that was just added makes one undo step together with adding it.
       if (ed.dropLastStep("Add text", id)) {
         ed.commit([...ed.items, fitted], "Add text", [id]);

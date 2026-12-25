@@ -47,7 +47,7 @@ import {
   setInDock,
   type ToolbarLayout,
 } from "../model/toolbar";
-import { BUILTIN_FONTS, CLASSIC, FONT_SAMPLE, fontStack } from "../model/fonts";
+import { BUILTIN_FONTS, CLASSIC, FONT_SAMPLE } from "../model/fonts";
 import type { FontEntry } from "../model/fonts";
 import type { FontStore } from "../editor/fonts";
 import { colorWheel } from "./color-wheel";
@@ -127,6 +127,10 @@ export interface PrefsHooks {
   fonts: FontStore;
   /** Choose font files and add them to her fonts. */
   addFonts(): Promise<FontEntry[]>;
+  /** Open the writing window for a new handwriting font or the one in `file`, then come back here. */
+  makeHandwriting(file?: string): void;
+  /** Save the handwriting font in `file` for other apps. */
+  exportHandwriting(file: string): void;
   /** Where her font files are kept, to tell her (empty on Android). */
   fontsFolder(): Promise<string>;
 }
@@ -423,13 +427,13 @@ function fontsPane(pane: HTMLElement, hooks: PrefsHooks): void {
     el("p", "pref-hint pref-lead", "Select a text box on the board, then pick its font from the Font list above it. New text boxes start in the font marked “New text”."),
   );
 
-  const row = (ref: string, name: string, kind: string, mine: boolean): HTMLElement => {
+  const row = (ref: string, name: string, kind: string, mine: boolean, written = false): HTMLElement => {
     const r = el("div", "pref-row font-row");
     r.dataset.font = ref;
     const words = el("div", "pref-words");
     // The name stays in Whitey's own letters (a decorative font can be hard to read); the sample shows the font.
     const label = el("div", "pref-label font-label", name);
-    const family = fontStack(ref === CLASSIC ? undefined : fonts.resolve({ font: ref }) ?? undefined);
+    const family = fonts.stackFor({ font: ref === CLASSIC ? undefined : ref });
     const sample = el("div", "font-sample", FONT_SAMPLE);
     sample.style.fontFamily = family;
     words.append(label, el("div", "pref-hint", kind), sample);
@@ -446,6 +450,21 @@ function fontsPane(pane: HTMLElement, hooks: PrefsHooks): void {
       redraw();
     });
     r.append(use);
+    if (written) {
+      const out = el("button", "pref-chip", "Export");
+      out.type = "button";
+      out.dataset.tip = "Save as a font file for other apps";
+      out.setAttribute("aria-label", `Export ${name} for other apps`);
+      out.addEventListener("click", () => hooks.exportHandwriting(ref));
+      r.append(out);
+      const edit = el("button", "pref-icon-btn");
+      edit.type = "button";
+      edit.innerHTML = ICONS.pen;
+      edit.dataset.tip = "Add or rewrite letters";
+      edit.setAttribute("aria-label", `Edit ${name}`);
+      edit.addEventListener("click", () => hooks.makeHandwriting(ref));
+      r.append(edit);
+    }
     if (mine) {
       // Two taps, so a stray click can't take a font away.
       const del = el("button", "pref-icon-btn font-remove");
@@ -493,13 +512,17 @@ function fontsPane(pane: HTMLElement, hooks: PrefsHooks): void {
     const added = await hooks.addFonts();
     if (added.length && pane.isConnected) redraw();
   });
-  head.append(add);
+  const write = el("button", "pref-chip font-write");
+  write.type = "button";
+  write.innerHTML = `${ICONS.handwriting}<span>Make a handwriting font…</span>`;
+  write.addEventListener("click", () => hooks.makeHandwriting());
+  head.append(write, add);
   own.append(head);
   if (!fonts.library.length) {
-    const empty = el("div", "pref-hint font-empty", "No fonts of your own yet. Add OTF or TTF files (you can also drop them on the board).");
+    const empty = el("div", "pref-hint font-empty", "No fonts of your own yet. Write one in your own hand, or add OTF or TTF files (you can also drop them on the board).");
     own.append(empty);
   }
-  for (const f of fonts.library) own.append(row(f.file, f.name, "Your font", true));
+  for (const f of fonts.library) own.append(row(f.file, f.name, f.hand ? "Your handwriting" : "Your font", true, f.hand));
   const where = el("div", "pref-hint font-where");
   where.textContent = hooks.mobile
     ? "Whitey keeps a copy of each font inside the app, so it still works if the original file moves. Fonts you add are yours to use; check a font's license before sharing work made with it."

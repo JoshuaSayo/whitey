@@ -7,9 +7,10 @@ import { bboxIntersects, inflate, itemBBox, itemsBBox, isEmptyBBox } from "./geo
 import type { BBox, Item } from "./types";
 
 export type ReplayFormat = "gif" | "mp4" | "webm";
-export type FileFormat = ExportFormat | ReplayFormat | "zip";
+export type FileFormat = ExportFormat | ReplayFormat | "zip" | "ttf";
 export function fileInfo(format: FileFormat) {
   if (format === "zip") return { label: "ZIP", ext: "zip", mime: "application/zip" };
+  if (format === "ttf") return { label: "Font", ext: "ttf", mime: "font/ttf" };
   if (format === "gif" || format === "mp4" || format === "webm") {
     return { label: format.toUpperCase(), ext: format, mime: format === "gif" ? "image/gif" : "video/" + format };
   }

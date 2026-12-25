@@ -940,6 +940,23 @@ Josh wants Excalidraw's users to feel at home in Whitey, and gave the go for ope
 - **Files are untrusted.** Sizes and counts are limited, links must be http or https, every item passes the same checks as a board file, and SVG pictures are drawn to PNG as images, where scripts can't run.
 - **Obsidian's notes** hold the drawing as LZ-compressed text, so `lz-string` (MIT) was added. Pictures live in other files of the vault and can't be found from one note.
 
+## D127. Fonts from her own handwriting (2026-12-25)
+
+Josh asked for a handwriting font made inside Whitey, realistic, with some randomness, covering letters, numbers and symbols.
+
+- **A real font file.** `src/model/handwriting-file.ts` writes a TrueType font and puts the pen strokes in a private `WHTY` table. It is stored like any added font, so typing, board copies, backups and missing fonts work without new code or a new kind of file.
+- **Drawn from the strokes.** On the board, each letter picks one of the versions she wrote, never the same one twice in a row within a word, with small changes in size, height, slant and place. Real pen pressure sets the thickness. OpenType's contextual alternates can only swap versions, not vary size, slant or position.
+- **A mouse or finger is steadied** in the writing window, with the board's Steady lines at 6 of 10, because the same shake would show in every word. A pen writes as it is. Lines stop at the edge of the pad.
+- **Versions of a letter take the same room**, so text wraps the same while typing and after, whichever version shows.
+- **The look is saved, format 24.** A text box keeps a seed and how messy it is (`hand`). Each word has its own number, so correcting or adding a word leaves the others as they were.
+- **Missing letters use Caveat**, then the device's font. She can stop after a few letters and still use the font.
+- **Editing makes a new file** and moves the text on the open board to it, in one Undo step. Other boards keep the version they were made with, because changing boards she can't see could move their lines.
+- **The font list remembers earlier versions** of an edited font (`was`), so opening a saved copy or restoring a backup that uses one doesn't list the same handwriting twice. A device that only has the older version does list the newer one beside it, as "(2)", because it can't tell which one she wants.
+- **A full board draws from pictures.** Filling thousands of letters each frame ran at 29 frames per second on Josh's PC, where Caveat ran at 60. Text boxes now use the same kept pictures as hand-drawn shapes. On an ordinary screen a picture of small letters is a little soft, so the first 800 letters in view are still filled directly.
+- **Unsaved letters** stay in the web view's storage until she saves the font.
+- **Export** in Preferences > Fonts saves the same kind of file for other apps (Josh asked, 2026-12-25). Every version of a letter is in it, with an OpenType rule (`calt`) that moves to the next version after each character. Browsers use that rule by default; Word has it as Use Contextual Alternates, off by default. The size, slant and position changes stay in Whitey, because font files can't hold them.
+- **Not included:** joined-up writing, and handwriting fonts on sticky notes and in tables.
+
 ## D128. Linux updates from Whitey's own source (2026-12-25)
 
 Josh asked for automatic updates on Linux and chose a source Whitey hosts itself.

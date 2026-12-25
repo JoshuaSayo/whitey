@@ -53,7 +53,7 @@ test("drag to an edge, check a task while pinned, pan, return, undo and reopen",
   await peek.getByRole("checkbox",{name:"Camera"}).check();
   await expect(peek).toContainText("2 / 2 done");
   await expect.poll(async()=>(await saved(page)).items[0].text).toContain("☑ Camera");
-  expect((await saved(page)).version).toBe(23);
+  expect((await saved(page)).version).toBe(24);
   await page.reload();
   await tab.click();
   await expect(peek).toContainText("2 / 2 done");

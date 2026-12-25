@@ -14,10 +14,11 @@ const filters = async (mobile: boolean, run: (p: TauriPlatform) => Promise<unkno
 };
 
 it.each([
-  ["a copy", (p: TauriPlatform) => p.saveBoardFileAs("{}"), "whitey"],
-  ["a backup", (p: TauriPlatform) => p.saveArchive("b.whiteybackup", "{}", [], "{}"), "whiteybackup"],
-])("gives Android one real file type for %s, so Google Drive is offered", async (_what, run, ext) => {
-  expect(await filters(true, run)).toEqual(["application/octet-stream"]);
+  ["a copy", (p: TauriPlatform) => p.saveBoardFileAs("{}"), "whitey", "application/octet-stream"],
+  ["a font", (p: TauriPlatform) => p.saveExportFile("Mine.ttf", new Uint8Array(1), "ttf"), "ttf", "font/ttf"],
+  ["a backup", (p: TauriPlatform) => p.saveArchive("b.whiteybackup", "{}", [], "{}"), "whiteybackup", "application/octet-stream"],
+])("gives Android one real file type for %s, so Google Drive is offered", async (_what, run, ext, type) => {
+  expect(await filters(true, run)).toEqual([type]);
   expect(await filters(false, run)).toEqual([ext]);
 });
 

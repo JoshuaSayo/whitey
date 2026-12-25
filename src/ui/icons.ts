@@ -392,6 +392,15 @@ export const ICONS = {
       `<rect x="13" y="7" width="5" height="4" rx="1" fill="#cfe5fb" stroke="${O}" stroke-width="1"/>` +
       `<rect x="13" y="13" width="5" height="4" rx="1" fill="#cdeedb" stroke="${O}" stroke-width="1"/>`,
   ),
+  /** A handwritten "a" on its line. */
+  handwriting: svg(
+    `<path d="M3.5 18.5h17" stroke="#a99fe0" stroke-width="1.6"/>` +
+      `<path d="M14.5 7.2c-3.4-2-7.6.8-7.6 4.9 0 3.4 3.5 4.3 5.6 1.7 1.3-1.6 2.1-4 2.5-6.4-.6 3.2-.9 7.4 1.4 7.8 1.2.2 2.4-.7 3.2-2.1" fill="none" stroke="${O}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  shuffle: svg(
+    `<path d="M4 7.5h3.2c4.6 0 5 9 9.6 9H20M4 16.5h3.2c1.9 0 3.1-1.5 4.1-3.3M13 9.8c.9-1.3 2-2.3 3.8-2.3H20" fill="none" stroke="${O}" stroke-width="1.7" stroke-linecap="round"/>` +
+      `<path d="M17.8 5l2.7 2.5-2.7 2.5M17.8 14l2.7 2.5-2.7 2.5" fill="none" stroke="${O}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;
