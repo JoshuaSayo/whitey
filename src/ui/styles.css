@@ -2187,6 +2187,7 @@ dialog:has(.writing) { width: min(540px, calc(100vw - 24px)); max-height: calc(1
 
 /* ---------- tables ---------- */
 #contextbar.typing-away { visibility: hidden; }
+#contextbar.typing-away.formula ~ #statusbar { visibility: hidden; }
 .table-menu { width: min(300px, calc(100vw - 16px)); }
 .table-menu .seg { display: flex; margin: 4px 2px; }
 .table-menu .seg button { flex: 1; padding: 0 6px; white-space: nowrap; }

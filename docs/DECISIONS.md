@@ -868,7 +868,7 @@ Josh asked for Excel-style math after tables (D119): sum, average, count and bas
 
 - **The saved text is the formula.** The result is worked out when the table is drawn, so the board format stays at 22. Older versions show the formula.
 - **Its own small parser**, never `eval`. Text it can't read as math stays words, so `=)` and `= done` on older boards look the same as before.
-- **No formula bar or button.** Letters and numbers appear around the table only while a cell that starts with `=` is typed in. They stay on screen in a big table.
+- **No formula bar or button.** Letters and numbers appear around the table only while a cell that starts with `=` is typed in. They stay on screen in a big table. On a phone the board moves so the keyboard doesn't hide the table, and moves back after typing unless she moved it. Sideways, the buttons at the bottom make way for the rows.
 - **Results everywhere but in the text box**: the board, every export, Find, Layers and copied text, as spreadsheets do. A copied table keeps its formulas inside Whitey.
 - **Problems are said in words**, in red: "Can't divide by 0", "No cell D9", "Goes in a circle". A cell that uses a broken one says which to check.
 - **Formulas follow their cells.** A row added right under a list, or between the header row and the list, joins its total, because Add row on the last chapter should count that chapter. Excel leaves such a row out. A total moved up or down past the end of its list counts what is above it.
