@@ -314,7 +314,8 @@ test("an exported font works outside Whitey, and Whitey can take it back", async
   }, readFileSync(path).toString("base64"));
   expect(seen.first).toContain("1");
   expect(seen.second).not.toBe(seen.first);
-  expect(seen.width).toBeCloseTo(2 * seen.one);
+  // Some computers round each letter to a whole pixel; the unit tests check the exact widths.
+  expect(Math.abs(seen.width - 2 * seen.one)).toBeLessThanOrEqual(1);
 
   await open(other);
   await other.evaluate(() => (window as any).whitey.openPreferences("fonts"));
