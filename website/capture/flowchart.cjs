@@ -143,7 +143,7 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
       await page.locator("#plan .clips").getByText("Hand-drawn",{exact:true}).click();
       await page.locator('#plan .still:not([hidden]) img[src="/media/plan-drawn.jpg"]').evaluate(img=>img.decode());
       await page.locator("#plan .clips").getByText("Tables",{exact:true}).click();
-      await page.locator('#plan .still:not([hidden]) img[src="/media/plan-table.jpg"]').evaluate(img=>img.decode());
+      await page.locator('#plan .still:not([hidden]) img[src="/media/plan-table.jpg?v=0214"]').evaluate(img=>img.decode());
       await page.locator("#plan .flow-jump").click();
       await demo.waitFor();
       assert.equal(await page.evaluate(()=>location.hash),"#flowchart");

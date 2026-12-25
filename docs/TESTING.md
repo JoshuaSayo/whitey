@@ -1,6 +1,6 @@
 # Testing
 
-## Unreleased · Double-tap to type, copy and paste style · 2026-12-24
+## Whitey 0.2.14 · Double-tap to type, copy and paste style · 2026-12-24
 
 - `src/model/style.test.ts` covers what each kind of item gives and takes. `e2e/quick-edit.spec.ts` double-taps with a mouse and a finger, checks what must not start typing (single and slow taps, loops, locked words, other tools), and pastes styles with the keys, the button and the phone dock, with Undo and a reload.
 - In the Linux container, together with math in tables: typecheck, 814 unit tests and 529 browser tests passed. No Rust code changed, so the Rust checks were left to GitHub.
@@ -9,7 +9,7 @@
 - **Found there and changed since:** "Style copied" could cover Paste style for a moment when the menu was opened quickly. The message goes away when the menu opens, and a browser test covers it.
 - **Not tested yet:** a pen, a real finger and the Windows save window.
 
-## Math in table cells · 2026-12-24
+## Whitey 0.2.14 · Math in table cells · 2026-12-24
 
 - `src/model/formula.test.ts` covers the order of operations, the four functions, words that only look like math, every message, loops, 2,000 cells that build on each other, copying, Find, and formulas when rows and columns are added, deleted or moved. `e2e/tables.spec.ts` types formulas on the desktop and phone layouts and reads the results from copied text, SVG and PDF.
 - The Xiaomi check of build 738e39b found that the keyboard hid a low table while a formula was typed. The board moves up for that now. A browser test covers two heights upright and two sideways, with the view put back afterwards.

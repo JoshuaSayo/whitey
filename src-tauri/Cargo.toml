@@ -1,6 +1,6 @@
 [package]
 name = "whitey"
-version = "0.2.13"
+version = "0.2.14"
 description = "Whitey: a personal infinite whiteboard"
 license = "MIT"
 edition = "2021"

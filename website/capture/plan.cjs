@@ -101,10 +101,14 @@ const path = require("node:path");
       const fitted = ed.refitTable(next, t);
       ed.patchItem(t.id, () => ({ ...fitted, x, y }), "Style the table");
     }, { x, y, color, cols, fills });
-    await paste([["Day","Plan","Bring","Cost"],["Friday","Night train to Kyoto","Tickets, neck pillow","¥13,900"],["Saturday","Temples in the morning, then tea by the river","Comfortable shoes","¥2,400"],["Sunday","Sketch at the market and take the train home","Sketchbook, pens","¥14,600"]]);
+    await paste([["Day","Plan","Bring","Cost in ¥"],["Friday","Night train to Kyoto","Tickets, neck pillow","13,900"],["Saturday","Temples in the morning, then tea by the river","Comfortable shoes","2,400"],["Sunday","Sketch at the market and take the train home","Sketchbook, pens","14,600"]]);
     await style(96, 160, "#7551c3", [140, 440, 240, 140], { "1,0":"#ffe398", "2,0":"#aee8d1", "3,0":"#cfe4ff" });
+    // The Table menu adds up the costs.
+    await page.evaluate(() => { const ed = window.whitey.editor; ed.setTableCell({ id:ed.selectedTable().id, row:1, col:3 }); });
+    await page.locator("#contextbar").getByRole("button", { name:"Table", exact:true }).click();
+    await page.getByRole("group", { name:"Math for this column" }).getByRole("button", { name:"Total", exact:true }).click();
     await paste([["Pack","Who","Done"],["Camera and charger","Yuki","Yes"],["Snacks for the train","Ren","Not yet"]]);
-    await style(276, 475, "#287b67", [320, 130, 150], { "1,2":"#aee8d1", "2,2":"#ffd6bf" });
+    await style(276, 505, "#287b67", [320, 130, 150], { "1,2":"#aee8d1", "2,2":"#ffd6bf" });
     await page.locator("#contextbar").getByRole("button", { name:"Hand-drawn", exact:true }).click();
     await page.evaluate(() => { const ed = window.whitey.editor; ed.selectExact([]); ed.setTool("pen"); });
     await shot("table");

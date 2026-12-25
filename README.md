@@ -70,7 +70,7 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 **Quick edits** · Double-tap an empty spot with the lasso to type there. To make things match, copy the style of one shape, line, text box, sticky note or table and paste it onto others.
 
 <p align="center">
-  <a href="https://whitey-app.vercel.app/#plan"><img src="website/media/plan-table.jpg" width="720" alt="A three-day trip plan in Whitey as a table with colored cells, and a hand-drawn packing table below it"></a>
+  <a href="https://whitey-app.vercel.app/#plan"><img src="website/media/plan-table.jpg" width="720" alt="A three-day trip plan in Whitey as a table with colored cells and the costs added up in a Total row, and a hand-drawn packing table below it"></a>
 </p>
 
 **Handwriting** · Find searches your pen writing on Windows, Android and Linux, on your own device. Windows uses its installed Handwriting feature (English). Android asks before a one-time download. The Linux app includes its reader. Clear writing works best.
