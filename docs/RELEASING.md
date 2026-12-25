@@ -24,7 +24,7 @@ Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whi
 2. **Workflow permissions:** Settings > Actions > General > Workflow permissions must allow "Read and write" (or the workflow's own `contents: write` must not be blocked by an organization policy) so it can create releases.
 3. **Linux update source.** The key pair is separate from the updater key.
    - Public key: `packaging/linux/update-key.asc`. Installed copies trust only this key.
-   - Private key: the `FLATPAK_SIGNING_KEY` secret, as exported by `gpg --armor --export-secret-keys`, without a passphrase. Keep a backup. If it is lost, every Linux user has to add the source again by hand.
+   - Private key: `%USERPROFILE%\.tauri\whitey-linux-updates.key` on your PC, and the `FLATPAK_SIGNING_KEY` secret. It has no passphrase. Keep a backup. If it is lost, every Linux user has to add the source again by hand.
    - Settings > Pages > Source must be **GitHub Actions**.
    - Settings > Environments > github-pages must allow deployments from tags matching `v*`. By default it allows only `main`, and publishing a release runs from its tag.
 4. Keep the repository **public**, or see below.
