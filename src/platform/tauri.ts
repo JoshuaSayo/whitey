@@ -138,8 +138,9 @@ export class TauriPlatform implements Platform {
   }
   async saveExportFile(defaultName: string, bytes: Uint8Array, format: FileFormat) {
     const info = fileInfo(format);
-    // Not every Android knows a type for fonts.
-    const filters = this.mobile && format === "ttf" ? ANDROID_SAVE_FILTERS : [{ name: `${info.label} file`, extensions: [info.ext] }];
+    // Named in full, because not every Android knows it by "ttf". With a type that doesn't match the
+    // name, a second file of the same name becomes "My hand.ttf (1)" instead of "My hand (1).ttf".
+    const filters = this.mobile && format === "ttf" ? [{ name: "Font", extensions: ["font/ttf"] }] : [{ name: `${info.label} file`, extensions: [info.ext] }];
     const path = await save({ defaultPath: defaultName, filters });
     if (!path) return null;
     // Raw body (no JSON or base64); the path goes in a header, percent-encoded so any name is safe.

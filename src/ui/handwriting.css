@@ -49,7 +49,7 @@ dialog:has(.handwriting) { width: min(720px, calc(100vw - 24px)); max-height: ca
   .hw-chars > * { flex: none; }
   .hw-chars button { width: 38px; height: 38px; }
   .hw-write { grid-template-columns: minmax(0, 1fr); }
-  .hw-paper { height: clamp(150px, 100dvh - 480px, 320px); }
+  .hw-paper { height: clamp(150px, 100dvh - 512px, 320px); }
   .hw-side { flex-flow: row wrap; align-items: center; }
   .hw-now { flex: none; flex-direction: row; gap: 8px; min-width: 60px; }
   .hw-now strong { font-size: 34px; }

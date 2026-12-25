@@ -216,10 +216,12 @@ test("a board full of handwriting is drawn from pictures, which follow its color
 });
 
 test("on a phone, a closed window keeps the letters, and other characters can be added", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 390, height: 780 });
   await open(page, [], true);
   const start = () => page.evaluate(() => void (window as any).whitey.makeHandwriting());
   await start();
+  // Save font is fully in view, without scrolling.
+  expect(await page.locator("dialog[open]").evaluate((d) => d.scrollHeight - d.clientHeight)).toBe(0);
   await stroke(page, [0.5, 0.45], [0.5, 0.7]);
   await expect(char(page, "a")).toHaveClass(/written/);
   await page.locator(".hw-close").click();
