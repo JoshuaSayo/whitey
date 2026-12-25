@@ -135,6 +135,9 @@ test.describe("phone", () => {
       const style = dock.getByRole("button", { name: "Style", exact: true });
       await style.scrollIntoViewIfNeeded();
       await style.tap();
+      // On a phone the message sits where the menu opens, so it must not cover Paste style.
+      await expect(page.locator(".popover")).toBeVisible();
+      expect(await page.locator(".toast-msg", { hasText: "Style copied" }).count()).toBe(0);
       await page.locator(".popover").getByRole("button", { name: action }).tap();
     }
     expect((await items(page)).find((i) => i.id === "to").color).toBe("#d9435a");

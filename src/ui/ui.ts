@@ -1872,13 +1872,14 @@ export class WhiteyUI {
 
   /** The look in hand from Copy style. It stays while she switches boards. */
   private styleClip: StyleClip = [];
+  private styleToast: HTMLElement | null = null;
 
   copyStyle(): void {
     const clip = copyStyle(this.editor.selectedItems());
     if (!clip.length) return void this.toast("Select a drawing, shape, note, text or table first, then copy its style.", 2600);
     this.styleClip = clip;
-    // Short, so it is gone before the Style menu opens under it on a phone.
-    this.toast("Style copied. Now select something else.", 1800);
+    this.styleToast?.remove();
+    this.styleToast = this.toast("Style copied. Now select something else.", 1800);
   }
 
   /** Give the selection the copied look, as one undo step. */
@@ -2279,10 +2280,13 @@ export class WhiteyUI {
     if (sel.length === 1 && sel[0].type !== "stroke" && sel[0].type !== "pose") this.linkControls(bar, sel[0]);
     if (pictureDock) addBoardTools();
     if (!ed.readOnly && sel.some(hasStyle)) {
-      const style = labeledButton("style", "Style", null, () => this.showMenu(style, [
-        { icon: "style", label: "Copy style", key: "kb:copyStyle", run: () => this.copyStyle() },
-        ...(this.styleClip.length ? [{ icon: "palette" as const, label: "Paste style", key: "kb:pasteStyle", run: () => this.pasteStyle() }] : []),
-      ]));
+      const style = labeledButton("style", "Style", null, () => {
+        this.styleToast?.remove(); // On a phone it sits right where this menu opens.
+        this.showMenu(style, [
+          { icon: "style", label: "Copy style", key: "kb:copyStyle", run: () => this.copyStyle() },
+          ...(this.styleClip.length ? [{ icon: "palette" as const, label: "Paste style", key: "kb:pasteStyle", run: () => this.pasteStyle() }] : []),
+        ]);
+      });
       style.dataset.tip = "Copy this look, then paste it onto something else";
       style.dataset.popoverOwner = "style";
       bar.append(style);
