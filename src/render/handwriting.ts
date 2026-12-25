@@ -71,7 +71,10 @@ export function handLines(ctx: CanvasRenderingContext2D, h: Handwriting, t: Look
   });
 }
 
-let kept = new WeakMap<HandLook, { hand: Handwriting; font: string; text: string; lines: readonly string[]; laid: HandLine[] }>();
+interface Laid { hand: Handwriting; font: string; text: string; lines: readonly string[]; laid: HandLine[] }
+let kept = new WeakMap<HandLook, Laid[]>();
+/** Duplicated boxes share one look, and each can have its own width or size. */
+const MAX_LAID = 100;
 /** Forget laid-out text, e.g. once the font for unwritten characters has loaded. */
 export function resetHandLines(): void {
   kept = new WeakMap();
@@ -80,10 +83,14 @@ export function resetHandLines(): void {
 /** `handLines`, kept while a text box is only moved or turned: its `hand` stays the same object then. */
 export function keptHandLines(ctx: CanvasRenderingContext2D, h: Handwriting, t: Look, lines: readonly string[]): HandLine[] {
   const key = t.hand ?? PLAIN;
-  const had = kept.get(key);
-  if (had && had.hand === h && had.font === ctx.font && had.text === t.text && had.lines.length === lines.length && had.lines.every((l, i) => l === lines[i])) return had.laid;
+  let all = kept.get(key);
+  if (!all) kept.set(key, (all = []));
+  const font = ctx.font;
+  const had = all.find((k) => k.hand === h && k.font === font && k.text === t.text && k.lines.length === lines.length && k.lines.every((l, i) => l === lines[i]));
+  if (had) return had.laid;
   const laid = handLines(ctx, h, t, lines);
-  kept.set(key, { hand: h, font: ctx.font, text: t.text, lines, laid });
+  if (all.length >= MAX_LAID) all.shift();
+  all.push({ hand: h, font, text: t.text, lines, laid });
   return laid;
 }
 

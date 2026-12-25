@@ -202,7 +202,8 @@ test("a board full of handwriting is drawn from pictures, which follow its color
   await page.evaluate(() => {
     const { editor: ed, renderer } = (window as any).whitey;
     const t = ed.items[0];
-    ed.commit(Array.from({ length: 6 }, (_, i) => renderer.fitText({ ...t, id: `b${i}`, y: i * 60, text: "hello hill hi ".repeat(20), w: 900, fontSize: 14, hand: { seed: i + 1, messy: 4 } })), "fill");
+    // Duplicated boxes share one look; these have a width each.
+    ed.commit(Array.from({ length: 6 }, (_, i) => renderer.fitText({ ...t, id: `b${i}`, y: i * 60, text: "hello hill hi ".repeat(20), w: 900 - i * 40, fontSize: 14 })), "fill");
   });
   const before = await pan();
   expect(before.fills).toBeLessThan(120); // about 200 if every letter were filled
