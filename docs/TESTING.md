@@ -1,5 +1,12 @@
 # Testing
 
+## Unreleased · Speech bubbles, shifting colors and repeating a pattern · 2026-12-26
+
+- `src/model/lettering.test.ts` checks that words stay inside every new balloon, that new names in a script count only in brackets, and format 25. `src/model/shift.test.ts` covers which colors change and which don't. `src/model/repeat.test.ts` covers rows, staggered rows, the limit, copies that stay independent, and a pattern inside a panel. `e2e/drawing-helpers.spec.ts` drags out a pattern, uses it from the keyboard and inside a panel, cancels it, shifts colors with one Undo, and places, saves and draws the new balloons.
+- **By eye in Chromium on Linux:** every balloon with short and long words, a pattern in the open and in a slanted panel, colors before, during and after shifting, and all three windows at a phone size, upright and sideways.
+- In the Linux container: typecheck, 888 unit tests and 568 browser tests passed. (Eight tests first failed because they had the wrong format number in them; those were corrected and run again on their own.) No Rust code changed; `cargo fmt` passed, and Clippy and the Rust tests were left to GitHub because the container lacks WebKitGTK.
+- **Not tested yet:** the Windows and Android apps, a real pen or finger, and the speed of a board with a very large pattern.
+
 ## Whitey 0.2.17 · Handwriting fonts · 2026-12-25
 
 - `src/model/handwriting.test.ts` covers the font file and reading the strokes back, damaged files, equal room for every version, the random look (no version twice in a row, the same each time, none when neat, kept on words that weren't touched), format 24 and copying styles. `e2e/handwriting.spec.ts` writes letters with a mouse, uses the font, exports SVG and PDF, changes the slider, shuffles, edits the words, reloads, changes a letter with one Undo, and covers a closed window and an added character at a phone size.

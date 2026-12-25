@@ -1,7 +1,7 @@
 import { isTextProbe } from "./text-probe";
 import { ASCENT, DESCENT, EM } from "../model/handwriting";
 import { paintHandLine, type HandLine } from "./handwriting";
-import { hasTail, insideWidth, type Balloon } from "../model/lettering";
+import { balloonEdge, hasTail, insideWidth, wordLift, type Balloon } from "../model/lettering";
 
 /** The same outline and text run are used for the canvas, thumbnails, exported files and replay. */
 function contour(t: Balloon) {
@@ -19,15 +19,27 @@ function contour(t: Balloon) {
   const dist = Math.hypot(tx / rx, ty / ry);
   const thought = l.kind === "thought",
     spiky = l.kind === "shout" || l.kind === "impact";
-  const tail = hasTail(l) && dist > 1 && !thought;
+  const tail = hasTail(l) && dist > balloonEdge(l.kind, start) && !thought;
   const gap = tail ? Math.min(0.26, (0.24 * Math.min(rx, ry)) / Math.hypot(Math.sin(start) * rx, Math.cos(start) * ry)) : 0;
   const n = spiky ? (l.kind === "shout" ? 38 : 24) : 160;
   for (let i = 0; i <= n; i++) {
     const a = start + gap + ((Math.PI * 2 - 2 * gap) * i) / n;
-    const r = thought ? 0.925 + 0.074 * Math.cos(12 * a) : spiky ? (i % 2 ? 0.8 : 1) : 1;
+    const r = spiky ? (i % 2 ? 0.8 : 1) : balloonEdge(l.kind, a);
     path.lineTo(rx * Math.cos(a) * r, ry * Math.sin(a) * r);
   }
-  if (tail) path.lineTo(tx, ty);
+  if (tail && l.kind === "phone") {
+    // A lightning bolt instead of a plain point.
+    const edge = balloonEdge("phone", start) / dist,
+      along = (f: number, off: number) => {
+        const at = edge + (1 - edge) * f, k = (off * gap * Math.min(rx, ry)) / Math.hypot(tx, ty);
+        path.lineTo(tx * at - ty * k, ty * at + tx * k);
+      };
+    along(0.55, -0.7);
+    along(0.55, -0.05);
+    path.lineTo(tx, ty);
+    along(0.42, 0.95);
+    along(0.42, 0.3);
+  } else if (tail) path.lineTo(tx, ty);
   path.closePath();
   if (thought && dist > 1.05)
     for (const j of [1, 2, 3]) {
@@ -38,6 +50,57 @@ function contour(t: Balloon) {
       path.arc(tx * f, ty * f, rad, 0, 2 * Math.PI);
     }
   return path;
+}
+
+/** A band over two notched ends, with a dark fold where each end goes behind. */
+function paintRibbon(c: CanvasRenderingContext2D, t: Balloon, offset: number) {
+  const { w, h, letter: l } = t,
+    rx = w / 2,
+    ry = h / 2;
+  const shape = (points: number[][]) => {
+    const path = new Path2D();
+    for (const [x, y] of points) path.lineTo(rx * x, ry * y);
+    path.closePath();
+    return path;
+  };
+  const ends = [-1, 1].map((s) => shape([[s * 0.68, -0.62], [s, -0.62], [s * 0.9, 0.19], [s, 1], [s * 0.68, 1]]));
+  const folds = [-1, 1].map((s) => shape([[s * 0.82, 0.62], [s * 0.68, 0.62], [s * 0.68, 1]]));
+  const band = shape([[-0.82, -1], [0.82, -1], [0.82, 0.62], [-0.82, 0.62]]);
+  if (offset) {
+    c.save();
+    c.translate(offset, offset);
+    c.fillStyle = l.shadow;
+    for (const p of [...ends, band]) c.fill(p);
+    c.restore();
+  }
+  for (const [p, color] of [...ends.map((p) => [p, l.paper] as const), ...folds.map((p) => [p, l.edge] as const), [band, l.paper] as const]) {
+    c.save();
+    c.globalAlpha *= l.opacity / 100;
+    c.fillStyle = color;
+    c.fill(p);
+    c.restore();
+    if (l.border) c.stroke(p);
+  }
+}
+
+/** Fine lines around the words, of uneven length but the same every time. Outline sets how thick they are. */
+function paintFlash(c: CanvasRenderingContext2D, t: Balloon) {
+  const { w, h, letter: l } = t,
+    n = 96;
+  c.save();
+  c.fillStyle = l.edge;
+  c.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = (i * 2 * Math.PI) / n,
+      from = 0.76 + ((i * 7) % 5) * 0.018,
+      to = 1 - ((i * 11) % 7) * 0.022,
+      half = ((l.border / 3) * (1 + (i % 3) * 0.5) * Math.PI) / n / 5;
+    for (const [r, at] of [[from, a], [0.92, a + half], [to, a], [0.92, a - half]])
+      c[r === from ? "moveTo" : "lineTo"]((w / 2) * r * Math.cos(at), (h / 2) * r * Math.sin(at));
+    c.closePath();
+  }
+  c.fill();
+  c.restore();
 }
 
 const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
@@ -129,7 +192,8 @@ export function paintLetter(c: CanvasRenderingContext2D, t: Balloon, lines: stri
   c.lineWidth = Math.max(0.01, (l.border * s) / 100);
   c.strokeStyle = l.edge;
   accents(c, t);
-  if (!effect) {
+  if (l.kind === "ribbon") paintRibbon(c, t, offset);
+  else if (!effect) {
     const path = contour(t);
     if (offset) {
       c.save();
@@ -144,7 +208,8 @@ export function paintLetter(c: CanvasRenderingContext2D, t: Balloon, lines: stri
     c.fill(path);
     c.restore();
     if (l.kind === "whisper") c.setLineDash([0.02 * s, 0.21 * s]);
-    if (l.border) c.stroke(path);
+    if (l.kind === "flash") paintFlash(c, t);
+    else if (l.border) c.stroke(path);
   }
   c.textBaseline = "middle";
   c.textAlign = "center";
@@ -157,6 +222,7 @@ export function paintLetter(c: CanvasRenderingContext2D, t: Balloon, lines: stri
   }
   const room = insideWidth(t),
     stretch = effect ? l.stretch / 100 : 1;
+  c.translate(0, (-wordLift(l.kind) * h) / 2);
   c.scale(stretch, 1);
   const arc = effect && !flat ? (l.curve * s) / 100 : 0;
   lines.forEach((line, row) => {

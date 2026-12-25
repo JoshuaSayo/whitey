@@ -967,3 +967,17 @@ Josh asked for automatic updates on Linux and chose a source Whitey hosts itself
 - **A separate signing key.** Flatpak checks signatures with GnuPG, which the Windows updater key can't do. The public half is in the repository, and signing stops if the secret doesn't match it.
 - **The downloadable file has no source inside.** Flatpak would need the signing key at build time, including for pull requests, and it doesn't add the source to a copy that is already installed. People who installed from a file run two commands once instead.
 - **No pop-up in Whitey.** Flatpak apps can't update themselves from inside. The software app or `flatpak update` does it.
+
+## D129. More speech bubbles, shifting colors and repeating a pattern (2026-12-26)
+
+Three small helpers from the Excalidraw research, which Josh asked to have in one release. (D128 is automatic Linux updates.)
+
+- **Six new balloons, format 25:** Rounded, Shaky, Phone, Heart, Flash and Ribbon. Older versions don't know these kinds and would turn them into plain text, so the format goes up. Everything else about a balloon works as before.
+- **One function gives the edge** of a balloon in any direction (`balloonEdge` in `src/model/lettering.ts`), and the tail, the outline and a test that the words stay inside all use it. Flash and Ribbon have no tail, like Narration.
+- **In scripts the new names count only in brackets**, as in `Yuna (phone): Hello?`. A character can be called Flash.
+- **Shift colors is in the Color menu**, with three sliders: Color, Saturation and Brightness. It changes lines, fills, notes, text, balloons and table cells. Pictures keep theirs. The board changes while she slides, and all sliding in one go is one undo step.
+- **Repeat fills an area she drags**, instead of asking for numbers of rows and columns. It opens with a pattern of three by three around the drawing, so it is also usable without a drag, and the arrow keys add or take away a row or column.
+- **A pattern over the drawing continues from it.** Anywhere else it starts at the corner of the area.
+- **As with ink, a drag that starts in a panel stays in it**, and pieces at the panel's edge are cut off by it.
+- **The pattern is ordinary copies in one group**, so pieces can be changed or removed after Ungroup. Hand-drawn shapes get their own wobble each time. The limit is 2,000 items, less for long pen lines, to keep boards quick.
+- **Not included:** continuing a change in size or color from one copy to the next, as the Excalidraw plugin does.

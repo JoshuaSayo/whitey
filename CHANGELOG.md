@@ -2,6 +2,13 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## Unreleased
+
+- Six more speech bubbles: Rounded, Shaky, Phone, Heart, Flash and Ribbon. Open Menu > Comics & replay > Lettering, script & My Stuff and pick one. In a script, write Yuna (phone): Hello?
+- Shift colors together: select as many things as you like, tap Color and choose Shift colors. Slide to turn, soften, brighten or darken all of them at once. One Undo brings the old colors back.
+- Repeat a drawing as a pattern: select it, tap Repeat and drag across the area to fill. Choose Rows or Staggered and how much space goes between. Start the drag inside a comic panel and the pattern stays in that panel.
+- Boards you save with this version need this version or later. Update your other devices before moving boards to them.
+
 ## 0.2.17
 
 - Make a font from your own handwriting. In the font list or in Preferences > Fonts, choose Make a handwriting font, write your letters, numbers and symbols, and type with them in any text box or speech bubble.

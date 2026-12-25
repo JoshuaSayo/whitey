@@ -95,6 +95,12 @@ export const ICONS = {
       `<path d="M12 13.8V20.5" stroke="${O}" stroke-width="1.6"/></g>`,
   ),
   menu: svg(`<path d="M5 7h14M5 12h14M5 17h14" stroke="${O}" stroke-width="1.8"/>`),
+  repeat: svg(
+    ["4 4 #ffc4b6", "14 4 #ffdf86", "4 14 #ffdf86", "14 14 #c2afea"]
+      .map((p) => p.split(" "))
+      .map(([x, y, fill]) => `<path d="M${Number(x) + 3} ${y}l3 3-3 3-3-3z" fill="${fill}" stroke="${O}" stroke-width="1.3"/>`)
+      .join(""),
+  ),
   group: svg(
     `<rect x="3.5" y="3.5" width="17" height="17" rx="2.5" stroke="#7466e8" stroke-width="1.5" stroke-dasharray="3 2.4"/>` +
       `<rect x="6.5" y="7" width="6" height="5" rx="1" fill="#a9c9f3" stroke="${O}" stroke-width="1.2"/>` +

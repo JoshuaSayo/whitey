@@ -53,7 +53,7 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <br><sub><a href="https://whitey-app.vercel.app/#draw">Watch it being painted</a></sub>
 </p>
 
-**Comics** · Open Menu > Comics & replay > Panel layouts and tap a row of panels. It lands below your last one, ready to draw in. Add balloons from a script, then check the pacing in the phone reader.
+**Comics** · Open Menu > Comics & replay > Panel layouts and tap a row of panels. It lands below your last one, ready to draw in. Pick from 12 speech balloons, such as Phone, Heart and Flash, or add them from a script. Select a small drawing and tap Repeat to fill a panel with it as a pattern. Then check the pacing in the phone reader.
 
 <p align="center">
   <a href="https://whitey-app.vercel.app/#episode"><img src="website/media/panel-layouts.jpg" width="720" alt="A comic strip in Whitey: Mt. Fuji in a wide panel, a surprised cat across two slanted panels and an empty row below, with nine ready-made rows to pick from"></a>

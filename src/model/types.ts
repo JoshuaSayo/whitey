@@ -218,7 +218,9 @@ export interface LinkItem extends BaseItem {
 export type TextAlign = "left" | "center" | "right";
 
 /** Plain text without a paper background (a "text layer"). Wraps within `w`; `h` fits the text. */
-export type LetterKind = "speech" | "thought" | "shout" | "whisper" | "narration" | "impact" | "effect";
+export type LetterKind =
+  | "speech" | "rounded" | "thought" | "shout" | "whisper" | "shaky" | "phone" | "heart" | "flash"
+  | "narration" | "ribbon" | "impact" | "effect";
 export interface Letter {
   kind: LetterKind;
   /** Tail tip relative to the local text box. May extend beyond it. */
@@ -370,7 +372,8 @@ export const DOC_FORMAT = "whitey";
 /** 22 adds tables. */
 /** 23 adds fill colors and free-form shapes. */
 /** 24 adds the look of text in a handwriting font. */
-export const DOC_VERSION = 24;
+/** 25 adds more speech bubbles. */
+export const DOC_VERSION = 25;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

@@ -109,6 +109,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   22: (doc) => ({ ...doc, version: 23 }),
   // 23 → 24 only added the look of handwriting fonts. Existing text is unchanged.
   23: (doc) => ({ ...doc, version: 24 }),
+  // 24 → 25 only added more kinds of speech bubbles. Existing balloons are unchanged.
+  24: (doc) => ({ ...doc, version: 25 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */

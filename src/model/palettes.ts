@@ -172,12 +172,13 @@ export function describeColor(hex: string): string {
 /**
  * Shift every color together ("edit as a whole"): `soft` from -1 (gray) to 1
  * (as bold as it gets) and `light` from -1 (black) to 1 (white). 0 keeps a color.
+ * `hue` turns the color around the wheel, in degrees.
  */
-export function shiftColors(colors: readonly string[], soft: number, light: number): string[] {
+export function shiftColors(colors: readonly string[], soft: number, light: number, hue = 0): string[] {
   const toward = (v: number, amt: number) => (amt >= 0 ? v + (1 - v) * amt : v * (1 + amt));
   return colors.map((c) => {
     const hsl = hexToHsl(c);
-    return hslToHex({ h: hsl.h, s: hsl.s === 0 ? 0 : toward(hsl.s, clampAmt(soft)), l: toward(hsl.l, clampAmt(light)) });
+    return hslToHex({ h: hsl.h + hue, s: hsl.s === 0 ? 0 : toward(hsl.s, clampAmt(soft)), l: toward(hsl.l, clampAmt(light)) });
   });
 }
 

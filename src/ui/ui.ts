@@ -33,6 +33,9 @@ import type { InputController } from "../editor/input";
 import { openMakeRoom } from "./make-room";
 import { openFrameOverview } from "./frame-overview";
 import { newId } from "../model/ids";
+import type { HistoryEntry } from "../model/history";
+import { shiftItems } from "../model/shift";
+import { openRepeat } from "./repeat";
 import { copyStyle, hasStyle, pasteStyle, type StyleClip } from "../model/style";
 import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextStylePatch } from "../model/text";
 import { DEFAULT_MESSY, MESSY_MAX, carryLook, newLook } from "../model/hand-look";
@@ -1212,7 +1215,79 @@ export class WhiteyUI {
     window.addEventListener("resize", fit);
   }
 
+  /** Shift colors: sliders that change every color of the selection together. All of it is one undo step. */
+  private showShiftMenu(anchor: HTMLElement): void {
+    const ed = this.editor;
+    this.popover(anchor, (p) => {
+      p.classList.add("shift-menu");
+      const title = document.createElement("div");
+      title.className = "menu-title";
+      title.textContent = "Shift colors";
+      const rows = document.createElement("div");
+      const sliders = [
+        ["hue", "Color", 180, "around the color wheel"],
+        ["soft", "Saturation", 100, "left for grayer, right for more vivid"],
+        ["light", "Brightness", 100, "left for darker, right for lighter"],
+      ].map(([id, name, max, what]) => {
+        const row = document.createElement("label");
+        row.className = "shift-row";
+        const range = document.createElement("input");
+        range.type = "range";
+        range.min = String(-max);
+        range.max = String(max);
+        range.value = "0";
+        range.dataset.shift = String(id);
+        range.setAttribute("aria-label", `${name}: ${what}`);
+        row.append(String(name), range);
+        rows.append(row);
+        return range;
+      });
+      let base = ed.items, shown = ed.items, step: HistoryEntry | undefined;
+      const [hue, soft, light] = sliders;
+      const finish = () => {
+        if (!ed.inTransient) return;
+        ed.endTransient("Shift colors");
+        step = ed.history.peek();
+        shown = ed.items;
+      };
+      const slide = () => {
+        if (ed.readOnly) return;
+        if (!ed.inTransient) {
+          // Undo, or another edit, since the last slide: carry on from what is there now.
+          if (ed.items !== shown) base = ed.items;
+          if (!step || base === ed.items || !ed.reopenStep(step)) ed.beginTransient();
+        }
+        ed.updateTransient(shiftItems(base, ed.selection, { hue: +hue.value, soft: +soft.value / 100, light: +light.value / 100 }));
+      };
+      for (const range of sliders) {
+        range.addEventListener("input", slide);
+        range.addEventListener("change", finish);
+      }
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.className = "btn wide";
+      reset.textContent = "Reset";
+      const center = () => sliders.forEach((r) => (r.value = "0"));
+      reset.addEventListener("click", () => {
+        center();
+        slide();
+        finish();
+      });
+      const off = ed.onChange(() => {
+        if (!p.isConnected) return off();
+        if (ed.inTransient || ed.items === shown) return;
+        base = shown = ed.items;
+        step = undefined;
+        center();
+      });
+      // Closing in the middle of a slide keeps what is on the board.
+      p.addEventListener("closing", finish);
+      p.append(title, rows, reset);
+    });
+  }
+
   closePopover(): void {
+    this.openPopover?.dispatchEvent(new Event("closing"));
     if (this.openPopover?.classList.contains("main-menu")) this.menuBtn.setAttribute("aria-expanded", "false");
     this.openPopover?.remove();
     this.openPopover = null;
@@ -1600,6 +1675,7 @@ export class WhiteyUI {
         this.menuItem("eyedropper", "Pick a color from the board", "kb:eyedropper", () =>
           this.startEyedropper((hex) => ed.recolorSelection(hex), "Tap a color on the board for the selection"),
         ),
+        this.menuItem("palette", "Shift colors…", null, () => this.showShiftMenu(anchor)),
       );
       p.style.maxWidth = "340px";
     });
@@ -2339,6 +2415,11 @@ export class WhiteyUI {
     }
     if(!ed.readOnly)bar.append(labeledButton("boards","My Stuff",null,()=>this.actions.comics("library")));
     bar.append(button("duplicate", "Duplicate", "kb:duplicate", () => ed.duplicateSelection()));
+    if (!ed.readOnly && !containsFrame && !sel.some((i) => i.type === "note" && i.topic)) {
+      const repeat = labeledButton("repeat", "Repeat", null, () => openRepeat(this, ed, this.renderer));
+      repeat.dataset.tip = "Fill an area with copies of this";
+      bar.append(repeat);
+    }
     bar.append(sep(), button("trash", "Delete", "Delete", () => ed.deleteSelection()));
     bar.classList.toggle("as-dock", asDock);
     bar.classList.toggle("picture-actions", pictureDock);
@@ -2637,6 +2718,7 @@ export class WhiteyUI {
         this.menuItem("eyedropper", "Pick a color from the board", "kb:eyedropper", () =>
           this.startEyedropper((hex) => this.restyleText("Text color", { color: hex }), "Tap a color on the board for the text"),
         ),
+        this.menuItem("palette", "Shift colors…", null, () => this.showShiftMenu(anchor)),
       );
       p.style.maxWidth = "340px";
     });

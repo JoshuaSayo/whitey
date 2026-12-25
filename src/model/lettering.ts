@@ -2,10 +2,16 @@ import { isHidden, type Item, type Letter, type LetterKind, type TextItem, type 
 
 export const styles: Record<LetterKind, string> = {
   speech: "Dialogue",
+  rounded: "Rounded",
   thought: "Thought",
   shout: "Shout",
   whisper: "Whisper",
+  shaky: "Shaky",
+  phone: "Phone",
+  heart: "Heart",
+  flash: "Flash",
   narration: "Narration",
+  ribbon: "Ribbon",
   impact: "Impact",
   effect: "Sound effect",
 };
@@ -13,15 +19,16 @@ export type Balloon = TextItem & { letter: Letter };
 export function lettered(i?: Item): i is Balloon {
   return i?.type === "text" && !!i.letter;
 }
-export const hasTail = (l: Letter) => l.kind !== "narration" && l.kind !== "effect";
+const TAILLESS = new Set<LetterKind>(["narration", "ribbon", "flash", "effect"]);
+export const hasTail = (l: Letter) => !TAILLESS.has(l.kind);
 export function lettering(kind: LetterKind = "speech"): Letter {
   const sfx = kind === "effect";
   return {
     kind,
     tx: 0.22,
     ty: 1.32,
-    paper: sfx ? "#759fbc" : "#ffffff",
-    edge: sfx ? "#ffffff" : "#28233b",
+    paper: sfx ? "#759fbc" : kind === "heart" ? "#ffe4ec" : kind === "ribbon" ? "#ffe08a" : "#ffffff",
+    edge: sfx ? "#ffffff" : kind === "heart" ? "#c8446f" : "#28233b",
     padding: 18,
     border: sfx ? 5 : 3,
     opacity: 100,
@@ -140,8 +147,42 @@ export function margin(t: Balloon) {
   const l = t.letter;
   return t.fontSize * (l.padding / 100 + l.border / 100 + l.offset / 100 + (l.kind === "effect" ? 0.12 : 0));
 }
-export function areaFactor(kind: LetterKind) {
-  return kind === "narration" || kind === "effect" ? 1 : kind === "impact" || kind === "shout" ? 0.61 : 0.72;
+/** How much of the box's width and height the words may use, so they stay inside the outline. */
+const AREA: Record<LetterKind, number> = {
+  speech: 0.72, rounded: 0.88, thought: 0.72, shout: 0.61, whisper: 0.72, shaky: 0.66, phone: 0.8,
+  heart: 0.56, flash: 0.55, narration: 1, ribbon: 0.74, impact: 0.61, effect: 1,
+};
+export const areaFactor = (kind: LetterKind) => AREA[kind];
+/** How far above the middle the words sit, in half heights: a heart and a ribbon have their room higher up. */
+export const wordLift = (kind: LetterKind) => (kind === "ribbon" ? 0.19 : kind === "heart" ? 0.12 : 0);
+
+/** A heart's edge along one direction: (x² + y² - 1)³ = x²y³, stretched to fill the box. */
+function heartEdge(a: number): number {
+  const c = Math.cos(a) * 1.139, s = -Math.sin(a) * 1.118;
+  let near = 0, far = 2;
+  for (let i = 0; i < 22; i++) {
+    const r = (near + far) / 2, x = r * c, y = r * s + 0.118;
+    if ((x * x + y * y - 1) ** 3 > x * x * y ** 3) far = r;
+    else near = r;
+  }
+  return near;
+}
+
+/**
+ * How far a balloon's edge is from its middle in direction `a` (radians, down is positive),
+ * where 1 is the ellipse that fills the box. Narration, ribbons and spiky balloons draw their own.
+ */
+export function balloonEdge(kind: LetterKind, a: number): number {
+  const x = Math.abs(Math.cos(a)), y = Math.abs(Math.sin(a));
+  switch (kind) {
+    case "rounded": return (x ** 5 + y ** 5) ** -0.2;
+    case "phone": return 1 / Math.max(x, y, (x + y) / 1.7);
+    case "shaky": return 0.93 + 0.045 * Math.sin(9 * a + 0.6) + 0.02 * Math.sin(16 * a);
+    case "heart": return heartEdge(a);
+    case "thought": return 0.925 + 0.074 * Math.cos(12 * a);
+    case "flash": return 0.8;
+    default: return 1;
+  }
 }
 export function insideWidth(t: Balloon) {
   return Math.max(
@@ -151,9 +192,10 @@ export function insideWidth(t: Balloon) {
 }
 export function letterHeight(t: Balloon, linesHeight: number) {
   const l = t.letter;
-  return (
-    (linesHeight + margin(t) * 2 + (l.kind === "effect" ? (Math.abs(l.curve) * t.fontSize) / 100 : 0)) / areaFactor(l.kind)
-  );
+  const h =
+    (linesHeight + margin(t) * 2 + (l.kind === "effect" ? (Math.abs(l.curve) * t.fontSize) / 100 : 0)) / areaFactor(l.kind);
+  // A long line would press a heart flat.
+  return l.kind === "heart" ? Math.max(h, t.w * 0.72) : h;
 }
 
 export interface Cue {
@@ -162,6 +204,17 @@ export interface Cue {
   text: string;
   id: string;
 }
+/** Only in brackets, as in "Yuna (phone): Hi". A character may be called Flash or Ribbon. */
+const looks: Record<string, LetterKind> = {
+  rounded: "rounded",
+  shaky: "shaky",
+  phone: "phone",
+  radio: "phone",
+  heart: "heart",
+  love: "heart",
+  flash: "flash",
+  ribbon: "ribbon",
+};
 const tags: Record<string, LetterKind> = {
   dialogue: "speech",
   speech: "speech",
@@ -184,7 +237,8 @@ export function parseScript(source: string): Cue[] {
     const tag = /\(([^()]+)\)$/.exec(m?.[1] ?? "");
     const label = (m?.[1] ?? "").slice(0, tag?.index).trim();
     const role = tag?.[1] ?? label;
-    const kind = Object.hasOwn(tags, role.toLowerCase()) ? tags[role.toLowerCase()] : m ? "speech" : "narration";
+    const known = tag ? { ...tags, ...looks } : tags;
+    const kind = Object.hasOwn(known, role.toLowerCase()) ? known[role.toLowerCase()] : m ? "speech" : "narration";
     const text = m?.[2] ?? s;
     const speaker = !tag && Object.hasOwn(tags, label.toLowerCase()) ? "" : label;
     let hash = 2166136261;

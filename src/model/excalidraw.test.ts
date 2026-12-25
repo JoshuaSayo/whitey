@@ -41,7 +41,7 @@ describe("an Excalidraw drawing", () => {
     expect(describeLost({})).toEqual([]);
   });
   it("makes items a Whitey board accepts unchanged", () => {
-    const res = parseDocument(JSON.stringify({ format: "whitey", version: 24, items, view: { x: 0, y: 0, zoom: 1 } }));
+    const res = parseDocument(JSON.stringify({ format: "whitey", version: 25, items, view: { x: 0, y: 0, zoom: 1 } }));
     expect(res.droppedItems).toBe(0);
     // Connected arrows settle on their shapes' edges when a board loads.
     const rest = (list: readonly Item[]) => list.filter((i) => !(i.type === "shape" && i.connector));
@@ -96,7 +96,7 @@ describe("single elements", () => {
       { type: "arrow", points: [[0, 0], [9, 9]], startBinding: 5, endBinding: { elementId: "__proto__" } }, { type: "text", text: "Hi", containerId: "constructor", id: "constructor" }];
     const found = read({ type: "excalidraw", elements: bad, files: [1], appState: "x" });
     const { items } = fromExcalidraw(found.elements, help);
-    const res = parseDocument(JSON.stringify({ format: "whitey", version: 24, items, view: {} }));
+    const res = parseDocument(JSON.stringify({ format: "whitey", version: 25, items, view: {} }));
     expect(res.droppedItems).toBe(0);
     expect(items.some((i) => i.type === "text")).toBe(true);
     for (const s of ["null", "[]", "{}", '{"type":"excalidraw"}', '{"type":"excalidrawlib","libraryItems":[null,3,{"elements":5}]}']) expect(() => readExcalidraw(s)).not.toThrow();
@@ -121,7 +121,7 @@ describe("free-form outlines and fill colors", () => {
     expect(big.x2).toBe(200);
   });
   it("is dropped from a board when its outline is damaged", () => {
-    const load = (s: object) => parseDocument(JSON.stringify({ format: "whitey", version: 24, items: [{ ...leaf, ...s }], view: {} }));
+    const load = (s: object) => parseDocument(JSON.stringify({ format: "whitey", version: 25, items: [{ ...leaf, ...s }], view: {} }));
     expect(load({}).doc.items).toHaveLength(1);
     for (const outline of [undefined, {}, { points: [0, 0, 1] }, { points: "abc" }, { points: [0, 0, 1, null, 0, 1] }]) expect(load({ outline }).droppedItems).toBe(1);
     expect(load({ paint: "url(x)" }).doc.items[0]).not.toHaveProperty("paint");

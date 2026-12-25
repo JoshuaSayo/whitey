@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDocument, parseDocument, serializeDocument } from "./document";
-import { lettering, parseScript, pointAt, tailTip, linkBalloons, readLetter, styles, type Balloon } from "./lettering";
+import { areaFactor, balloonEdge, hasTail, lettering, wordLift, parseScript, pointAt, tailTip, linkBalloons, readLetter, styles, type Balloon } from "./lettering";
 import { bboxIntersects, itemBBox } from "./geometry";
 import { layerEntries, layerLabel } from "./layers";
 import { asPanel, slicePlan } from "./panels";
@@ -43,7 +43,7 @@ describe("editable lettering", () => {
   it("does not turn legacy drawings or text into balloons", () => {
     const { letter, ...plain } = bubble();
     const { doc } = parseDocument(JSON.stringify({ ...createDocument(), version: 10, items: [panel, plain] }));
-    expect(doc.version).toBe(24);
+    expect(doc.version).toBe(25);
     expect(doc.items[1]).not.toHaveProperty("letter");
     expect(doc.items[0]).toMatchObject({ panel: { radius: 3 } });
     expect(readLetter({ ...letter, kind: "constructor" })).toBeUndefined();
@@ -53,6 +53,27 @@ describe("editable lettering", () => {
     const { doc } = parseDocument(serializeDocument({ ...createDocument(), items: [panel, ...all] }));
     expect(doc.items[0]).toMatchObject({ panel: { name: "Station" } });
     all.forEach((t, i) => expect(doc.items[i + 1]).toMatchObject(t));
+  });
+  it("keeps the words of the newer balloons inside their outline", () => {
+    for (const kind of ["rounded", "shaky", "phone", "heart", "flash"] as const) {
+      const f = areaFactor(kind), y = wordLift(kind);
+      for (const [cx, cy] of [[-f, -f - y], [f, -f - y], [f, f - y], [-f, f - y], [0, -f - y], [f, -y]])
+        // Words rarely reach the very corner of their room.
+        expect(Math.hypot(cx, cy) * 0.93, kind).toBeLessThan(balloonEdge(kind, Math.atan2(cy, cx)));
+    }
+  });
+  it("draws balloons that fill their box", () => {
+    for (const kind of ["rounded", "phone", "heart"] as const) {
+      const at = Array.from({ length: 720 }, (_, i) => (i * Math.PI) / 360).map((a) => ({ x: Math.cos(a) * balloonEdge(kind, a), y: Math.sin(a) * balloonEdge(kind, a) }));
+      for (const reach of [Math.max(...at.map((p) => p.x)), -Math.min(...at.map((p) => p.x)), Math.max(...at.map((p) => p.y)), -Math.min(...at.map((p) => p.y))])
+        expect(reach, kind).toBeCloseTo(1, 1);
+    }
+  });
+  it("reads the newer balloons from brackets only, so a character can be called Flash", () => {
+    expect(parseScript("Yuna (phone): Hello?\nHaru (love): You.\nFlash: Wait up").map((c) => [c.speaker, c.kind])).toEqual([
+      ["Yuna", "phone"], ["Haru", "heart"], ["Flash", "speech"],
+    ]);
+    expect(hasTail(lettering("ribbon"))).toBe(false);
   });
   it("keeps gradients renderable even with invalid file data", () => {
     const raw = {

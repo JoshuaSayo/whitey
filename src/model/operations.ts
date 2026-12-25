@@ -67,20 +67,24 @@ export function duplicateItems(
   ids: ReadonlySet<string>,
   offset = 24,
 ): { items: readonly Item[]; newIds: string[] } {
+  const originals = items.filter((it) => ids.has(it.id));
+  const copies = copyItems(originals, offset, offset);
+  return { items: [...items, ...copies], newIds: copies.map((c) => c.id) };
+}
+
+/** Copies moved by (dx, dy), with new ids and groups. Links between them stay among the copies. */
+export function copyItems(originals: readonly Item[], dx: number, dy: number): Item[] {
   const groupMap = new Map<string, string>();
-  const copies: Item[] = [];
-  for (const it of items) {
-    if (!ids.has(it.id)) continue;
-    const moved = translateItem(it, offset, offset);
+  const copies = originals.map((it) => {
+    const moved = translateItem(it, dx, dy);
     const copy: Item = { ...redrawn(moved), id: newId(it.type[0]) };
     if (it.groupId) {
       if (!groupMap.has(it.groupId)) groupMap.set(it.groupId, newId("g"));
       copy.groupId = groupMap.get(it.groupId);
     }
-    copies.push(copy);
-  }
-  const linked = remapConnections(items.filter(it => ids.has(it.id)), copies);
-  return { items: [...items, ...linked], newIds: copies.map((c) => c.id) };
+    return copy;
+  });
+  return remapConnections(originals, copies);
 }
 
 export function replaceItems(items: readonly Item[], updated: ReadonlyMap<string, Item>): readonly Item[] {

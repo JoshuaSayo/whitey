@@ -382,6 +382,15 @@ export class Editor {
     this.transientSelection = [...this.selection];
   }
 
+  /** Take up the last step again, so more of the same edit stays one undo step. False when it isn't the last anymore. */
+  reopenStep(entry: HistoryEntry): boolean {
+    if (this.inTransient || this.readOnly || !this.canUndo || this.history.peek() !== entry || entry.after !== this.items) return false;
+    this.history.dropLast();
+    this.transientBase = entry.before;
+    this.transientSelection = entry.selectionBefore;
+    return true;
+  }
+
   updateTransient(next: readonly Item[]): void {
     if (this.transientBase === null || this.readOnly) return;
     if (next === this.items) return;
