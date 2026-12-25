@@ -229,7 +229,8 @@ export function inkLines(items: readonly Item[]): InkLine[] {
   return lines;
 }
 
-function pointBounds(s: StrokeItem): BBox {
+/** The pen's path, without the width of the line. */
+export function pointBounds(s: StrokeItem): BBox {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;

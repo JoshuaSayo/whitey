@@ -1,6 +1,6 @@
-import { bboxIntersects, itemBBox, itemsBBox, rotateItem } from "./geometry";
+import { bboxIntersects, isPickable, itemBBox, itemsBBox, rotateItem } from "./geometry";
 import { isNumber } from "./formula";
-import { canRead } from "./ink-text";
+import { pointBounds } from "./ink";
 import { deleteItems } from "./operations";
 import { cellAt, setCellText, type CellAt } from "./table";
 import type { BBox, Item, StrokeItem, TableItem } from "./types";
@@ -27,7 +27,9 @@ const middle = (b: BBox) => ({ x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 
 const gapX = (a: BBox, b: BBox) => Math.max(a.minX, b.minX) - Math.min(a.maxX, b.maxX);
 const gapY = (a: BBox, b: BBox) => Math.max(a.minY, b.minY) - Math.min(a.maxY, b.maxY);
 
+/** `box` is the path of the pen, since a wide brush would reach into other cells. */
 interface Mark { strokes: StrokeItem[]; box: BBox }
+const markOf = (stroke: StrokeItem): Mark => ({ strokes: [stroke], box: pointBounds(stroke) });
 
 /** Join marks that belong together, directly or through others. */
 function join(marks: readonly Mark[], together: (a: BBox, b: BBox) => boolean): Mark[] {
@@ -44,10 +46,13 @@ function join(marks: readonly Mark[], together: (a: BBox, b: BBox) => boolean): 
   }
   return out;
 }
-const merge = (a: Mark, b: Mark): Mark => {
-  const strokes = [...a.strokes, ...b.strokes];
-  return { strokes, box: itemsBBox(strokes) };
-};
+const merge = (a: Mark, b: Mark): Mark => ({
+  strokes: [...a.strokes, ...b.strokes],
+  box: {
+    minX: Math.min(a.box.minX, b.box.minX), minY: Math.min(a.box.minY, b.box.minY),
+    maxX: Math.max(a.box.maxX, b.box.maxX), maxY: Math.max(a.box.maxY, b.box.maxY),
+  },
+});
 
 /** Strokes of one digit cross each other. Digits in two rows can touch too, but together they are much taller. */
 const crossing = (a: BBox, b: BBox) =>
@@ -105,12 +110,13 @@ export function penCells(items: readonly Item[], table: TableItem): PenCell[] {
   const marks: Mark[] = [];
   // Ink under the table is hidden by its paper.
   for (const it of items.slice(items.indexOf(table) + 1)) {
-    if (!canRead(it) || !bboxIntersects(itemBBox(it), around)) continue;
+    // Any brush counts here, also ones Find takes for paint: marks as small as a cell are likely writing.
+    if (it.type !== "stroke" || it.highlight || !isPickable(it) || !bboxIntersects(itemBBox(it), around)) continue;
     const stroke = rotateItem(it, cx, cy, -(table.rot ?? 0)) as StrokeItem;
-    const box = itemBBox(stroke), at = cellAt(flat, middle(box));
+    const mark = markOf(stroke), { box } = mark, at = cellAt(flat, middle(box));
     if (!at || height(box) > 2 * table.rows[at.row] || width(box) > 1.1 * table.cols[at.col]) continue;
     own.set(it.id, it);
-    marks.push({ strokes: [stroke], box });
+    marks.push(mark);
   }
   if (marks.length > MAX_STROKES * 50) return [];
   const found = new Map<string, PenCell>();
@@ -126,7 +132,7 @@ export function penCells(items: readonly Item[], table: TableItem): PenCell[] {
     const at = cellAt(flat, middle(number.box));
     if (at && width(number.box) <= 1.1 * table.cols[at.col]) add(at, number.strokes);
     // Two numbers side by side that nearly touch: digit by digit.
-    else for (const digit of join(number.strokes.map((s) => ({ strokes: [s], box: itemBBox(s) })), crossing)) add(cellAt(flat, middle(digit.box)), digit.strokes);
+    else for (const digit of join(number.strokes.map(markOf), crossing)) add(cellAt(flat, middle(digit.box)), digit.strokes);
   }
   const order = new Map([...own.keys()].map((id, i) => [id, i]));
   return [...found.values()]

@@ -65,6 +65,17 @@ test("numbers written in cells are offered after a pause, fill in with one tap a
   expect(await strokes(page)).toBe(2);
 });
 
+test("numbers drawn with a paint brush are read too", async ({ page }) => {
+  await open(page, [table()]);
+  await write(page, 350, 320, "12");
+  await page.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    ed.commit(ed.items.map((i: any) => (i.type === "stroke" ? { ...i, brush: "watercolor", width: 20 } : i)), "Paint");
+  });
+  await card(page).getByRole("button", { name: "Fill in 12" }).click();
+  expect(await costs(page)).toEqual(["Cost", "12", "", "=SUM(B2:B3)"]);
+});
+
 test("a wrong number is changed beside its ink, and an empty line stays in ink", async ({ page }) => {
   await open(page, [table()]);
   await write(page, 350, 320, "17");

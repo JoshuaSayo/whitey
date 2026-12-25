@@ -51,6 +51,12 @@ describe("which cell the pen wrote on", () => {
     expect(where([line, big, { ...digit("h", 280, 55), highlight: true }, { ...digit("l", 280, 55), locked: true }, digit("off", 500, 55)], t)).toEqual([]);
     expect(penCells([digit("under", 280, 55), t], t)).toEqual([]);
   });
+  it("takes any brush, and goes by the pen's path when the brush is wide", () => {
+    const tip = { tip: `${"a".repeat(64)}.png`, spacing: 0.1, scatter: 1 };
+    const wide = { brush: tip, width: 24 };
+    const ink = [{ ...digit("a", 280, 55), ...wide }, { ...digit("b", 298, 55), ...wide }, { ...digit("c", 280, 92), ...wide }, { ...digit("d", 150, 92), brush: "watercolor" as const, width: 20 }];
+    expect(where(ink, t)).toEqual([[1, 2, "a,b"], [2, 1, "d"], [2, 2, "c"]]);
+  });
   it("reads a turned table upright", () => {
     const turned = { ...t, rot: 0.6 };
     const cx = t.w / 2, cy = t.h / 2;
