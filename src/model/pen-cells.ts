@@ -1,4 +1,4 @@
-import { bboxIntersects, isPickable, itemBBox, itemsBBox, rotateItem, rotatePoint, translateItem } from "./geometry";
+import { bboxIntersects, flipItems, isPickable, itemBBox, itemsBBox, rotateItem, rotatePoint, translateItem, type FlipAxis } from "./geometry";
 import { isNumber } from "./formula";
 import { pointBounds } from "./ink";
 import { deleteItems } from "./operations";
@@ -172,6 +172,7 @@ export function followCells(items: readonly Item[], ink: readonly PenCell[], bef
     const box = cellBox(t, at);
     return rotatePoint(box.x, box.y, t.x + t.w / 2, t.y + t.h / 2, t.rot ?? 0);
   };
+  const turn = (next.rot ?? 0) - (before.rot ?? 0);
   const gone = new Set<string>(), moved = new Map<string, Item>();
   for (const cell of ink) {
     const to = move(cell.at);
@@ -181,10 +182,21 @@ export function followCells(items: readonly Item[], ink: readonly PenCell[], bef
     }
     const a = corner(before, cell.at), b = corner(next, to);
     // Turned tables leave rounding errors, which are no movement.
-    if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) continue;
-    for (const s of cell.ink) moved.set(s.id, translateItem(s, b.x - a.x, b.y - a.y));
+    const still = !turn && Math.hypot(b.x - a.x, b.y - a.y) < 1e-6;
+    for (const s of cell.ink) moved.set(s.id, still ? s : translateItem(rotateItem(s, a.x, a.y, turn), b.x - a.x, b.y - a.y));
   }
   return deleteItems(items, gone).map((it) => (it.id === next.id ? next : moved.get(it.id) ?? it));
+}
+
+/** Flip a selection. A table keeps its words readable, so the ink on its cells goes along instead of being mirrored. */
+export function flipWithInk(items: readonly Item[], ids: ReadonlySet<string>, axis: FlipAxis): readonly Item[] {
+  let out = flipItems(items, ids, axis);
+  for (const it of items) {
+    if (it.type !== "table" || !ids.has(it.id)) continue;
+    const ink = penCells(items, it);
+    if (ink.length) out = followCells(out, ink, it, out.find((t) => t.id === it.id) as TableItem);
+  }
+  return out;
 }
 
 /** Letters a reader mistakes digits for. */

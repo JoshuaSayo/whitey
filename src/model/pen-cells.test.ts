@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { shownCells } from "./formula";
-import { fillFromPen, followCells, lineMove, penCells, penNumbers, readsAsNumber, withCellInk } from "./pen-cells";
+import { fillFromPen, flipWithInk, followCells, lineMove, penCells, penNumbers, readsAsNumber, withCellInk } from "./pen-cells";
 import { rotateItem } from "./geometry";
 import { addColumn, addRow, dragLine, makeTable, moveLine, removeRow } from "./table";
 import type { Item, StrokeItem, TableItem } from "./types";
@@ -97,6 +97,22 @@ describe("ink when the table changes", () => {
   it("belongs to its table, but not the other way around", () => {
     expect([...withCellInk([t, ...ink], new Set(["t"]))]).toEqual(["t", "a", "b", "c"]);
     expect([...withCellInk([t, ...ink], new Set(["a", "off"]))]).toEqual(["a", "off"]);
+  });
+  it("keeps its cell and stays readable when the table is flipped", () => {
+    for (const rot of [undefined, 0.4]) for (const axis of ["x", "y"] as const) {
+      const table = { ...t, rot }, line = pen("line", [600, 0], [650, 300]);
+      const strokes = ink.slice(0, 3).map((s) => rotateItem(s, t.w / 2, t.h / 2, rot ?? 0) as StrokeItem);
+      const items = [table, ...strokes, line];
+      const out = flipWithInk(items, new Set(items.map((i) => i.id)), axis);
+      const next = out[0] as TableItem;
+      expect(next.x).not.toBe(axis === "x" ? table.x : NaN);
+      const cells = penCells(out, next), was = penCells(items, table);
+      expect(cells.map((c) => [c.at, c.ink.map((s) => s.id)])).toEqual(was.map((c) => [c.at, c.ink.map((s) => s.id)]));
+      // Seen upright, each stroke is where it was in the table.
+      cells.forEach((c, i) => c.strokes[0].points.forEach((v, n) =>
+        expect(v - [next.x, next.y, 0][n % 3]).toBeCloseTo(was[i].strokes[0].points[n] - [table.x, table.y, 0][n % 3], 5)));
+      expect(out[4]).not.toEqual(line);
+    }
   });
   it("follows a turned table", () => {
     const turned = { ...t, rot: 0.6 };

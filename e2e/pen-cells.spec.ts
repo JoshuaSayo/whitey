@@ -237,6 +237,13 @@ test("ink goes along when its table is moved, resized, turned, copied or deleted
   await run("ed.rotateSelection(Math.PI)");
   expect(await at()).toEqual({ t: [200, 260], a: [290, 400], b: [290, 350], off: [700, 370] });
   await undo();
+  // With the ink beside it, since a table alone doesn't flip.
+  await run("ed.select(['t', 'off']); ed.flipSelection('x')");
+  const flipped = await at(), by = flipped.t[0] - 200;
+  expect(by).toBeGreaterThan(200);
+  expect(flipped.a).toEqual([Math.round(350 + by), 320]);
+  await undo();
+  await select(page);
   await run("ed.bringSelectionToFront()");
   expect((await items(page)).map((i) => i.id)).toEqual(["off", "t", "a", "b"]);
   await undo();
