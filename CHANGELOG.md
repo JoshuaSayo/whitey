@@ -5,6 +5,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 ## Unreleased
 
 - Write numbers in a table with your pen. Pause for a moment and Whitey shows what it read. Check it, then tap Fill in, or Change to fix one first. Totals count the new numbers.
+- Numbers written on a table stay in their cells when you move or resize it, or change its rows and columns.
 - For numbers you wrote earlier, select the table and tap Read numbers. On Android, this is also where you download the handwriting reader if you haven't yet.
 
 ## 0.2.14

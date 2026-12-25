@@ -1,3 +1,4 @@
+import { withCellInk } from "./pen-cells";
 import { frameState, isHidden, type Crop, type ImageItem, type Item, type Panel, type PanelStyle, type Vec } from "./types";
 
 export const fullCrop = (): Crop => ({ kind: "box", x: 0, y: 0, w: 1, h: 1 });
@@ -156,9 +157,9 @@ export function captureInPanel<T extends Item>(items: readonly Item[], it: T, at
   return it;
 }
 
-/** Moving or copying the frame includes the art. Its children remain selectable independently. */
+/** Moving or copying a panel includes the art, and a table the ink on its cells. They remain selectable independently. */
 export function withContents(items: readonly Item[], ids: ReadonlySet<string>): Set<string> {
   const out = new Set(ids);
   for (const it of items) if (it.panelId && ids.has(it.panelId)) out.add(it.id);
-  return out;
+  return withCellInk(items, out);
 }

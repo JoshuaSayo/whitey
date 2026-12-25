@@ -1,8 +1,8 @@
-import { bboxIntersects, isPickable, itemBBox, itemsBBox, rotateItem } from "./geometry";
+import { bboxIntersects, isPickable, itemBBox, itemsBBox, rotateItem, rotatePoint, translateItem } from "./geometry";
 import { isNumber } from "./formula";
 import { pointBounds } from "./ink";
 import { deleteItems } from "./operations";
-import { cellAt, setCellText, type CellAt } from "./table";
+import { cellAt, cellBox, setCellText, type CellAt } from "./table";
 import type { BBox, Item, StrokeItem, TableItem } from "./types";
 
 // Numbers written with the pen on a table: which cell each stroke belongs to, what the
@@ -144,6 +144,49 @@ export function penCells(items: readonly Item[], table: TableItem): PenCell[] {
     .sort((a, b) => a.at.row - b.at.row || a.at.col - b.at.col);
 }
 
+/** These items and the ink on the cells of the tables among them, which goes wherever its table goes. */
+export function withCellInk(items: readonly Item[], ids: ReadonlySet<string>): Set<string> {
+  const out = new Set(ids);
+  for (const it of items) {
+    if (it.type === "table" && ids.has(it.id)) for (const cell of penCells(items, it)) for (const s of cell.ink) out.add(s.id);
+  }
+  return out;
+}
+
+/** Where a cell goes when its table changes. Null when it is deleted. */
+export type CellMove = (at: CellAt) => CellAt | null;
+
+/** What adding a row or column at `at`, deleting it or swapping it with the one `by` away does to each cell. */
+export function lineMove(axis: "row" | "col", kind: "add" | "remove" | "swap", at: number, by = 0): CellMove {
+  return (cell) => {
+    const i = cell[axis];
+    if (kind === "remove" && i === at) return null;
+    const to = kind === "add" ? (i >= at ? i + 1 : i) : kind === "remove" ? (i > at ? i - 1 : i) : i === at ? at + by : i === at + by ? at : i;
+    return to === i ? cell : { ...cell, [axis]: to };
+  };
+}
+
+/** The board with `next` in place of its table. The ink on its cells, from `penCells`, goes where they go. */
+export function followCells(items: readonly Item[], ink: readonly PenCell[], before: TableItem, next: TableItem, move: CellMove = (at) => at): readonly Item[] {
+  const corner = (t: TableItem, at: CellAt) => {
+    const box = cellBox(t, at);
+    return rotatePoint(box.x, box.y, t.x + t.w / 2, t.y + t.h / 2, t.rot ?? 0);
+  };
+  const gone = new Set<string>(), moved = new Map<string, Item>();
+  for (const cell of ink) {
+    const to = move(cell.at);
+    if (!to) {
+      for (const s of cell.ink) gone.add(s.id);
+      continue;
+    }
+    const a = corner(before, cell.at), b = corner(next, to);
+    // Turned tables leave rounding errors, which are no movement.
+    if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) continue;
+    for (const s of cell.ink) moved.set(s.id, translateItem(s, b.x - a.x, b.y - a.y));
+  }
+  return deleteItems(items, gone).map((it) => (it.id === next.id ? next : moved.get(it.id) ?? it));
+}
+
 /** Letters a reader mistakes digits for. */
 const ALIKE: Record<string, string> = {
   O: "0", o: "0", D: "0", Q: "0", l: "1", I: "1", i: "1", "|": "1", "!": "1", Z: "2", z: "2",
@@ -182,5 +225,7 @@ export function fillFromPen(items: readonly Item[], table: TableItem, answers: r
   const here = new Set(items);
   if (!filled.length || !here.has(table) || filled.some((a) => a.ink.some((s) => !here.has(s)))) return null;
   const next = fit(filled.reduce((t, a) => setCellText(t, a.at, a.text.trim()), table), table);
-  return deleteItems(items, new Set(filled.flatMap((a) => a.ink.map((s) => s.id)))).map((it) => (it === table ? next : it));
+  const rest = deleteItems(items, new Set(filled.flatMap((a) => a.ink.map((s) => s.id))));
+  // A long number can make its row taller.
+  return followCells(rest, penCells(rest, table), table, next);
 }

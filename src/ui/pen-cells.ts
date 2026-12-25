@@ -21,7 +21,7 @@ const MAX_IN_LIST = 50;
 export class PenCells {
   /** Strokes drawn since the last answer. Older ink is only read when she asks. */
   private fresh = new Set<string>();
-  /** Tables where she kept the ink. Not asked again until Whitey restarts. */
+  /** Tables where she kept the ink. Not asked again until she fills some in, or Whitey restarts. */
   private kept = new Set<string>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private card: HTMLElement | null = null;
@@ -133,7 +133,7 @@ export class PenCells {
       this.kept.add(table.id);
       this.fresh.clear();
       this.later();
-      this.ui.toast("Kept as ink. To fill in the numbers later, select the table and tap Read numbers.", 4000);
+      this.ui.toast("Kept as ink. Whitey stops asking for this table. To fill in numbers, select it and tap Read numbers.", 6000);
     });
     document.getElementById("app")!.append(card);
     this.card = card;
@@ -163,6 +163,8 @@ export class PenCells {
       return false;
     }
     for (const a of answers) for (const s of a.ink) this.fresh.delete(s.id);
+    // She wants numbers on this table after all.
+    this.kept.delete(table.id);
     ed.commit(next, "Pen numbers", ed.selection.has(table.id) ? [table.id] : []);
     return true;
   }

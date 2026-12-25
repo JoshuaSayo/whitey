@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { shownCells } from "./formula";
-import { fillFromPen, penCells, penNumbers, readsAsNumber } from "./pen-cells";
+import { fillFromPen, followCells, lineMove, penCells, penNumbers, readsAsNumber, withCellInk } from "./pen-cells";
 import { rotateItem } from "./geometry";
-import { makeTable } from "./table";
+import { addColumn, addRow, dragLine, makeTable, moveLine, removeRow } from "./table";
 import type { Item, StrokeItem, TableItem } from "./types";
 
 // Three columns of 120 and rows of 36.8, from 0,0.
@@ -66,6 +66,45 @@ describe("which cell the pen wrote on", () => {
     expect(cell.at).toEqual({ row: 1, col: 2 });
     cell.strokes.forEach((s, i) => s.points.forEach((v, n) => expect(v).toBeCloseTo(ink[i].points[n], 5)));
     expect(cell.ink[0].points).not.toEqual(ink[0].points);
+  });
+});
+
+describe("ink when the table changes", () => {
+  const t = table([["Day", "Plan", "Cost"], ["Mon", "", ""], ["Tue", "", ""], ["Wed", "", ""]]);
+  const ink = [digit("a", 280, 55), digit("b", 280, 92), digit("c", 280, 129), digit("off", 500, 92)];
+  /** Which cell each number is on, by the name in the first column, after a change. */
+  const after = (base: TableItem, strokes: Item[], next: TableItem, move?: ReturnType<typeof lineMove>) => {
+    const items = [base, ...strokes];
+    const out = followCells(items, penCells(items, base), base, next, move);
+    return { out, on: penCells(out, next).map((c) => [next.cells[c.at.row][0].text, c.at.col, c.ink.map((s) => s.id).join()]) };
+  };
+  const home = [["Mon", 2, "a"], ["Tue", 2, "b"], ["Wed", 2, "c"]];
+  it("stays beside the same words when rows and columns are added or moved", () => {
+    expect(after(t, ink, addRow(t, 1), lineMove("row", "add", 1)).on).toEqual(home);
+    expect(after(t, ink, addRow(t, 3), lineMove("row", "add", 3)).on).toEqual(home);
+    expect(after(t, ink, addColumn(t, 1), lineMove("col", "add", 1)).on).toEqual(home.map(([day, , id]) => [day, 3, id]));
+    expect(after(t, ink, moveLine(t, "row", 1, 1), lineMove("row", "swap", 1, 1)).on).toEqual([home[1], home[0], home[2]]);
+    expect(after(t, ink, moveLine(t, "col", 2, -1), lineMove("col", "swap", 2, -1)).on).toEqual(home.map(([day, , id]) => [day, 1, id]));
+  });
+  it("goes with a deleted row, and with a row or column that is resized", () => {
+    const { out, on } = after(t, ink, removeRow(t, 2), lineMove("row", "remove", 2));
+    expect(on).toEqual([home[0], home[2]]);
+    expect(out.map((i) => i.id)).toEqual(["t", "a", "c", "off"]);
+    expect(out[3]).toBe(ink[3]);
+    expect(after(t, ink, dragLine(t, { axis: "row", index: 1 }, 60)).on).toEqual(home);
+    expect(after(t, ink, dragLine(t, { axis: "col", index: 0 }, 90)).on).toEqual(home);
+  });
+  it("belongs to its table, but not the other way around", () => {
+    expect([...withCellInk([t, ...ink], new Set(["t"]))]).toEqual(["t", "a", "b", "c"]);
+    expect([...withCellInk([t, ...ink], new Set(["a", "off"]))]).toEqual(["a", "off"]);
+  });
+  it("follows a turned table", () => {
+    const turned = { ...t, rot: 0.6 };
+    const strokes = ink.slice(0, 3).map((s) => rotateItem(s, t.w / 2, t.h / 2, 0.6));
+    const { out, on } = after(turned, strokes, addRow(turned, 2), lineMove("row", "add", 2));
+    expect(on).toEqual(home);
+    // The row above the new one didn't move.
+    expect(out[1]).toBe(strokes[0]);
   });
 });
 

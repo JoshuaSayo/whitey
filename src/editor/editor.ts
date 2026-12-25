@@ -5,6 +5,7 @@ import { frameProtection, focusedEdit } from "../model/frame-focus";
 import { captureNew, frameMembers, isBoardFrame } from "../model/board-frames";
 import type { Ruler } from "../model/aids";
 import { withContents } from "../model/masks";
+import { withCellInk } from "../model/pen-cells";
 import { branchIds } from "../model/mindmap";
 import { easeInOut, fitView, glideView, visibleWorldRect, zoomAt } from "./camera";
 import { moveLayer } from "../model/layers";
@@ -564,7 +565,7 @@ export class Editor {
   }
 
   bringSelectionToFront(): void {
-    this.commit(bringToFront(this.items, this.selection), "Bring to front");
+    this.commit(bringToFront(this.items, withCellInk(this.items, this.selection)), "Bring to front");
   }
 
   sendSelectionToBack(): void {

@@ -34,6 +34,7 @@ import { DEFAULT_WHEEL, wheelAction, type WheelMode } from "../model/prefs";
 import { snapArea, snapBox, snapTargets } from "../model/snap";
 import { Steadier, type SteadyPoint } from "../model/steady";
 import { straighten, straightenedItem, type Straightened } from "../model/straighten";
+import { followCells, penCells, type PenCell } from "../model/pen-cells";
 import { alongLine, cellAt, dragLine, tableLineAt, type TableLine } from "../model/table";
 import type { BBox, Item, NoteItem, ShapeItem, StrokeItem, TableItem, Vec, View } from "../model/types";
 import { LINK_BADGE_INSET, LINK_BADGE_PX, lineHandles, rotateHandle, selectionHandles, type HandleId, type Renderer } from "../render/renderer";
@@ -78,7 +79,7 @@ type Gesture =
   | { kind: "erase"; last: Vec }
   | { kind: "lasso"; points: number[]; additive: boolean; startSX: number; startSY: number; rect: boolean; type: boolean }
   | { kind: "move"; start: Vec; last?: Vec; base: Map<string, Item>; moved: boolean; box: BBox; targets: BBox[] }
-  | { kind: "tableLine"; base: TableItem; line: TableLine; start: Vec; moved: boolean }
+  | { kind: "tableLine"; base: TableItem; ink: PenCell[]; line: TableLine; start: Vec; moved: boolean }
   | {
       kind: "rotate";
       pivot: Vec;
@@ -99,6 +100,8 @@ type Gesture =
       fixed?: Vec & { minScale: number };
       box: BBox;
       base: Map<string, Item>;
+      /** A table resized from its side: its ink stays in its cells and keeps its size. */
+      ink?: PenCell[];
       /** Keep font sizes: a single note, or a single text layer resized from its side. */
       reflow: boolean;
       /** Keep proportions for pictures, turned groups and text that is not rewrapping. */
@@ -605,7 +608,7 @@ export class InputController {
         // Something on top of the table is picked first, as anywhere else.
         if (line && topItemAt(candidates, p, 0)?.id === table.id) {
           ed.beginTransient();
-          return { kind: "tableLine", base: shown, line, start: p, moved: false };
+          return { kind: "tableLine", base: shown, ink: penCells(ed.interactionItems, table), line, start: p, moved: false };
         }
       }
       if (!isBoardFrame(single) && sx >= box.minX && sx <= box.maxX && sy >= box.minY && sy <= box.maxY && !e.shiftKey) {
@@ -787,6 +790,10 @@ export class InputController {
     const wrapText = !turnedSide && (handle === "e" || handle === "w");
     const keepRatio = (one?.type === "table" && turnedSide) || one?.type === "image" || one?.type === "pose" || one?.type === "link" ||
       (one?.type === "text" && !wrapText) || (turnedSide && base.size > 1);
+    const reflow = one?.type === "note" || (one?.type === "text" && wrapText) || (one?.type === "table" && handle.length === 1 && !turnedSide);
+    const table = reflow ? ed.selectedTable() : undefined;
+    const ink = table && penCells(ed.interactionItems, table);
+    for (const cell of ink ?? []) for (const s of cell.ink) base.delete(s.id);
     ed.beginTransient();
     return {
       kind: "resize",
@@ -798,7 +805,8 @@ export class InputController {
         : undefined,
       box,
       base,
-      reflow: one?.type === "note" || (one?.type === "text" && wrapText) || (one?.type === "table" && handle.length === 1 && !turnedSide),
+      ink,
+      reflow,
       keepRatio,
     };
   }
@@ -969,7 +977,7 @@ export class InputController {
         g.moved = true;
         const dragged = dragLine(g.base, g.line, by);
         const next = g.line.axis === "col" ? ed.refitTable(dragged, g.base) : this.renderer.measuredTable(dragged);
-        ed.updateTransient(ed.items.map((it) => (it.id === next.id ? next : it)));
+        ed.updateTransient(followCells(ed.items, g.ink, g.base, next));
         break;
       }
       case "move": {
@@ -1059,6 +1067,10 @@ export class InputController {
           const tx = g.fixed.x - now.x, ty = g.fixed.y - now.y;
           if (Math.abs(tx) > 1e-6 || Math.abs(ty) > 1e-6)
             resized = resized.map(it => g.base.has(it.id) ? translateItem(it, tx, ty) : it);
+        }
+        if (g.ink?.length) {
+          const [before] = g.base.values(), next = resized.find((it) => it.id === before.id);
+          if (before.type === "table" && next?.type === "table") resized = [...followCells(resized, g.ink, before, next)];
         }
         ed.updateTransient(resized);
         break;

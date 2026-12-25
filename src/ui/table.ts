@@ -10,6 +10,7 @@ import {
   removeColumn, removeRow, setCellText, styleCells, TABLE_INK, TABLE_LINE, TABLE_WIDTHS,
   type CellAt, type CellScope, type CellStyle, type PastedTable,
 } from "../model/table";
+import { followCells, lineMove, penCells, type CellMove } from "../model/pen-cells";
 import { QUICK_MATH, quickMath, type QuickMath } from "../model/quick-math";
 import type { TableItem, Vec, View } from "../model/types";
 import type { Renderer } from "../render/renderer";
@@ -193,7 +194,14 @@ export class TableTools {
     const at = this.ed.activeCell();
     const next = at && setCellText(t, at, this.ta.value);
     this.renderer.setDraft(null);
-    if (at && next && next !== t) this.ed.patchItem(t.id, () => this.typed(t, at), "Edit table");
+    if (at && next && next !== t) this.put(t, this.typed(t, at), "Edit table");
+  }
+
+  /** Save a changed table. Numbers written on its cells with the pen go along with them. */
+  private put(t: TableItem, next: TableItem, label: string, move?: CellMove): void {
+    const ink = penCells(this.ed.interactionItems, t);
+    if (!ink.length) this.ed.patchItem(t.id, () => next, label);
+    else if (!this.ed.inTransient) this.ed.commit(followCells(this.ed.items, ink, t, next, move), label);
   }
 
   private typing(): { t: TableItem; at: CellAt } | null {
@@ -263,13 +271,13 @@ export class TableTools {
   // ----- the selection bar --------------------------------------------------------
 
   /** Change the selected table in one undo step. Typing goes on, in cell `to` when given. */
-  private change(label: string, edit: (t: TableItem) => TableItem, to?: CellAt): void {
+  private change(label: string, edit: (t: TableItem) => TableItem, to?: CellAt, move?: CellMove): void {
     const now = this.typing();
     if (now) this.save(now.t);
     const t = this.ed.selectedTable();
     if (!t) return;
     const next = this.ed.refitTable(edit(t), t);
-    if (next !== t) this.ed.patchItem(t.id, () => next, label);
+    if (next !== t) this.put(t, next, label, move);
     const at = to ?? this.ed.activeCell();
     if (now && at) {
       this.fill(next, at);
@@ -290,7 +298,7 @@ export class TableTools {
     if (!canGrow(t, axis)) return void this.ui.toast(FULL);
     const at = this.cell(t);
     const index = at[axis] + (after ? 1 : 0);
-    this.change(axis === "row" ? "Add row" : "Add column", (x) => (axis === "row" ? addRow : addColumn)(x, index), { ...at, [axis]: index });
+    this.change(axis === "row" ? "Add row" : "Add column", (x) => (axis === "row" ? addRow : addColumn)(x, index), { ...at, [axis]: index }, lineMove(axis, "add", index));
   }
 
   private remove(axis: "row" | "col"): void {
@@ -299,14 +307,15 @@ export class TableTools {
     const at = this.cell(t);
     const left = (axis === "row" ? t.rows : t.cols).length - 2;
     this.change(axis === "row" ? "Delete row" : "Delete column", (x) => (axis === "row" ? removeRow : removeColumn)(x, at[axis]),
-      { ...at, [axis]: Math.min(at[axis], left) });
+      { ...at, [axis]: Math.min(at[axis], left) }, lineMove(axis, "remove", at[axis]));
   }
 
   private move(axis: "row" | "col", by: 1 | -1): void {
     const t = this.ed.selectedTable();
     if (!t) return;
     const at = this.cell(t);
-    this.change(axis === "row" ? "Move row" : "Move column", (x) => moveLine(x, axis, at[axis], by), { ...at, [axis]: at[axis] + by });
+    this.change(axis === "row" ? "Move row" : "Move column", (x) => moveLine(x, axis, at[axis], by), { ...at, [axis]: at[axis] + by },
+      lineMove(axis, "swap", at[axis], by));
   }
 
   /** Put a total, average or count at the end of the row or column in hand. */

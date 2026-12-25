@@ -892,11 +892,12 @@ Two small ideas from the Excalidraw research. Josh asked for small ones to be co
 
 Josh asked about handwritten numbers after table math (D121): write a number in a cell with the pen, Whitey reads it into the cell, and she checks it.
 
-- **Nothing goes in without a tap.** The Linux reader got about 5 in 6 handwritten test numbers right the first time, and one wrong digit makes a total wrong..
+- **Nothing goes in without a tap.** The Linux reader got about 5 in 6 handwritten test numbers right the first time, and one wrong digit makes a total wrong.
 - **The offer waits 1.2 seconds** after the last stroke and steps aside for the next number, then shows them together. Up to three are named on the card. More open in a list, each beside its ink.
 - **Only what looks like a number in an empty cell is offered**: at least one guess must have a digit in it. Words, drawings and notes over filled cells are left alone. Letters that look like digits are read as digits (O is 0, l is 1).
-- **Keep ink** stops the offers for that table until Whitey restarts, for tables meant to stay handwritten. Read numbers on the selected table's bar reads all its ink, also over filled cells, and says what it would replace.
+- **Keep ink** stops the offers for that table until Whitey restarts, for tables meant to stay handwritten. Filling in from Read numbers starts them again: Josh wondered on the Xiaomi why the card no longer came. Read numbers on the selected table's bar reads all its ink, also over filled cells, and says what it would replace.
 - **The order of the strokes tells numbers apart** (`src/model/pen-cells.ts`), since writing is often taller than a row. A number belongs to the cell its middle is in.
 - **Any brush counts**, also imported ones and paint, which Find skips. On the Xiaomi the pen was set to an imported brush, and its numbers were ignored without a word. Marks that fit a cell are likely writing. The highlighter is still left out.
+- **Ink on a cell belongs to its table until it is filled in.** It goes along when the table is moved, resized, turned, flipped, copied, exported or deleted, and stays with its cell when rows and columns are added, moved, resized or deleted, all in the same undo step. Josh added a row on the Xiaomi and the labels moved away from the ink, so Fill in would have put the numbers in the wrong rows. Nothing is saved for this: `penCells` finds the ink each time, so drawings too big for a cell stay where they are, and ink can still be picked and moved by itself.
 - **The same readers as Find** (D23, D97), on the device. No new download and no native code. On Android the download is offered only from Read numbers, never while writing.
 - **No format change.** The number is ordinary cell text, and filling in is one undo step.

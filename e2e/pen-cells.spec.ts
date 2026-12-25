@@ -116,6 +116,15 @@ test("Keep ink stops the offers for that table, and Read numbers on its bar stil
   await button(page, "Fill in").click();
   expect(await costs(page)).toEqual(["Cost", "25", "7", "9"]);
   await expect(onBar(page, "Read numbers")).toHaveCount(0);
+  // Filling in starts the offers again.
+  await page.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    ed.select([]);
+    ed.setTool("pen");
+    ed.commit(ed.items.map((i: any) => (i.id === "t" ? { ...i, cells: i.cells.map((r: any, n: number) => (n === 3 ? [r[0], { text: "" }] : r)) } : i)), "Clear");
+  });
+  await write(page, 350, 420, "5");
+  await expect(card(page).getByRole("button").first()).toHaveText("Fill in 5");
 });
 
 test("many numbers are checked in the list, not on the card", async ({ page }) => {
@@ -162,4 +171,80 @@ test("a phone asks before the download, then offers what is written, inside the 
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(360);
   expect(box.y + box.height).toBeLessThan(740);
+});
+
+test("ink stays with its row when rows are added, deleted and dragged taller", async ({ page }) => {
+  await open(page, [table(), ink("a", 350, 320), ink("b", 350, 370)], { texts: { a: "12", b: "30" } });
+  const tops = async () => (await items(page)).filter((i) => i.type === "stroke").map((i) => [i.id, Math.round(i.points[1])]);
+  await select(page);
+  await page.evaluate(() => (window as any).whitey.editor.setTableCell({ id: "t", row: 1, col: 1 }));
+  await onBar(page, "Add row").click();
+  const [, b] = await tops();
+  expect((await tops())[0]).toEqual(["a", 320]);
+  expect(b[1]).toBeGreaterThan(390);
+  await page.keyboard.press("Control+z");
+  expect(await tops()).toEqual([["a", 320], ["b", 370]]);
+  // Drag the line under Mon.
+  await page.mouse.move(230, 360);
+  await page.mouse.down();
+  await page.mouse.move(230, 375, { steps: 3 });
+  await page.mouse.move(230, 390, { steps: 3 });
+  await page.mouse.up();
+  expect(await tops()).toEqual([["a", 320], ["b", 400]]);
+  await page.keyboard.press("Control+z");
+  expect(await tops()).toEqual([["a", 320], ["b", 370]]);
+  // Deleting a row takes its ink, and one undo brings both back.
+  await page.evaluate(() => (window as any).whitey.editor.setTableCell({ id: "t", row: 1, col: 1 }));
+  await onBar(page, "Table").click();
+  await page.getByRole("button", { name: "Delete row" }).or(page.getByRole("menuitem", { name: "Delete row" })).click();
+  expect(await tops()).toEqual([["b", 320]]);
+  await page.keyboard.press("Control+z");
+  expect(await tops()).toEqual([["a", 320], ["b", 370]]);
+});
+
+test("ink goes along when its table is moved, resized, turned, copied or deleted", async ({ page }) => {
+  await open(page, [table(), ink("a", 350, 320), ink("b", 350, 370), ink("off", 700, 370)], { texts: { a: "12", b: "30" } });
+  const at = async () => Object.fromEntries((await items(page)).map((i) => [i.id, i.type === "table" ? [i.x, i.y] : [i.points[0], i.points[1]].map(Math.round)]));
+  const start = { t: [200, 260], a: [350, 320], b: [350, 370], off: [700, 370] };
+  const undo = async () => { await page.keyboard.press("Control+z"); expect(await at()).toEqual(start); };
+  const drag = async (x: number, y: number, dx: number, dy: number) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.keyboard.down("Alt");
+    await page.mouse.move(x + dx, y + dy, { steps: 5 });
+    await page.keyboard.up("Alt");
+    await page.mouse.up();
+  };
+  await select(page);
+  await drag(240, 285, 60, 40);
+  expect(await at()).toEqual({ t: [260, 300], a: [410, 360], b: [410, 410], off: [700, 370] });
+  await undo();
+  const run = (code: string) => page.evaluate((code) => new Function("ed", code)((window as any).whitey.editor), code);
+  // The handle on the right side: the second column gets wider, and the ink keeps its size.
+  const box = await page.evaluate(() => { const v = (window as any).whitey.editor.view; return { x: (440 - v.x) * v.zoom, y: (360 - v.y) * v.zoom }; });
+  let wide = false;
+  for (const off of [0, 6, 10, 14]) {
+    await drag(box.x + off, box.y, 100, 0);
+    const t = (await items(page)).find((i) => i.id === "t");
+    if (t.w > 250 && t.cols[0] > 121) { wide = true; break; }
+    if (t.w !== 240 || t.x !== 200) await page.keyboard.press("Control+z");
+    await select(page);
+  }
+  expect(wide).toBe(true);
+  const wider = (await items(page)).find((i) => i.id === "t");
+  expect((await at()).a).toEqual([Math.round(230 + wider.cols[0]), 320]);
+  await undo();
+  await run("ed.rotateSelection(Math.PI)");
+  expect(await at()).toEqual({ t: [200, 260], a: [290, 400], b: [290, 350], off: [700, 370] });
+  await undo();
+  await run("ed.bringSelectionToFront()");
+  expect((await items(page)).map((i) => i.id)).toEqual(["off", "t", "a", "b"]);
+  await undo();
+  await run("ed.duplicateSelection()");
+  expect((await items(page)).map((i) => i.type)).toEqual(["table", "stroke", "stroke", "stroke", "table", "stroke", "stroke"]);
+  await undo();
+  await select(page);
+  await page.keyboard.press("Delete");
+  expect((await items(page)).map((i) => i.id)).toEqual(["off"]);
+  await undo();
 });
