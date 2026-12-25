@@ -1,6 +1,7 @@
 import type { Editor } from "../editor/editor";
 import { worldToScreen } from "../editor/camera";
 import { shownCells, startsFormula, type ShownCell } from "../model/formula";
+import { itemBBox, rotatePoint } from "../model/geometry";
 import { newId } from "../model/ids";
 import { newSketch } from "../model/sketch";
 import { NOTE_PAPERS, describeColor, noteTint } from "../model/palettes";
@@ -10,7 +11,7 @@ import {
   type CellAt, type CellScope, type CellStyle, type PastedTable,
 } from "../model/table";
 import { QUICK_MATH, quickMath, type QuickMath } from "../model/quick-math";
-import type { TableItem, Vec } from "../model/types";
+import type { TableItem, Vec, View } from "../model/types";
 import type { Renderer } from "../render/renderer";
 import { cellText } from "../render/table";
 import { colors } from "./colors";
@@ -134,6 +135,32 @@ export class TableTools {
     return true;
   }
 
+  /**
+   * The view that shows the cell and as much of its table as fits between `top` and `bottom` on a phone, for typing
+   * a formula. The same view when nothing has to move or the cell doesn't fit.
+   */
+  formulaView(view: View, room: { top: number; bottom: number; left: number; right: number }): View {
+    const now = this.typing();
+    if (!now || !startsFormula(this.ta.value)) return view;
+    const t = this.drafted(now.t, now.at);
+    const c = cellBox(t, now.at), turn = t.rot ?? 0;
+    const mid = rotatePoint(c.x + c.w / 2, c.y + c.h / 2, t.x + t.w / 2, t.y + t.h / 2, turn);
+    const cos = Math.abs(Math.cos(turn)), sin = Math.abs(Math.sin(turn));
+    const dx = (c.w * cos + c.h * sin) / 2, dy = (c.w * sin + c.h * cos) / 2;
+    const table = itemBBox(t);
+    // The least movement that brings something between two edges. What is too big fills the room between them.
+    const shift = (from: number, to: number, min: number, max: number, start = 0) => {
+      const ends = [max - to, min - from].sort((a, b) => a - b);
+      return Math.min(Math.max(start, ends[0]), ends[1]);
+    };
+    const a = worldToScreen(view, mid.x - dx, mid.y - dy), b = worldToScreen(view, mid.x + dx, mid.y + dy);
+    if (b.y - a.y > room.bottom - room.top || b.x - a.x > room.right - room.left) return view;
+    const top = worldToScreen(view, 0, table.minY).y, bottom = worldToScreen(view, 0, table.maxY).y;
+    const x = shift(a.x, b.x, room.left, room.right);
+    const y = shift(a.y, b.y, room.top, room.bottom, shift(top, bottom, room.top, room.bottom));
+    return x || y ? { ...view, x: view.x - x / view.zoom, y: view.y - y / view.zoom } : view;
+  }
+
   /** Column letters and row numbers while a formula is typed, clear of the bars and of a text box lifted above the keyboard. */
   showNames(bar: HTMLElement): void {
     if (!startsFormula(this.ta.value)) return this.renderer.setCellNames(null);
@@ -182,6 +209,7 @@ export class TableTools {
     this.save(now.t);
     this.fill(this.ed.selectedTable()!, to);
     this.ui.positionNoteEditor();
+    this.ui.showFormulaTable();
     this.ta.select();
   }
 

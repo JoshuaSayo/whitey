@@ -38,7 +38,7 @@ import type { FontStore } from "../editor/fonts";
 import { connectorMenu } from "./connector";
 import { buildMainMenu, showMenuUpdate } from "./mainMenu";
 import { detachLine, isConnector, isLine, pinned } from "../model/connectors";
-import type { PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeItem, ShapeKind, TextAlign, TextItem, Vec } from "../model/types";
+import type { PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeItem, ShapeKind, TextAlign, TextItem, Vec, View } from "../model/types";
 import { canFlip } from "../model/geometry";
 import { typedUrl } from "../model/links";
 import type { Renderer } from "../render/renderer";
@@ -530,6 +530,7 @@ export class WhiteyUI {
       // Rotation and the on-screen keyboard resize the WebView without changing the board.
       if (!this.contextbar.hidden) this.refreshContextbar();
       if (this.editingId) this.positionNoteEditor();
+      this.showFormulaTable();
     });
     this.menuBtn.dataset.popoverOwner = "menu";
     this.menuBtn.dataset.tour = "menu";
@@ -2623,6 +2624,7 @@ export class WhiteyUI {
     ta.addEventListener("input", () => {
       // Rows of a table grow while she types.
       if (ta.dataset.mode === "table" || (ta.dataset.mode === "text" && !ta.hasAttribute("data-lifted"))) this.positionNoteEditor();
+      this.showFormulaTable();
     });
     ta.addEventListener("paste", e => {
       const text = e.clipboardData?.getData("text/plain") ?? "";
@@ -2678,6 +2680,7 @@ export class WhiteyUI {
   private openNoteEditor(): void {
     this.noteEditor.hidden = false;
     this.positionNoteEditor();
+    this.showFormulaTable();
     // Focus only in response to her own click/tap on the note.
     this.noteEditor.focus();
     this.noteEditor.setSelectionRange(this.noteEditor.value.length, this.noteEditor.value.length);
@@ -2691,6 +2694,8 @@ export class WhiteyUI {
     const text = this.noteEditor.value;
     this.noteEditor.hidden = true;
     this.noteEditor.blur();
+    // After the tap that ended the typing, so nothing moves under her finger.
+    if (this.moved) setTimeout(() => this.moveBack(), 400);
     const ed = this.editor;
     ed.setEditingNote(null);
     const idx = ed.items.findIndex((i) => i.id === id);
@@ -2805,8 +2810,34 @@ export class WhiteyUI {
     if (Math.abs(zoom - 1) > 0.01) ta.style.fontSize = `${wanted / zoom}px`;
   }
 
-  /** Keep the same input, caret and camera when the keyboard covers the writing. */
-  private keepTypingVisible(ta: HTMLTextAreaElement): void {
+  /** Where the board was before it moved for a formula, and where it moved to. */
+  private moved: { from: View; to: View } | null = null;
+
+  /** On a phone, move the board so that the keyboard doesn't hide the table a formula is about. */
+  showFormulaTable(): void {
+    if (!this.editingId || this.noteEditor.dataset.mode !== "table" || !(this.isPhone() || this.actions.isMobile())) return;
+    const ed = this.editor;
+    // She moved the board herself: leave it.
+    if (this.moved && ed.view !== this.moved.to) return;
+    const from = this.moved?.from ?? ed.view;
+    const { top, left, right, limit } = this.typingRoom();
+    // Room for the column letters and row numbers, and the text box's outline.
+    const to = this.tables.formulaView(from, { top: top + 18, bottom: limit - 4, left: left + 14, right: window.innerWidth - right - 2 });
+    if (to === from && !this.moved) return;
+    this.moved = { from, to };
+    if (to !== ed.view) ed.setView(to);
+  }
+
+  /** Typing is over: put the board back, unless it was moved since. */
+  private moveBack(): void {
+    if (!this.moved || this.editingId) return;
+    const { from, to } = this.moved;
+    this.moved = null;
+    if (this.editor.view === to && !this.editor.inTransient) this.editor.setView(from);
+  }
+
+  /** What the bars and the keyboard leave free for typing, down to `limit`. */
+  private typingRoom() {
     const { top, left, bottom, right } = this.chromeInsets();
     const dock = this.contextbar;
     const compact = window.innerHeight - bottom - top < 52;
@@ -2814,15 +2845,25 @@ export class WhiteyUI {
     let limit = window.innerHeight - bottom + (compact ? 44 : 0);
     // Above the keyboard of a phone on its side there is no room for the selection's buttons as well.
     const above = !dock.hidden && dock.classList.contains("as-dock") ? dock.getBoundingClientRect().top - 6 : Infinity;
-    const away = above - top < 44;
+    // A formula needs some rows of its table in view as well.
+    const formula = this.noteEditor.dataset.mode === "table" && startsFormula(this.noteEditor.value);
+    const away = above - top < (formula ? 140 : 44);
     dock.classList.toggle("typing-away", away);
+    dock.classList.toggle("formula", formula);
     if (!away) limit = Math.min(limit, above);
+    // The status row goes too then.
+    else if (formula) limit = window.innerHeight - 4;
+    return { top, left, right, limit, compact, formula };
+  }
+
+  /** Keep the same input, caret and camera when the keyboard covers the writing. */
+  private keepTypingVisible(ta: HTMLTextAreaElement): void {
+    const { top, left, right, limit, compact, formula } = this.typingRoom();
     const rect = ta.getBoundingClientRect();
     if (!compact && rect.top >= top && rect.bottom <= limit && rect.left >= left && rect.right <= window.innerWidth - right) return;
     const room = window.innerWidth - left - right;
     const width = Math.min(480, room);
     // A formula needs one line, and the table under it in view.
-    const formula = ta.dataset.mode === "table" && startsFormula(ta.value);
     const height = Math.max(44, Math.min(formula ? 44 : 160, limit - top));
     ta.dataset.lifted = compact ? "compact" : "";
     ta.style.transform = "";

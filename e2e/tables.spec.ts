@@ -478,3 +478,58 @@ test("Total and Average from the Table menu, on the desktop and on a phone", asy
     await context.close();
   }
 });
+
+test("on a phone, the keyboard doesn't hide the table a formula is about", async ({ browser }) => {
+  // Upright with a low table, and on its side: the size with the keyboard open and how many rows fit then.
+  for (const [name, width, height, open_, x, y, least] of [["upright", 390, 780, 480, 14, 520, 5], ["lower", 390, 780, 480, 14, 600, 5], ["sideways", 780, 360, 190, 100, 160, 2]] as const) {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    const cells = [["Chapter", "Words", "Pages"], ["One", "1,200", "4"], ["Two", "950", "3"], ["Three", "850", "2"], ["Total", "", ""]].map((r) => r.map((text) => ({ text })));
+    await open(page, [sums({ x, y, h: 184, rows: Array(5).fill(36.8), cells })], true);
+    const view = () => page.evaluate(() => ({ ...(window as any).whitey.editor.view }));
+    const before = await view();
+    await page.evaluate(() => {
+      const w = (window as any).whitey;
+      w.editor.setTool("lasso");
+      w.editor.select(["t"]);
+      w.editor.setTableCell({ id: "t", row: 4, col: 1 });
+      w.ui.editNote("t");
+    });
+    await page.setViewportSize({ width, height: open_ });
+    await page.keyboard.type("Hi");
+    expect(await view()).toEqual(before);
+    await page.keyboard.press("Control+a");
+    await page.keyboard.type("=SUM(B2:B4)");
+    await page.waitForTimeout(150);
+    await shot(page, `keyboard-${name}`);
+    await expect(typing(page)).toBeInViewport({ ratio: 1 });
+    const { rows, names } = await page.evaluate(() => {
+      const w = (window as any).whitey, { view } = w.editor, t = w.renderer.draft, free = w.renderer.names;
+      const { limit } = w.ui.typingRoom();
+      let end = t.y;
+      const rows = t.rows.filter((h: number) => {
+        const a = (end - view.y) * view.zoom, b = ((end += h) - view.y) * view.zoom;
+        return a >= free.top && b <= limit;
+      }).length;
+      return { rows, names: free.top };
+    });
+    expect([name, rows >= least, names < open_]).toEqual([name, true, true]);
+    await page.keyboard.press("Escape");
+    await expect.poll(view).toEqual(before);
+    expect((await words(page))[4][1]).toBe("=SUM(B2:B4)");
+
+    // A board she moves herself stays where she puts it.
+    if (name === "upright") {
+      await page.evaluate(() => (window as any).whitey.ui.editNote("t"));
+      expect(await view()).not.toEqual(before);
+      await page.evaluate(() => { const ed = (window as any).whitey.editor; ed.setView({ ...ed.view, y: ed.view.y - 40 }); });
+      const mine = await view();
+      await page.keyboard.type("+1");
+      expect(await view()).toEqual(mine);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(600);
+      expect(await view()).toEqual(mine);
+    }
+    await context.close();
+  }
+});
