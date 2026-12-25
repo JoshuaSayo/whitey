@@ -7,8 +7,9 @@
 - **Finding the cell:** 60 made-up tables of 18 full cells per size. With writing 34 high in rows of 37, 97% of the numbers were grouped correctly; at 44 high, 84%; at 22 high, over 99%.
 - In the Linux container: typecheck, 833 unit tests and 536 browser tests passed. No Rust code changed, so Clippy and the Rust tests were left to GitHub.
 - **Whitey Test on a Windows PC**, build deaf8b9, with neat simulated pen strokes and Windows' reader: the card, Change, Fill in, the total, Undo and Read numbers worked. The right number was offered for all 27 drawn, among them 1s and 7s alone, two-stroke 4s and decimals. Windows' own first guess for a 1 alone was sometimes a dot. All older boards were unchanged.
-- **Whitey Test on a Xiaomi**, same build: Read numbers, the download offer, typing the numbers, Fill in and Undo worked, and all 177 older boards were unchanged. **Found there and changed since:** numbers written with an imported brush were ignored without a message. They are read now, covered by unit and browser tests.
-- **Not tested yet:** a real pen, messy writing, and Android's reader, which wasn't downloaded.
+- **Whitey Test on a Xiaomi**, same build: Read numbers, the download offer, typing the numbers, Fill in and Undo worked, and all 177 older boards were unchanged. **Found there and changed since:** numbers written with an imported brush were ignored without a message. They are read now, covered by unit and browser tests. Read numbers started off the edge of the phone's bar, where it was hard to find. It comes first now.
+- **Josh on the Xiaomi**, same build, after downloading the reader: Android read 4 of 4 handwritten two-digit numbers right the first time, from Read numbers.
+- **Not tested yet:** a real pen on the PC, messy writing, and the card appearing by itself on Android.
 
 ## Whitey 0.2.14 · Double-tap to type, copy and paste style · 2026-12-24
 

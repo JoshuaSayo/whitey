@@ -2181,7 +2181,7 @@ export class WhiteyUI {
       }
     }
     if (!ed.readOnly && one?.type === "table") {
-      this.tables.controls(bar);
+      // First, because a phone shows only the start of the bar.
       if (this.penCells.has(one)) {
         const read = labeledButton("inkText", "Read numbers", null, () => {
           this.commitNoteEdit();
@@ -2189,8 +2189,9 @@ export class WhiteyUI {
           if (table) this.penCells.review(table);
         });
         read.dataset.tip = "Put the numbers you wrote with the pen in their cells";
-        bar.append(read);
+        bar.prepend(read);
       }
+      this.tables.controls(bar);
     }
     // Group and Ungroup come first, with words, so they are easy to find.
     // Bring to front / Send to back stay as keyboard shortcuts only (Ctrl+] / Ctrl+[).

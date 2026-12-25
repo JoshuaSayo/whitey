@@ -148,7 +148,9 @@ test("a phone asks before the download, then offers what is written, inside the 
   await page.waitForTimeout(1600);
   await expect(card(page)).toHaveCount(0);
   await select(page);
-  await page.locator("#contextbar").getByRole("button", { name: "Read numbers" }).click();
+  // In sight without swiping the bar.
+  await expect(onBar(page, "Read numbers")).toBeInViewport({ ratio: 1 });
+  await onBar(page, "Read numbers").click();
   await button(page, "Download reader").click();
   await expect(page.getByLabel("Cell B2")).toHaveValue("12");
   await expect(button(page, "Fill in")).toBeInViewport();
