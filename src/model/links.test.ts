@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DOC_VERSION, type ImageItem, type Item, type LinkItem, type NoteItem, type ShapeItem, type StrokeItem, type TextItem } from "./types";
+import { lettering } from "./lettering";
+import { DOC_VERSION, type ImageItem, type Item, type LetterKind, type LinkItem, type NoteItem, type ShapeItem, type StrokeItem, type TextItem } from "./types";
 import { migrate, parseDocument, sanitizeItem, serializeDocument, createDocument } from "./document";
 import { canFlip, flipItem, flipItems, itemBBox, linkBadgeAt, linkBadgeCenter, linkOf } from "./geometry";
 import {
@@ -213,6 +214,11 @@ describe("flip", () => {
     expect(n).not.toHaveProperty("flipX");
     expect(canFlip([note()])).toBe(false);
     expect(canFlip([text()])).toBe(false);
+    const balloon = (kind: LetterKind) => text({ letter: lettering(kind) });
+    expect(canFlip([balloon("message")])).toBe(true);
+    expect(canFlip([balloon("speech")])).toBe(true);
+    expect(canFlip([balloon("system")])).toBe(false);
+    expect(flipItem(balloon("message"), "x", 0)).toMatchObject({ letter: { tx: 1 - lettering("message").tx } });
     expect(canFlip([card()])).toBe(false);
     expect(canFlip([image()])).toBe(true);
     expect(canFlip([note(), text({ id: "t2" })])).toBe(true);

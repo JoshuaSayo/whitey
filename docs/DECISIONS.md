@@ -982,5 +982,5 @@ Three small helpers from the Excalidraw research, which Josh asked to have in on
 - **Repeat fills an area she drags**, instead of asking for numbers of rows and columns. It opens with a pattern of three by three around the drawing, so it is also usable without a drag, and the arrow keys add or take away a row or column.
 - **A pattern over the drawing continues from it.** Anywhere else it starts at the corner of the area.
 - **As with ink, a drag that starts in a panel stays in it**, and pieces at the panel's edge are cut off by it.
-- **The pattern is ordinary copies in one group**, so pieces can be changed or removed after Ungroup. Hand-drawn shapes get their own wobble each time. The limit is 2,000 items, less for long pen lines, to keep boards quick.
+- **The pattern is ordinary copies in one group**, so pieces can be changed or removed after Ungroup. Hand-drawn shapes get their own wobble each time. The limit is 1,000 items, less for long pen lines. It was 2,000 at first, but with 1,890 copies of a pen drawing in view a Windows PC moved the board at only 13 to 30 frames per second.
 - **Not included:** continuing a change in size or color from one copy to the next, as the Excalidraw plugin does.

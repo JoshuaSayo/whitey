@@ -88,8 +88,11 @@ function fit(d: StudioDeps, t: Balloon, at: Vec, limit: number) {
   const stretch = t.letter.kind === "effect" ? t.letter.stretch / 100 : 1;
   const text = t.text || "…";
   let measure = d.renderer.measureText(text, t.fontSize, limit, t);
-  // Two halves need two lines.
-  if (t.letter.kind === "double" && measure.h < 2 * t.fontSize) measure = d.renderer.measureText(text, t.fontSize, measure.w * 0.7, t);
+  // Two halves need two lines, but a word is never split for it: one short word stays in one round.
+  if (t.letter.kind === "double" && measure.h < 2 * t.fontSize) {
+    const longest = Math.max(...text.split(/\s+/).map((word) => d.renderer.measureText(word || " ", t.fontSize, limit, t).w));
+    measure = d.renderer.measureText(text, t.fontSize, Math.max(longest * 1.01, measure.w * 0.7), t);
+  }
   const w = Math.max(t.fontSize * 3, (measure.w * stretch + 2 * margin(t)) / areaFactor(t.letter.kind));
   const fitted = d.renderer.fitText({ ...t, w }) as Balloon;
   return { ...fitted, x: at.x - w / 2, y: at.y - fitted.h / 2 };

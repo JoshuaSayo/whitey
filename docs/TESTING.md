@@ -6,7 +6,8 @@
 - **By eye in Chromium on Linux:** every balloon with short and long words, a pattern in the open and in a slanted panel, colors before, during and after shifting, and all three windows at a phone size, upright and sideways.
 - **Eight balloons added after a look at webtoons** (Double, Fluffy, Scream, Sad, Message, System, Dark, Glow): looked at with one, two and more lines, in the picker on a desktop and a phone upright and sideways. Switching styles in the lettering window changes the words to a color that can be read.
 - In the Linux container: typecheck, 889 unit tests and 568 browser tests passed. One browser test (restoring My Stuff on another device) failed once in the full run because it read the page while Whitey was reloading; it then passed six times in a row. No Rust code changed; `cargo fmt` passed. GitHub's checks, with Clippy, the Rust tests and the test builds, passed before the eight balloons were added.
-- **Not tested yet:** the Windows and Android apps, a real pen or finger, and the speed of a board with a very large pattern.
+- **Whitey Test on a Windows PC**, build 0a1eef8, with simulated mouse and keyboard: 80 balloons in 20 styles, with short and long words, at 25, 100 and 300% zoom, turned and in a panel; tails, editing, Undo, script lines, Shift colors, Repeat in the open and in a slanted panel, reopening, PNG and PDF passed. 30 balloons moved at 60 frames per second. All older boards were unchanged. **Found there and changed since:** Double split a single short word over its two rounds; a Message couldn't be flipped on its own; Escape and Ctrl+Z did nothing right after moving a slider; and 1,890 copies of a pen drawing moved at 13 to 30 frames per second, as slow as that many ordinary pen lines, so Repeat now stops at 1,000 items.
+- **Not tested yet:** the Android app, those four changes in the Windows app, and a real pen or finger.
 
 ## Whitey 0.2.17 · Handwriting fonts · 2026-12-25
 

@@ -10,7 +10,7 @@ import type { BBox, Item, Panel, Vec } from "./types";
 export type RepeatLayout = "grid" | "brick";
 
 /** More than this would make a board slow, above all on a phone. A long pen line counts as several items. */
-const MAX_REPEATED = 2000;
+const MAX_REPEATED = 1000;
 const POINTS_PER_ITEM = 900;
 
 export function mostCopies(drawing: readonly Item[]): number {

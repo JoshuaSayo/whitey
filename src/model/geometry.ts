@@ -739,10 +739,11 @@ function boxMirrored<T extends BoxItem>(item: T, mx: (v: number) => number, my: 
   return { ...item, x: cx - item.w / 2, y: cy - item.h / 2 };
 }
 
-/** Can flipping change how this looks? Notes, text and link cards on their own only stay as they are. */
+/** Can flipping change how this looks? Notes, text and link cards on their own stay as they are, except for a balloon's tail or corner. */
 export function canFlip(items: readonly Item[]): boolean {
   if (items.length > 1) return true;
   const one = items[0];
+  if (lettered(one)) return hasTail(one.letter) || one.letter.kind === "message";
   return !!one && one.type !== "note" && one.type !== "table" && one.type !== "text" && one.type !== "link";
 }
 

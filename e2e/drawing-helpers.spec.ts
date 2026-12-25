@@ -128,3 +128,35 @@ test("the newer balloons are placed, saved and drawn", async ({ page }) => {
   // Light words on dark paper.
   expect((await board(page)).at(-1).color).toBe("#ffffff");
 });
+
+test("a short word in a Double balloon stays whole, a Message flips on its own, and Escape and Undo work after a slider", async ({ page }) => {
+  await start(page, []);
+  const place = async (name: string, words: string) => {
+    await page.evaluate(() => (window as any).whitey.ui.actions.comics("draw"));
+    await page.locator(".bubble-picks").getByRole("button", { name, exact: true }).click();
+    await page.getByLabel("Words", { exact: true }).fill(words);
+    await page.getByRole("button", { name: "Place on board" }).click();
+    return (await board(page)).at(-1);
+  };
+  const one = await place("Double", "Hi!");
+  const two = await place("Double", "Unbelievable, no!");
+  // Taller only when the words fill both rounds.
+  expect(two.h).toBeGreaterThan(one.h);
+
+  const message = await place("Message", "ok");
+  await page.locator("#contextbar").getByText("Flip", { exact: true }).click();
+  await page.getByRole("button", { name: "Flip left to right" }).click();
+  expect((await board(page)).at(-1).letter.tx).toBeCloseTo(1 - message.letter.tx);
+
+  await page.locator("#contextbar").getByText("Color", { exact: true }).click();
+  await page.getByText("Shift colors…").click();
+  const light = page.locator("[data-shift=light]");
+  await light.focus();
+  await page.keyboard.press("ArrowRight");
+  const paper = async () => (await board(page)).at(-1).letter.paper;
+  await expect.poll(paper).not.toBe(message.letter.paper);
+  await page.keyboard.press("Control+z");
+  await expect.poll(paper).toBe(message.letter.paper);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".shift-menu")).toHaveCount(0);
+});

@@ -91,7 +91,9 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
     const combo = comboFromEvent(e);
     if (!combo) return;
     const target = e.target as HTMLElement;
-    const typing = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
+    // A slider keeps its own keys, such as the arrows, but not Escape or Undo.
+    const slider = target instanceof HTMLInputElement && target.type === "range" && (combo === "Escape" || combo.startsWith("Ctrl+"));
+    const typing = !!target && !slider && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
     const id = actionForCombo(keymap.current, combo);
     const def = id ? keyAction(id) : undefined;
 
@@ -106,7 +108,7 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
 
     // A keyboard user activates the focused button with Space. Only the canvas should pan.
     if (combo === "Space" && target.closest?.("button, [role=tab]")) return;
-    if (!target.closest?.("button, [role=tab], [contenteditable=true]") && (ui.maps.key(e) || ui.tables.key(e))) return;
+    if (!target.closest?.("button, input, [role=tab], [contenteditable=true]") && (ui.maps.key(e) || ui.tables.key(e))) return;
     if (combo === "Space") {
       if (!input.spaceHeld) {
         input.spaceHeld = true;
