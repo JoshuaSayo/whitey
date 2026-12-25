@@ -78,6 +78,9 @@ export interface PrefsHooks {
   /** Steady lines (0 to 10) for the pen and the highlighter. */
   steady(tool: SteadyTool): number;
   setSteady(tool: SteadyTool, level: number): void;
+  /** Board tabs down the left side instead of along the top. */
+  sideTabs(): boolean;
+  setSideTabs(on: boolean): void;
   canAutoUpdate(): boolean;
   autoUpdate(): boolean;
   setAutoUpdate(on: boolean): void;
@@ -356,6 +359,23 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
       );
     }
     pane.append(win);
+  }
+
+  if (!hooks.isPhone()) {
+    const tabs = el("div", "pref-card");
+    tabs.dataset.prefCard = "tabs";
+    tabs.append(
+      el("div", "pref-label", "Board tabs"),
+      switchRow(
+        "Tabs down the side",
+        "A list on the left with room for longer names. A narrow window keeps the tabs along the top.",
+        hooks.sideTabs(),
+        (on) => hooks.setSideTabs(on),
+        "side-tabs",
+        hooks.sideTabs,
+      ),
+    );
+    pane.append(tabs);
   }
 
   // Two taps, so a stray click can't undo all her choices.

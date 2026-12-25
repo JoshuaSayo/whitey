@@ -1,5 +1,12 @@
 # Testing
 
+## Unreleased · Tabs: names, groups and down the side · 2026-12-25
+
+- The report was reproduced first: 16 open boards in a 1534 px window gave wide tabs with one letter each, as in Josh's screenshot of a Windows PC.
+- `src/model/tab-groups.test.ts` covers gathering a folder's tabs, reordering, keyboard steps past and inside groups, and colors. `e2e/tabs.spec.ts` covers 16 tabs in a wide window, the wheel, letters in a narrow one, making, folding, renaming, dragging, closing and ungrouping groups, and tabs down the side with a restart and a small window. A sleeping tab comes back with the same Undo and Redo.
+- In the Linux container: typecheck, 819 unit tests and 537 browser tests passed. No Rust code changed, so Clippy and the Rust tests were left to GitHub.
+- **Not tested yet:** the Windows app, how much memory sleeping tabs free there, a pen or finger on the tabs, and a tablet.
+
 ## Whitey 0.2.14 · Double-tap to type, copy and paste style · 2026-12-24
 
 - `src/model/style.test.ts` covers what each kind of item gives and takes. `e2e/quick-edit.spec.ts` double-taps with a mouse and a finger, checks what must not start typing (single and slow taps, loops, locked words, other tools), and pastes styles with the keys, the button and the phone dock, with Undo and a reload.

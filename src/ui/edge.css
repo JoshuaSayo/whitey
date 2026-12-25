@@ -18,7 +18,7 @@
   overscroll-behavior: contain; touch-action: pan-y;
 }
 .edge-rail:empty { display: none }
-.edge-rail[data-side="left"] { left: 0 }
+.edge-rail[data-side="left"] { left: var(--tabs-w) }
 .edge-rail[data-side="right"] { right: 0 }
 .edge-notes button, .edge-marks button, .edge-colors button {
   display: inline-flex; justify-content:center; align-items:center; gap:6px; cursor:pointer;
@@ -44,14 +44,14 @@
   font-weight:700; letter-spacing:.04em; box-shadow:0 0 18px var(--accent-ring);
 }
 .edge-notes[data-drop="right"]::after { right:0; border-left:2px dashed currentColor }
-.edge-notes[data-drop="left"]::after { left:0; border-right:2px dashed currentColor }
+.edge-notes[data-drop="left"]::after { left:var(--tabs-w); border-right:2px dashed currentColor }
 .edge-peek {
   display:flex; flex-direction:column; gap:9px; background:var(--surface); box-shadow:var(--shadow);
   border:1px solid var(--line); padding:10px; border-radius:19px;
   width:min(306px,calc(100% - var(--edge-size) - var(--edge-gap) - 8px)); z-index:1;
 }
 .edge-peek[data-side="right"] { right:calc(var(--edge-size) + var(--edge-gap)) }
-.edge-peek[data-side="left"] { left:calc(var(--edge-size) + var(--edge-gap)) }
+.edge-peek[data-side="left"] { left:calc(var(--tabs-w) + var(--edge-size) + var(--edge-gap)) }
 .edge-peek header, .edge-peek footer { display:flex; align-items:center; gap:5px; flex:none }
 .edge-peek header img { width:34px; height:32px; object-fit:contain; margin-inline:3px }
 .edge-peek header strong { flex:1; font-size:13px }

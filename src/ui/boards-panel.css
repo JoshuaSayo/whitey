@@ -25,7 +25,7 @@
 #boards-panel {
   position: fixed;
   top: calc(76px + var(--top-base));
-  left: 12px;
+  left: calc(12px + var(--tabs-w));
   bottom: 56px;
   width: 272px; /* BOARDS_PANEL_W in ui.ts */
   display: flex;
@@ -41,7 +41,7 @@
 [data-presenting="true"] #boards-panel,
 [data-focus="true"] #boards-panel { display: none; }
 [data-toolbar-pos="phone"] #boards-panel { display: none; }
-[data-toolbar-pos="left"] #boards-panel { left: 76px; }
+[data-toolbar-pos="left"] #boards-panel { left: calc(76px + var(--tabs-w)); }
 [data-toolbar-pos="bottom"] #boards-panel { top: calc(12px + var(--tabs-h)); bottom: 120px; }
 [data-toolbar-pos="left"] #boards-panel,
 [data-toolbar-pos="right"] #boards-panel { top: calc(12px + var(--tabs-h)); }
@@ -163,6 +163,6 @@
 
 /* A reference pinned on the left makes room. */
 @media (min-width: 601px) and (min-height: 501px) {
-  [data-boards] :is(.reference-pin.other-side, .board-back.btn) { left: 296px; }
-  [data-boards][data-toolbar-pos="left"] :is(.reference-pin.other-side, .board-back.btn) { left: 360px; }
+  [data-boards] :is(.reference-pin.other-side, .board-back.btn) { left: calc(296px + var(--tabs-w)); }
+  [data-boards][data-toolbar-pos="left"] :is(.reference-pin.other-side, .board-back.btn) { left: calc(360px + var(--tabs-w)); }
 }

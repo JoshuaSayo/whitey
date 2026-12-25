@@ -229,7 +229,7 @@ Phase 4 of the "make everything customizable" plan: "new page" means a new board
 - **New board:** + on the tab strip, Menu > New board… and the phone sheet open a picker (Blank, Story planner, Webtoon episode, Character sheet, Mood board, Story timeline; `src/model/templates.ts`). Ctrl+N makes a blank board straight away. Templates are ordinary notes, text, shapes and Spots she can change or delete; the webtoon strip is 800 wide. The new board's file is written before the tab opens.
 - **Save prompt:** "Save your progress first?" (Save and continue / Continue without saving / Cancel) shows before a new board when the board on screen has unsaved changes, or every time with Preferences > Saving > "Always ask before a new board" (off by default). The old board stays open in its tab either way.
 - **Closing a tab** sends it to Recently closed for 30 days (Menu > Recently closed tabs…, Ctrl+Shift+T); the file is never deleted, even after 30 days. With unsaved changes she is asked first; "Close without saving" still keeps them as a "When you closed its tab" backup. The last tab can't be closed.
-- **Windows (and tablets):** a slim strip along the top; click to switch, double-click (or F2) to rename, drag to reorder, × or middle-click to close, right-click for a small menu. When there is less than about 100 px per tab (a pinned, narrow window) each tab shows only the board's first letter on a soft color. The toolbar and panels move down by the strip's height; presenting and Hide the tools hide the strip too.
+- **Windows (and tablets):** a slim strip along the top; click to switch, double-click (or F2) to rename, drag to reorder, × or middle-click to close, right-click for a small menu. When there is less than about 100 px per tab (a pinned, narrow window) each tab shows only the board's first letter on a soft color (changed in D124). The toolbar and panels move down by the strip's height; presenting and Hide the tools hide the strip too.
 - **Phones:** the top bar was already full, so the Boards button (board name and how many are open) sits just under it, in the middle. It opens a sheet of thumbnails, two per row, with New board first; press and hold a board for Rename and Close; Android's back button closes the sheet (each sheet adds a step to the WebView history). The plan said tablets wider than about 840dp get the strip; it now follows the existing phone layout instead (the strip shows wherever the desktop toolbar does, wider than 600 px).
 - **Open a board file and Recent boards** open the file in a new tab named after it (pictures inside are kept), instead of replacing the board after a confirmation.
 - **Keys (all can be changed in Preferences):** Ctrl+N new board, Ctrl+W close tab, Ctrl+Tab / Ctrl+PageDown next, Ctrl+Shift+Tab / Ctrl+PageUp previous, Ctrl+Shift+T reopen. Ctrl+T stays Keep on top. Limits: 30 open tabs, 20 in Recently closed, names up to 60 characters.
@@ -887,3 +887,26 @@ Two small ideas from the Excalidraw research. Josh asked for small ones to be co
 - **Never words, places or cells.** Pictures, link cards, pose guides and board frames are left out.
 - **Copying several things** keeps one style for each kind, so a box with a title can be matched to another box with a title in one go.
 - **The copied style lasts until Whitey closes** and works on other boards. It doesn't touch the clipboard. No format change.
+
+## D124. Clearer tabs, tab groups and tabs down the side (2026-12-25)
+
+Josh found the tabs hard to tell apart, then asked for vertical tabs and tab groups like a browser's. (D123 is pen numbers in table cells.)
+
+- **What was wrong.** The strip showed names while each tab had at least about 100 px, and only first letters below that. The letters were meant for a narrow pinned window, but about 15 open boards triggered them in a full-size one. The tabs also stayed 200 px wide in that mode, so each showed one letter in a wide gap, and the older tabs were scrolled out of reach of a mouse wheel.
+- **Names stay in any window wider than about 740 px.** Tabs shrink to 124 px, then the strip scrolls with the wheel and fades at the end where more tabs wait. Letters are left for narrow windows, now as narrow as the letter. This replaces that part of D31.
+- **A thin line between tabs**, left out beside the tab on screen and the one pointed at, as browsers do.
+- **A tab group is a folder in Boards** (D115), not a second way to sort. Grouping a tab files its board, and boards already in a folder sit together under its name. Closing a group's tabs keeps the folder, so the group comes back as its boards are opened. Ungroup takes only the open boards out.
+- **The board on screen is never folded away.** Its tab stays beside the folded name.
+- **Group colors are picked by Whitey** from the folder's name and are not saved.
+- **Tabs down the side are a choice, off at first**, from a tab's or group's menu or Preferences > General. The column is 208 px, and the toolbar uses its tighter layouts sooner to stay on one row. Windows narrower than 901 px keep the strip along the top. Phones keep the Boards sheet, which already has the folders.
+- **Settings only:** `sideTabs` and `boardsPanel.foldedTabs`. No board or tab list format change.
+
+## D125. Tabs she hasn't used for a while sleep (2026-12-25)
+
+Josh asked for inactive tabs to sleep, as browsers do. Whitey already loaded only the board on screen (D31) and let go of the others' pictures. What stayed was each board's Undo steps, and through their items every path, brush stamp and layout made for drawing them.
+
+- **After 5 minutes** away, the steps get fresh copies of their items, so all of that can be freed. A board of 1,500 pen lines went from holding about 142 MiB to 95 in Chromium on Linux, in 11 ms. A board of 400 watercolor lines held about 30 MiB and didn't change.
+- **Undo and Redo stay complete.** Browsers drop a sleeping page and load it again. Dropping the steps would free more, but she would lose Undo for coming back late.
+- **Compressing the steps was tried and dropped.** A crowded board froze the window for 8 seconds and the result was no smaller than the numbers in memory.
+- **Changes not saved yet** (when she saves only when asked) stay in memory as before.
+- **Nothing marks a sleeping tab**, because it opens like any other.

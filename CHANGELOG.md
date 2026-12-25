@@ -2,6 +2,13 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## Unreleased
+
+- Tabs keep their names when many boards are open, with a line between them. Before, a full row of tabs could shrink to single letters with wide gaps. Turn the mouse wheel over the tabs to reach the rest.
+- Group your tabs: right-click a tab and choose Add to a group. Click the group's name to fold its tabs away. Groups are your folders in Boards, so boards already in a folder show up grouped.
+- Put the tabs down the side: right-click a tab and choose Tabs down the side, or turn it on in Preferences > General.
+- Tabs you haven't used for 5 minutes sleep, so many open boards use less memory. They open as before, with their Undo.
+
 ## 0.2.14
 
 - Do math in a table. Start a cell with =, like =SUM(B2:B5) or =B2*3, and it shows the result. AVERAGE and COUNT work too. Double-tap the cell to change the formula.

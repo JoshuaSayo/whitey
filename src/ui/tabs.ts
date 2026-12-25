@@ -1,10 +1,13 @@
 // Boards in tabs (v0.1.16). Wide screens get a slim strip along the top, like a
 // browser: tap a tab to switch, double-click to rename, drag to reorder, × to
 // close, + for a new board. Phones get a button with the board's name instead.
-// Both have a Boards button for the list of all boards (boards-panel.ts). Also:
+// Both have a Boards button for the list of all boards (boards-panel.ts). Tabs of
+// boards in one folder sit together as a group, and the strip can also run down the
+// left side (D124). Also:
 // the "New board" picker with templates, and Recently closed.
 
-import { recentlyClosed, type TabList } from "../model/tabs";
+import { recentlyClosed, type TabInfo, type TabList } from "../model/tabs";
+import { groupColors } from "../model/tab-groups";
 import { TEMPLATES, type TemplateId } from "../model/templates";
 import { timeAgo } from "../model/recent";
 import { ICONS, type IconName } from "./icons";
@@ -19,14 +22,38 @@ export interface TabHooks {
   newBoard(): void;
   close(id: string): void;
   rename(id: string, name: string): void;
-  move(id: string, to: number): void;
+  /** Tabs dragged into this order. `moved` is the dragged tab and the folder it landed in ("" for none). */
+  arrange(order: string[], moved?: { id: string; folder: string }): void;
+  /** One place left (-1) or right (1). */
+  step(id: string, dir: 1 | -1): void;
   reopen(id?: string): void;
   /** Has changes that are not saved yet (she saves only when asked). */
   unsaved(id: string): boolean;
+  /** A board's folder in Boards, which is also its tab group; "" for none. */
+  folderOf(id: string): string;
+  folders(): string[];
+  setFolder(id: string, folder: string): void;
+  renameFolder(from: string, to: string): void;
+  isFolded(folder: string): boolean;
+  setFolded(folder: string, on: boolean): void;
+  closeGroup(folder: string): void;
+  ungroup(folder: string): void;
+  /** She wants the tabs down the left side. */
+  onSide(): boolean;
+  setSide(on: boolean): void;
 }
 
-/** Below this width per tab, the strip shows only a letter for each board. */
+/** In a narrow window, below this width per tab, the strip shows only a letter for each board. Wider windows keep the names and scroll. */
 const COMPACT_TAB_PX = 100;
+const COMPACT_ROOM_PX = 600;
+/** What the Boards button and + take beside the tabs. Fixed, because the Boards button is itself smaller in compact mode. */
+const BESIDE_TABS_PX = 140;
+/** Tabs down the side need a window this big; smaller ones get the strip along the top. */
+const SIDE_FITS = "(min-width: 901px) and (min-height: 501px)";
+const FOLDER_MAX = 40;
+
+/** Width of the tabs down the left side; 0 when they are along the top or hidden. */
+export const sideTabsWidth = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tabs-w")) || 0;
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -54,7 +81,10 @@ export class TabStrip {
   private scroll: HTMLElement;
   private addBtn: HTMLButtonElement;
   private renaming: string | null = null;
-  private drag: { id: string; el: HTMLElement; x: number; moving: boolean; pointer: number } | null = null;
+  /** A tab, or a whole group by its label. */
+  private drag: { id?: string; group?: string; el: HTMLElement; x: number; y: number; moving: boolean; pointer: number } | null = null;
+  private lastActive = "";
+  private readonly sideFits = window.matchMedia(SIDE_FITS);
   private swallowClick = false;
 
   constructor(
@@ -70,7 +100,7 @@ export class TabStrip {
     this.addBtn = document.createElement("button");
     this.addBtn.type = "button";
     this.addBtn.className = "tab-new";
-    this.addBtn.innerHTML = ICONS.plus;
+    this.addBtn.innerHTML = `${ICONS.plus}<span>New board</span>`;
     this.addBtn.setAttribute("aria-label", "New board");
     this.addBtn.dataset.tip = "New board";
     this.addBtn.dataset.kb = "newBoard";
@@ -99,7 +129,33 @@ export class TabStrip {
     this.boardsBtn.addEventListener("click", () => this.hooks.toggleBoards());
 
     this.setupDrag();
-    new ResizeObserver(() => this.fit()).observe(this.el);
+    this.scroll.addEventListener("scroll", () => this.markEdges(), { passive: true });
+    // A plain mouse wheel moves the tabs sideways, so tabs past the edge can be reached.
+    this.scroll.addEventListener("wheel", (e) => {
+      if (this.side || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      this.scroll.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 30 : e.deltaY;
+    }, { passive: false });
+    this.sideFits.addEventListener("change", () => this.place());
+    new ResizeObserver(() => {
+      this.fit();
+      this.showActive();
+    }).observe(this.el);
+  }
+
+  /** The tabs run down the left side now. */
+  private get side(): boolean {
+    return document.documentElement.dataset.tabs === "side";
+  }
+
+  /** Along the top or down the side: her choice, when the window has room for it. */
+  place(): void {
+    const side = this.hooks.onSide() && this.sideFits.matches && !this.ui.isPhone();
+    if (side) document.documentElement.dataset.tabs = "side";
+    else delete document.documentElement.dataset.tabs;
+    this.scroll.setAttribute("aria-orientation", side ? "vertical" : "horizontal");
+    this.fit();
+    this.showActive();
   }
 
   /** The Boards panel opened or closed. */
@@ -116,12 +172,26 @@ export class TabStrip {
     this.boardsBtn.dataset.count = String(list.tabs.length);
     this.boardsBtn.toggleAttribute("data-unsaved", list.tabs.some((t) => this.hooks.unsaved(t.id)));
     if (this.drag?.moving || this.renaming) return;
-    const hadFocus = this.scroll.contains(document.activeElement);
+    const focused = this.scroll.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+    const focusedGroup = focused?.dataset.group;
+    const { scrollLeft, scrollTop } = this.scroll;
     this.scroll.replaceChildren();
+    const colors = groupColors(list.tabs.map((t) => this.hooks.folderOf(t.id)).filter(Boolean));
+    let last = "";
     for (const t of list.tabs) {
+      const folder = this.hooks.folderOf(t.id);
+      const color = colors.get(folder);
+      if (folder && folder !== last) this.scroll.append(this.groupLabel(folder, list.tabs, color!));
+      last = folder;
+      // A folded group keeps only the board on screen in view.
+      if (folder && t.id !== list.active && this.hooks.isFolded(folder)) continue;
       const tab = document.createElement("div");
       tab.className = "tab";
       tab.dataset.tab = t.id;
+      if (color) {
+        tab.dataset.in = folder;
+        tab.style.setProperty("--group-line", color.line);
+      }
       tab.setAttribute("role", "tab");
       tab.setAttribute("aria-label", t.name);
       tab.setAttribute("aria-keyshortcuts", "Delete F2");
@@ -171,26 +241,79 @@ export class TabStrip {
       this.scroll.append(tab);
     }
     this.fit();
-    const current = this.scroll.querySelector<HTMLElement>('[aria-selected="true"]');
-    current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    if (hadFocus) current?.focus({ preventScroll: true });
+    // Drawn again after a save or a rename, the strip stays where she scrolled it.
+    this.scroll.scrollLeft = scrollLeft;
+    this.scroll.scrollTop = scrollTop;
+    if (this.lastActive !== list.active) this.showActive();
+    this.lastActive = list.active;
+    if (focusedGroup) this.label(focusedGroup)?.focus({ preventScroll: true });
+    else if (focused) this.scroll.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+  }
+
+  private showActive(): void {
+    this.scroll.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    this.markEdges();
+  }
+
+  /** Fade the ends of the strip where more tabs wait. */
+  private markEdges(): void {
+    const { scrollLeft, clientWidth, scrollWidth } = this.scroll;
+    this.scroll.toggleAttribute("data-more-before", scrollLeft > 1);
+    this.scroll.toggleAttribute("data-more-after", scrollLeft + clientWidth < scrollWidth - 1);
+  }
+
+  private label(folder: string): HTMLElement | undefined {
+    return [...this.scroll.querySelectorAll<HTMLElement>(".tab-group")].find((g) => g.dataset.group === folder);
+  }
+
+  /** The colored name before a group's tabs: click to fold them away or show them. */
+  private groupLabel(folder: string, tabs: readonly TabInfo[], color: { soft: string; line: string }): HTMLElement {
+    const folded = this.hooks.isFolded(folder);
+    const count = tabs.filter((t) => this.hooks.folderOf(t.id) === folder).length;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tab-group";
+    b.dataset.group = folder;
+    b.dataset.tip = escapeHtml(folder);
+    b.style.setProperty("--group-soft", color.soft);
+    b.style.setProperty("--group-line", color.line);
+    b.setAttribute("aria-expanded", String(!folded));
+    b.setAttribute("aria-label", `Group ${folder}, ${count === 1 ? "1 tab" : `${count} tabs`}`);
+    b.innerHTML = `<i>${ICONS.chevron}</i><span></span>`;
+    b.querySelector("span")!.textContent = folder;
+    if (folded) {
+      const n = document.createElement("small");
+      n.textContent = String(count);
+      b.append(n);
+    }
+    b.addEventListener("click", () => {
+      if (!this.swallowClick) this.hooks.setFolded(folder, !folded);
+    });
+    b.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      this.groupMenu(folder, b);
+    });
+    return b;
   }
 
   /** Narrow windows (a pinned Whitey): each tab shrinks to the board's first letter. */
   private fit(): void {
     const n = Math.max(1, this.hooks.tabs().tabs.length);
-    const room = this.el.clientWidth - 48 - this.openBtn.offsetWidth;
-    this.el.classList.toggle("compact", room > 0 && room / n < COMPACT_TAB_PX);
+    const room = this.el.clientWidth - BESIDE_TABS_PX;
+    this.el.classList.toggle("compact", !this.side && !this.renaming && room > 0 && room < COMPACT_ROOM_PX && room / n < COMPACT_TAB_PX);
+    this.markEdges();
   }
 
   private onTabKey(e: KeyboardEvent, id: string): void {
     if (this.renaming) return;
     const list = this.hooks.tabs();
     const i = list.tabs.findIndex((t) => t.id === id);
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const [back, on] = this.side ? ["ArrowUp", "ArrowDown"] : ["ArrowLeft", "ArrowRight"];
+    if (e.key === back || e.key === on) {
       e.preventDefault();
-      const next = list.tabs[(i + (e.key === "ArrowLeft" ? -1 : 1) + list.tabs.length) % list.tabs.length];
-      if (e.ctrlKey || e.shiftKey) this.hooks.move(id, i + (e.key === "ArrowLeft" ? -1 : 1));
+      const dir = e.key === back ? -1 : 1;
+      const next = list.tabs[(i + dir + list.tabs.length) % list.tabs.length];
+      if (e.ctrlKey || e.shiftKey) this.hooks.step(id, dir);
       else this.hooks.switchTo(next.id);
       // render() follows the active board once the save and switch finish.
     } else if (e.key === "F2" || e.key === "Enter") {
@@ -210,7 +333,50 @@ export class TabStrip {
     ];
     if (list.tabs.length > 1) items.push({ icon: "close", label: "Close tab", run: () => this.hooks.close(id), key: "kb:closeTab" });
     if (recentlyClosed(list).length) items.push({ icon: "recent", label: "Recently closed…", run: () => this.showClosed() });
+    const folder = this.hooks.folderOf(id);
+    items.push({ icon: "group", label: folder ? "Move to another group…" : "Add to a group…", run: () => this.pickGroup(id) });
+    if (folder) items.push({ icon: "ungroup", label: "Take out of the group", run: () => this.hooks.setFolder(id, "") });
+    items.push(this.sideItem());
     this.ui.showMenu(anchor, items);
+  }
+
+  private sideItem(): { icon: IconName; label: string; run: () => void } {
+    const on = this.hooks.onSide();
+    return { icon: "panels", label: on ? "Tabs along the top" : "Tabs down the side", run: () => this.hooks.setSide(!on) };
+  }
+
+  /** Her folders, or a new one. With no folder yet, straight to its name. */
+  private pickGroup(id: string): void {
+    const own = this.hooks.folderOf(id);
+    const others = this.hooks.folders().filter((f) => f !== own);
+    const make = async () => {
+      const name = await this.ui.askText("New group", "Name (it is also a folder in Boards)", "", "Make group", FOLDER_MAX);
+      if (name?.trim()) this.hooks.setFolder(id, name);
+    };
+    const anchor = this.scroll.querySelector<HTMLElement>(`[data-tab="${id}"]`);
+    if (!others.length || !anchor) return void make();
+    this.ui.showMenu(anchor, [
+      ...others.map((f) => ({ icon: "group" as const, label: escapeHtml(f), run: () => this.hooks.setFolder(id, f) })),
+      { icon: "plus" as const, label: "New group…", run: () => void make() },
+    ]);
+  }
+
+  private groupMenu(folder: string, anchor: HTMLElement): void {
+    const folded = this.hooks.isFolded(folder);
+    this.ui.showMenu(anchor, [
+      { icon: folded ? "eye" : "eyeOff", label: folded ? "Show its tabs" : "Fold its tabs", run: () => this.hooks.setFolded(folder, !folded) },
+      {
+        icon: "rename",
+        label: "Rename group…",
+        run: async () => {
+          const name = await this.ui.askText("Rename this group", "Name (it is also a folder in Boards)", folder, "Rename", FOLDER_MAX);
+          if (name?.trim()) this.hooks.renameFolder(folder, name);
+        },
+      },
+      { icon: "ungroup", label: "Ungroup", run: () => this.hooks.ungroup(folder) },
+      { icon: "close", label: "Close its tabs", run: () => this.hooks.closeGroup(folder) },
+      this.sideItem(),
+    ]);
   }
 
   /** Double-click (or F2): type a new name right on the tab. Enter keeps it, Esc goes back. */
@@ -268,26 +434,32 @@ export class TabStrip {
     if (name) this.hooks.rename(id, name);
   }
 
-  /** Drag a tab sideways to put it somewhere else; it lands when let go. */
+  /**
+   * Drag a tab along the strip to put it somewhere else; it lands when let go. Among
+   * a group's tabs it joins the group, away from them it leaves. A group's label
+   * takes all its tabs along.
+   */
   private setupDrag(): void {
     this.scroll.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || this.renaming) return;
-      const tab = (e.target as HTMLElement).closest<HTMLElement>(".tab");
-      if (!tab || (e.target as HTMLElement).closest(".tab-x")) return;
-      this.drag = { id: tab.dataset.tab!, el: tab, x: e.clientX, moving: false, pointer: e.pointerId };
+      const el = (e.target as HTMLElement).closest<HTMLElement>(".tab, .tab-group");
+      if (!el || (e.target as HTMLElement).closest(".tab-x")) return;
+      this.drag = { id: el.dataset.tab, group: el.dataset.group, el, x: e.clientX, y: e.clientY, moving: false, pointer: e.pointerId };
     });
     window.addEventListener("pointermove", (e) => {
       const d = this.drag;
       if (!d || e.pointerId !== d.pointer) return;
+      const side = this.side;
       if (!d.moving) {
-        if (Math.abs(e.clientX - d.x) < 8) return;
+        if (Math.abs(side ? e.clientY - d.y : e.clientX - d.x) < 8) return;
         d.moving = true;
         d.el.classList.add("dragging");
+        if (d.group) for (const t of this.parts()) if (t.dataset.in === d.group) t.hidden = true;
       }
-      const others = [...this.scroll.querySelectorAll<HTMLElement>(".tab")].filter((t) => t !== d.el);
+      const others = this.parts().filter((t) => t !== d.el && !t.hidden);
       const before = others.find((t) => {
         const r = t.getBoundingClientRect();
-        return e.clientX < r.left + r.width / 2;
+        return side ? e.clientY < r.top + r.height / 2 : e.clientX < r.left + r.width / 2;
       });
       if (before) {
         if (d.el.nextElementSibling !== before) this.scroll.insertBefore(d.el, before);
@@ -301,11 +473,41 @@ export class TabStrip {
       d.el.classList.remove("dragging");
       this.swallowClick = true;
       setTimeout(() => (this.swallowClick = false), 0);
-      const to = [...this.scroll.querySelectorAll<HTMLElement>(".tab")].indexOf(d.el);
-      this.hooks.move(d.id, to);
+      if (e.type === "pointercancel") {
+        this.render();
+        return;
+      }
+      this.hooks.arrange(this.droppedOrder(d), d.id ? { id: d.id, folder: this.droppedFolder(d.el) } : undefined);
     };
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
+  }
+
+  /** Tabs and group labels, as they are on the strip. */
+  private parts(): HTMLElement[] {
+    return [...this.scroll.children] as HTMLElement[];
+  }
+
+  /** Every open tab in the order on the strip. The label of a folded or dragged group stands for all its tabs. */
+  private droppedOrder(d: { id?: string; group?: string }): string[] {
+    const order = new Set<string>();
+    for (const el of this.parts()) {
+      const group = el.dataset.group;
+      if (group === undefined) {
+        if (!d.group || el.dataset.in !== d.group) order.add(el.dataset.tab!);
+      } else if (group === d.group || this.hooks.isFolded(group)) {
+        for (const t of this.hooks.tabs().tabs) if (t.id !== d.id && this.hooks.folderOf(t.id) === group) order.add(t.id);
+      }
+    }
+    return [...order];
+  }
+
+  /** The group a dropped tab is in now: between a group's tabs, or still at the end of its own. */
+  private droppedFolder(el: HTMLElement): string {
+    const before = el.previousElementSibling as HTMLElement | null;
+    const left = before?.dataset.group ?? before?.dataset.in ?? "";
+    const right = (el.nextElementSibling as HTMLElement | null)?.dataset.in ?? "";
+    return left && (left === right || left === el.dataset.in) ? left : "";
   }
 
   // ---------------------------------------------------- recently closed tabs
