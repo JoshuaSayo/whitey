@@ -15,7 +15,8 @@
 - **Found there and changed after that build:** of smudges 0.1 s apart on a board with 120 lines, 39 of 90 were lost, because the web view cancelled touches that arrived while the smudge before was being stored. With `touch-action: none` on the root element, tried live on the phone, 3 of 120 were lost, and pen lines went from 1 of 90 to none of 120. Notes, typing, the keyboard, pinching and scrolling in Boards and Help still worked.
 - **Build 4f22cc3 on both:** on the phone, 1 of 90 quick smudges and no pen line were lost, and the panels, lists and notes still scrolled with a finger. On the PC, a short repeat passed.
 - **Found there and changed after that build:** a smudge was lost when the app was left right after lifting and force-stopped within two seconds (0 of 19 kept; pen lines 15 of 15). Saving on the way out didn't wait for the smudge, and a hidden web view takes up to four seconds to encode a picture. Now it is encoded at once and saving waits for it. A browser test that imitates this failed before and passes now.
-- **Not tested yet:** a real mouse, pen or finger, and very large boards with many smudges.
+- **Build ef59d14 on both, 2026-12-27:** on the phone, a smudge was kept in 19 of 19 tries when the app was left right after lifting and force-stopped 1.1 to 2 s later, and so was erasing on a smudge in 5 of 5. None of 30 quick smudges were lost. On the PC, minimizing or closing right after a smudge kept it in 6 of 6. Older boards were unchanged.
+- **Not tested yet:** a real mouse, pen or finger, other phones, an app killed within half a second of lifting, and very large boards with many smudges.
 
 ## Fill bucket (draft) · 2026-12-26
 
