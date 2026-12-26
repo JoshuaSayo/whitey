@@ -32,7 +32,7 @@ import { studio } from "./ui/panels";
 import { Recording } from "./editor/recording";
 import { MiniMap } from "./ui/minimap";
 import { recordBadge, showReplay } from "./ui/replay";
-import { AssetStore } from "./editor/assets";
+import { AssetStore, digestHex } from "./editor/assets";
 import { FontStore } from "./editor/fonts";
 import { CLASSIC, type FontEntry } from "./model/fonts";
 import { addFontFiles, pickFontFiles } from "./ui/fonts";
@@ -94,7 +94,7 @@ import { backupReason, compareSummaries, describeSummary, summarizeItems } from 
 import { DEFAULT_LOOK, isHidden, type BBox, type BoardLook, type Item, type Vec, type View, type WhiteyDocument } from "./model/types";
 import { sanitizeFavorites } from "./model/pens";
 import { sanitizeSteady } from "./model/steady";
-import type { BoardFileRef, PickedArchive, Platform, Settings, UpdateInfo } from "./platform/platform";
+import type { BoardFileRef, FileToOpen, PickedArchive, Platform, Settings, UpdateInfo } from "./platform/platform";
 import { Renderer, setHandwriting, setTextFamilies } from "./render/renderer";
 import { LinkController } from "./ui/links";
 import { importPdf } from "./ui/pdf-import";
@@ -586,6 +586,9 @@ export class WhiteyApp implements AppActions {
       });
     }
     setTimeout(() => void this.suggestBackup(), BACKUP_REMINDER_MS);
+    this.platform.onFilesToOpen?.((files) => {
+      for (const file of files) this.filesToOpen = this.filesToOpen.then(() => this.openFromSystem(file));
+    });
     const message = sessionStorage.getItem(AFTER_RELOAD);
     if (message) {
       sessionStorage.removeItem(AFTER_RELOAD);
@@ -1426,6 +1429,40 @@ export class WhiteyApp implements AppActions {
       return;
     }
     if (file) await this.openBoardJson(file, file.json);
+  }
+
+  /** Files double-clicked in the file manager, one after another. */
+  private filesToOpen = Promise.resolve();
+
+  /**
+   * Whitey's own board files show that board. Another file opens in a new tab the
+   * first time. After that the same file shows the tab it made, where her changes are.
+   */
+  private async openFromSystem(file: FileToOpen): Promise<void> {
+    const busy = () => this.presenter.active || this.ui.dialog.open;
+    if (busy()) this.ui.toast(`${file.name} opens when you close what is on screen.`, 5000);
+    while (busy() || this.switching) await new Promise((r) => setTimeout(r, 200));
+    try {
+      if (file.board && (await this.showBoard(file.board))) return;
+      const json = await this.platform.readBoardFile(file.path);
+      const from = await digestHex(new TextEncoder().encode(json));
+      const made = [...this.tabs.tabs, ...this.tabs.closed].find((t) => t.from === from);
+      if (made && (await this.showBoard(made.id))) return;
+      const before = this.tabs.active;
+      if (!(await this.openBoardJson(file, json)) || this.tabs.active === before) return;
+      this.tabs = { ...this.tabs, tabs: this.tabs.tabs.map((t) => (t.id === this.tabs.active ? { ...t, from } : t)) };
+      void this.saveTabList();
+    } catch (err) {
+      this.ui.toast(`Could not open ${file.name}: ${String(err)}`, 5000);
+    }
+  }
+
+  /** Bring a board on screen, open or closed. False when it is in neither list. */
+  private async showBoard(id: string): Promise<boolean> {
+    if (tabById(this.tabs, id)) await this.switchTab(id);
+    else if (this.tabs.closed.some((t) => t.id === id)) await this.reopenTab(id);
+    else return false;
+    return true;
   }
 
   /**

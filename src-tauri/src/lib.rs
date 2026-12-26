@@ -8,10 +8,14 @@ mod startup;
 mod storage;
 mod web;
 
+#[cfg(desktop)]
+use std::path::Path;
 use std::path::PathBuf;
 use storage::{
     archive, atomic_write, BackupInfo, BoardFileInfo, Storage, WorkspaceFiles, MAIN_BOARD,
 };
+#[cfg(desktop)]
+use tauri::Emitter;
 use tauri::{Manager, State};
 
 /// WebKitGTK can deliver a trusted paste with no DataTransfer items for an
@@ -210,6 +214,44 @@ fn read_board_file(path: String) -> Result<String, String> {
         return Err("file is too large to be a Whitey board".into());
     }
     std::fs::read_to_string(&path).map_err(|e| format!("{e}"))
+}
+
+/// Files that Whitey was started with (a double-click on a board), until the web layer takes them.
+#[cfg(desktop)]
+#[derive(Default)]
+struct FilesToOpen(std::sync::Mutex<Vec<PathBuf>>);
+
+#[cfg(desktop)]
+#[derive(serde::Serialize)]
+struct FileToOpen {
+    path: String,
+    /// Set when this is the live file of one of Whitey's own boards.
+    board: Option<String>,
+}
+
+#[cfg(desktop)]
+fn files_in(args: impl IntoIterator<Item = String>, cwd: &Path) -> Vec<PathBuf> {
+    args.into_iter()
+        .skip(1)
+        .map(|arg| cwd.join(arg))
+        .filter(|path| path.is_file())
+        .collect()
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+fn take_files_to_open(
+    store: State<Storage>,
+    waiting: State<FilesToOpen>,
+) -> Result<Vec<FileToOpen>, String> {
+    let paths = std::mem::take(&mut *waiting.0.lock().map_err(|e| e.to_string())?);
+    Ok(paths
+        .into_iter()
+        .map(|path| FileToOpen {
+            board: store.board_at(&path),
+            path: path.display().to_string(),
+        })
+        .collect())
 }
 
 /// Write a finished file to the location the user picked in the Save dialog.
@@ -495,7 +537,17 @@ pub fn run() {
     {
         // A second launch focuses the existing window instead of opening another
         // copy that could overwrite the same board.
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        let args = std::env::args_os().filter_map(|arg| arg.into_string().ok());
+        let cwd = std::env::current_dir().unwrap_or_default();
+        builder = builder.manage(FilesToOpen(files_in(args, &cwd).into()));
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            let files = files_in(args, Path::new(&cwd));
+            if !files.is_empty() {
+                if let Ok(mut waiting) = app.state::<FilesToOpen>().0.lock() {
+                    waiting.extend(files);
+                }
+                let _ = app.emit("files-to-open", ());
+            }
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.unminimize();
                 let _ = w.show();
@@ -550,6 +602,8 @@ pub fn run() {
             board_files::board_files,
             #[cfg(desktop)]
             set_autostart,
+            #[cfg(desktop)]
+            take_files_to_open,
             #[cfg(target_os = "linux")]
             read_pasted_png,
             data_location,
@@ -589,4 +643,18 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running Whitey");
+}
+
+#[cfg(all(test, desktop))]
+mod tests {
+    #[test]
+    fn only_real_files_in_the_arguments_are_opened() {
+        let dir = tempfile::tempdir().unwrap();
+        let board = dir.path().join("My plan.whitey");
+        std::fs::write(&board, "{}").unwrap();
+        let args = ["whitey.exe", "--flag", "gone.whitey", "My plan.whitey"].map(String::from);
+        assert_eq!(super::files_in(args, dir.path()), [board.as_path()]);
+        // The first argument is the program itself.
+        assert!(super::files_in([board.display().to_string()], dir.path()).is_empty());
+    }
 }

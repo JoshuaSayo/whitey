@@ -1,6 +1,7 @@
 import { pickedName } from "./picked-name";
 import { getVersion, onBackButtonPress } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
@@ -11,7 +12,7 @@ import { isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
 import { ARCHIVE_EXT, isArchiveName } from "../model/archive";
 import { fileInfo, type FileFormat } from "../model/export";
 import { androidBridge, checkAndroidUpdate } from "./android-update";
-import { defaultSettings, type FetchedPage, type InkGroup, type InkStatus, type PickedArchive, type SavedArchive, type BackupInfo, type BoardFileInfo, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
+import { defaultSettings, type FetchedPage, type InkGroup, type InkStatus, type PickedArchive, type SavedArchive, type BackupInfo, type BoardFileInfo, type FileToOpen, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
 
 const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
 
@@ -126,6 +127,15 @@ export class TauriPlatform implements Platform {
     if (!path) return null;
     const json = await this.readBoardFile(path);
     return { path, name: await this.boardName(path, displayName(path)), json };
+  }
+  onFilesToOpen(handle: (files: FileToOpen[]) => void) {
+    if (this.mobile) return;
+    const take = async () => {
+      const files = await invoke<Omit<FileToOpen, "name">[]>("take_files_to_open");
+      if (files.length) handle(files.map((f) => ({ ...f, name: displayName(f.path) })));
+    };
+    // Listening comes first, so a file that arrives in between isn't missed.
+    void listen("files-to-open", () => void take()).then(take).catch((err) => console.warn("could not get the files to open", err));
   }
   readBoardFile(path: string) {
     return this.mobile ? readTextFile(path) : invoke<string>("read_board_file", { path });

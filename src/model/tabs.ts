@@ -21,6 +21,8 @@ export interface TabInfo {
   name: string;
   /** A tiny JPEG preview (data: URL) from the last time she left this board. */
   thumb?: string;
+  /** SHA-256 of the file this board was opened from by a double-click, so the next one comes back here. */
+  from?: string;
 }
 
 export interface ClosedTab extends TabInfo {
@@ -68,11 +70,12 @@ function cleanThumb(t: unknown): string | undefined {
 
 export function tabOf(raw: unknown): TabInfo | null {
   if (!raw || typeof raw !== "object") return null;
-  const { id, name, thumb } = raw as Record<string, unknown>;
+  const { id, name, thumb, from } = raw as Record<string, unknown>;
   if (!isBoardId(id)) return null;
   const tab: TabInfo = { id, name: cleanName(name) || "Board" };
   const t = cleanThumb(thumb);
   if (t) tab.thumb = t;
+  if (typeof from === "string" && /^[a-f0-9]{64}$/.test(from)) tab.from = from;
   return tab;
 }
 
