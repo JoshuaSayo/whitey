@@ -40,7 +40,7 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
 #stage[data-tool="lasso"] { cursor: default; }
 #stage[data-tool="hand"], #stage[data-space="true"] { cursor: grab; }
 #stage[data-tool="shape"] { cursor: crosshair; }
-#stage[data-tool="note"] { cursor: cell; }
+#stage[data-tool="fill"], #stage[data-tool="note"] { cursor: cell; }
 #stage[data-tool="text"] { cursor: text; }
 #stage[data-tool="picture"] { cursor: copy; }
 #stage[data-tool="lasso"][data-select="rect"] { cursor: crosshair; }
@@ -162,6 +162,11 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
   #toolbar [data-tb-item="layers"] { display: none; }
 }
 
+
+/* Slightly narrower buttons, so one more tool still fits in the one row. */
+@media (min-width: 601px) and (max-width: 1840px) {
+  :is([data-toolbar-pos="top"], [data-toolbar-pos="bottom"]) #toolbar .btn:not(.width-btn) { width: calc(var(--btn) - 3px); }
+}
 
 .pin-btn[aria-pressed="true"] { background: #ffe9ec; box-shadow: inset 0 0 0 1.5px #ec5a6e; }
 .badge-dot::after {

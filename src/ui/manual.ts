@@ -197,6 +197,23 @@ const desktopTopics = (linux: boolean): Topic[] => [
     actions: [{ label: "Try the eraser", run: tool("eraser"), close: true }],
   },
   {
+    id: "fill",
+    icon: "bucket",
+    title: "Fill bucket",
+    keywords: "fill bucket paint color colour inside area coloring pour gap leak",
+    steps: [
+      "Pick the Fill bucket (G) and a color, then tap inside a drawing or shape to color it. On a phone, it is under More.",
+      "The color goes under your lines. Sticky notes, words and pictures stay on top.",
+      "Tap a colored part again with another color to change it.",
+      "Closed parts inside, like eyes, stay empty until you tap them.",
+      "Small openings in your lines are closed for you. If Whitey says the area is open, close the line and tap again. If the drawing is larger than the screen, zoom out first.",
+      "In a comic panel, the panel's edge closes the area too.",
+      "The color is a layer of its own, so select it together with the lines to move both. The eraser leaves it alone, unless it is set to “Whole strokes”.",
+    ],
+    showMe: '[data-tour="fill"]',
+    actions: [{ label: "Try the bucket", run: tool("fill"), close: true }],
+  },
+  {
     id: "undo",
     icon: "undo",
     title: "Undo and redo",

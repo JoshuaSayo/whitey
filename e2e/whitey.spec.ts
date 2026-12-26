@@ -1220,7 +1220,7 @@ test.describe("help guide", () => {
     await page.keyboard.press("F1");
     const manual = page.locator("#manual");
     await expect(manual).toBeVisible();
-    await expect(manual.locator(".manual-topic")).toHaveCount(52);
+    await expect(manual.locator(".manual-topic")).toHaveCount(53);
     await manual.locator(".manual-search").fill("copy section");
     await expect(manual.locator('[data-topic="sections"]')).toBeVisible();
     await expect(manual.locator('[data-topic="sections"]')).toContainText("Bring editable copy");

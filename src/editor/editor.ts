@@ -32,7 +32,7 @@ import { DEFAULT_HIGHLIGHTER_COLOR, DEFAULT_NOTE_COLOR, WHITEY_COLORS, noteTint 
 import { followTargets, isLine, pinned } from "../model/connectors";
 import { DEFAULT_LOOK, type BBox, type BoardLook, type ImageItem, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type TableItem, type Vec, type View, type WhiteyDocument } from "../model/types";
 
-export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text" | "picture";
+export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text" | "picture" | "fill";
 
 /** Whitey's own eight colors (the built-in "Whitey" palette). */
 export const PEN_COLORS = WHITEY_COLORS;
@@ -725,7 +725,7 @@ export class Editor {
       if (!it.paint && !it.fill) return it;
       const { paint: _paint, ...rest } = it;
       // An empty shape with no line would be invisible.
-      return { ...rest, fill: false, width: it.width || 2 };
+      return { ...rest, fill: false, width: it.width || 2, ...(it.width || !it.paint ? {} : { color: it.paint }) };
     });
     if (next.some((it, i) => it !== this.items[i])) this.commit(next, color ? "Fill" : "No fill");
   }
@@ -854,7 +854,7 @@ export class Editor {
     }
     this.color = color;
     if (this.tool === "lasso" && this.selection.size > 0) this.recolorSelection(color);
-    else if (this.tool !== "pen" && this.tool !== "shape" && this.tool !== "text") this.setTool("pen");
+    else if (this.tool !== "pen" && this.tool !== "shape" && this.tool !== "text" && this.tool !== "fill") this.setTool("pen");
     this.emit("tool");
   }
 

@@ -351,6 +351,13 @@ export const ICONS = {
       `<path d="M7.4 14.8l5.4-5.4" stroke="#2e7bd6" stroke-width="2.2" stroke-opacity=".75"/>` +
       `<path d="M13 5.4l5.6 5.6M15.4 4.6a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8l-1.4 1.4-4-4z" fill="#7466e8" stroke="${O}" stroke-width="1.4"/>`,
   ),
+  /** Fill bucket: a tipped bucket with a drop of paint. */
+  bucket: svg(
+    `<path d="M10.2 4.2l8 8-6.4 6.4a1.8 1.8 0 0 1-2.6 0l-5.4-5.4a1.8 1.8 0 0 1 0-2.6z" fill="#fff" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M4 12.2h14.2l-6.4 6.4a1.8 1.8 0 0 1-2.6 0l-5.4-5.4c-.3-.3-.4-.6 .2-1z" fill="#7466e8"/>` +
+      `<path d="M10.2 4.2l8 8-6.4 6.4a1.8 1.8 0 0 1-2.6 0l-5.4-5.4a1.8 1.8 0 0 1 0-2.6zM8.4 2.6l3.4 3.4" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M20 15.2c1 1.5 1.6 2.5 1.6 3.4a1.6 1.6 0 0 1-3.2 0c0-.9.6-1.9 1.6-3.4z" fill="#7466e8" stroke="${O}" stroke-width="1.1"/>`,
+  ),
   /** Dashed lines. */
   dashed: svg(
     `<path d="M4.5 19.5l2.6-2.6M10.4 13.6l3.2-3.2M16.9 7.1l2.6-2.6" stroke="${O}" stroke-width="2.3"/>`,

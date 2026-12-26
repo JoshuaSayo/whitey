@@ -1,5 +1,14 @@
 # Testing
 
+## Fill bucket (draft) · 2026-12-26
+
+- `src/model/fill-area.test.ts` covers the search: the middle of the line, closed parts inside, loose lines, gaps, sharp corners, specks, the limit of 1,000 corners and the eraser. `e2e/fill.spec.ts` covers the tool: drawing with a mouse, undo, reload, the edge of thin and thick lines at 50, 100 and 400% zoom, recoloring, open areas, dashes, turned and hand-drawn shapes, sticky notes, text, an empty board frame, locked items, comic panels, areas past the screen, and a phone size with one and two fingers.
+- **By eye in Chromium on Linux:** a cat drawn by a program with mouse-like shake and small openings, on the board and in a comic panel, on a desktop and a phone size.
+- **Toolbar:** at widths from 604 to 1840 pixels, with a mouse or touch and with tabs on top or down the side, the toolbar takes no more rows than before the bucket.
+- **Speed in Chromium on Linux:** 0.15 to 0.35 s for the area around 300 circles in a 2560 × 1440 window. At a phone size with the processor slowed down six times, 0.7 to 1.1 s, before a small speedup of the search.
+- In the Linux container: typecheck and 956 unit tests passed. 608 of 609 browser tests passed; the other one lists the buttons under More and passed with the bucket added to its list. No Rust code changed, and only its formatting was checked here.
+- **Not tested yet:** the installed app on Windows and on the Xiaomi, its speed there, a real pen or finger, pictures (the rule is the same as for sticky notes), and undo and saving on a very full board.
+
 ## Whitey 0.2.20 · Handwritten sums and equations · 2026-12-26
 
 - `src/model/pen-sums.test.ts` covers reading signs and whole lines, lines that aren't sums, division by zero and learning from a correction. `e2e/pen-sums.spec.ts` writes sums with a mouse, taps the answer, corrects a reading, undoes and checks the card at a phone size.

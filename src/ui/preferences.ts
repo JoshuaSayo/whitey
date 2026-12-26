@@ -540,6 +540,7 @@ const ITEM_ICON: Record<string, IconName> = {
   pen: "pen",
   highlighter: "highlighter",
   eraser: "eraser",
+  fill: "bucket",
   lasso: "lasso",
   hand: "hand",
   shape: "rect",

@@ -2643,7 +2643,7 @@ export class WhiteyApp implements AppActions {
   private applyToolSettings(): void {
     const s = this.settings;
     const ed = this.editor;
-    const tools: Tool[] = ["pen", "highlighter", "eraser", "lasso", "hand", "shape", "note"];
+    const tools: Tool[] = ["pen", "highlighter", "eraser", "fill", "lasso", "hand", "shape", "note"];
     const size = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < PEN_WIDTHS.length;
     if (s.tool && tools.includes(s.tool as Tool)) ed.tool = s.tool as Tool;
     // Any color is fine now: palettes and the eyedropper reach every color.
