@@ -2,6 +2,7 @@ import { brushReach } from "./brushes";
 import { outlineVertices } from "./outline-shape";
 import { minCol } from "./table";
 import { GLOW, lettered, hasTail, tailTip } from "./lettering";
+import { flipOwn } from "./own-balloon";
 import { inCrop, insidePanel, isPanel, withinMask } from "./masks";
 import { frameState, isHidden } from "./types";
 import { connectorBounds, connectorPath } from "./connector-path";
@@ -724,7 +725,7 @@ export function flipItem(item: Item, axis: FlipAxis, at: number): Item {
       return withRot(boxMirrored(flipped, mx, my), -itemRotation(item));
     }
     case "text":
-      if(item.letter) return withRot({...boxMirrored(item,mx,my),letter:{...item.letter,tx:axis==="x"?1-item.letter.tx:item.letter.tx,ty:axis==="y"?1-item.letter.ty:item.letter.ty}},-itemRotation(item));
+      if(item.letter) return withRot({...boxMirrored(item,mx,my),letter:{...item.letter,...(item.letter.own?{own:flipOwn(item.letter.own,axis)}:{}),tx:axis==="x"?1-item.letter.tx:item.letter.tx,ty:axis==="y"?1-item.letter.ty:item.letter.ty}},-itemRotation(item));
       return withRot(boxMirrored(item,mx,my),-itemRotation(item));
     case "note":
     case "table":

@@ -111,6 +111,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   23: (doc) => ({ ...doc, version: 24 }),
   // 24 → 25 only added more kinds of speech bubbles. Existing balloons are unchanged.
   24: (doc) => ({ ...doc, version: 25 }),
+  // Format 26 adds balloons in a form she drew. Existing ones are unchanged.
+  25: (doc) => ({ ...doc, version: 26 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */

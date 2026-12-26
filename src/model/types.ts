@@ -220,9 +220,18 @@ export type TextAlign = "left" | "center" | "right";
 /** Plain text without a paper background (a "text layer"). Wraps within `w`; `h` fits the text. */
 export type LetterKind =
   | "speech" | "rounded" | "double" | "thought" | "fluffy" | "flash" | "shout" | "scream" | "impact" | "whisper"
-  | "shaky" | "sad" | "phone" | "message" | "system" | "dark" | "glow" | "heart" | "narration" | "ribbon" | "effect";
+  | "shaky" | "sad" | "phone" | "message" | "system" | "dark" | "glow" | "heart" | "narration" | "ribbon" | "effect" | "own";
+/** The form of a balloon she drew (format 26). Read-only: the room for its words is cached by `points`. */
+export interface OwnBalloon {
+  /** Corners as [x, y, x, y, …], from 0 to 1 across the balloon's box. */
+  readonly points: readonly number[];
+  /** Its height for a width of 1, so it keeps its form. */
+  readonly tall: number;
+}
 export interface Letter {
   kind: LetterKind;
+  /** Only with kind "own". */
+  own?: OwnBalloon;
   /** Tail tip relative to the local text box. May extend beyond it. */
   tx:number; ty:number;
   join?:string;
@@ -373,7 +382,8 @@ export const DOC_FORMAT = "whitey";
 /** 23 adds fill colors and free-form shapes. */
 /** 24 adds the look of text in a handwriting font. */
 /** 25 adds more speech bubbles. */
-export const DOC_VERSION = 25;
+/** 26 adds speech bubbles in a form she drew. */
+export const DOC_VERSION = 26;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

@@ -192,6 +192,14 @@ The tracing demo reveals a drawing beneath a picture. Paste sample link cycles t
 - Recorded clips can show earlier changes. Protected pictures use the latest crop and a panel-bound picture may appear at its final position. Review the rendered clip before sharing.
 - Export size depends on memory and encoders. If a strip is too tall, choose slices. For very long episodes use a smaller width or individual panels.
 
+## Packs and drawn balloons (v0.2.19)
+
+- A folder can be chosen on Windows only. On Android and Linux, choose a ZIP or the pictures.
+- Pictures in a ZIP with a password can't be opened. Photoshop and Clip Studio files aren't pictures to Whitey, so export them as PNG first.
+- A backup of all boards includes your packs, also hidden ones, so it can become large.
+- White or very pale pictures are hard to see in My Stuff, which shows them on white.
+- A drawn balloon has an even line. It doesn't keep the brush or pressure of the drawing.
+
 ## Dialogue and lettering (v0.1.30)
 
 - Update other devices to a build that reads format 11. Whitey files keep lettering editable. SVG embeds rendered pictures of lettering to preserve effects and masks.

@@ -1,7 +1,8 @@
 import { isTextProbe } from "./text-probe";
 import { ASCENT, DESCENT, EM } from "../model/handwriting";
 import { paintHandLine, type HandLine } from "./handwriting";
-import { balloonEdge, GLOW, HALVES, hasTail, insideWidth, wordLift, type Balloon } from "../model/lettering";
+import { balloonEdge, GLOW, HALVES, hasTail, insideWidth, wordRoom, type Balloon } from "../model/lettering";
+import { ownContour } from "../model/own-balloon";
 
 /** The same outline and text run are used for the canvas, thumbnails, exported files and replay. */
 function contour(t: Balloon, lines: number) {
@@ -27,6 +28,11 @@ function contour(t: Balloon, lines: number) {
     path.quadraticCurveTo(s * rx, -ry, s * rx, r - ry);
     path.lineTo(s * rx, ry - r);
     path.quadraticCurveTo(s * rx, ry, s * (rx - r), ry);
+    path.closePath();
+    return path;
+  }
+  if (l.own) {
+    for (const p of ownContour(l.own, w, h, { x: w * (l.tx - 0.5), y: h * (l.ty - 0.5) })) path.lineTo(p.x, p.y);
     path.closePath();
     return path;
   }
@@ -285,9 +291,10 @@ export function paintLetter(c: CanvasRenderingContext2D, t: Balloon, lines: stri
     grad.addColorStop(1, t.color);
     c.fillStyle = grad;
   }
-  const room = insideWidth(t),
+  const middle = wordRoom(l),
+    room = insideWidth(t),
     stretch = effect ? l.stretch / 100 : 1;
-  c.translate(0, (-wordLift(l.kind) * h) / 2);
+  c.translate(middle.x * w, middle.y * h);
   c.scale(stretch, 1);
   const arc = effect && !flat ? (l.curve * s) / 100 : 0;
   // A double balloon has the first half of the lines at the top left, the rest at the bottom right.

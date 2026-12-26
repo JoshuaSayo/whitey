@@ -16,6 +16,9 @@ import { shelf, type LibraryEntry, type ScriptDraft } from "../platform/comics";
 import { thumbnailDataUrl } from "./preview";
 import type { StudioDeps } from "./export";
 import { destination, editLetter, fontMenu, placeCue } from "./lettering";
+import { packsIn } from "../model/packs";
+import { addPack, hidePack, removePack } from "./packs";
+import { drawBalloon } from "./draw-balloon";
 import { ICONS } from "./icons";
 import { LIBRARIES_URL, openLibraryFile, pickLibrary } from "./excalidraw";
 import "./comics.css";
@@ -32,6 +35,9 @@ function button(body: string, action: () => void, name?: string) {
   }
   return b;
 }
+
+/** Cards My Stuff shows at once. Packs can have a thousand. */
+const SHELF_PAGE = 60;
 
 /** Holding a card this long lifts it. A swipe before that scrolls the list. */
 const HOLD_MS = 300;
@@ -204,18 +210,22 @@ export function openComics(d: StudioDeps, board: string, page: Page, showFolder 
       ribbon: "M7 7H1L4 14L1 21H9V17M29 7H35L32 14L35 21H27V17M7 3H29V17H7Z",
       impact: "M18 1L21 8L34 2L28 12L36 17L23 16L20 24L14 17L1 22L8 12L1 5L14 8Z",
       effect: "M2 17L8 5L15 13L22 2L28 11L36 5M4 23L32 16",
+      own: "M5 9C8 1 18 7 24 3S37 6 34 13S26 20 20 18L12 24L13 18C4 20 1 15 5 9Z",
     };
     for (const key of Object.keys(styles) as (keyof typeof styles)[]) {
       const { paper, edge } = lettering(key);
-      const b = button(styles[key], () => {
+      const own = key === "own";
+      const b = button(own ? "Draw your own" : styles[key], () => {
         close();
-        editLetter(d, key);
+        if (own) drawBalloon(d);
+        else editLetter(d, key);
       });
       b.insertAdjacentHTML(
         "afterbegin",
         `<svg viewBox="0 0 38 26" aria-hidden="true"><path d="${paths[key]}" ${key === "whisper" ? 'stroke-dasharray="2 3"' : key === "system" || key === "dark" ? `style="fill:${paper};stroke:${edge}"` : ""}/></svg>`,
       );
-      picks.append(b);
+      if (own) picks.prepend(b);
+      else picks.append(b);
     }
     message.textContent = "Select a panel first to place the lettering inside it.";
   }
@@ -324,12 +334,15 @@ export function openComics(d: StudioDeps, board: string, page: Page, showFolder 
     let list = await shelf.list();
     if (!active(n)) return;
     area.innerHTML = `<div class="store"><input aria-label="Item name" maxlength="64" placeholder="Item name"><input aria-label="Folder" maxlength="40" placeholder="Folder (optional)"><button class="save-entry">Save selection</button></div>
-   <input type="search" aria-label="Search My Stuff" placeholder="Search My Stuff"><div class="filter-shelf"><select aria-label="Filter by folder"></select><button aria-pressed="false" aria-label="Favorites only">☆ Favorites</button></div><div class="stash"></div>`;
+   <input type="search" aria-label="Search My Stuff" placeholder="Search My Stuff"><div class="filter-shelf"><select aria-label="Filter by folder"></select><button aria-pressed="false" aria-label="Favorites only">☆ Favorites</button></div><div class="pack-tools" hidden></div><div class="stash"></div>`;
     const [name, folder, search] = area.querySelectorAll("input"),
       filter = area.querySelector("select")!;
     const favorite = area.querySelector<HTMLButtonElement>(".filter-shelf button")!,
       store = area.querySelector<HTMLButtonElement>(".save-entry")!;
-    const stash = area.querySelector<HTMLElement>(".stash")!;
+    const stash = area.querySelector<HTMLElement>(".stash")!,
+      tools = area.querySelector<HTMLElement>(".pack-tools")!;
+    let shown = SHELF_PAGE,
+      group = "";
     let saving = false;
     const update = () => {
       store.disabled = saving || !ed.selection.size;
@@ -345,26 +358,103 @@ export function openComics(d: StudioDeps, board: string, page: Page, showFolder 
       e.preventDefault();
       void d.platform.openUrl(LIBRARIES_URL);
     };
-    packs.append(button("Add an Excalidraw library…", async () => {
+    packs.append(button("Add a pack of pictures…", () => addPack(d, (f) => openComics(d, board, "library", f))), button("Add an Excalidraw library…", async () => {
       const file = await pickLibrary(d.platform.mobile);
       if (file) await openLibraryFile(d, file, (f) => openComics(d, board, "library", f));
     }), find);
     stash.before(packs);
+    /** Run it, then show what is stored now. */
+    async function changePack(work: Promise<void>, done: string) {
+      try {
+        await work;
+        list = await shelf.list();
+        if (!active(n)) return;
+        show();
+        message.textContent = done;
+      } catch {
+        fail();
+      }
+    }
+    function packCard(name: string, entries: readonly LibraryEntry[]) {
+      const card = document.createElement("article");
+      const open = button("", () => {
+        filter.value = name;
+        look();
+      }, `Open the pack ${name}`);
+      open.className = "place-entry open-pack";
+      const image = document.createElement("img"), words = document.createElement("strong"), size = document.createElement("small");
+      image.alt = "";
+      image.src = entries.find((e) => e.thumb)?.thumb ?? "";
+      words.textContent = name;
+      size.textContent = `Pack · ${entries.length}`;
+      open.append(image, words, size);
+      card.append(open);
+      return card;
+    }
+    function packTools(pack?: ReturnType<typeof packsIn>[number]) {
+      tools.replaceChildren();
+      // Inside a pack its pictures come first, also on a small phone.
+      tools.hidden = !pack;
+      packs.hidden = !!pack;
+      if (!pack) return;
+      if (pack.groups.length > 1) {
+        const groups = document.createElement("select");
+        groups.setAttribute("aria-label", "Group");
+        groups.add(new Option("All groups", ""));
+        for (const g of pack.groups) if (g) groups.add(new Option(g, g));
+        groups.value = group;
+        groups.onchange = () => {
+          group = groups.value;
+          look();
+          tools.querySelector("select")?.focus();
+        };
+        tools.append(groups);
+      }
+      const remove = button("Remove pack", () => {
+        const sure = `Remove all ${pack.entries.length}?`;
+        if (remove.textContent !== sure) {
+          remove.textContent = sure;
+          message.textContent = "Drawings that already use it stay as they are.";
+          remove.onblur = () => (remove.textContent = "Remove pack");
+          return;
+        }
+        remove.disabled = true;
+        void changePack(removePack(pack.name), `${pack.name} is removed. Your boards keep the pictures they use.`);
+      });
+      tools.append(
+        button("Hide pack", () => void changePack(hidePack(pack.name, true), `${pack.name} is hidden. Find it at the end of My Stuff.`)),
+        remove,
+      );
+    }
+    function look() {
+      shown = SHELF_PAGE;
+      show();
+    }
     function show() {
       const selected = showFolder || filter.value;
       showFolder = "";
       filter.replaceChildren(new Option("All folders", ""));
-      for (const f of new Set(list.map((a) => a.folder).filter(Boolean))) filter.add(new Option(f, f));
+      const packs = packsIn(list), open = packs.filter((p) => !p.hidden);
+      const visible = [...list.filter((a) => a.group === undefined), ...open.flatMap((p) => p.entries)];
+      for (const f of new Set(visible.map((a) => a.folder).filter(Boolean))) filter.add(new Option(f, f));
       filter.value = selected;
       if (filter.selectedIndex < 0) filter.selectedIndex = 0;
       stash.replaceChildren();
       const query = search.value.trim().toLowerCase();
-      for (const entry of list.filter(
+      const pack = open.find((p) => p.name === filter.value);
+      if (!pack?.groups.includes(group)) group = "";
+      packTools(pack);
+      // Until she looks for something, a pack is one card, however many pictures it has.
+      const folded = !filter.value && !query && favorite.ariaPressed !== "true";
+      const found = visible.filter(
         (a) =>
           (!filter.value || a.folder === filter.value) &&
+          (!group || a.group === group) &&
+          (!folded || a.group === undefined) &&
           (favorite.ariaPressed !== "true" || a.favorite) &&
-          (a.name + " " + a.folder).toLowerCase().includes(query),
-      )) {
+          [a.name, a.folder, a.group].join(" ").toLowerCase().includes(query),
+      );
+      for (const entry of found.slice(0, shown)) {
         const card = document.createElement("article");
         const put = async (at?: Vec) => {
           const clip = parseClip(entry.clip);
@@ -456,6 +546,24 @@ export function openComics(d: StudioDeps, board: string, page: Page, showFolder 
         card.append(add, foot);
         stash.append(card);
       }
+      if (found.length > shown) {
+        const more = button(`Show more (${found.length - shown} left)`, () => {
+          shown += SHELF_PAGE;
+          show();
+        });
+        more.className = "wide";
+        stash.append(more);
+      }
+      if (folded) for (const p of open) stash.append(packCard(p.name, p.entries));
+      const away = folded ? packs.filter((p) => p.hidden) : [];
+      if (away.length) {
+        const box = document.createElement("details");
+        box.className = "wide";
+        const title = document.createElement("summary");
+        title.textContent = `Hidden packs (${away.length})`;
+        box.append(title, ...away.map((p) => button("Show " + p.name, () => void changePack(hidePack(p.name, false), `${p.name} is back.`))));
+        stash.append(box);
+      }
       if (!stash.childNodes.length)
         stash.textContent = list.length ? "No matching items." : "Select artwork on the board to save it here.";
     }
@@ -491,6 +599,7 @@ export function openComics(d: StudioDeps, board: string, page: Page, showFolder 
         await shelf.save(entry);
         list.unshift(entry);
         name.value = search.value = filter.value = "";
+        shown = SHELF_PAGE;
         favorite.ariaPressed = "false";
         show();
         message.textContent = "Saved on this device. Tap, or hold and drag to reuse.";
@@ -503,9 +612,9 @@ export function openComics(d: StudioDeps, board: string, page: Page, showFolder 
     }
     favorite.onclick = () => {
       favorite.ariaPressed = String(favorite.ariaPressed !== "true");
-      show();
+      look();
     };
-    filter.onchange = search.oninput = show;
+    filter.onchange = search.oninput = look;
     message.textContent = "Saved locally across boards. Tap, or hold and drag to reuse.";
     const fresh = !!showFolder;
     show();

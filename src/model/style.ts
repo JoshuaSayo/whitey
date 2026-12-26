@@ -89,7 +89,7 @@ function sketched<T extends ShapeItem | TableItem>(it: T, from: ShapeItem | Tabl
 
 /** A balloon's look, without its kind, its tail and its place in the script. */
 function letterLook(l: Letter): Partial<Letter> {
-  const { kind: _kind, tx: _tx, ty: _ty, join: _join, cue: _cue, ...look } = l;
+  const { kind: _kind, own: _own, tx: _tx, ty: _ty, join: _join, cue: _cue, ...look } = l;
   return look;
 }
 

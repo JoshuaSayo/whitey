@@ -1,3 +1,4 @@
+import { cleanOwn, ownRoom, type Room } from "./own-balloon";
 import { isHidden, type Item, type Letter, type LetterKind, type TextItem, type Vec } from "./types";
 
 export const styles: Record<LetterKind, string> = {
@@ -22,6 +23,7 @@ export const styles: Record<LetterKind, string> = {
   narration: "Narration",
   ribbon: "Ribbon",
   effect: "Sound effect",
+  own: "Your own",
 };
 export type Balloon = TextItem & { letter: Letter };
 export function lettered(i?: Item): i is Balloon {
@@ -81,7 +83,10 @@ export function soundStyle(look: SoundLook) {
 
 export function readLetter(raw: any): Letter | undefined {
   if (!raw || typeof raw.kind !== "string" || !Object.hasOwn(styles, raw.kind)) return;
-  const l = lettering(raw.kind);
+  const own = raw.kind === "own" ? cleanOwn(raw.own) : undefined;
+  // Without its form a drawn balloon is an ordinary one. Its words matter most.
+  const l = lettering(raw.kind === "own" && !own ? "speech" : raw.kind);
+  if (own) l.own = own;
   for (const key of ["paper", "edge", "shadow"] as const)
     if (typeof raw[key] === "string" && /^#[0-9a-f]{6}$/i.test(raw[key])) l[key] = raw[key];
   const ranges = {
@@ -173,11 +178,16 @@ export function margin(t: Balloon) {
 const AREA: Record<LetterKind, number> = {
   speech: 0.72, rounded: 0.88, double: 0.45, thought: 0.72, fluffy: 0.66, flash: 0.55, shout: 0.61, scream: 0.46,
   impact: 0.61, whisper: 0.72, shaky: 0.66, sad: 0.64, phone: 0.8, message: 0.9, system: 1, dark: 0.6, glow: 0.62,
-  heart: 0.56, narration: 1, ribbon: 0.74, effect: 1,
+  heart: 0.56, narration: 1, ribbon: 0.74, effect: 1, own: 1,
 };
 export const areaFactor = (kind: LetterKind) => AREA[kind];
 /** How far above the middle the words sit, in half heights: a heart and a ribbon have their room higher up. */
 export const wordLift = (kind: LetterKind) => (kind === "ribbon" ? 0.19 : kind === "heart" ? 0.12 : 0);
+
+/** Where the words go in the balloon's box, in parts of it. A drawn balloon has room of its own. */
+export function wordRoom(l: Letter): Room {
+  return (l.own && ownRoom(l.own)) || { x: 0, y: -wordLift(l.kind) / 2, w: areaFactor(l.kind), h: areaFactor(l.kind) };
+}
 
 /** How far a system window shines past its box, in ems. */
 export const GLOW = 0.45;
@@ -230,7 +240,7 @@ export function balloonEdge(kind: LetterKind, a: number): number {
 export function insideWidth(t: Balloon) {
   return Math.max(
     1,
-    (t.w * areaFactor(t.letter.kind) - 2 * margin(t)) / (t.letter.kind === "effect" ? t.letter.stretch / 100 : 1),
+    (t.w * wordRoom(t.letter).w - 2 * margin(t)) / (t.letter.kind === "effect" ? t.letter.stretch / 100 : 1),
   );
 }
 export function letterHeight(t: Balloon, linesHeight: number) {
@@ -238,7 +248,9 @@ export function letterHeight(t: Balloon, linesHeight: number) {
   // Each half holds half of the lines, and one of them the odd line.
   if (l.kind === "double") return (linesHeight / 2 + t.fontSize * 0.65 + margin(t) * 2) / 0.38;
   const h =
-    (linesHeight + margin(t) * 2 + (l.kind === "effect" ? (Math.abs(l.curve) * t.fontSize) / 100 : 0)) / areaFactor(l.kind);
+    (linesHeight + margin(t) * 2 + (l.kind === "effect" ? (Math.abs(l.curve) * t.fontSize) / 100 : 0)) / wordRoom(l).h;
+  // A drawn balloon keeps its form until the words need more.
+  if (l.own) return Math.max(h, t.w * l.own.tall);
   // A long line would press a heart flat.
   return l.kind === "heart" ? Math.max(h, t.w * 0.72) : h;
 }

@@ -35,6 +35,7 @@ import { openFrameOverview } from "./frame-overview";
 import { newId } from "../model/ids";
 import type { HistoryEntry } from "../model/history";
 import { shiftItems } from "../model/shift";
+import { balloonFrom } from "../model/drawn-balloon";
 import { openRepeat } from "./repeat";
 import { copyStyle, hasStyle, pasteStyle, type StyleClip } from "../model/style";
 import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextStylePatch } from "../model/text";
@@ -132,7 +133,7 @@ export interface AppActions {
   poses(id?:string):void;
   academy(): void;
   guides(): void;
-  comics(page:"panels"|"draw"|"script"|"library"|"edit",id?:string):void;
+  comics(page:"panels"|"draw"|"script"|"library"|"edit"|"bubble",id?:string):void;
   studio(mode: "crop" | "panel" | "reader"): void;
   togglePresent(): void;
   isPresenting(): boolean;
@@ -2298,6 +2299,11 @@ export class WhiteyUI {
         bar.prepend(read);
       }
       this.tables.controls(bar);
+    }
+    if (!ed.readOnly && one && !one.locked && balloonFrom(one)) {
+      const bubble = labeledButton("dialogue", "Speech bubble", null, () => this.actions.comics("bubble", one.id));
+      bubble.dataset.tip = "Turn this drawing into a speech bubble";
+      bar.append(bubble);
     }
     // Group and Ungroup come first, with words, so they are easy to find.
     // Bring to front / Send to back stay as keyboard shortcuts only (Ctrl+] / Ctrl+[).

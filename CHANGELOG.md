@@ -2,6 +2,13 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## Unreleased
+
+- Add your own packs of pictures, such as poses or stickers. In Comic tools > My Stuff, tap Add a pack of pictures and choose a folder or a ZIP. Subfolders become groups. On Android and Linux, choose a ZIP or the pictures themselves.
+- A pack is one card in My Stuff, so it never gets in the way. Hide it when you don't need it, or remove it. Drawings that already use its pictures stay as they are.
+- Draw your own speech bubble. In Comic tools > Lettering, tap Draw your own, draw the outline in one line and type your words. Whitey adds the tail. Something you already drew works too: select it and tap Speech bubble.
+- Boards you save with this version need this version or later. Update your other devices before moving boards to them.
+
 ## 0.2.18
 
 - Fourteen more speech bubbles, picked after looking at what webtoons and manhwa use: Rounded, Double, Fluffy, Flash, Scream, Shaky, Sad, Phone, Message, System, Dark, Glow, Heart and Ribbon. Open Menu > Comics & replay > Lettering, script & My Stuff and pick one. In a script, write Yuna (phone): Hello?

@@ -1,5 +1,12 @@
 # Testing
 
+## Unreleased · Picture packs and drawn speech bubbles · 2026-12-26
+
+- `src/model/drawn-balloon.test.ts` covers which drawings can become a balloon, ends that cross or stay open, forms without room for words, words inside the outline, tails in several directions, flipping, saving in format 26, pasted styles and damaged forms. `src/model/packs.test.ts` covers groups, names, odd paths, sizes and backups.
+- `e2e/own-balloon.spec.ts` turns ink into a balloon and back with Undo, tries other styles, grows a balloon with its words, and draws one on a desktop and a phone, upright and sideways. `e2e/packs.spec.ts` adds a ZIP (with a script inside an SVG, a broken picture and Mac leftovers) at the same three sizes, a real folder and loose pictures, hides, shows and removes a pack while a board keeps its picture, refuses a file that isn't a ZIP, stops halfway, and pages through 100 pictures.
+- **By eye in Chromium on Linux:** a wavy and a spiky balloon, every new window at the three sizes, and a figure put together from an original pack of body parts.
+- **Not tested yet:** the Windows and Android apps (their file windows most of all), WebKitGTK on Linux, a real pen or finger, and large packs on a phone.
+
 ## Whitey 0.2.18 · Speech bubbles, shifting colors and repeating a pattern · 2026-12-26
 
 - `src/model/lettering.test.ts` checks that words stay inside every new balloon, that new names in a script count only in brackets, and format 25. `src/model/shift.test.ts` covers which colors change and which don't. `src/model/repeat.test.ts` covers rows, staggered rows, the limit, copies that stay independent, and a pattern inside a panel. `e2e/drawing-helpers.spec.ts` drags out a pattern, uses it from the keyboard and inside a panel, cancels it, shifts colors with one Undo, and places, saves and draws the new balloons.

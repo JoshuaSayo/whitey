@@ -43,13 +43,13 @@ describe("editable lettering", () => {
   it("does not turn legacy drawings or text into balloons", () => {
     const { letter, ...plain } = bubble();
     const { doc } = parseDocument(JSON.stringify({ ...createDocument(), version: 10, items: [panel, plain] }));
-    expect(doc.version).toBe(25);
+    expect(doc.version).toBe(26);
     expect(doc.items[1]).not.toHaveProperty("letter");
     expect(doc.items[0]).toMatchObject({ panel: { radius: 3 } });
     expect(readLetter({ ...letter, kind: "constructor" })).toBeUndefined();
   });
   it("persists each style, panel name and manual tail", () => {
-    const all = Object.keys(styles).map((k) => ({ ...bubble(k), letter: { ...lettering(k as LetterKind), ty: -2 } }));
+    const all = Object.keys(styles).map((k) => ({ ...bubble(k), letter: { ...lettering(k as LetterKind), ty: -2, ...(k === "own" ? { own: { points: [0, 0, 1, 0, 1, 1, 0, 1], tall: 0.5 } } : {}) } }));
     const { doc } = parseDocument(serializeDocument({ ...createDocument(), items: [panel, ...all] }));
     expect(doc.items[0]).toMatchObject({ panel: { name: "Station" } });
     all.forEach((t, i) => expect(doc.items[i + 1]).toMatchObject(t));

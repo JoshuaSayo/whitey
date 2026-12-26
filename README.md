@@ -53,7 +53,7 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <br><sub><a href="https://whitey-app.vercel.app/#draw">Watch it being painted</a></sub>
 </p>
 
-**Comics** · Open Menu > Comics & replay > Panel layouts and tap a row of panels. It lands below your last one, ready to draw in. Pick from 20 speech balloons, such as Double, Scream, Phone and the glowing System window, or add them from a script. Select a small drawing and tap Repeat to fill a panel with it as a pattern. Then check the pacing in the phone reader.
+**Comics** · Open Menu > Comics & replay > Panel layouts and tap a row of panels. It lands below your last one, ready to draw in. Pick from 20 speech balloons, such as Double, Scream, Phone and the glowing System window, draw your own, or add them from a script. Select a small drawing and tap Repeat to fill a panel with it as a pattern. Then check the pacing in the phone reader.
 
 <p align="center">
   <a href="https://whitey-app.vercel.app/#episode"><img src="website/media/panel-layouts.jpg" width="720" alt="A comic strip in Whitey: Mt. Fuji in a wide panel, a surprised cat across two slanted panels and an empty row below, with nine ready-made rows to pick from"></a>
@@ -72,6 +72,8 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 **Tables** · Choose Table in Shapes and start typing. Tab goes to the next cell and rows grow with your words. Color a cell, a row or a column, switch to Hand-drawn, or paste cells from Excel or a Markdown table. Choose Total, Average or Count for a row or column, or type your own math like `=B2*3`. Write numbers in cells with your pen, check what Whitey read and tap Put in table.
 
 **Tabs** · Keep up to 30 boards open. Group related tabs and fold a group away, or put the tabs down the side of the window.
+
+**Your own packs** · Turn a folder or ZIP of pictures, such as poses or stickers, into a pack in My Stuff. Subfolders become groups. Hide or remove a pack any time, and your drawings stay as they are.
 
 **Excalidraw** · Open an `.excalidraw` drawing, or one from Obsidian's Excalidraw plugin, in a new tab as shapes you can edit. Add Excalidraw's shape libraries to My Stuff and use them as stickers on any board.
 

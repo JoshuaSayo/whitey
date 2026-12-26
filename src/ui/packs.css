@@ -1,0 +1,23 @@
+.pack-dialog h2:focus { outline: none; }
+.pack-dialog .actions { flex-wrap: wrap; }
+.pack-problem { color: var(--danger); }
+.pack-problem:empty, .pack-dialog [role="status"]:empty { display: none; }
+.pack-name { display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
+.pack-name input { font: inherit; font-size: 15px; font-weight: 400; min-width: 0; padding: 9px 11px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.pack-groups { display: grid; gap: 6px; max-height: clamp(96px, 100dvh - 290px, 400px); overflow-y: auto; }
+.pack-groups label { display: grid; grid-template-columns: 18px 52px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.pack-groups label:has(:checked) { border-color: var(--accent); }
+.pack-groups input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.pack-groups img { width: 52px; height: 40px; object-fit: contain; border-radius: 6px; background: #fff; }
+.pack-groups img:not([src]) { visibility: hidden; }
+.pack-groups span { overflow-wrap: anywhere; }
+.pack-groups small { color: var(--muted); }
+.pack-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.pack-tools[hidden], .comic-shelf .add-library[hidden] { display: none; }
+.pack-tools select { flex: 1 1 100%; }
+.pack-tools button { flex: 1; font-size: 13px; }
+.stash .wide { grid-column: 1 / -1; }
+.stash details button { display: block; width: 100%; margin-top: 4px; text-align: left; border: 1px solid var(--line); }
+.stash button.wide { border: 1px solid var(--line); }
+.open-pack strong { overflow-wrap: anywhere; }
+.open-pack img:not([src]), .open-pack img[src=""] { visibility: hidden; }

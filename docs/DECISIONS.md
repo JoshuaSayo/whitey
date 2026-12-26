@@ -984,3 +984,28 @@ Three small helpers from the Excalidraw research, which Josh asked to have in on
 - **As with ink, a drag that starts in a panel stays in it**, and pieces at the panel's edge are cut off by it.
 - **The pattern is ordinary copies in one group**, so pieces can be changed or removed after Ungroup. Hand-drawn shapes get their own wobble each time. The limit is 1,000 items, less for long pen lines. It was 2,000 at first, but with 1,890 copies of a pen drawing in view a Windows PC moved the board at only 13 to 30 frames per second.
 - **Not included:** continuing a change in size or color from one copy to the next, as the Excalidraw plugin does.
+
+## D130. Balloons in a form she draws (2026-12-26)
+
+- **Two ways in.** Draw your own is the first balloon in Comic tools, and a closed drawing or shape on the board has a Speech bubble button when it is selected. Both open the usual lettering window, so the words, colors, font and tail work as for any balloon.
+- **One line, joined by Whitey.** What sticks out where the ends cross is cut off. A drawing on the board counts as closed when its ends are within a fifth of its size. In the drawing window the ends are always joined.
+- **The words get the largest upright box that fits inside the outline**, found on a grid of 40 by 40. A form without room for words is refused with a hint.
+- **The form is kept.** The balloon is as wide as she drew it. When the words need more room the whole balloon grows, instead of only its height.
+- **The tail grows from the last side on the way to its tip**, so it also works for a form with a bite out of it.
+- **It is a clean line.** The balloon takes the color and thickness of the drawing, but not its brush or pressure. Undo brings the drawing back.
+- **Format 26**, because older versions don't know this kind and would turn it into plain text.
+- **Not included:** saving a form as a new style in the list. A finished balloon can be saved in My Stuff.
+
+## D131. Packs of her own pictures (2026-12-26)
+
+Josh wanted poses and webtoon art in Whitey but worried that everyone's favorites would crowd it. So Whitey has no packs of its own and no new toolbar button. She adds what she likes.
+
+- **A pack is a folder or ZIP of pictures.** Folders inside become groups, and a folder around everything gives the pack its name. She ticks the groups to keep. PNG, JPEG, GIF, WebP, BMP and SVG work.
+- **One card in My Stuff.** Its pictures show only after opening the pack or searching. A pack can be hidden, which keeps its pictures out of searches too, or removed.
+- **Boards keep their pictures.** Placing a picture makes an ordinary picture on the board, stored like any other. After a pack is removed, the storage review in Preferences can clear the files no board uses.
+- **One scale for a pack**, so an arm still fits its body. The largest picture is 480 wide or tall.
+- **Folders can be chosen on Windows only.** The file windows that web pages get on Android (Tauri's [RustWebChromeClient](https://github.com/tauri-apps/wry/blob/dev/src/android/kotlin/RustWebChromeClient.kt)) and Linux ([WebKitGTK](https://github.com/WebKit/WebKit/blob/main/Source/WebKit/UIProcess/API/glib/WebKitFileChooserRequest.cpp)) only pick files. There she chooses a ZIP or the pictures.
+- **ZIPs are not trusted.** Paths are only read as names. Each file is unpacked in memory and no further than it says, up to 64 MB. A picture's size is checked before it is opened (64 million pixels at most). SVGs are drawn as pictures, where scripts and web links don't run. A ZIP can be 300 MB, and a pack can take 1,000 pictures at a time.
+- **All or nothing.** Entries are saved together at the end, so closing the window halfway adds nothing.
+- **Licenses.** A shared copy of a board carries the pictures it uses, also bought ones. The window says to check the maker's rules. Whitey can't check them. Pictures for tests and screenshots are drawn for Whitey.
+- **Not included:** packs to download from Whitey, and dropping a ZIP on the board.

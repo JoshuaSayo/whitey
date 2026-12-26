@@ -34,7 +34,19 @@ async function transact<T>(name: string, mode: IDBTransactionMode, run: (s: IDBO
     tx.onabort = () => reject(tx.error);
   });
 }
+/** All of it or nothing. */
+async function change(run: (s: IDBObjectStore) => void): Promise<void> {
+  const db = await openShelf();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("library", "readwrite");
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+    run(tx.objectStore("library"));
+  });
+}
 export const shelf = {
+  saveAll: (entries: readonly LibraryEntry[]) => change((s) => entries.forEach((e) => s.put(e))),
+  removeAll: (ids: readonly string[]) => change((s) => ids.forEach((id) => s.delete(id))),
   list: () => transact<LibraryEntry[]>("library", "readonly", (s) => s.getAll()),
   save: (entry: LibraryEntry) => transact("library", "readwrite", (s) => s.put(entry)),
   remove: (id: string) => transact("library", "readwrite", (s) => s.delete(id)),

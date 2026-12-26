@@ -1,0 +1,14 @@
+.draw-balloon .placement-stage { cursor: crosshair; }
+.draw-balloon .placement-stage canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+  background: none;
+  outline: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.draw-balloon .placement-controls { grid-template-columns: minmax(0, 1fr) auto; text-align: left; }
+.draw-balloon .placement-controls > div { grid-column: auto; }
+#balloon-hint { display: block; color: #61594f; font-size: 13px; line-height: 1.3; min-height: 2.6em; }
+@media (prefers-color-scheme: dark) { #balloon-hint { color: #eee8f3; } }

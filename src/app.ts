@@ -28,6 +28,7 @@ import {openComics,type Page as ComicsPage} from "./ui/comics";
 import { shelf } from "./platform/comics";
 import { parseClip } from "./model/paste";
 import {editLetter,tailHandle} from "./ui/lettering";
+import { balloonFrom, type BalloonSource } from "./model/drawn-balloon";
 import { studio } from "./ui/panels";
 import { Recording } from "./editor/recording";
 import { MiniMap } from "./ui/minimap";
@@ -1676,11 +1677,16 @@ export class WhiteyApp implements AppActions {
     openPoses(this.comicDeps(),()=>this.comics("library"),id);
   }
 
-  comics(page:ComicsPage|"edit",id?:string){
+  comics(page:ComicsPage|"edit"|"bubble",id?:string){
     this.ui.closePopover();this.ui.commitNoteEdit();this.layers.close();
     if(page==="edit"){
       const t=this.editor.items.find(i=>i.id===id);
       if(t?.type==="text")editLetter(this.comicDeps(),t.letter?.kind??"speech",t);
+      return;
+    }
+    if (page === "bubble") {
+      const source = this.editor.items.find((i) => i.id === id), drawn = source && balloonFrom(source);
+      if (drawn) editLetter(this.comicDeps(), "own", undefined, drawn, source as BalloonSource);
       return;
     }
     openComics(this.comicDeps(),this.tabs.active,page,id);

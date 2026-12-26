@@ -15,6 +15,10 @@ export interface StuffEntry {
   favorite: boolean;
   clip: string;
   thumb?: string;
+  /** Only a pack's pictures have one (src/model/packs.ts): the subfolder it came from, or "". `folder` is the pack. */
+  group?: string;
+  /** Its pack is hidden. */
+  hidden?: true;
 }
 export interface Script {
   source: string;
@@ -60,6 +64,7 @@ export function parseExtras(json: string | null): ArchiveExtras | null {
     stuff.push({
       id: e.id, name: text(e.name, 200), folder: text(e.folder, 200), favorite: e.favorite === true, clip: e.clip,
       ...(typeof e.thumb === "string" && e.thumb.startsWith("data:image/") ? { thumb: e.thumb } : {}),
+      ...(typeof e.group === "string" ? { group: text(e.group, 200), ...(e.hidden === true ? { hidden: true as const } : {}) } : {}),
     });
   }
   const scripts: Record<string, Script> = {};

@@ -35,7 +35,10 @@ async function pictureBlob(dataUrl: string): Promise<Blob> {
   const head = dataUrl.slice(5, comma), body = dataUrl.slice(comma + 1);
   const bytes = /;base64/i.test(head) ? fromBase64(body.replace(/\s+/g, "")) : new TextEncoder().encode(decodeURIComponent(body));
   const blob = new Blob([bytes as BlobPart], { type: head.split(";")[0].toLowerCase() });
-  if (!SVG.test(dataUrl)) return blob;
+  return SVG.test(dataUrl) ? svgToPng(blob) : blob;
+}
+
+export async function svgToPng(blob: Blob): Promise<Blob> {
   // As an <img>, an SVG can't run scripts or fetch anything.
   const url = URL.createObjectURL(blob);
   try {

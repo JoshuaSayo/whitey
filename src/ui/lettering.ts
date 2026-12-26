@@ -4,7 +4,6 @@ import { BUILTIN_FONTS, CLASSIC } from "../model/fonts";
 import { bboxIntersects, inflate, itemBBox } from "../model/geometry";
 import { newId } from "../model/ids";
 import {
-  areaFactor,
   hasTail,
   inkFor,
   lettered,
@@ -18,9 +17,12 @@ import {
   soundFor,
   type SoundLook,
   tailTip,
+  wordRoom,
   type Balloon,
   type Cue,
 } from "../model/lettering";
+import type { BalloonSource, DrawnBalloon } from "../model/drawn-balloon";
+import { normalizeHex } from "../model/palettes";
 import { captureInPanel, insidePanel, isPanel, panelBox } from "../model/masks";
 import { isHidden, type LetterKind, type TextItem, type Vec } from "../model/types";
 import { previewCanvas } from "./preview";
@@ -87,13 +89,24 @@ function makeLetter(d: StudioDeps, kind: LetterKind, at: Vec, body: string, acto
 function fit(d: StudioDeps, t: Balloon, at: Vec, limit: number) {
   const stretch = t.letter.kind === "effect" ? t.letter.stretch / 100 : 1;
   const text = t.text || "…";
+  const room = wordRoom(t.letter);
+  if (t.letter.own) {
+    // Her drawing keeps its size and form, and grows as a whole when the words need more room.
+    let w = Math.max(t.fontSize * 3, (limit + 2 * margin(t)) / room.w);
+    let grown = d.renderer.fitText({ ...t, text, w }) as Balloon;
+    for (let i = 0; i < 60 && grown.h > grown.w * t.letter.own.tall * 1.001; i++) {
+      w *= 1.05;
+      grown = d.renderer.fitText({ ...t, text, w }) as Balloon;
+    }
+    return { ...grown, text: t.text, x: at.x - grown.w / 2, y: at.y - grown.h / 2 };
+  }
   let measure = d.renderer.measureText(text, t.fontSize, limit, t);
   // Two halves need two lines, but a word is never split for it: one short word stays in one round.
   if (t.letter.kind === "double" && measure.h < 2 * t.fontSize) {
     const longest = Math.max(...text.split(/\s+/).map((word) => d.renderer.measureText(word || " ", t.fontSize, limit, t).w));
     measure = d.renderer.measureText(text, t.fontSize, Math.max(longest * 1.01, measure.w * 0.7), t);
   }
-  const w = Math.max(t.fontSize * 3, (measure.w * stretch + 2 * margin(t)) / areaFactor(t.letter.kind));
+  const w = Math.max(t.fontSize * 3, (measure.w * stretch + 2 * margin(t)) / room.w);
   const fitted = d.renderer.fitText({ ...t, w }) as Balloon;
   return { ...fitted, x: at.x - w / 2, y: at.y - fitted.h / 2 };
 }
@@ -139,14 +152,40 @@ export function placeCue(d: StudioDeps, cue: Cue, actor?: ScriptDraft["actors"][
   insert(d, at ? placed : freeSpot(d, placed), !at);
 }
 
-export function editLetter(d: StudioDeps, kind: LetterKind, original?: TextItem) {
+/** A balloon around `drawn`, in the place, size and colors of what it was made from. */
+function ownLetter(d: StudioDeps, { own, box }: DrawnBalloon, source?: BalloonSource): Balloon {
+  const at = { x: (box.minX + box.maxX) / 2, y: (box.minY + box.maxY) / 2 }, w = box.maxX - box.minX;
+  const t = makeLetter(d, "own", at, "");
+  const letter = { ...t.letter, own }, wide = w * wordRoom(letter).w;
+  // Letters that suit the drawing, whatever the zoom it was made at.
+  const fontSize = Math.max(wide / 20, Math.min(wide / 4, t.fontSize));
+  const placed = { ...t, letter, fontSize, x: box.minX, y: box.minY, w, h: box.maxY - box.minY };
+  if (!source) return placed;
+  const { id, groupId, panelId } = source;
+  return {
+    ...placed, id, groupId, panelId,
+    ...(source.type === "shape" ? { rot: source.rot, link: source.link } : {}),
+    text: (source.type === "shape" && source.label) || "",
+    letter: {
+      ...letter,
+      edge: normalizeHex(source.color) ?? letter.edge,
+      paper: (source.type === "shape" && normalizeHex(source.paint)) || letter.paper,
+      border: Math.min(30, (source.width / fontSize) * 100),
+    },
+  };
+}
+
+/** `drawn` starts a balloon in a form of her own. A `source` on the board is replaced by it. */
+export function editLetter(d: StudioDeps, kind: LetterKind, original?: TextItem, drawn?: DrawnBalloon, replaces?: BalloonSource) {
   const { editor: ed, ui } = d;
   if (ed.readOnly || original?.locked) return;
-  const p = original ? { x: original.x + original.w / 2, y: original.y + original.h / 2 } : destination(d);
+  const start = original ?? (drawn && ownLetter(d, drawn, replaces));
+  const p = start ? { x: start.x + start.w / 2, y: start.y + start.h / 2 } : destination(d);
   const seed = makeLetter(d, kind, p, "");
-  let t: Balloon = original
-    ? { ...original, letter: original.letter ?? seed.letter, align: original.letter ? original.align : "center" }
+  let t: Balloon = start
+    ? { ...start, letter: start.letter ?? seed.letter, align: start.letter ? start.align : "center" }
     : seed;
+  const own = t.letter.own;
   const source = ed.items;
   ui.openDialog((root, close) => {
     root.classList.add("art-dialog", "letter-dialog");
@@ -171,7 +210,7 @@ export function editLetter(d: StudioDeps, kind: LetterKind, original?: TextItem)
    <div class="pair"><label>Motion<select aria-label="Motion" class="rays"><option value="none">None</option><option value="wind">Wind trails</option><option value="pulse">Pulse</option><option value="slash">Ink slashes</option><option value="burst">Burst</option><option value="speed">Speed lines</option></select></label>
    <label class="art-include"><input type="checkbox" class="gradient">Gradient</label></div></div>
    </div></div>
-   <footer><button class="secondary plain">Plain text</button><button class="primary">${original ? "Apply lettering" : "Place on board"}</button></footer>`;
+   <footer><button class="secondary plain">Plain text</button><button class="primary">${original || replaces ? "Apply lettering" : "Place on board"}</button></footer>`;
     const find = <T extends HTMLElement = HTMLInputElement>(q: string) => root.querySelector<T>(q)!;
     const input = (name: string) => find("." + name);
     const words = find<HTMLTextAreaElement>("textarea"),
@@ -180,7 +219,7 @@ export function editLetter(d: StudioDeps, kind: LetterKind, original?: TextItem)
       join = find<HTMLSelectElement>(".join select");
     const stage = find<HTMLElement>(".art-stage"),
       save = find<HTMLButtonElement>(".primary");
-    for (const [id, label] of Object.entries(styles)) select.add(new Option(label, id));
+    for (const [id, label] of Object.entries(styles)) if (id !== "own" || own) select.add(new Option(label, id));
     // A font that isn't in her list, such as an earlier version of her handwriting, keeps its name.
     const { font: hadFont, fontName: hadName } = t;
     fontMenu(d, face, hadFont, hadFont && d.fonts ? d.fonts.nameOf(hadFont, hadName) + (d.fonts.handOf(t) ? " (as it was)" : "") : undefined);
@@ -193,14 +232,12 @@ export function editLetter(d: StudioDeps, kind: LetterKind, original?: TextItem)
     input("size").value = String(+t.fontSize.toFixed(2));
     input("tilt").value = String(((t.rot ?? 0) * 180) / Math.PI);
     input("ink").value = t.color;
-    if (original)
-      input("wrap").value = String(
-        Math.ceil(
-          (t.w * areaFactor(t.letter.kind) - margin(t) * 2) /
-            t.fontSize /
-            (t.letter.kind === "effect" ? t.letter.stretch / 100 : 1),
-        ),
-      );
+    if (start) {
+      const ems = (t.w * wordRoom(t.letter).w - margin(t) * 2) / t.fontSize / (t.letter.kind === "effect" ? t.letter.stretch / 100 : 1);
+      // A drawn balloon is as wide as she drew it, not only as wide as its words.
+      if (own) input("wrap").step = "any";
+      input("wrap").value = String(own ? ems : Math.ceil(ems));
+    }
     const numbers = ["padding", "border", "offset", "opacity", "stretch", "curve"] as const;
     function configure() {
       const l = t.letter;
@@ -300,7 +337,7 @@ export function editLetter(d: StudioDeps, kind: LetterKind, original?: TextItem)
         } else {
           if (t.letter.kind === "effect") input("tilt").value = "0";
           if (t.letter.kind === "effect" || input("ink").value === inkFor(t.letter.kind)) input("ink").value = inkFor(kind);
-          t = { ...t, bold: original?.bold, letter: { ...lettering(kind), cue: t.letter.cue } };
+          t = { ...t, bold: original?.bold, letter: { ...lettering(kind), ...(kind === "own" ? { own } : {}), cue: t.letter.cue } };
           configure();
         }
       }
@@ -331,7 +368,8 @@ export function editLetter(d: StudioDeps, kind: LetterKind, original?: TextItem)
           "Edit lettering",
           [t.id],
         );
-      else insert(d, freeSpot(d, t));
+      else if (replaces) ed.commit(source.map((i) => (i.id === t.id ? t : i)), "Speech bubble", [t.id]);
+      else insert(d, drawn ? t : freeSpot(d, t));
       close();
     };
     configure();

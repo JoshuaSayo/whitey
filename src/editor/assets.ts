@@ -302,6 +302,12 @@ export class AssetStore {
     return result;
   }
 
+  /** Let go of a picture that was only stored, not shown. It loads again when something draws it. */
+  forget(name: string): void {
+    const e = this.entries.get(name);
+    if (e?.state === "ready") this.release(name, e);
+  }
+
   /** These pictures were just stored from a backup: look for them again if they were missing. */
   restored(names: readonly string[]): void {
     for (const name of names) if (this.entries.get(name)?.state === "missing") this.entries.delete(name);
