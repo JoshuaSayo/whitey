@@ -4,7 +4,7 @@ import { worldToScreen } from "../editor/camera";
 import { bboxIntersects, itemBBox, itemsBBox } from "../model/geometry";
 import { cellName } from "../model/formula";
 import { fillFromPen, penCells, penNumbers, readsAsNumber, type PenAnswer, type PenCell } from "../model/pen-cells";
-import type { TableItem } from "../model/types";
+import type { BBox, TableItem, View } from "../model/types";
 import type { Renderer } from "../render/renderer";
 import { ICONS } from "./icons";
 import { addInkChoices, previewInk, readWriting } from "./ink-text";
@@ -16,6 +16,17 @@ const PAUSE_MS = 1200;
 const MAX_ON_CARD = 3;
 /** Cells in the list at once. */
 const MAX_IN_LIST = 50;
+
+/** Put a card under `box`, or over it, or else under the ink in it. */
+export function placeCard(card: HTMLElement, ui: WhiteyUI, view: View, ink: BBox, box: BBox): void {
+  const { top, left, right, bottom } = ui.chromeInsets();
+  const a = worldToScreen(view, ink.minX, box.minY), b = worldToScreen(view, ink.maxX, box.maxY);
+  const inkBottom = worldToScreen(view, 0, ink.maxY).y;
+  const h = card.offsetHeight, w = card.offsetWidth, last = window.innerHeight - bottom - h;
+  const y = b.y + 12 <= last ? b.y + 12 : a.y - h - 12 >= top ? a.y - h - 12 : inkBottom + 12 <= last ? inkBottom + 12 : top;
+  card.style.top = `${Math.max(top, y)}px`;
+  card.style.left = `${Math.max(left, Math.min(window.innerWidth - right - w, (a.x + b.x) / 2 - w / 2))}px`;
+}
 
 /** Numbers written with the pen on a table: an offer to fill them in, and the list to check them. */
 export class PenCells {
@@ -138,14 +149,7 @@ export class PenCells {
     document.getElementById("app")!.append(card);
     this.card = card;
     // Beside the whole table when there is room, so the next cell stays free.
-    const { top, left, right, bottom } = this.ui.chromeInsets();
-    const box = itemBBox(table), ink = itemsBBox(answers.flatMap((a) => a.ink));
-    const a = worldToScreen(this.ed.view, ink.minX, box.minY), b = worldToScreen(this.ed.view, ink.maxX, box.maxY);
-    const inkBottom = worldToScreen(this.ed.view, 0, ink.maxY).y;
-    const h = card.offsetHeight, w = card.offsetWidth, last = window.innerHeight - bottom - h;
-    const y = b.y + 12 <= last ? b.y + 12 : a.y - h - 12 >= top ? a.y - h - 12 : inkBottom + 12 <= last ? inkBottom + 12 : top;
-    card.style.top = `${Math.max(top, y)}px`;
-    card.style.left = `${Math.max(left, Math.min(window.innerWidth - right - w, (a.x + b.x) / 2 - w / 2))}px`;
+    placeCard(card, this.ui, this.ed.view, itemsBBox(answers.flatMap((a) => a.ink)), itemBBox(table));
   }
 
   /** Whether the selected table has ink on its cells to read. */

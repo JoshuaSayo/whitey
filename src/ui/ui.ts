@@ -17,6 +17,7 @@ import type { InkIndex } from "../editor/ink-index";
 import { canRead } from "../model/ink-text";
 import { reviewWriting } from "./ink-text";
 import { PenCells } from "./pen-cells";
+import { PenSums } from "./pen-sums";
 import "./pen.css";
 import { filters, type LassoFilter } from "../model/pen-controls";
 import { MapTools } from "./mindmap";
@@ -288,6 +289,7 @@ export class WhiteyUI {
   readonly maps: MapTools;
   readonly tables: TableTools;
   readonly penCells: PenCells;
+  readonly penSums: PenSums;
   private toolbar = $("#toolbar");
   private contextbar = $("#contextbar");
   private statusbar = $("#statusbar");
@@ -359,6 +361,7 @@ export class WhiteyUI {
     this.maps = new MapTools(editor, this);
     this.tables = new TableTools(editor, this, renderer, this.noteEditor);
     this.penCells = new PenCells(this, editor, () => actions.ink, renderer);
+    this.penSums = new PenSums(this, editor, () => actions.fonts, renderer);
     this.buildToolbar();
     // Panels already leave room for one 54px row. Reserve any additional rows.
     new ResizeObserver(() => {

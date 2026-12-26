@@ -1,0 +1,275 @@
+// Reads one line of handwritten math by comparing shapes: each symbol's path is laid over saved
+// samples of 0 to 9 and the signs, and the closest one wins. No trained model and nothing leaves
+// the device (D132). Pure.
+
+/** A pen stroke as [x, y, x, y, …], in the order it was drawn. */
+export type Path = readonly number[];
+/** Points each symbol is compared at. */
+export const POINTS = 24;
+/** How far apart in time two points may be matched. */
+const BAND = 4;
+/** What the direction of the pen counts for beside its place. */
+const TURN = 0.15;
+/** Her own writing wins from other people's when they are about as close. */
+const OWN = 0.8;
+/** A symbol has no more strokes than this. */
+const MAX_PARTS = 4;
+const MAX_STROKES = 60;
+/** What each symbol costs, and one that sits over the one before it: a 4 isn't a 2 on a 1. */
+const SPLIT = 0.03, OVER = 0.3;
+
+export interface Sample { readonly sign: string; readonly shape: Float32Array; readonly own?: boolean }
+interface Box { x0: number; y0: number; x1: number; y1: number }
+
+export function boxOf(paths: readonly Path[]): Box {
+  const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (const p of paths) for (let i = 0; i + 1 < p.length; i += 2) {
+    b.x0 = Math.min(b.x0, p[i]); b.x1 = Math.max(b.x1, p[i]);
+    b.y0 = Math.min(b.y0, p[i + 1]); b.y1 = Math.max(b.y1, p[i + 1]);
+  }
+  return b;
+}
+
+/** A stroke without the shake of a mouse or a hand: even steps, each pulled halfway to its neighbors. */
+function calm(p: Path, step: number): number[] {
+  const out: number[] = [p[0], p[1]];
+  let left = step;
+  for (let i = 2; i + 1 < p.length; i += 2) {
+    const dx = p[i] - p[i - 2], dy = p[i + 1] - p[i - 1], d = Math.hypot(dx, dy);
+    for (; left <= d; left += step) out.push(p[i - 2] + (dx * left) / d, p[i - 1] + (dy * left) / d);
+    left -= d;
+  }
+  out.push(p[p.length - 2], p[p.length - 1]);
+  for (let round = 0; round < 2; round++) {
+    const was = out.slice();
+    for (let i = 2; i < out.length - 2; i++) out[i] = (was[i - 2] + 2 * was[i] + was[i + 2]) / 4;
+  }
+  return out;
+}
+
+/** The path at POINTS even steps, centered and one unit big, as [x, y, dx, dy] each. Lifting the pen takes no steps. */
+export function shapeOf(raw: readonly Path[]): Float32Array {
+  const around = boxOf(raw), step = Math.max(around.x1 - around.x0, around.y1 - around.y0) / 24;
+  const paths = step > 0 ? raw.map((p) => calm(p, step)) : raw;
+  const xs: number[] = [], ys: number[] = [], at: number[] = [];
+  let length = 0;
+  for (const p of paths) for (let i = 0; i + 1 < p.length; i += 2) {
+    if (i) length += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+    length += 1e-6;
+    xs.push(p[i]); ys.push(p[i + 1]); at.push(length);
+  }
+  const out = new Float32Array(POINTS * 4);
+  const b = boxOf(paths), size = Math.max(b.x1 - b.x0, b.y1 - b.y0) || 1;
+  let k = 0, mx = 0, my = 0;
+  for (let n = 0; n < POINTS; n++) {
+    const want = at[0] + ((length - at[0]) * n) / (POINTS - 1);
+    while (k < at.length - 2 && at[k + 1] < want) k++;
+    const j = Math.min(k + 1, at.length - 1);
+    const t = j === k ? 0 : Math.max(0, Math.min(1, (want - at[k]) / (at[j] - at[k])));
+    out[n * 4] = xs[k] + (xs[j] - xs[k]) * t;
+    out[n * 4 + 1] = ys[k] + (ys[j] - ys[k]) * t;
+    mx += out[n * 4] / POINTS; my += out[n * 4 + 1] / POINTS;
+  }
+  for (let n = 0; n < POINTS; n++) {
+    out[n * 4] = (out[n * 4] - mx) / size;
+    out[n * 4 + 1] = (out[n * 4 + 1] - my) / size;
+  }
+  return turned(out);
+}
+
+/** Fill in the directions from the places. */
+function turned(out: Float32Array): Float32Array {
+  for (let n = 0; n < POINTS; n++) {
+    const a = Math.max(0, n - 1) * 4, b = Math.min(POINTS - 1, n + 1) * 4;
+    const dx = out[b] - out[a], dy = out[b + 1] - out[a + 1], d = Math.hypot(dx, dy) || 1;
+    out[n * 4 + 2] = (dx / d) * TURN;
+    out[n * 4 + 3] = (dy / d) * TURN;
+  }
+  return out;
+}
+
+const row = new Float64Array(POINTS + 1), next = new Float64Array(POINTS + 1);
+/** How far one shape is from another, 0 for the same. Gives up past `limit`. */
+export function distance(a: Float32Array, b: Float32Array, limit = Infinity): number {
+  row.fill(Infinity); row[0] = 0;
+  const stop = limit * POINTS;
+  for (let i = 0; i < POINTS; i++) {
+    next.fill(Infinity);
+    let least = Infinity;
+    for (let j = Math.max(0, i - BAND), end = Math.min(POINTS - 1, i + BAND); j <= end; j++) {
+      const p = i * 4, q = j * 4;
+      const x = a[p] - b[q], y = a[p + 1] - b[q + 1], u = a[p + 2] - b[q + 2], v = a[p + 3] - b[q + 3];
+      const d = Math.sqrt(x * x + y * y + u * u + v * v) + Math.min(row[j], row[j + 1], next[j]);
+      next[j + 1] = d;
+      if (d < least) least = d;
+    }
+    if (least > stop) return Infinity;
+    row.set(next);
+  }
+  return row[POINTS] / POINTS;
+}
+
+/** The nearest signs with how far they are, closest first. */
+export function nearest(shape: Float32Array, samples: readonly Sample[], ok: (sign: string) => boolean = () => true): [string, number][] {
+  const best = new Map<string, number>();
+  for (const s of samples) {
+    if (!ok(s.sign)) continue;
+    const w = s.own ? OWN : 1, known = best.get(s.sign) ?? Infinity;
+    const d = distance(shape, s.shape, Math.min(known, 0.5) / w) * w;
+    if (d < known) best.set(s.sign, d);
+  }
+  return [...best].sort((a, b) => a[1] - b[1]);
+}
+
+/** Signs people write in more ways than anyone needs samples of: straight lines and dots. */
+export function madeSigns(): Sample[] {
+  const out: Sample[] = [];
+  const line = (x0: number, y0: number, x1: number, y1: number) => [x0, y0, x1, y1];
+  const add = (sign: string, ...paths: number[][]) => out.push({ sign, shape: shapeOf(paths) });
+  for (const w of [0.8, 1.2]) for (const lean of [0, 0.12]) {
+    const across = line(-w / 2, 0.03, w / 2, -0.03), down = line(lean, -0.5, -lean, 0.5);
+    add("+", across, down); add("+", down, across);
+    add("+", across, [...down.slice(2), ...down.slice(0, 2)]); add("+", [...down.slice(2), ...down.slice(0, 2)], across);
+  }
+  for (const gap of [0.25, 0.4, 0.6]) {
+    const top = line(-0.5, 0, 0.5, 0), low = line(-0.5, gap, 0.5, gap), back = line(0.5, gap, -0.5, gap);
+    add("=", top, low); add("=", low, top); add("=", top, back);
+  }
+  for (const w of [0.45, 0.7, 1]) { add("/", line(w / 2, -0.5, -w / 2, 0.5)); add("/", line(-w / 2, 0.5, w / 2, -0.5)); }
+  add("-", line(-0.5, 0, 0.5, 0)); add("-", line(0.5, 0, -0.5, 0)); add("-", line(-0.5, 0.06, 0.5, -0.06)); add("-", line(-0.5, -0.06, 0.5, 0.06));
+  for (const w of [0.7, 1]) for (const flip of [false, true]) {
+    const a = line(-w / 2, -0.5, w / 2, 0.5), b = flip ? line(w / 2, -0.5, -w / 2, 0.5) : line(-w / 2, 0.5, w / 2, -0.5);
+    add("×", a, b); add("×", b, a);
+  }
+  return out;
+}
+
+export interface ReadSign {
+  readonly sign: string;
+  /** Which strokes, by their place in the list given. */
+  readonly strokes: readonly number[];
+  /** Other readings, closest first. */
+  readonly others: readonly string[];
+  /** Another reading was nearly as close. */
+  readonly unsure: boolean;
+}
+
+const isDigit = (s: string) => s >= "0" && s <= "9";
+type Kind = "start" | "digit" | "dot" | "op" | "minus" | "open" | "close" | "equals";
+const kindOf = (s: string): Kind => isDigit(s) ? "digit" : s === "." ? "dot" : s === "-" ? "minus" : s === "(" ? "open" : s === ")" ? "close" : s === "=" ? "equals" : "op";
+const AFTER: Record<Kind, readonly Kind[]> = {
+  start: ["digit", "dot", "minus", "open"],
+  digit: ["digit", "dot", "op", "minus", "open", "close", "equals"],
+  dot: ["digit"], // 1.2.3 is caught when the sum is worked out
+  op: ["digit", "dot", "minus", "open"],
+  minus: ["digit", "dot", "open"],
+  open: ["digit", "dot", "minus", "open"],
+  close: ["op", "minus", "open", "close", "equals"],
+  equals: [],
+};
+
+/**
+ * One line of math that ends in "=", sign by sign from left to right, or null when it isn't one.
+ * Every way to divide the strokes into symbols is weighed, and only readings that make sense
+ * as a sum count: "1 + + 2 =" never does.
+ */
+export function readLine(strokes: readonly Path[], samples: readonly Sample[]): ReadSign[] | null {
+  const n = strokes.length;
+  if (n < 3 || n > MAX_STROKES) return null;
+  const order = strokes.map((_s, i) => i);
+  const boxes = strokes.map((s) => boxOf([s]));
+  const mid = (i: number) => (boxes[i].x0 + boxes[i].x1) / 2;
+  order.sort((a, b) => mid(a) - mid(b));
+  const tall = boxes.map((b) => b.y1 - b.y0).sort((a, b) => b - a);
+  // How tall her numbers are: brackets and long strokes may be taller.
+  const H = tall[Math.min(tall.length - 1, Math.floor(tall.length * 0.25))];
+  if (!(H > 0)) return null;
+  const wholeBox = boxOf(strokes);
+  const middle = (() => {
+    const big = boxes.filter((b) => b.y1 - b.y0 >= 0.5 * H).map((b) => (b.y0 + b.y1) / 2).sort((a, b) => a - b);
+    return big.length ? big[big.length >> 1] : (wholeBox.y0 + wholeBox.y1) / 2;
+  })();
+
+  const small = (i: number) => Math.max(boxes[i].x1 - boxes[i].x0, boxes[i].y1 - boxes[i].y0) < 0.24 * H;
+
+  interface Group { ids: number[]; box: Box; signs: [string, number][] }
+  const group = (from: number, to: number): Group | null => {
+    // Strokes of one symbol are compared in the order they were written.
+    const ids = order.slice(from, to).sort((a, b) => a - b);
+    for (let i = from + 1; i < to; i++) {
+      const before = Math.max(...order.slice(from, i).map((k) => boxes[k].x1));
+      if (boxes[order[i]].x0 - before > 0.2 * H) return null;
+    }
+    // A dot is a sign by itself, or one of the two of a ÷ with its line between them.
+    const dots = ids.filter((i) => small(i)), bar = boxes[ids.find((i) => !small(i)) ?? ids[0]];
+    const divide = ids.length === 3 && dots.length === 2 && dots.some((i) => boxes[i].y1 <= bar.y0 + 0.05 * H) && dots.some((i) => boxes[i].y0 >= bar.y1 - 0.05 * H);
+    if (ids.length > 1 && dots.length && !divide) return null;
+    const paths = ids.map((i) => strokes[i]), box = boxOf(paths);
+    const w = box.x1 - box.x0, h = box.y1 - box.y0, y = (box.y0 + box.y1) / 2;
+    if (w > 2 * H || h > 2.2 * H) return null;
+    if (Math.max(w, h) < 0.24 * H) return ids.length === 1 && y > middle + 0.1 * H ? { ids, box, signs: [[".", 0.02]] } : null;
+    if (divide) return { ids, box, signs: [["÷", 0.02]] };
+    const signs = nearest(shapeOf(paths), samples, (s) => {
+      if (isDigit(s)) return h >= 0.5 * H && Math.abs(y - middle) < 0.45 * H;
+      if (s === "(" || s === ")") return h >= 0.6 * H && w < 0.7 * h;
+      if (s === "/") return h >= 0.5 * H;
+      if (s === "-") return h < 0.5 * w && Math.abs(y - middle) < 0.5 * H;
+      if (s === "=") return ids.length === 2 && h < 1.1 * w && Math.abs(y - middle) < 0.5 * H;
+      return ids.length === 2 || s === "×";
+    }).slice(0, 5);
+    return signs.length ? { ids, box, signs } : null;
+  };
+
+  interface Step { cost: number; group?: Group; sign?: string; from?: Step; depth: number; ops: number; kind: Kind }
+  // The best way to read the first `i` strokes, for each kind of last sign, open brackets and whether there was a sign to work out.
+  const ways: Map<string, Step>[] = Array.from({ length: n + 1 }, () => new Map());
+  ways[0].set("start", { cost: 0, depth: 0, ops: 0, kind: "start" });
+  for (let i = 0; i < n; i++) {
+    if (!ways[i].size) continue;
+    for (let j = i + 1; j <= Math.min(n, i + MAX_PARTS); j++) {
+      const g = group(i, j);
+      if (!g) continue;
+      for (const step of ways[i].values()) {
+        const last = step.group?.box;
+        // Two symbols don't sit on top of each other.
+        const over = last ? Math.max(0, last.x1 - g.box.x0) / Math.max(1e-6, Math.min(last.x1 - last.x0, g.box.x1 - g.box.x0, H)) : 0;
+        for (const [sign, d] of g.signs) {
+          const kind = kindOf(sign);
+          if (!AFTER[step.kind].includes(kind) || (kind === "equals" && (j < n || step.depth || !step.ops))) continue;
+          const depth = step.depth + (kind === "open" ? 1 : kind === "close" ? -1 : 0);
+          if (depth < 0) continue;
+          const ops = step.ops || kind === "op" || (kind === "minus" && step.kind !== "start") ? 1 : 0;
+          const cost = step.cost + d * (j - i) + SPLIT + OVER * Math.min(1, over);
+          const key = `${kind} ${depth} ${ops}`, known = ways[j].get(key);
+          if (!known || cost < known.cost) ways[j].set(key, { cost, group: g, sign, from: step, depth, ops, kind });
+        }
+      }
+    }
+  }
+  const end = [...ways[n].values()].find((s) => s.kind === "equals");
+  if (!end) return null;
+  const out: ReadSign[] = [];
+  for (let s: Step | undefined = end; s?.group; s = s.from) {
+    const { group: g, sign } = s, mine = g.signs.find((x) => x[0] === sign)![1];
+    const others = g.signs.filter((x) => x[0] !== sign);
+    // A drawing, a sign Whitey doesn't know, or one that only makes sense here as something it doesn't look like.
+    if (mine > 0.3 || mine > 0.06 + 2 * g.signs[0][1]) return null;
+    out.unshift({ sign: sign!, strokes: g.ids, others: others.map((x) => x[0]), unsure: others.some((x) => x[1] < mine * 1.2) });
+  }
+  return out;
+}
+
+/** A shape's places as whole numbers from -127 to 127, to save. */
+export const packShape = (shape: Float32Array): number[] =>
+  Array.from({ length: POINTS * 2 }, (_v, i) => Math.round(Math.max(-1, Math.min(1, shape[(i >> 1) * 4 + (i % 2)])) * 127));
+export function unpackShape(packed: ArrayLike<number>): Float32Array {
+  const shape = new Float32Array(POINTS * 4);
+  for (let i = 0; i < POINTS * 2; i++) shape[(i >> 1) * 4 + (i % 2)] = packed[i] / 127;
+  return turned(shape);
+}
+
+/** The samples that come with Whitey (src/assets/sums): a sign and a shape each, a byte per number. */
+export function unpackSamples(file: { signs: string; shapes: string }): Sample[] {
+  const bytes = Int8Array.from(atob(file.shapes), (c) => c.charCodeAt(0));
+  return [...file.signs].map((sign, i) => ({ sign, shape: unpackShape(bytes.subarray(i * POINTS * 2, (i + 1) * POINTS * 2)) }));
+}

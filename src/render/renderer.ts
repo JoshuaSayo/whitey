@@ -796,6 +796,18 @@ export class Renderer {
     return Math.max(fontSize, Math.min(maxW, Math.ceil(widest + fontSize * 0.1)));
   }
 
+  /** Where a number stands in a line of text of size 100: its top and bottom from the top of the box. */
+  digitBox(look: TextLook): { top: number; bottom: number } {
+    const ctx = this.measureCtx, over = (100 * TEXT_LINE - 100) / 2;
+    const hand = handText(ctx, { text: "0", fontSize: 100, ...look } as TextItem);
+    ctx.font = textFont(100, look);
+    const was = ctx.textBaseline;
+    ctx.textBaseline = hand ? "alphabetic" : "top";
+    const m = ctx.measureText("0"), line = over + (hand ? (ASCENT / EM) * 100 : 0);
+    ctx.textBaseline = was;
+    return { top: line - m.actualBoundingBoxAscent, bottom: line + m.actualBoundingBoxDescent };
+  }
+
   /** A loaded font can change line breaks without an edit. Keep plain text's
    * rotated top edge in place. Balloon text grows around its centre. */
   measuredText(t: TextItem): TextItem {

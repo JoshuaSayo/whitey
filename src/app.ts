@@ -276,7 +276,10 @@ export class WhiteyApp implements AppActions {
     this.input = new InputController(this.editor, this.renderer, document.getElementById("stage")!, {
       edgeHint: side => this.ui.edges.hint(side),
       tuck: (card,side) => this.ui.edges.tuck(card,side),
-      drew: id => this.ui.penCells.drew(id),
+      drew: id => {
+        this.ui.penCells.drew(id);
+        this.ui.penSums.drew(id);
+      },
       offerInkGesture: id => offerInkGesture(this.ui, this.editor, id),
       offerContinuation: id => offerContinuation(this.ui, this.editor, id, () => this.fonts.newTextFont()),
       editNote: (id, at) => this.ui.editNote(id, at),
