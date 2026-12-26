@@ -4,6 +4,7 @@ import { frameItems, frameMembers, isBoardFrame, makeFrame } from "../model/boar
 import { aidProjector, mirrorInk, type Ruler } from "../model/aids";
 import { bindPanel, captureInPanel, withContents } from "../model/masks";
 import { matchesFilter, penButton, pressure, type QuickAction } from "../model/pen-controls";
+import { fillAt } from "../render/fill";
 import { panBy, pinchView, screenToWorld, visibleWorldRect, zoomAt } from "./camera";
 import type { Editor } from "./editor";
 import { toggleCheck } from "../model/checklist";
@@ -111,7 +112,8 @@ type Gesture =
   | { kind: "shape"; start: Vec; shape: ShapeItem }
   | { kind: "note"; start: Vec }
   | { kind: "text"; start: Vec }
-  | { kind: "picture"; start: Vec };
+  | { kind: "picture"; start: Vec }
+  | { kind: "fill"; start: Vec };
 
 export interface InputCallbacks {
   quick(x: number, y: number): void;
@@ -344,7 +346,7 @@ export class InputController {
     if (focused instanceof HTMLInputElement && (focused.type === "checkbox" || focused.type === "range")) focused.blur();
 
     // The eyedropper takes the next tap (a pan with the middle button or Space still pans).
-    const pick = this.picker ?? (e.altKey && ["pen", "highlighter", "shape"].includes(ed.tool) ? this.cb.pickColor : null);
+    const pick = this.picker ?? (e.altKey && ["pen", "highlighter", "shape", "fill"].includes(ed.tool) ? this.cb.pickColor : null);
     if (pick && e.button === 0 && !this.spaceHeld && !isPenEraser && !ed.presenting && !ed.editingNoteId) {
       this.pickNext(null);
       pick(this.world(e), sx, sy);
@@ -514,6 +516,8 @@ export class InputController {
         return { kind: "text", start: p };
       case "picture":
         return { kind: "picture", start: p };
+      case "fill":
+        return { kind: "fill", start: p };
       case "lasso":
         return this.selectGesture(e, p, sx, sy);
       default:
@@ -1096,6 +1100,7 @@ export class InputController {
       case "note":
       case "text":
       case "picture":
+      case "fill":
       case "pinch":
         break;
     }
@@ -1352,6 +1357,13 @@ export class InputController {
       case "picture":
         if (!cancelled) this.cb.placePicture(g.start);
         break;
+      case "fill": {
+        if (cancelled) break;
+        const res = fillAt(this.renderer, ed.items, ed.interactionItems, ed.view, ed.viewportW, ed.viewportH, g.start, ed.color);
+        if ("problem" in res) this.cb.toast?.(res.problem);
+        else ed.commit(res.items, "Fill");
+        break;
+      }
       case "point":
         this.cb.point(cancelled ? "cancel" : "end", e?.clientX ?? 0, e?.clientY ?? 0);
         break;

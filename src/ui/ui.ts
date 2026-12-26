@@ -470,6 +470,7 @@ export class WhiteyUI {
     });
     this.toolButtons.set("eraser", this.eraserBtn);
     put("eraser", this.eraserBtn);
+    toolBtn("fill", "bucket", "Fill bucket: tap inside a drawing to color it", "kb:fill");
     // Select: a freeform lasso or a rectangle; a second tap offers the other one.
     this.lassoBtn = button("lasso", "Lasso select", "kb:lasso", () => {
       if (ed.tool === "lasso") this.showSelectMenu();
@@ -976,7 +977,7 @@ export class WhiteyUI {
   showMoreSheet(): void {
     const ed = this.editor;
     this.sheet("more", "More tools", (p) => {
-      const icon = (id: string): IconName => (id === "shape" ? ed.shapeKind : (id as IconName));
+      const icon = (id: string): IconName => (id === "shape" ? ed.shapeKind : id === "fill" ? "bucket" : (id as IconName));
       const tools = moreTools(this.layout).map((id) =>
         id === "background"
           ? this.tile("background", itemInfo(id)!.label, () => {
@@ -1132,7 +1133,7 @@ export class WhiteyUI {
       this.customSwatch.setAttribute("aria-label", `${name}, picked color`);
       this.customSwatch.setAttribute("aria-pressed", "true");
     }
-    const inkTool = ed.tool !== "highlighter" && ed.tool !== "note";
+    const inkTool = ed.tool !== "highlighter" && ed.tool !== "note" && ed.tool !== "fill";
     this.dashBtn.setAttribute("aria-pressed", String(ed.dash && inkTool));
     this.dashBtn.classList.toggle("dim", !inkTool);
     this.dashBtn.dataset.tip = ed.dash ? "Dashed lines: on (pen, lines, arrows and shapes)" : "Dashed lines: off (pen, lines, arrows and shapes)";
@@ -2030,7 +2031,7 @@ export class WhiteyUI {
     const on = ed.toggleDash();
     if (!selected) {
       this.actions.onToolPrefsChanged();
-      const where = ed.tool === "highlighter" || ed.tool === "note" ? " (for the pen, lines and shapes)" : "";
+      const where = ed.tool === "highlighter" || ed.tool === "note" || ed.tool === "fill" ? " (for the pen, lines and shapes)" : "";
       const brush = on && ed.tool === "pen" && ed.brush ? ". Brushes stay solid: pick Pen in My pens for dashes" : "";
       this.toast(on ? `Dashed lines on${where}${brush}` : "Dashed lines off", brush ? 3500 : 1600);
     }

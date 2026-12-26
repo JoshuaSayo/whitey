@@ -106,7 +106,7 @@ export interface ShapeItem extends BaseItem {
   frameOrder?: number;
   panel?: PanelStyle;
   type: "shape";
-  /** "free" has the form in `outline` (format 23). It comes from imported drawings, so no tool makes one. */
+  /** "free" has the form in `outline` (format 23). From the fill bucket and imported drawings. */
   kind: ShapeKind | "free";
   outline?: Outline;
   /** Editable text centered inside an ordinary closed shape. */
