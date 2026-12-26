@@ -29,6 +29,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); }
+/* Android's web view goes by this when a touch lands while the page is busy, and took quick strokes for scrolling. Panels that scroll have their own setting. */
+html { touch-action: none; }
 body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: pan-x pan-y; }
 
 #app, #stage { position: fixed; inset: 0; }
