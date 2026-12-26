@@ -147,7 +147,7 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
   #toolbar > .sep { margin-inline: 1px; }
   .btn.tb-fit { display: none; }
 }
-@media (max-width: 1279px), (pointer: coarse) and (max-width: 1600px) {
+@media (max-width: 1279.98px), (pointer: coarse) and (max-width: 1600px) {
   /* Touch screens need bigger buttons, so tablets get the Colors button too. */
   #palette-inline { display: none; }
   #palette-compact { display: flex; }
