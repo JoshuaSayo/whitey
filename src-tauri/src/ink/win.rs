@@ -142,11 +142,22 @@ pub fn recognize(groups: &[Vec<Vec<f32>>]) -> std::result::Result<Vec<Vec<String
     {
         return Err("no handwriting recognizer is installed".into());
     }
-    pick_recognizer(&container).map_err(|e| e.to_string())?;
     let builder = InkStrokeBuilder::new().map_err(|e| e.to_string())?;
     // A line that can't be read (a doodle the recognizer rejects) just has no guesses.
     Ok(groups
         .iter()
-        .map(|g| recognize_line(&container, &builder, g).unwrap_or_default())
+        .map(|g| {
+            // Each line gets a container of its own: one that is still finishing the line
+            // before refuses the next, and Find would never see that line.
+            InkRecognizerContainer::new()
+                .and_then(|c| {
+                    pick_recognizer(&c)?;
+                    recognize_line(&c, &builder, g)
+                })
+                .unwrap_or_else(|e| {
+                    eprintln!("handwriting line not read: {e}");
+                    Vec::new()
+                })
+        })
         .collect())
 }
