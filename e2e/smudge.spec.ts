@@ -223,6 +223,21 @@ test("a smudge survives switching boards right away", async ({ page }) => {
   expect(await smudges(page)).toHaveLength(1);
 });
 
+test("leaving the app while a smudge is being stored still saves it", async ({ page }) => {
+  await open(page, halves);
+  await page.evaluate(() => {
+    // As in a hidden Android web view: no frames, and the usual encoding takes seconds.
+    const later = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (...args) { setTimeout(() => later.apply(this, args), 4000); };
+    window.addEventListener("pointerup", () => setTimeout(() => {
+      Object.defineProperty(document, "visibilityState", { get: () => "hidden" });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, 50));
+  });
+  await drag(page, [[550, 400], [660, 400]]);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("whitey.workspace")!.includes('"smudge"')), { timeout: 900, intervals: [50] }).toBe(true);
+});
+
 test("export as SVG keeps the smudge and the cut", async ({ page }) => {
   await open(page, halves);
   await drag(page, [[550, 400], [660, 400]]);

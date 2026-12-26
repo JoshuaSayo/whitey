@@ -1168,7 +1168,6 @@ export class WhiteyApp implements AppActions {
   private async prepareClose(): Promise<boolean> {
     if (this.switching || this.installingUpdate) return false;
     this.editor.stopGlide();
-    await this.input.settled();
     await this.saveSettingsNow();
     if (await this.flushAll()) return true;
     if (this.switching) return false;
@@ -1187,6 +1186,7 @@ export class WhiteyApp implements AppActions {
   private async flushAll(): Promise<boolean> {
     if (this.switching) return false;
     this.finishEditing();
+    await this.input.settled();
     await this.recording.flush();
     await this.autosaver.flush();
     for (const [id, s] of this.sessions) {
