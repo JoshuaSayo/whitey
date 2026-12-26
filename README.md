@@ -59,6 +59,10 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <a href="https://whitey-app.vercel.app/#episode"><img src="website/media/panel-layouts.jpg" width="720" alt="A comic strip in Whitey: Mt. Fuji in a wide panel, a surprised cat across two slanted panels and an empty row below, with nine ready-made rows to pick from"></a>
 </p>
 
+<p align="center">
+  <a href="https://whitey-app.vercel.app/#episode"><img src="website/media/balloons.jpg" width="720" alt="A comic strip in Whitey with a glowing game window, a dark balloon, two joined balloons and a cat in front of a pattern of hearts, with the balloon picker open"></a>
+</p>
+
 **Hand-drawn shapes** · Turn on Hand-drawn in Shapes for wobbly boxes, arrows and connectors with pencil-style shading and handwritten labels. Every shape is drawn a little differently.
 
 <p align="center">

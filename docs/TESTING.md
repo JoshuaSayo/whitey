@@ -1,6 +1,6 @@
 # Testing
 
-## Unreleased · Speech bubbles, shifting colors and repeating a pattern · 2026-12-26
+## Whitey 0.2.18 · Speech bubbles, shifting colors and repeating a pattern · 2026-12-26
 
 - `src/model/lettering.test.ts` checks that words stay inside every new balloon, that new names in a script count only in brackets, and format 25. `src/model/shift.test.ts` covers which colors change and which don't. `src/model/repeat.test.ts` covers rows, staggered rows, the limit, copies that stay independent, and a pattern inside a panel. `e2e/drawing-helpers.spec.ts` drags out a pattern, uses it from the keyboard and inside a panel, cancels it, shifts colors with one Undo, and places, saves and draws the new balloons.
 - **By eye in Chromium on Linux:** every balloon with short and long words, a pattern in the open and in a slanted panel, colors before, during and after shifting, and all three windows at a phone size, upright and sideways.

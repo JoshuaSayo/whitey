@@ -2,11 +2,13 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
-## Unreleased
+## 0.2.18
 
 - Fourteen more speech bubbles, picked after looking at what webtoons and manhwa use: Rounded, Double, Fluffy, Flash, Scream, Shaky, Sad, Phone, Message, System, Dark, Glow, Heart and Ribbon. Open Menu > Comics & replay > Lettering, script & My Stuff and pick one. In a script, write Yuna (phone): Hello?
 - Shift colors together: select as many things as you like, tap Color and choose Shift colors. Slide to turn, soften, brighten or darken all of them at once. One Undo brings the old colors back.
 - Repeat a drawing as a pattern: select it, tap Repeat and drag across the area to fill. Choose Rows or Staggered and how much space goes between. Start the drag inside a comic panel and the pattern stays in that panel.
+- A single speech bubble can be flipped, and Escape and Ctrl+Z work right after you move a slider.
+- On Linux, Whitey can now update with your other apps. See the Linux guide to switch over once.
 - Boards you save with this version need this version or later. Update your other devices before moving boards to them.
 
 ## 0.2.17
