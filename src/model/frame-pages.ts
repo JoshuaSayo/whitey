@@ -22,6 +22,7 @@ function pageBox(f: BoardFrame, items: readonly Item[]) {
   const sheet = items.find(
     (i) =>
       i.type === "image" &&
+      !i.smudge &&
       !i.rot &&
       Math.abs(i.x - minX - 12) < 0.1 &&
       Math.abs(i.y - minY - 44) < 0.1 &&

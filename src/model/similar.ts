@@ -8,7 +8,7 @@ export function similarKind(it: Item): string | undefined {
   switch (it.type) {
     case "note": return it.topic ? "Mind map topics" : "Sticky notes";
     case "stroke": return it.highlight ? "Highlighter marks" : "Pen strokes";
-    case "image": return "Pictures";
+    case "image": return it.smudge ? "Smudges" : "Pictures";
     case "link": return "Link cards";
     case "table": return "Tables";
     case "pose": return it.pose.kind === "hand" ? "Hand guides" : "Body guides";

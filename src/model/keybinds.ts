@@ -41,6 +41,8 @@ export const KEY_ACTIONS: readonly KeyActionDef[] = [
   { id: "pen2", label: "My pen 2", group: "tools", defaults: ["2"] },
   { id: "pen3", label: "My pen 3", group: "tools", defaults: ["3"] },
   { id: "eraser", label: "Eraser", group: "tools", defaults: ["E"] },
+  { id: "fill", label: "Fill bucket", group: "tools", defaults: ["G"] },
+  { id: "smudge", label: "Smudge", group: "tools", defaults: ["J"] },
   { id: "lasso", label: "Lasso select (draw around)", group: "tools", defaults: ["L"] },
   { id: "rectSelect", label: "Rectangle select (drag a box)", group: "tools", defaults: ["S"] },
   { id: "hand", label: "Hand (move around)", group: "tools", defaults: ["H"] },

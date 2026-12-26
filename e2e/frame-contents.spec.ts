@@ -14,7 +14,7 @@ async function start(page: Page, mobile = false) {
       id, type: "stroke", points: [210, y, .5, 450, y, .5], color, width: 14, pressure: false, frameId,
     });
     localStorage.setItem("whitey.workspace", JSON.stringify({
-      format: "whitey", version: 27, view: { x: 0, y: 0, zoom: 1 },
+      format: "whitey", version: 28, view: { x: 0, y: 0, zoom: 1 },
       meta: { created: "2026-12-01T00:00:00.000Z", modified: "2026-12-01T00:00:00.000Z", app: "0.2.2" },
       items: [
         frame("A"), frame("B"), ink("attached", 180, "#333333", "A"),

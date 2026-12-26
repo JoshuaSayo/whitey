@@ -7,7 +7,7 @@ const font = readFileSync("e2e/fixtures/test-font.ttf");
 const hash = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 const pic = hash(picture) + ".png", type = hash(font) + ".ttf";
 const note = (id: string, text: string, more = {}) => ({ id, type: "note", x: 100, y: 130, w: 165, h: 120, fontSize: 18, color: "#ffd960", text, ...more });
-const doc = (items: object[], more = {}) => ({ format: "whitey", version: 27, items, view: { x: 0, y: 0, zoom: 1 }, ...more });
+const doc = (items: object[], more = {}) => ({ format: "whitey", version: 28, items, view: { x: 0, y: 0, zoom: 1 }, ...more });
 const button = (p: Page, name: string | RegExp) => p.getByRole("button", { name, exact: true });
 const sheet = (p: Page) => p.locator(".archive");
 const status = (p: Page) => sheet(p).locator("[role=status]");

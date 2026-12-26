@@ -140,7 +140,7 @@ export function itemLabel(it: Item): string {
     }
     case "pose": return poseName(it.pose)+(it.pose.include?" · Pose":" · Guide");
     case "image":
-      return "Image";
+      return it.smudge ? "Smudge" : "Image";
     case "link": {
       const title = it.title.trim().replace(/\s+/g, " ");
       return `Link: ${title.length > 28 ? `${title.slice(0, 27)}…` : title}`;

@@ -3,6 +3,7 @@ import { cleanSketch } from "./sketch";
 import { cleanOutline } from "./outline-shape";
 import { cleanTable } from "./table";
 import { cleanBrush } from "./brushes";
+import { cleanCut, cleanCuts } from "./cut";
 import { isBoardId } from "./tabs";
 import { readPose } from "./pose";
 import { readLetter } from "./lettering";
@@ -19,6 +20,7 @@ import {
   DOC_FORMAT,
   DOC_VERSION,
   type BoardLook,
+  type Cut,
   type HandLook,
   type Item,
   type PaperColor,
@@ -116,6 +118,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   25: (doc) => ({ ...doc, version: 26 }),
   // 26 → 27 only added equations. Existing text is unchanged.
   26: (doc) => ({ ...doc, version: 27 }),
+  // 27 → 28 only added smudges. Existing drawings and pictures are unchanged.
+  27: (doc) => ({ ...doc, version: 28 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -206,8 +210,10 @@ export function sanitizeItem(raw: any): Item | null {
     (target?.kind === "frame" || target?.kind === "spot") && typeof target.id === "string" && target.id && target.id.length <= 256
       && (target.board === undefined || isBoardId(target.board))
     ? { kind: target.kind, id: target.id, ...(target.board ? { board: target.board } : {}) } : undefined;
+  const cut = ["stroke", "shape", "image"].includes(raw.type) && !frame ? cleanCuts(raw.cut) : undefined;
   const base = {
     id: raw.id as string,
+    ...(cut ? { cut } : {}),
     ...(groupId && !frame ? { groupId } : {}),
     ...(jump ? { jump } : {}),
     ...(!frame && typeof raw.frameId === "string" && raw.frameId ? {frameId: raw.frameId as string} : {}),
@@ -298,11 +304,13 @@ export function sanitizeItem(raw: any): Item | null {
       const opacity = sanitizeOpacity(raw.opacity);
       const crop = cleanCrop(raw.crop);
       if (raw.crop && !crop) return null;
+      const smudge = cleanCut(raw.smudge);
       return {
         ...base,
         type: "image",
         ...cardFields(raw),
         ...(crop ? { crop } : {}),
+        ...(smudge ? { smudge } : {}),
         x: raw.x,
         y: raw.y,
         w: raw.w,
@@ -445,7 +453,10 @@ const round = (n: number, places: number) => {
  * `assets` (name → base64) embeds pictures and `fonts` her font files, for board files meant to travel.
  */
 export function serializeDocument(doc: WhiteyDocument, now = new Date(), assets?: Record<string, string>, fonts?: Record<string, string>): string {
+  const short = (cut: Cut): Cut => cut.map((l) => l.map((v) => round(v, 3)));
   const items = doc.items.map((it) => {
+    if (it.cut) it = { ...it, cut: it.cut.map(short) };
+    if (it.type === "image" && it.smudge) it = { ...it, smudge: short(it.smudge) };
     if (it.type === "stroke") {
       const pts = it.points.map((v, i) => (i % 3 === 2 ? round(v, 3) : round(v, 2)));
       return { ...it, points: pts };

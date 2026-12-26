@@ -832,6 +832,7 @@ export class WhiteyApp implements AppActions {
     const id = this.tabs.active;
     this.editor.stopGlide();
     this.ui.commitNoteEdit();
+    await this.input.settled();
     this.input.cancel();
     this.recording.pause();
     this.ui.closePopover();
@@ -1167,6 +1168,7 @@ export class WhiteyApp implements AppActions {
   private async prepareClose(): Promise<boolean> {
     if (this.switching || this.installingUpdate) return false;
     this.editor.stopGlide();
+    await this.input.settled();
     await this.saveSettingsNow();
     if (await this.flushAll()) return true;
     if (this.switching) return false;
@@ -2643,7 +2645,7 @@ export class WhiteyApp implements AppActions {
   private applyToolSettings(): void {
     const s = this.settings;
     const ed = this.editor;
-    const tools: Tool[] = ["pen", "highlighter", "eraser", "lasso", "hand", "shape", "note"];
+    const tools: Tool[] = ["pen", "highlighter", "eraser", "fill", "smudge", "lasso", "hand", "shape", "note"];
     const size = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < PEN_WIDTHS.length;
     if (s.tool && tools.includes(s.tool as Tool)) ed.tool = s.tool as Tool;
     // Any color is fine now: palettes and the eyedropper reach every color.

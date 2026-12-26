@@ -107,7 +107,7 @@ describe("toolbar layout", () => {
   });
 
   it("lists the tools that aren't in the dock for More", () => {
-    expect(moreTools(defaultToolbar())).toEqual(["background", "hand", "shape", "note", "text", "picture"]);
-    expect(moreTools({ ...defaultToolbar(), dock: ["note", "add"] })).toEqual(["background", "pen", "highlighter", "eraser", "lasso", "hand", "shape", "text", "picture"]);
+    expect(moreTools(defaultToolbar())).toEqual(["background", "fill", "smudge", "hand", "shape", "note", "text", "picture"]);
+    expect(moreTools({ ...defaultToolbar(), dock: ["note", "add"] })).toEqual(["background", "pen", "highlighter", "eraser", "fill", "smudge", "lasso", "hand", "shape", "text", "picture"]);
   });
 });

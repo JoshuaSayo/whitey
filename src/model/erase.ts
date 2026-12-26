@@ -88,7 +88,8 @@ export type EraserMode = "precise" | "whole";
  * Apply one eraser dab to the item list. Strokes are cut ("precise") or removed
  * entirely ("whole"); shapes are removed when the eraser touches their outline.
  * Sticky notes are never erased (delete them with the selection tools instead),
- * so a note cannot vanish by brushing across it. Hidden and locked layers are left alone.
+ * so a note cannot vanish by brushing across it. A shape that is only color (from the fill bucket)
+ * stays when ink is cut, and goes when "whole" touches the color. Hidden and locked layers are left alone.
  * Returns the same array instance when nothing changed.
  */
 export function eraseAt(items: readonly Item[], c: Vec, r: number, mode: EraserMode, protectedIds?: ReadonlySet<string>): readonly Item[] {
@@ -114,7 +115,10 @@ export function eraseAt(items: readonly Item[], c: Vec, r: number, mode: EraserM
         out.push(...res);
       }
     } else if (it.type === "shape") {
-      if (hitTest(it.fill || it.paint ? { ...it, fill: false, paint: undefined } : it, c, r)) changed = true;
+      if (it.paint && !it.width) {
+        if (mode === "whole" && hitTest(it, c, r)) changed = true;
+        else out.push(it);
+      } else if (hitTest(it.fill || it.paint ? { ...it, fill: false, paint: undefined } : it, c, r)) changed = true;
       else out.push(it);
     } else out.push(it);
   }

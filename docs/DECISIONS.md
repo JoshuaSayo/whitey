@@ -1033,3 +1033,33 @@ Josh asked for handwritten calculation without AI. Whitey reads a sum that ends 
 - **Copying gives `$$ … $$`**, which Obsidian reads.
 - **An equation keeps its proportions**, because it has no lines to wrap. Bold, fonts and highlights don't apply.
 - **Not included:** turning handwriting into LaTeX, chemistry, numbered equations and own macros.
+
+## D134. Fill bucket (2026-12-26)
+
+Tap inside a drawing to color that part.
+
+- **The color is an ordinary shape without a line** (`kind: "free"`, `width: 0`, `paint`), under the ink. Undo, saving, exports, Layers and recoloring work without new code, and the format stays at 27.
+- **It looks at what is drawn.** The lines go into a grid of at most 400,000 cells, and the search spreads from the tap. An area that takes up a part of the screen is searched again with smaller cells. Four million cells took two seconds on a PC.
+- **Lines are shared.** Each cell of a line goes to the nearer side, so there is no bare rim, and two colors meet under the middle of a line. The same rule ends the color in the middle of a gap.
+- **Gaps:** when the color would run out, openings of 4, 7, 11, 16 and 24 screen pixels are closed in turn, the smallest that works. Up to 11 pixels an opening also separates two closed areas, such as a head and an ear or a sun in the sky, if both are clearly wider than the opening. Otherwise coloring one would color the other too. This holds only beside a loose line, one with the same area on both sides, as at the ends of an opening. Between two closed things, such as circles close together, the color goes through.
+- **Nothing gets covered.** The color goes under everything, except what lies beneath the tapped spot and would hide it. On a sticky note or picture it goes on top only inside lines drawn there.
+- **Tapping a color again changes it.** A closed shape with nothing beneath it takes the color itself, so they move together.
+- **Panels and frames:** a comic panel's edge closes the area and the color belongs to the panel. An empty panel gets a background. Board frames don't count, so an empty one isn't filled.
+- **Locked:** locked shapes keep their color, and locked line art can be colored under.
+- **Eraser:** Precise leaves color without a line alone, because cutting a bit of ink would delete it all. Whole strokes removes it. This includes such shapes from Excalidraw.
+- **Toolbar:** buttons are narrower in windows up to 1840 pixels, so everything still fits in one row (5 pixels since D135).
+- **Not included:** gradients, patterns, a gap setting, filling by dragging, and coloring inside pictures.
+
+## D135. Smudge tool (2026-12-26)
+
+Drag over ink and color to blend them, like a finger over wet paint. It works on pen lines, highlighter, shapes and the fill bucket's color alike.
+
+- **The smudged part becomes a picture.** A smear has no outline or line width, so it can't stay a line. When she lifts, the 4-pixel cells that changed are stored as a PNG item (`smudge` holds their outline) and cut out of the lines and shapes they came from (`cut`). The rest stays a line or shape: sharp at any zoom and editable. Turning whole lines into pictures would have made all of them soft.
+- **Saved format 28** adds `cut` and `smudge`. Older versions would show the lines under the smear, so they refuse the board.
+- **Smudges in the same spot become one picture,** up to 4,096 pixels a side. Cells lie on a grid shared by the whole board, so cuts add up without slivers.
+- **What stays sharp:** text, sticky notes, pictures, tables, connectors and everything locked. Lock the line art to blend only the color under it. Things in different comic panels don't mix.
+- **The color runs out** after about three widths of the tool with a mouse or finger. A pen carries it farther when pressed harder. There is no setting for this yet.
+- **Storing takes a moment,** so undo waits for it, and a quick next drag starts once the last one is stored. Switching boards and closing wait too.
+- **Eraser:** Precise rubs the smear out where it passes. Whole strokes removes the whole smear.
+- **Bucket:** smudged lines still close an area. A tap on a solid smear explains that it has to be rubbed out first, because its pixels have no single color to change.
+- **Key and place:** J, after the bucket. On a phone it is under More. Toolbar buttons are 5 pixels narrower in windows up to 1840 pixels instead of 3, and a toolbar down the side has room for one more.

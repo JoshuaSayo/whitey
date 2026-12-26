@@ -27,6 +27,8 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
     pen2: () => editor.useFavorite(1),
     pen3: () => editor.useFavorite(2),
     eraser: () => editor.setTool("eraser"),
+    fill: () => editor.setTool("fill"),
+    smudge: () => editor.setTool("smudge"),
     lasso: () => ui.pickSelect(false),
     rectSelect: () => ui.pickSelect(true),
     hand: () => editor.setTool("hand"),

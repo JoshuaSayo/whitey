@@ -40,7 +40,12 @@ export function isHidden(item: Item): boolean {
 
 export interface BoardJump { kind: "frame" | "spot"; id: string; board?: string }
 
+/** Closed outlines as flat [x, y, x, y, …] lists in board units. Where they overlap, the inner one is a hole. */
+export type Cut = readonly (readonly number[])[];
+
 interface BaseItem {
+  /** Parts that aren't drawn, because a smudge has taken their place (format 28). */
+  cut?: readonly Cut[];
   frameId?: string;
   jump?: BoardJump;
   panelId?: string;
@@ -106,7 +111,7 @@ export interface ShapeItem extends BaseItem {
   frameOrder?: number;
   panel?: PanelStyle;
   type: "shape";
-  /** "free" has the form in `outline` (format 23). It comes from imported drawings, so no tool makes one. */
+  /** "free" has the form in `outline` (format 23). From the fill bucket and imported drawings. */
   kind: ShapeKind | "free";
   outline?: Outline;
   /** Editable text centered inside an ordinary closed shape. */
@@ -182,6 +187,8 @@ export interface ImageItem extends BaseItem {
   w: number;
   h: number;
   src: string;
+  /** Made by the smudge tool: the part of the board this picture took over from the drawing (format 28). */
+  smudge?: Cut;
   /** Turn in radians around the center. */
   rot?: number;
   /** Mirrored left to right / upside down (format 7). Applied before the turn. */
@@ -391,7 +398,8 @@ export const DOC_FORMAT = "whitey";
 /** 24 adds the look of text in a handwriting font. */
 /** 25 adds more speech bubbles. */
 /** 26 adds styles on part of a text box. */
-export const DOC_VERSION = 27;
+/** 28 adds smudges, and the parts they cut out of a drawing. */
+export const DOC_VERSION = 28;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

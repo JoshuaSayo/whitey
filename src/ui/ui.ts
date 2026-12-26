@@ -23,7 +23,7 @@ import "./pen.css";
 import { filters, type LassoFilter } from "../model/pen-controls";
 import { MapTools } from "./mindmap";
 import { TableTools } from "./table";
-import { ERASER_SIZES, HIGHLIGHTER_WIDTHS, OPACITY_STEPS, PEN_WIDTHS, type Editor, type Tool } from "../editor/editor";
+import { SMUDGE_SIZES, ERASER_SIZES, HIGHLIGHTER_WIDTHS, OPACITY_STEPS, PEN_WIDTHS, type Editor, type Tool } from "../editor/editor";
 import { MAX_COLORS, NOTE_PAPERS, addColor, colorAt, describeColor, noteTint, updatePalette, type Palette } from "../model/palettes";
 import { colors } from "./colors";
 import { PATTERNS, PAPER_COLORS } from "../model/document";
@@ -470,6 +470,8 @@ export class WhiteyUI {
     });
     this.toolButtons.set("eraser", this.eraserBtn);
     put("eraser", this.eraserBtn);
+    toolBtn("fill", "bucket", "Fill bucket: tap inside a drawing to color it", "kb:fill");
+    toolBtn("smudge", "smudge", "Smudge: drag over lines and color to blend them", "kb:smudge");
     // Select: a freeform lasso or a rectangle; a second tap offers the other one.
     this.lassoBtn = button("lasso", "Lasso select", "kb:lasso", () => {
       if (ed.tool === "lasso") this.showSelectMenu();
@@ -976,7 +978,7 @@ export class WhiteyUI {
   showMoreSheet(): void {
     const ed = this.editor;
     this.sheet("more", "More tools", (p) => {
-      const icon = (id: string): IconName => (id === "shape" ? ed.shapeKind : (id as IconName));
+      const icon = (id: string): IconName => (id === "shape" ? ed.shapeKind : id === "fill" ? "bucket" : (id as IconName));
       const tools = moreTools(this.layout).map((id) =>
         id === "background"
           ? this.tile("background", itemInfo(id)!.label, () => {
@@ -1048,7 +1050,7 @@ export class WhiteyUI {
       this.toastBox.querySelectorAll(".connector-hint").forEach(hint => hint.remove());
       if (!this.isPhone() || !this.layout.fade) return;
       const t = this.editor.tool;
-      if (t !== "pen" && t !== "highlighter" && t !== "eraser" && t !== "shape") return;
+      if (t !== "pen" && t !== "highlighter" && t !== "eraser" && t !== "smudge" && t !== "shape") return;
       if (e.pointerType === "touch" && !this.actions.fingerDraws()) return;
       if (timer) clearTimeout(timer);
       root.dataset.drawing = "true";
@@ -1087,7 +1089,7 @@ export class WhiteyUI {
       b.type = "button";
       b.className = "btn width-btn";
       b.dataset.width = String(i);
-      b.dataset.tip = `${names[i]} (pen ${w}px, highlighter ${HIGHLIGHTER_WIDTHS[i]}px, eraser ${ERASER_SIZES[i]}px)`;
+      b.dataset.tip = `${names[i]} (pen ${w}px, highlighter ${HIGHLIGHTER_WIDTHS[i]}px, eraser ${ERASER_SIZES[i]}px, smudge ${SMUDGE_SIZES[i]}px)`;
       b.dataset.key = i === 0 ? "[" : i === 2 ? "]" : "";
       b.setAttribute("aria-label", `${names[i]} size`);
       const d = Math.max(4, w * 1.5 + 2);
@@ -1132,7 +1134,7 @@ export class WhiteyUI {
       this.customSwatch.setAttribute("aria-label", `${name}, picked color`);
       this.customSwatch.setAttribute("aria-pressed", "true");
     }
-    const inkTool = ed.tool !== "highlighter" && ed.tool !== "note";
+    const inkTool = ed.tool !== "highlighter" && ed.tool !== "note" && ed.tool !== "fill" && ed.tool !== "smudge";
     this.dashBtn.setAttribute("aria-pressed", String(ed.dash && inkTool));
     this.dashBtn.classList.toggle("dim", !inkTool);
     this.dashBtn.dataset.tip = ed.dash ? "Dashed lines: on (pen, lines, arrows and shapes)" : "Dashed lines: off (pen, lines, arrows and shapes)";
@@ -2030,7 +2032,7 @@ export class WhiteyUI {
     const on = ed.toggleDash();
     if (!selected) {
       this.actions.onToolPrefsChanged();
-      const where = ed.tool === "highlighter" || ed.tool === "note" ? " (for the pen, lines and shapes)" : "";
+      const where = ed.tool === "highlighter" || ed.tool === "note" || ed.tool === "fill" || ed.tool === "smudge" ? " (for the pen, lines and shapes)" : "";
       const brush = on && ed.tool === "pen" && ed.brush ? ". Brushes stay solid: pick Pen in My pens for dashes" : "";
       this.toast(on ? `Dashed lines on${where}${brush}` : "Dashed lines off", brush ? 3500 : 1600);
     }
