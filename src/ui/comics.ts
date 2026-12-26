@@ -393,9 +393,9 @@ export function openComics(d: StudioDeps, board: string, page: Page, showFolder 
     }
     function packTools(pack?: ReturnType<typeof packsIn>[number]) {
       tools.replaceChildren();
-      // Inside a pack its pictures come first, also on a small phone.
       tools.hidden = !pack;
-      packs.hidden = !!pack;
+      // Inside a folder its things come first, also on a small phone.
+      packs.hidden = !!filter.value;
       if (!pack) return;
       if (pack.groups.length > 1) {
         const groups = document.createElement("select");

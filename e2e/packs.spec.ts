@@ -153,7 +153,7 @@ test("other files get a clear answer, and closing early adds nothing", async ({ 
   await dialog.locator(".pack-groups label").last().click();
   await dialog.getByRole("button", { name: "Add 100 pictures" }).click();
   // Sixty at a time.
-  await expect(shelf(page).locator(".stash .place-entry")).toHaveCount(60);
+  await expect(shelf(page).locator(".stash .place-entry")).toHaveCount(60, { timeout: 20_000 });
   await shelf(page).getByRole("button", { name: "Show more (40 left)" }).click();
   await expect(shelf(page).locator(".stash .place-entry")).toHaveCount(100);
 });

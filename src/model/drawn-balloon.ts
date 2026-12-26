@@ -68,8 +68,17 @@ export function balloonFromLine(points: readonly Vec[], anyGap = false): DrawnBa
 
 export type BalloonSource = StrokeItem | ShapeItem;
 
+const found = new WeakMap<Item, DrawnBalloon | null>();
+
 /** Pen lines and ordinary closed shapes that can become a balloon. Highlighter, panels and frames can't. */
 export function balloonFrom(it: Item): DrawnBalloon | null {
+  // The selection bar asks again each time it is drawn.
+  let balloon = found.get(it);
+  if (balloon === undefined) found.set(it, (balloon = traced(it)));
+  return balloon;
+}
+
+function traced(it: Item): DrawnBalloon | null {
   if (it.type === "stroke") {
     if (it.highlight) return null;
     const points: Vec[] = [];
