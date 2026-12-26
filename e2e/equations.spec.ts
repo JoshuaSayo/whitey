@@ -144,12 +144,13 @@ test("on a phone, an equation comes from Add and the window fits", async ({ brow
 });
 
 test("with a phone on its side and the keyboard open, everything is still in reach", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 800, height: 190 }, hasTouch: true, isMobile: true });
+  const context = await browser.newContext({ viewport: { width: 800, height: 123 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
   await open(page, [], true);
   await page.evaluate(() => (window as any).whitey.ui.equations.add({ x: 0, y: 0 }));
   await field(page).fill(FORMULA);
   for (const part of [field(page), dialog(page).locator(".equation-preview svg"), dialog(page).getByRole("button", { name: "Fraction" }), dialog(page).getByRole("button", { name: "Add", exact: true })])
     await expect(part).toBeInViewport({ ratio: 1 });
+  expect(await dialog(page).evaluate((d) => d.scrollHeight <= d.clientHeight)).toBe(true);
   await context.close();
 });

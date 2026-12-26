@@ -101,7 +101,7 @@ export class PenSums {
       return;
     }
     if (this.timer || ed.items !== items || ed.tool !== "pen" || ed.live.stroke || this.ui.dialog.open) return;
-    const signs = readLine(ink.map(pathOf), [...this.own, ...this.written(), ...samples]);
+    const signs = readLine(ink.map(pathOf), [...this.own, ...this.written(), ...samples], 1 / ed.view.zoom);
     const text = signs && textOf(signs);
     if (!text || !workOut(text)) return;
     this.offer({ ink, signs, text });

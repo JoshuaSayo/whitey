@@ -53,6 +53,12 @@ describe("reading a written sum", () => {
     }
   });
 
+  it("reads tiny, shaky writing", () => {
+    // 24 pixels tall, on whole pixels and up to one off.
+    const shaky = writtenSum("12+5=", 0, 0, 1.5).map((p) => p.map((v, i) => Math.round(v + Math.sin(i * 7.3) * 0.9)));
+    expect(textOf(readLine(shaky, samples, 1)!)).toBe("12+5");
+  });
+
   it("learns from corrections", () => {
     const paths = writtenSum("4+5=", 0, 0);
     // A 4 drawn as a lightning bolt.

@@ -2335,18 +2335,18 @@ dialog:has(.writing) { width: min(540px, calc(100vw - 24px)); max-height: calc(1
 .equation-parts button:hover { background: #e3dcff; }
 .equation .writing-status:empty { display: none; }
 .equation .copy { margin-right: auto; }
-/* A phone on its side with the keyboard open: picture and typing beside each other, buttons in one row. */
+/* A phone on its side with the keyboard open leaves about 120 pixels: picture beside typing, and all buttons in one row. */
 @media (max-height: 340px) {
-  dialog:has(.equation) { width: calc(100vw - 16px); max-width: none; max-height: calc(100dvh - 8px); }
-  .dlg.equation { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; }
+  dialog:has(.equation) { width: calc(100vw - 12px); max-width: none; max-height: calc(100dvh - 4px); }
+  .dlg.equation { display: grid; grid-template: minmax(48px, 64px) auto / 1fr 1fr; gap: 4px 6px; padding: 5px 8px; }
   .equation h2 { display: none; }
-  .equation .equation-preview { height: auto; min-height: 56px; max-height: 76px; }
-  .equation textarea { min-height: 56px; height: 100%; padding: 4px 8px; resize: none; }
-  .equation textarea { grid-area: 1 / 2; }
-  .equation .equation-parts, .equation .writing-status, .equation .actions { grid-column: 1 / -1; }
-  .equation-parts { flex-wrap: nowrap; overflow-x: auto; }
+  .equation .equation-preview { grid-area: 1 / 1; height: auto; padding: 3px; }
+  .equation textarea { grid-area: 1 / 2; min-height: 0; height: 100%; padding: 4px 8px; resize: none; }
+  .equation .writing-status { grid-area: 1 / 1; align-self: end; margin: 2px; padding: 1px 6px; border-radius: 6px; background: var(--surface); }
+  .equation .equation-parts { grid-area: 2 / 1 / 3 / 3; margin-right: 324px; flex-wrap: nowrap; overflow-x: auto; }
   .equation-parts button { flex: none; }
-  .equation .actions { margin: 0; }
+  .equation .actions { grid-area: 2 / 1 / 3 / 3; justify-self: end; align-items: center; width: 316px; margin: 0; }
+  .equation .actions button { padding: 6px 10px; white-space: nowrap; }
 }
 .writing-options { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 2px; }
 .writing-options button {

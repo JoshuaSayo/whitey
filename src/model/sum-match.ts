@@ -18,7 +18,9 @@ const MAX_STROKES = 60;
 /** What each symbol costs, and one that sits over the one before it: a 4 isn't a 2 on a 1. */
 const SPLIT = 0.03, OVER = 0.3;
 /** How far the signs of a sum are from their samples on average, at most. Of 250 simulated sums 4 went past it, and most words do. */
-const WORDS = 0.095;
+const WORDS = 0.095, GRAIN = 1;
+/** How much nearer a letter has to be than the sign. */
+const LETTER = 0.6;
 
 export interface Sample { readonly sign: string; readonly shape: Float32Array; readonly own?: boolean }
 interface Box { x0: number; y0: number; x1: number; y1: number }
@@ -175,6 +177,7 @@ export interface ReadSign {
   readonly unsure: boolean;
 }
 
+const isLetter = (s: string) => s >= "a" && s <= "z";
 const isDigit = (s: string) => s >= "0" && s <= "9";
 type Kind = "start" | "digit" | "dot" | "op" | "minus" | "open" | "close" | "equals";
 const kindOf = (s: string): Kind => isDigit(s) ? "digit" : s === "." ? "dot" : s === "-" ? "minus" : s === "(" ? "open" : s === ")" ? "close" : s === "=" ? "equals" : "op";
@@ -192,11 +195,13 @@ const AFTER: Record<Kind, readonly Kind[]> = {
 /**
  * One line of math that ends in "=", sign by sign from left to right, or null when it isn't one.
  * Every way to divide the strokes into symbols is weighed, and only readings that make sense
- * as a sum count: "1 + + 2 =" never does.
+ * as a sum count: "1 + + 2 =" never does. `grain` is the size of a screen pixel: the shake in
+ * tiny writing is large beside it.
  */
-export function readLine(strokes: readonly Path[], samples: readonly Sample[]): ReadSign[] | null {
+export function readLine(strokes: readonly Path[], all: readonly Sample[], grain = 0): ReadSign[] | null {
   const n = strokes.length;
   if (n < 3 || n > MAX_STROKES) return null;
+  const samples = all.filter((s) => !isLetter(s.sign)), letters = all.filter((s) => isLetter(s.sign));
   const order = strokes.map((_s, i) => i);
   const boxes = strokes.map((s) => boxOf([s]));
   const mid = (i: number) => (boxes[i].x0 + boxes[i].x1) / 2;
@@ -283,11 +288,13 @@ export function readLine(strokes: readonly Path[], samples: readonly Sample[]): 
     const others = g.signs.filter((x) => x[0] !== sign);
     // A drawing, a sign Whitey doesn't know, or one that only makes sense here as something it doesn't look like.
     if (mine > 0.3 || mine > 0.06 + 2 * g.signs[0][1]) return null;
+    // An "e" or an "h" that could pass for a number, but looks much more like a letter.
+    if (nearest(shapeOf(g.ids.map((i) => strokes[i])), letters).some((x) => x[1] < LETTER * mine)) return null;
     far += mine;
     out.unshift({ sign: sign!, strokes: g.ids, others: others.map((x) => x[0]), unsure: others.some((x) => x[1] < mine * 1.2) });
   }
   // One odd sign can be corrected and learned. When all of them are a bit off, these are words.
-  return far / out.length > WORDS ? null : out;
+  return far / out.length > WORDS + GRAIN * (grain / H) ? null : out;
 }
 
 /** A shape's places as whole numbers from -127 to 127, to save. */
