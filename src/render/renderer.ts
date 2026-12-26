@@ -186,11 +186,13 @@ export function strokePath(s: StrokeItem, last = true): Path2D {
 /** Where a line starts and ends in its text. */
 type Range = readonly [from: number, to: number];
 let layoutCache = new WeakMap<TextItem, { ranges: Range[]; lines: string[] }>();
+let pieceCache = new WeakMap<TextItem, StyledLine[]>();
 let noteCache = new WeakMap<NoteItem, ReturnType<typeof layoutNote>>();
 
 /** Forget wrapped lines, e.g. once a font has loaded and the same text measures differently. */
 export function resetTextLayout(): void {
   layoutCache = new WeakMap();
+  pieceCache = new WeakMap();
   noteCache = new WeakMap();
   resetHandLines();
   resetShapeLabels();
@@ -264,9 +266,13 @@ export interface LinePiece extends TextPart {
   readonly width: number;
 }
 
+export interface StyledLine { readonly pieces: readonly LinePiece[]; readonly width: number }
+
 /** The lines of a text box with styled parts, as pieces to draw one by one. */
-export function textPieces(ctx: CanvasRenderingContext2D, t: TextItem): { pieces: LinePiece[]; width: number }[] {
-  return textRanges(ctx, t).map(([from, to]) => {
+export function textPieces(ctx: CanvasRenderingContext2D, t: TextItem): StyledLine[] {
+  const cached = pieceCache.get(t);
+  if (cached) return cached;
+  const lines = textRanges(ctx, t).map(([from, to]) => {
     const pieces: LinePiece[] = [];
     let width = 0;
     for (const run of faceRuns(t, from, to)) {
@@ -278,6 +284,8 @@ export function textPieces(ctx: CanvasRenderingContext2D, t: TextItem): { pieces
     }
     return { pieces, width };
   });
+  pieceCache.set(t, lines);
+  return lines;
 }
 
 /** A highlight behind words: as tall as the browser makes it while she types, so it doesn't jump. */
