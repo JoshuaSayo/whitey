@@ -23,6 +23,7 @@ export const TOOLBAR_ITEMS: readonly ToolbarItemInfo[] = [
   { id: "highlighter", label: "Highlighter", section: "tools", hideable: true },
   { id: "eraser", label: "Eraser", section: "tools", hideable: true },
   { id: "fill", label: "Fill bucket", section: "tools", hideable: true },
+  { id: "smudge", label: "Smudge", section: "tools", hideable: true },
   { id: "lasso", label: "Lasso select", section: "tools", hideable: true },
   { id: "hand", label: "Hand (move around)", section: "tools", hideable: true },
   { id: "shape", label: "Shapes", section: "tools", hideable: true },

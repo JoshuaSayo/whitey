@@ -1,4 +1,5 @@
 import { drawBrush, drawKept, forgetBrushPictures, MULTIPLY, paintOrder, setBrushTips } from "./brush";
+import { cutBox } from "../model/cut";
 import { shapeVertices } from "../model/geometry";
 import { inkedBBox, handDrawn, type HandDrawn } from "../model/hand-drawn";
 import { labelFont, measuredLabel, resetShapeLabels } from "./shape-label";
@@ -34,7 +35,7 @@ import { isLine, pinned } from "../model/connectors";
 import { referencedAssets } from "../model/assets";
 import { ViewportIndex } from "../model/viewport";
 import { visibleWorldRect, worldToScreen } from "../editor/camera";
-import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox, linkBadgeCenter, localBox, rotatePoint } from "../model/geometry";
+import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox, linkBadgeCenter, localBox, rotatePoint, unionBBox } from "../model/geometry";
 import { CARD_TEXT_H, CARD_W, linkKind, siteName } from "../model/links";
 import type { BBox, BoardLook, ImageItem, Item, LinkItem, NoteItem, PaperColor, Pattern, ShapeItem, StrokeItem, TableItem, TextItem, Vec, View } from "../model/types";
 
@@ -385,6 +386,7 @@ export class Renderer {
     private readonly overlay: HTMLCanvasElement,
     private readonly assets: AssetStore,
   ) {
+    this.pictures = assets;
     const again = () => {
       this.mainDirty = this.overlayDirty = true;
       this.schedule();
@@ -469,32 +471,58 @@ export class Renderer {
     ctx.setTransform(k, 0, 0, k, -v.x * k, -v.y * k);
   }
 
-  private renderMain(): void {
+  /** Device pixels per screen pixel. */
+  get pixelRatio(): number {
+    return this.dpr;
+  }
+
+  readonly pictures: AssetStore;
+  /** Smudges being rubbed out right now, drawn in place of their stored pictures. */
+  readonly wet = new Map<string, HTMLCanvasElement>();
+  setWet(id: string, picture: HTMLCanvasElement | null): void {
+    if (picture) this.wet.set(id, picture);
+    else this.wet.delete(id);
+    this.mainDirty = true;
+    this.schedule();
+  }
+
+  /** The screen as a picture of its own with only some of the items, on the board's paper or on nothing. */
+  boardPicture(show: (it: Item) => boolean, paper: boolean): HTMLCanvasElement {
+    const canvas = document.createElement("canvas");
+    canvas.width = this.main.width;
+    canvas.height = this.main.height;
+    this.renderMain(canvas.getContext("2d")!, show, paper);
+    return canvas;
+  }
+
+  private renderMain(ctx = this.mainCtx, show?: (it: Item) => boolean, paper = true): void {
     sharp = 0;
-    const ctx = this.mainCtx;
     const e = this.editor;
     const v = e.view;
     const w = e.viewportW;
     const h = e.viewportH;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.fillStyle = paperColor(e.look);
-    ctx.fillRect(0, 0, w, h);
-    if (e.look.pattern === "dots") this.drawGrid(ctx, v, w, h);
-    else if (e.look.pattern === "grid") this.drawLines(ctx, v, w, h, true);
-    else if (e.look.pattern === "lines") this.drawLines(ctx, v, w, h, false);
+    if (paper) {
+      ctx.fillStyle = paperColor(e.look);
+      ctx.fillRect(0, 0, w, h);
+      if (e.look.pattern === "dots") this.drawGrid(ctx, v, w, h);
+      else if (e.look.pattern === "grid") this.drawLines(ctx, v, w, h, true);
+      else if (e.look.pattern === "lines") this.drawLines(ctx, v, w, h, false);
+    }
 
     this.applyView(ctx, v);
     const visible = inflate(visibleWorldRect(v, w, h), 4 / v.zoom);
     const badges: Vec[] = [];
-    const onscreen = this.viewport.visible(paintOrder(this.screenItems(e.items)), visible);
+    const all = this.viewport.visible(paintOrder(this.screenItems(e.items)), visible);
+    const onscreen = show ? all.filter(show) : all;
     const used = new Set(referencedAssets(onscreen));
     if (typeof e.brush === "object") for (const name of [e.brush.tip, e.brush.grain]) if (name) used.add(name);
-    this.assets.trim(used);
+    if (!show) this.assets.trim(used);
     // A single paper wash keeps stacked highlighters and opaque pictures
     // equally quiet. Never alter the export renderer or the saved layer order.
     const focus = e.focusFrameId;
     const dim = (it: Item) => focus && it.id !== focus && e.focusProtection?.has(it.id);
-    if (focus) {
+    if (focus && paper) {
       for (const it of onscreen) if (dim(it)) this.drawItem(ctx, it);
       ctx.save();
       ctx.globalAlpha = .79;
@@ -502,7 +530,7 @@ export class Renderer {
       ctx.fillRect(visible.minX, visible.minY, visible.maxX - visible.minX, visible.maxY - visible.minY);
       ctx.restore();
     }
-    this.drawBranches(ctx, e.interactionItems);
+    if (paper) this.drawBranches(ctx, e.interactionItems);
     for (const it of onscreen) {
       if (focus && dim(it)) continue;
       const fade = e.fade;
@@ -591,12 +619,13 @@ export class Renderer {
   /** `last` is false for a line that is still being drawn. */
   drawItem(ctx: CanvasRenderingContext2D, it: Item, hideText = false, last = true): void {
     if (it.type === "table") it = this.measuredTable(it);
-    if (!it.panelId) return this.drawUnmasked(ctx, it, hideText, last);
-    const panel = it[frameState];
-    if (!panel || isHidden(panel)) return;
+    if (!it.panelId && !it.cut) return this.drawUnmasked(ctx, it, hideText, last);
+    const panel = it.panelId ? it[frameState] : undefined;
+    if (it.panelId && (!panel || isHidden(panel))) return;
     ctx.save();
     try {
-      if (!it.bleed) clipPanel(ctx, panel);
+      if (it.cut) for (const path of cutPaths(it)) ctx.clip(path, "evenodd");
+      if (panel && !it.bleed) clipPanel(ctx, panel);
       this.drawUnmasked(ctx, it, hideText, last);
     } finally { ctx.restore(); }
   }
@@ -645,7 +674,7 @@ export class Renderer {
 
   private drawImage(ctx: CanvasRenderingContext2D, im: ImageItem): void {
     const side = Math.max(im.w / (im.crop?.w ?? 1), im.h / (im.crop?.h ?? 1));
-    const bmp = this.assets.bitmap(im.src, ctx === this.mainCtx ? side * this.editor.view.zoom * this.dpr : 0);
+    const bmp = this.wet.get(im.id) ?? this.assets.bitmap(im.src, ctx === this.mainCtx ? side * this.editor.view.zoom * this.dpr : 0);
     if (bmp) {
       ctx.save();
       ctx.imageSmoothingEnabled = true;
@@ -1107,8 +1136,9 @@ export class Renderer {
     const e = this.editor;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.overlay.width, this.overlay.height);
-    this.applyView(ctx, e.view);
     const live = e.live;
+    if (live.picture?.view === e.view) ctx.drawImage(live.picture.image, 0, 0);
+    this.applyView(ctx, e.view);
     if (live.shape) this.drawItem(ctx, live.shape);
     for (const ink of [live.stroke, live.twin]) {
       if (ink) this.drawItem(ctx, ink, false, false);
@@ -1471,6 +1501,26 @@ function drawRotateHandle(ctx: CanvasRenderingContext2D, h: Vec, start: Vec): vo
   ctx.lineTo(ax, ay);
   ctx.lineTo(ax - 0.4, ay - 2.6);
   ctx.stroke();
+}
+
+const cutCache = new WeakMap<Item, Path2D[]>();
+/** One path per cut: everything around the item, with the cut as a hole in it. */
+function cutPaths(it: Item): Path2D[] {
+  let paths = cutCache.get(it);
+  if (!paths) {
+    paths = it.cut!.map((cut) => {
+      const path = new Path2D(), b = inflate(unionBBox(inkedBBox(it), cutBox(cut)), 100);
+      path.rect(b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+      for (const loop of cut) {
+        path.moveTo(loop[0], loop[1]);
+        for (let i = 2; i < loop.length; i += 2) path.lineTo(loop[i], loop[i + 1]);
+        path.closePath();
+      }
+      return path;
+    });
+    cutCache.set(it, paths);
+  }
+  return paths;
 }
 
 /** How long one step of drawItemsInSteps may take: about half a frame. */

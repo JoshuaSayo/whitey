@@ -214,6 +214,22 @@ const desktopTopics = (linux: boolean): Topic[] => [
     actions: [{ label: "Try the bucket", run: tool("fill"), close: true }],
   },
   {
+    id: "smudge",
+    icon: "smudge",
+    title: "Smudge",
+    keywords: "smudge blend smear mix soften shade shading finger color colour paint",
+    steps: [
+      "Pick Smudge (J) and drag over your drawing, like a finger over wet paint. On a phone, it is under More.",
+      "It blends pen lines, shapes and the bucket's color. Put two colors side by side, then drag across the edge between them.",
+      "Bigger size dots smudge a wider part. With a pen, press harder to pull the color further.",
+      "Sticky notes, words and pictures are never smudged. Lock your lines in Layers to color and blend under them.",
+      "The smudged part becomes a small picture, so it gets a little soft when you zoom in a lot. Everything around it stays sharp.",
+      "The smudged part is a layer of its own, so select it together with the drawing to move both. The eraser works on it too.",
+    ],
+    showMe: '[data-tour="smudge"]',
+    actions: [{ label: "Try smudging", run: tool("smudge"), close: true }],
+  },
+  {
     id: "undo",
     icon: "undo",
     title: "Undo and redo",

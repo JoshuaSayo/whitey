@@ -29,7 +29,8 @@ export function summarizeItems(items: readonly Item[], maxWriting = 4): BoardSum
         break;
       case "pose":
       case "image":
-        s.pictures++;
+        // A smudge is part of a drawing.
+        if (it.type === "pose" || !it.smudge) s.pictures++;
         break;
       case "link":
         s.links++;

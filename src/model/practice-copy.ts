@@ -25,6 +25,7 @@ export function practiceInk(ink: readonly StrokeItem[], box: BBox, zoom: number,
   const y = (box.minY + box.maxY - SHEET.height * k) / 2;
   return ink.map((s) => ({
     ...s,
+    cut: undefined,
     id: newId(),
     width: s.width * k,
     points: s.points.map((v, i) => i % 3 === 2 ? v : (i % 3 === 0 ? x : y) + v * k),

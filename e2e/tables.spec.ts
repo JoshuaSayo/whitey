@@ -12,7 +12,7 @@ async function open(page: Page, items: object[] = [], mobile = false) {
     sessionStorage.seed = "1";
     if (mobile) localStorage.setItem("whitey.e2e.mobile", "1");
     localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
-    localStorage.setItem("whitey.workspace", JSON.stringify({ format: "whitey", version: 27, items, view: { x: 0, y: 0, zoom: 1 } }));
+    localStorage.setItem("whitey.workspace", JSON.stringify({ format: "whitey", version: 28, items, view: { x: 0, y: 0, zoom: 1 } }));
   }, { items, mobile });
   await page.goto("/");
   await expect(page.locator(".save-state")).toHaveText(/Saved/);

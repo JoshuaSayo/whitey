@@ -87,7 +87,7 @@ function sharePng(canvas: HTMLCanvasElement): Uint8Array | Promise<Uint8Array> {
 }
 
 function needsBaking(i: Item) {
-  return i.type==="pose" || !!i.panelId || (i.type === "stroke" && !!i.brush) || (i.type === "text" && !!i.letter) || (i.type === "image" && !!i.crop) || (i.type === "shape" && !!i.panel);
+  return i.type==="pose" || !!i.panelId || !!i.cut || (i.type === "stroke" && !!i.brush) || (i.type === "text" && !!i.letter) || (i.type === "image" && !!i.crop) || (i.type === "shape" && !!i.panel);
 }
 
 // An SVG clipPath would ship the complete source photo and hidden ink.

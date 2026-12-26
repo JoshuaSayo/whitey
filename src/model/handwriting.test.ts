@@ -109,7 +109,7 @@ describe("saved text", () => {
   it("keeps its look, and boards from before it load unchanged", () => {
     expect(load(24, { hand: { seed: 7, messy: 3, words: [1, 2] } }).items[0]).toMatchObject({ hand: { seed: 7, messy: 3, words: [1, 2] } });
     const old = load(23, {});
-    expect(old.version).toBe(27);
+    expect(old.version).toBe(28);
     expect(old.items[0]).not.toHaveProperty("hand");
   });
 

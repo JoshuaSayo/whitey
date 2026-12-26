@@ -61,8 +61,8 @@ export type LassoFilter = keyof typeof filters;
 export function matchesFilter(i: Item, filter: LassoFilter): boolean {
   switch (filter) {
     case "all": return true;
-    case "ink": return i.type === "stroke" && isWriting(i);
-    case "pictures": return i.type === "image";
+    case "ink": return (i.type === "stroke" && isWriting(i)) || (i.type === "image" && !!i.smudge);
+    case "pictures": return i.type === "image" && !i.smudge;
     case "words": return (i.type === "text" && !i.letter) || i.type === "note" || i.type === "table";
     case "balloons": return i.type==="text" && !!i.letter && i.letter.kind!=="effect";
     case "effects": return i.type==="text" && i.letter?.kind==="effect";

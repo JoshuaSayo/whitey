@@ -67,7 +67,7 @@ export class PageReview {
         close(false);
         return;
       }
-      if (kinds.has("tool") && !["highlighter", "pen", "eraser", "fill", "hand", "note", "text", "shape"].includes(ed.tool)) {
+      if (kinds.has("tool") && !["highlighter", "pen", "eraser", "fill", "smudge", "hand", "note", "text", "shape"].includes(ed.tool)) {
         close(false);
         return;
       }

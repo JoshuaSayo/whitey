@@ -1,4 +1,5 @@
 import { brushReach } from "./brushes";
+import { carryCuts, cutAway } from "./cut";
 import { outlineVertices } from "./outline-shape";
 import { minCol } from "./table";
 import { GLOW, lettered, hasTail, tailTip } from "./lettering";
@@ -94,6 +95,11 @@ const withRot = <T extends object>(obj: T, rot: number): T => {
  */
 export function rotateItem(item: Item, px: number, py: number, a: number): Item {
   if (a === 0) return item;
+  const c = Math.cos(a), s = Math.sin(a);
+  return carryCuts(item, turnItem(item, px, py, a), (x, y) => px + (x - px) * c - (y - py) * s, (x, y) => py + (x - px) * s + (y - py) * c);
+}
+
+function turnItem(item: Item, px: number, py: number, a: number): Item {
   switch (item.type) {
     case "stroke": {
       const pts = item.points.slice();
@@ -258,6 +264,11 @@ export function pointInPolygon(x: number, y: number, poly: number[]): boolean {
 
 /** Representative sample points of an item, used for lasso selection (and snapping outlines). */
 export function samplePoints(item: Item): Vec[] {
+  if (item.type === "image" && item.smudge) {
+    const at = item.smudge.flatMap((l) => l.flatMap((x, i) => (i % 2 ? [] : [{ x, y: l[i + 1] }])));
+    const step = Math.max(1, Math.floor(at.length / 64));
+    return at.filter((_, i) => i % step === 0);
+  }
   const rot = itemRotation(item);
   if (rot && item.type !== "stroke") {
     const { cx, cy } = localBox(item as BoxItem | ShapeItem);
@@ -417,14 +428,14 @@ function boxHit(n: BoxItem, p: Vec, tol: number): boolean {
 
 /** Does point `p` (world) touch the item, with a tolerance in world units? */
 export function hitTest(item: Item, p: Vec, tol: number): boolean {
-  if (!withinMask(item, p) || !bboxContainsPoint(inflate(itemBBox(item), tol), p)) return false;
+  if (!withinMask(item, p) || !bboxContainsPoint(inflate(itemBBox(item), tol), p) || cutAway(item, p.x, p.y)) return false;
   if (isPanel(item)) {
     const d = item.width / 2 + tol;
     return insidePanel(item, p, d) && (item.fill || !insidePanel(item, p, -d));
   }
   if (itemRotation(item)) {
     const u = unturned(item, p);
-    return hitTest({ ...u.item, panelId: undefined }, u.p, tol);
+    return hitTest({ ...u.item, panelId: undefined, cut: undefined, ...(u.item.type === "image" ? { smudge: undefined } : {}) } as Item, u.p, tol);
   }
   switch (item.type) {
     case "stroke":
@@ -478,6 +489,10 @@ export function visibleItems(items: readonly Item[]): readonly Item[] {
 
 export function translateItem(item: Item, dx: number, dy: number): Item {
   if (dx === 0 && dy === 0) return item;
+  return carryCuts(item, shiftItem(item, dx, dy), (x) => x + dx, (_, y) => y + dy);
+}
+
+function shiftItem(item: Item, dx: number, dy: number): Item {
   switch (item.type) {
     case "stroke": {
       const pts = item.points.slice();
@@ -543,6 +558,10 @@ export function resizeNoteSide(note: NoteItem, side: "n" | "s" | "e" | "w", dist
  * scales with the selection. A text layer's height is refitted by the caller.
  */
 export function scaleItem(item: Item, ax: number, ay: number, sx: number, sy: number, reflow = false): Item {
+  return carryCuts(item, resizeItem(item, ax, ay, sx, sy, reflow), (x) => ax + (x - ax) * sx, (_, y) => ay + (y - ay) * sy);
+}
+
+function resizeItem(item: Item, ax: number, ay: number, sx: number, sy: number, reflow: boolean): Item {
   const tx = (x: number) => ax + (x - ax) * sx;
   const ty = (y: number) => ay + (y - ay) * sy;
   const k = Math.sqrt(Math.abs(sx * sy));
@@ -702,6 +721,10 @@ export type FlipAxis = "x" | "y";
  * place and mirror their tilt, so their words never read backwards.
  */
 export function flipItem(item: Item, axis: FlipAxis, at: number): Item {
+  return carryCuts(item, mirrorItem(item, axis, at), (x) => (axis === "x" ? 2 * at - x : x), (_, y) => (axis === "y" ? 2 * at - y : y));
+}
+
+function mirrorItem(item: Item, axis: FlipAxis, at: number): Item {
   const m = (v: number) => 2 * at - v;
   const mx = axis === "x" ? m : (v: number) => v;
   const my = axis === "y" ? m : (v: number) => v;

@@ -358,6 +358,13 @@ export const ICONS = {
       `<path d="M10.2 4.2l8 8-6.4 6.4a1.8 1.8 0 0 1-2.6 0l-5.4-5.4a1.8 1.8 0 0 1 0-2.6zM8.4 2.6l3.4 3.4" stroke="${O}" stroke-width="1.4"/>` +
       `<path d="M20 15.2c1 1.5 1.6 2.5 1.6 3.4a1.6 1.6 0 0 1-3.2 0c0-.9.6-1.9 1.6-3.4z" fill="#7466e8" stroke="${O}" stroke-width="1.1"/>`,
   ),
+  /** Smudge: a fingertip pulling color along. */
+  smudge: svg(
+    `<path d="M3 18.6c3.2-2.6 6.4-3.4 10.4-3.2" stroke="#7466e8" stroke-width="4.4" stroke-opacity=".35"/>` +
+      `<path d="M8.6 17c1.8-.8 3.6-1.2 5.6-1.2" stroke="#7466e8" stroke-width="4"/>` +
+      `<path d="M12.2 14.6l4.6-9.4a2.1 2.1 0 0 1 3.8 1.8l-4.6 9.6c-.6 1.2-1.7 1.6-2.7 1.1s-1.6-1.9-1.1-3.1z" fill="#fff" stroke="${O}" stroke-width="1.4"/>` +
+      `<path d="M13.2 14.8l1.2-2.4 2 1" stroke="${O}" stroke-width="1.1"/>`,
+  ),
   /** Dashed lines. */
   dashed: svg(
     `<path d="M4.5 19.5l2.6-2.6M10.4 13.6l3.2-3.2M16.9 7.1l2.6-2.6" stroke="${O}" stroke-width="2.3"/>`,

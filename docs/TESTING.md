@@ -1,5 +1,14 @@
 # Testing
 
+## Smudge tool (draft) · 2026-12-26
+
+- `src/model/smudge.test.ts` covers the smearing, what a drag takes along, adding up cuts, moving, turning, resizing and flipping a cut item, and reading damaged cuts from a file. `e2e/smudge.spec.ts` covers the tool: bucket colors blended with a mouse, undo, redo, reload, quick drags one after the other, gaps around the smudge at 25 to 290% zoom, locked lines, notes, both eraser modes, the bucket on a smudge, moving, a comic panel, switching boards right away, SVG, and one and two fingers at a phone size.
+- **By eye in Chromium on Linux:** a landscape drawn by a program, colored with the bucket and smudged, at a desktop and a phone size.
+- **Toolbar:** at widths from 604 to 1960 pixels, with a mouse or touch and with tabs on top or down the side, it takes no more rows than before. Down the side, all buttons fit in a window 800 pixels high.
+- **Speed in Chromium on Linux,** without a graphics card: on 600 brush lines at 1920 × 1080 with the processor slowed down four times, 0.35 s to start, 35 ms per step and 0.7 s to finish. On 300 brush lines at a phone size, slowed down six times: 0.8 to 0.9 s, 66 ms and 2.2 s.
+- In the Linux container: typecheck and 969 unit tests passed. In the full run, 611 of 620 browser tests passed. The other nine expected format 27 or one help topic for "rub", and passed after the tests got the new format and the help text another word. No Rust code changed, and only its formatting was checked here.
+- **Not tested yet:** the installed app on Windows and on the Xiaomi, its speed there, a real pen or finger, PNG and PDF export of a smudge by a test, and very large boards with many smudges.
+
 ## Fill bucket (draft) · 2026-12-26
 
 - `src/model/fill-area.test.ts` covers the search: the middle of the line, closed parts inside, loose lines, gaps, sharp corners, specks, the limit of 1,000 corners and the eraser. `e2e/fill.spec.ts` covers the tool: drawing with a mouse, undo, reload, the edge of thin and thick lines at 50, 100 and 400% zoom, recoloring, open areas, dashes, turned and hand-drawn shapes, sticky notes, text, an empty board frame, locked items, comic panels, areas past the screen, and a phone size with one and two fingers.

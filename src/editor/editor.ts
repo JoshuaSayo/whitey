@@ -32,7 +32,7 @@ import { DEFAULT_HIGHLIGHTER_COLOR, DEFAULT_NOTE_COLOR, WHITEY_COLORS, noteTint 
 import { followTargets, isLine, pinned } from "../model/connectors";
 import { DEFAULT_LOOK, type BBox, type BoardLook, type ImageItem, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type TableItem, type Vec, type View, type WhiteyDocument } from "../model/types";
 
-export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text" | "picture" | "fill";
+export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text" | "picture" | "fill" | "smudge";
 
 /** Whitey's own eight colors (the built-in "Whitey" palette). */
 export const PEN_COLORS = WHITEY_COLORS;
@@ -42,6 +42,7 @@ export const PEN_WIDTHS = [2, 4, 8] as const;
 /** Highlighter widths in screen pixels: wide enough to cover a line of handwriting. */
 export const HIGHLIGHTER_WIDTHS = [12, 20, 32] as const;
 export const ERASER_SIZES = [8, 16, 32] as const;
+export const SMUDGE_SIZES = [14, 30, 60] as const;
 
 /** Opacity choices she can tap; the slider allows any step of 5% from 10% up. */
 export const OPACITY_STEPS = [0.25, 0.5, 0.75, 1] as const;
@@ -95,7 +96,10 @@ export interface LiveState {
   twin?: StrokeItem;
   shape?: ShapeItem;
   lasso?: number[];
+  /** The ring around the eraser or the smudge tool. */
   eraser?: { at: Vec; radius: number };
+  /** Drawn over the board while she smudges, as long as the view stays the same. */
+  picture?: { image: HTMLCanvasElement; view: View };
   tip?: { x: number; y: number; width: number; color: string };
   /** Items to outline while the pointer is over their row in the Layers panel. */
   highlight?: readonly string[];
@@ -962,6 +966,10 @@ export class Editor {
 
   eraserWorldRadius(): number {
     return ERASER_SIZES[this.widthIndex] / 2 / this.view.zoom;
+  }
+
+  smudgeWorldRadius(): number {
+    return SMUDGE_SIZES[this.widthIndex] / 2 / this.view.zoom;
   }
 
   // ----- view -------------------------------------------------------------

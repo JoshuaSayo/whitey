@@ -6,7 +6,7 @@ export type Card = ImageItem | NoteItem;
 export const stickers: readonly EdgeSticker[] = ["cat", "fuji", "ramen", "heart", "flower"];
 
 export function isCard(it: Item): it is Card {
-  return it.type === "image" || (it.type === "note" && !it.topic);
+  return (it.type === "image" && !it.smudge) || (it.type === "note" && !it.topic);
 }
 
 export function canTuck(it: Item): it is Card {

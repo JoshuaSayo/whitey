@@ -5,6 +5,7 @@ import { aidProjector, mirrorInk, type Ruler } from "../model/aids";
 import { bindPanel, captureInPanel, withContents } from "../model/masks";
 import { matchesFilter, penButton, pressure, type QuickAction } from "../model/pen-controls";
 import { fillAt } from "../render/fill";
+import { SmudgeDrag, SmudgeEraser } from "../render/smudge";
 import { panBy, pinchView, screenToWorld, visibleWorldRect, zoomAt } from "./camera";
 import type { Editor } from "./editor";
 import { toggleCheck } from "../model/checklist";
@@ -77,7 +78,7 @@ type Gesture =
       steady?: Steadier;
       frame?: number;
     }
-  | { kind: "erase"; last: Vec }
+  | EraseGesture
   | { kind: "lasso"; points: number[]; additive: boolean; startSX: number; startSY: number; rect: boolean; type: boolean }
   | { kind: "move"; start: Vec; last?: Vec; base: Map<string, Item>; moved: boolean; box: BBox; targets: BBox[] }
   | { kind: "tableLine"; base: TableItem; ink: PenCell[]; line: TableLine; start: Vec; moved: boolean }
@@ -113,7 +114,13 @@ type Gesture =
   | { kind: "note"; start: Vec }
   | { kind: "text"; start: Vec }
   | { kind: "picture"; start: Vec }
-  | { kind: "fill"; start: Vec };
+  | { kind: "fill"; start: Vec }
+  | SmudgeGesture;
+
+/** Eraser steps wait the same way. */
+type EraseGesture = { kind: "erase"; last: Vec; smudges?: SmudgeEraser; steps: { a: Vec; b: Vec }[]; radius: number };
+/** Points wait here while the picture of the smudge before is still being stored. */
+type SmudgeGesture = { kind: "smudge"; drag?: SmudgeDrag; points: { p: Vec; strength: number }[]; last: Vec };
 
 export interface InputCallbacks {
   quick(x: number, y: number): void;
@@ -238,7 +245,7 @@ export class InputController {
   }
 
   get busy(): boolean {
-    return this.active !== null;
+    return this.active !== null || this.settling !== null;
   }
 
   /** Let the next tap on the board pick a color (the eyedropper). Null stops waiting. */
@@ -425,14 +432,15 @@ export class InputController {
     } else if (isPenEraser || ed.tool === "eraser") {
       if (ed.readOnly) return;
       const at = this.world(e);
-      ed.beginTransient();
-      ed.updateTransient(eraseAlong(ed.items, at, at, ed.eraserWorldRadius(), ed.eraserMode, ed.focusProtection));
-      ed.setLive({ eraser: { at, radius: ed.eraserWorldRadius() } });
-      gesture = { kind: "erase", last: at };
+      gesture = { kind: "erase", last: at, steps: [{ a: at, b: at }], radius: ed.eraserWorldRadius() };
+      this.erase(gesture);
+      ed.setLive({ eraser: { at, radius: gesture.radius } });
     } else if (ed.readOnly) {
       gesture = { kind: "pan", lastX: sx, lastY: sy };
       this.el.dataset.panning = "true";
     } else {
+      // The smudge before is still being stored: only more of the same can join it.
+      if (this.settling && ed.tool !== "smudge") return;
       gesture = this.toolGesture(e, sx, sy);
     }
     if (!gesture) return;
@@ -518,6 +526,11 @@ export class InputController {
         return { kind: "picture", start: p };
       case "fill":
         return { kind: "fill", start: p };
+      case "smudge": {
+        const g: SmudgeGesture = { kind: "smudge", points: [{ p, strength: this.grip(e) }], last: p };
+        this.smudge(g);
+        return g;
+      }
       case "lasso":
         return this.selectGesture(e, p, sx, sy);
       default:
@@ -861,7 +874,9 @@ export class InputController {
         return;
       }
       const key = e.pointerType === "pen" ? penButton(e.button, e.buttons) : undefined;
-      if (ed.tool === "eraser" || (key && ed.penControls[key] === "erase")) {
+      if (ed.tool === "smudge") {
+        ed.setLive({ ...(ed.live.picture ? { picture: ed.live.picture } : {}), eraser: { at: this.world(e), radius: ed.smudgeWorldRadius() } });
+      } else if (ed.tool === "eraser" || (key && ed.penControls[key] === "erase")) {
         ed.setLive({ eraser: { at: this.world(e), radius: ed.eraserWorldRadius() } });
       } else if (e.pointerType === "pen" && !e.buttons && ed.penControls.hover && !this.picker &&
                  !ed.readOnly && (ed.tool === "pen" || ed.tool === "highlighter")) {
@@ -937,9 +952,17 @@ export class InputController {
       }
       case "erase": {
         const at = this.world(e);
-        ed.updateTransient(eraseAlong(ed.items, g.last, at, ed.eraserWorldRadius(), ed.eraserMode, ed.focusProtection));
+        g.steps.push({ a: g.last, b: at });
         g.last = at;
-        ed.setLive({ eraser: { at, radius: ed.eraserWorldRadius() } });
+        this.erase(g);
+        ed.setLive({ eraser: { at, radius: g.radius } });
+        break;
+      }
+      case "smudge": {
+        const events = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
+        for (const ce of events.length ? events : [e]) g.points.push({ p: this.world(ce), strength: this.grip(ce) });
+        g.last = this.world(e);
+        this.smudge(g);
         break;
       }
       case "lasso": {
@@ -1173,11 +1196,84 @@ export class InputController {
   private onLeave = () => {
     this.hideTip();
     if (!this.active && this.editor.presenting) this.cb.point("leave", 0, 0);
-    if (!this.active && this.editor.live.eraser) this.editor.setLive({});
+    const { picture, eraser } = this.editor.live;
+    if (!this.active && eraser) this.editor.setLive(picture ? { picture } : {});
   };
+
+  /** How strongly the smudge tool takes the color along. */
+  private grip(e: PointerEvent): number {
+    return e.pointerType === "pen" ? 0.3 + 0.45 * this.pressureOf(e) : 0.55;
+  }
+
+  private smudge(g: SmudgeGesture): void {
+    const ed = this.editor;
+    if (!this.settling || this.finishing) {
+      if (!g.drag) {
+        ed.beginTransient();
+        g.drag = new SmudgeDrag(this.renderer, ed, ed.smudgeWorldRadius());
+      }
+      for (const { p, strength } of g.points.splice(0)) g.drag.add(p, strength);
+      ed.setLive({ eraser: { at: g.last, radius: ed.smudgeWorldRadius() }, picture: g.drag.picture });
+    } else ed.setLive({ ...ed.live, eraser: { at: g.last, radius: ed.smudgeWorldRadius() } });
+  }
+
+  private erase(g: EraseGesture): void {
+    const ed = this.editor;
+    if (this.settling && !this.finishing) return;
+    if (!g.smudges) {
+      ed.beginTransient();
+      g.smudges = new SmudgeEraser(this.renderer, this.renderer.pictures, g.radius, ed.eraserMode === "whole");
+    }
+    for (const { a, b } of g.steps.splice(0)) {
+      const items = g.smudges.along(ed.items, a, b, ed.focusProtection);
+      ed.updateTransient(eraseAlong(items, a, b, g.radius, ed.eraserMode, ed.focusProtection));
+    }
+  }
+
+  /** Smudges are pictures, and storing one takes a moment. What she does with the same tools meanwhile follows after. */
+  private settling: Promise<void> | null = null;
+  private finishing = false;
+  private round = 0;
+  private settle(work: (current: () => boolean) => Promise<void>): void {
+    const round = this.round, current = () => round === this.round;
+    const next: Promise<void> = (this.settling ?? Promise.resolve()).then(async () => {
+      if (!current()) return;
+      this.finishing = true;
+      try {
+        // `work` takes up the waiting points before its first pause.
+        const done = work(current);
+        this.finishing = false;
+        await done;
+      } catch (err) {
+        this.finishing = false;
+        console.warn("smudge not stored", err);
+        if (!current()) return;
+        this.editor.cancelTransient();
+        this.cb.toast?.("That couldn’t be saved, so it was undone. Check that there is free space.");
+      }
+    }).then(() => {
+      if (this.settling !== next) return;
+      this.settling = null;
+      const g = this.active?.gesture;
+      if (g?.kind === "smudge") this.smudge(g);
+      else if (g?.kind === "erase") this.erase(g);
+    });
+    this.settling = next;
+  }
+
+  /** Resolves when the last smudge is on the board. */
+  async settled(): Promise<void> {
+    while (this.settling) await this.settling;
+  }
 
   /** Abort the current gesture (used by Escape). */
   cancel(): void {
+    if (this.settling) {
+      this.round++;
+      this.settling = null;
+      this.editor.cancelTransient();
+      this.editor.setLive({});
+    }
     this.chord = null;
     this.hideTip();
     if (this.active) this.finish(true, null);
@@ -1223,9 +1319,41 @@ export class InputController {
         ed.setLive({});
         break;
       case "erase":
-        if (cancelled) ed.cancelTransient();
-        else ed.endTransient("Erase");
+        if (cancelled) {
+          g.smudges?.free();
+          if (g.smudges) ed.cancelTransient();
+        } else if (g.smudges && !this.settling && !g.smudges.touched) ed.endTransient("Erase");
+        else this.settle(async (current) => {
+          this.erase(g);
+          try {
+            const next = await g.smudges!.finish(ed.items);
+            if (!current()) return;
+            ed.updateTransient(next);
+            ed.endTransient("Erase");
+          } finally { g.smudges!.free(); }
+        });
         ed.setLive(ed.tool === "eraser" ? { eraser: { at: g.last, radius: ed.eraserWorldRadius() } } : {});
+        break;
+      case "smudge":
+        if (cancelled) {
+          g.drag?.free();
+          if (g.drag) ed.cancelTransient();
+          ed.setLive({});
+        } else this.settle(async (current) => {
+          this.smudge(g);
+          try {
+            const next = await g.drag!.finish(this.renderer.pictures);
+            if (!current()) return;
+            if (next) ed.updateTransient(next);
+            ed.endTransient("Smudge");
+            // The board must show the smudge before the picture over it goes away.
+            ed.flushChanges();
+            this.renderer.renderNow();
+          } finally {
+            g.drag!.free();
+            if (ed.live.picture) ed.setLive({ eraser: ed.live.eraser });
+          }
+        });
         break;
       case "lasso": {
         ed.setLive({});

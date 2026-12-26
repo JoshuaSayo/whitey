@@ -3,11 +3,13 @@ import { BEYOND, dropSpecks, findArea, FREE, freeCell, INK, lineDistance, outlin
 import { newId } from "../model/ids";
 import { captureInPanel, insidePanel, isPanel } from "../model/masks";
 import { MAX_CORNERS } from "../model/outline-shape";
+import { isSmudged } from "../model/smudge";
 import { canLabel } from "../model/shape-label";
 import { frameState, isHidden, type BBox, type Item, type Panel, type ShapeItem, type StrokeItem, type Vec, type View } from "../model/types";
 import { visibleWorldRect } from "../editor/camera";
 import { clipPanel, panelPath } from "./masks";
 import { strokePath, type Renderer } from "./renderer";
+import { solidAt } from "./smudge";
 
 // The fill bucket (D134): draws the lines around a tap into a grid, and turns the area
 // found there (src/model/fill-area.ts) into a shape without a line, under the ink.
@@ -25,6 +27,7 @@ const SPECK = 9;
 
 export type FillResult = { items: readonly Item[] } | { problem: string };
 const OPEN = "This area is open. Close the line around it, then tap again. If it is larger than the screen, zoom out first.";
+const SMUDGED = "This part is smudged, so the bucket can’t change it. Rub it out with the eraser first, then fill it.";
 
 interface Grid { box: BBox; cell: number; w: number; h: number }
 interface Scene {
@@ -45,7 +48,7 @@ const drawsLine = (it: Item) =>
 const isPainted = (it: Item): it is ShapeItem => canLabel(it) && !!it.paint && !it.fill;
 /** Covers what is under it. The color goes on it only inside lines drawn on it, otherwise beneath it. */
 const covers = (it: Item) =>
-  ["note", "image", "link", "table", "pose"].includes(it.type) || (it.type === "text" && !!it.letter && it.letter.kind !== "effect");
+  !(it.type === "image" && it.smudge) && (["note", "image", "link", "table", "pose"].includes(it.type) || (it.type === "text" && !!it.letter && it.letter.kind !== "effect"));
 
 function gridFor(box: BBox, zoom: number): Grid {
   const bw = box.maxX - box.minX, bh = box.maxY - box.minY;
@@ -77,15 +80,16 @@ function turned(ctx: CanvasRenderingContext2D, it: Exclude<Item, StrokeItem>, dr
 
 /** A shape's own line or its inside, solid. */
 const lineOnly = (s: ShapeItem, thinnest: number): ShapeItem =>
-  ({ ...s, width: Math.max(s.width, thinnest), fill: false, paint: undefined, dash: undefined, opacity: undefined, label: undefined });
+  ({ ...s, width: Math.max(s.width, thinnest), fill: false, paint: undefined, dash: undefined, opacity: undefined, label: undefined, cut: undefined });
 const insideOnly = (s: ShapeItem): ShapeItem =>
-  ({ ...s, sketch: undefined, width: 0, fill: false, paint: "#000000", opacity: undefined, label: undefined });
+  ({ ...s, sketch: undefined, width: 0, fill: false, paint: "#000000", opacity: undefined, label: undefined, cut: undefined });
 
 function drawLine(r: Renderer, ctx: CanvasRenderingContext2D, it: Item, cell: number): void {
   if (it.type === "shape") r.drawItem(ctx, lineOnly(it, cell * 1.5));
   else if (it.type === "stroke") {
     // Dashes and textured brushes count as whole lines.
-    const plain = it.dash || it.brush || it.opacity !== undefined ? { ...it, dash: undefined, brush: undefined, opacity: undefined } : it;
+    // A smudged line still closes the area.
+    const plain = it.dash || it.brush || it.cut || it.opacity !== undefined ? { ...it, dash: undefined, brush: undefined, opacity: undefined, cut: undefined } : it;
     r.drawItem(ctx, plain);
     // Tapered ends and faint spots are thinner than a cell. Half a cell more on each side closes them.
     ctx.save();
@@ -202,6 +206,8 @@ function shapeFor(f: Found, color: string): ShapeItem | null {
 /** Color the closed area at `tap`. `reachable` are the items she can work on now (all, or one frame's). */
 export function fillAt(r: Renderer, items: readonly Item[], reachable: readonly Item[], view: View, vw: number, vh: number, tap: Vec, color: string): FillResult {
   const seen = reachable.filter((it) => !isHidden(it));
+  // New color would go under the smudge, where she couldn't see it.
+  if (solidAt(r, seen.filter(isSmudged), tap, 2 / view.zoom)) return { problem: SMUDGED };
   const panels = seen.filter(isPanel);
   const panel = panels.filter((p) => insidePanel(p, tap)).at(-1);
   const others = panels.filter((p) => p !== panel && !insidePanel(p, tap));

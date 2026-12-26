@@ -198,7 +198,7 @@ test.describe("phone dock", () => {
     await page.click(".more-btn");
     const sheet = page.locator('.popover.sheet[data-sheet="more"]');
     await expect(sheet).toBeVisible();
-    await expect(sheet.locator(".sheet-tile")).toHaveText(["Board background", "Fill bucket", "Hand (move around)", "Shapes", "Sticky note", "Text", "Picture"]);
+    await expect(sheet.locator(".sheet-tile")).toHaveText(["Board background", "Fill bucket", "Smudge", "Hand (move around)", "Shapes", "Sticky note", "Text", "Picture"]);
     await sheet.locator('.sheet-tile:has-text("Hand")').click();
     expect(await tool(page)).toBe("hand");
     await expect(sheet).toHaveCount(0);
