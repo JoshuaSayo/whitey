@@ -16,7 +16,7 @@ const OWN = 0.8;
 const MAX_PARTS = 4;
 const MAX_STROKES = 60;
 /** What each symbol costs, and one that sits over the one before it: a 4 isn't a 2 on a 1. */
-const SPLIT = 0.03, OVER = 0.3;
+const SPLIT = 0.03, OVER = 0.3, GAP = 0.5;
 /** How far the signs of a sum are from their samples on average, at most. Of 250 simulated sums 4 went past it, and most words do. */
 const WORDS = 0.095, GRAIN = 1;
 /** How much nearer a letter has to be than the sign. */
@@ -143,16 +143,27 @@ const RARE: [string, number[][]][] = [
   // An 8 as two circles, from the top or from the bottom.
   ["8", [[5, 0, 2, 2, 2, 5, 5, 7, 8, 5, 8, 2, 5, 0], [5, 7, 1, 10, 1, 14, 5, 16, 9, 14, 9, 10, 5, 7]]],
   ["8", [[5, 7, 1, 10, 1, 14, 5, 16, 9, 14, 9, 10, 5, 7], [5, 0, 2, 2, 2, 5, 5, 7, 8, 5, 8, 2, 5, 0]]],
-  // A 5 with its top line first or last.
-  ["5", [[2, 0, 9, 0], [2, 0, 1, 7, 6, 6, 9, 9, 8, 14, 5, 16, 1, 15]]], ["5", [[2, 0, 1, 7, 6, 6, 9, 9, 8, 14, 5, 16, 1, 15], [2, 0, 9, 0]]],
+  // A 5 with its own top line, a 4 with a slanted corner, and a 1 with a line under it.
+  ["5", [[2, 0, 9, 0], [2, 0, 1, 7, 6, 6, 9, 9, 8, 14, 5, 16, 1, 15]]],
+  ["4", [[6, 0, 0, 6, 6, 9], [6, 0, 4, 16]]], ["4", [[5, 0, 0, 10, 10, 10], [7, 0, 7, 16]]],
+  ["1", [[0, 6, 5, 0, 5, 16], [1, 16, 10, 16]]], ["1", [[0, 6, 5, 0], [5, 0, 5, 16], [1, 16, 10, 16]]],
 ];
+
+/** The same strokes in every order, each drawn from either end. */
+function everyWay(paths: number[][]): number[][][] {
+  if (!paths.length) return [[]];
+  return paths.flatMap((p, i) => {
+    const back = p.map((_v, k) => p[p.length - 2 - (k - (k % 2)) + (k % 2)]);
+    return everyWay(paths.filter((_p, k) => k !== i)).flatMap((rest) => [[p, ...rest], [back, ...rest]]);
+  });
+}
 
 /** Signs people write in more ways than anyone needs samples of: straight lines and dots, and the rare numbers. */
 export function madeSigns(): Sample[] {
   const out: Sample[] = [];
   const line = (x0: number, y0: number, x1: number, y1: number) => [x0, y0, x1, y1];
   const add = (sign: string, ...paths: number[][]) => out.push({ sign, shape: shapeOf(paths) });
-  for (const [sign, paths] of RARE) add(sign, ...paths);
+  for (const [sign, paths] of RARE) for (const way of paths.length > 1 ? everyWay(paths) : [paths]) add(sign, ...way);
   for (const w of [0.8, 1.2]) for (const lean of [0, 0.12]) {
     const across = line(-w / 2, 0.03, w / 2, -0.03), down = line(lean, -0.5, -lean, 0.5);
     add("+", across, down); add("+", down, across);
@@ -183,6 +194,7 @@ export interface ReadSign {
 
 const isLetter = (s: string) => s >= "a" && s <= "z";
 const isDigit = (s: string) => s >= "0" && s <= "9";
+const LONG = /[()/]/;
 type Kind = "start" | "digit" | "dot" | "op" | "minus" | "open" | "close" | "equals";
 const kindOf = (s: string): Kind => isDigit(s) ? "digit" : s === "." ? "dot" : s === "-" ? "minus" : s === "(" ? "open" : s === ")" ? "close" : s === "=" ? "equals" : "op";
 const AFTER: Record<Kind, readonly Kind[]> = {
@@ -196,6 +208,33 @@ const AFTER: Record<Kind, readonly Kind[]> = {
   equals: [],
 };
 
+/** Where a stroke is between two heights, left to right. */
+function within(p: Path, y0: number, y1: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < p.length; i += 2) {
+    const x = p[i], y = p[i + 1];
+    if (y >= y0 && y <= y1) out.push(x);
+    if (i) for (const edge of [y0, y1]) if ((p[i - 1] < edge) !== (y < edge)) out.push(p[i - 2] + ((x - p[i - 2]) * (edge - p[i - 1])) / (y - p[i - 1]));
+  }
+  return out;
+}
+
+const length = (p: Path) => { let d = 0; for (let i = 2; i < p.length; i += 2) d += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); return d; };
+/** Whether a longer stroke runs over all of a shorter one. */
+function covers(long: Path, short: Path, near: number): boolean {
+  if (length(long) <= 2 * length(short)) return false;
+  for (let i = 0; i < short.length; i += 2) {
+    let on = false;
+    for (let k = 0; k < long.length - 2 && !on; k += 2) {
+      const x = long[k], y = long[k + 1], dx = long[k + 2] - x, dy = long[k + 3] - y;
+      const t = Math.max(0, Math.min(1, ((short[i] - x) * dx + (short[i + 1] - y) * dy) / (dx * dx + dy * dy || 1)));
+      on = Math.hypot(short[i] - x - t * dx, short[i + 1] - y - t * dy) <= near;
+    }
+    if (!on) return false;
+  }
+  return true;
+}
+
 /**
  * One line of math that ends in "=", sign by sign from left to right, or null when it isn't one.
  * Every way to divide the strokes into symbols is weighed, and only readings that make sense
@@ -203,10 +242,9 @@ const AFTER: Record<Kind, readonly Kind[]> = {
  * tiny writing is large beside it.
  */
 export function readLine(strokes: readonly Path[], all: readonly Sample[], grain = 0): ReadSign[] | null {
-  const n = strokes.length;
-  if (n < 3 || n > MAX_STROKES) return null;
+  if (strokes.length < 3 || strokes.length > MAX_STROKES) return null;
   const samples = all.filter((s) => !isLetter(s.sign)), letters = all.filter((s) => isLetter(s.sign));
-  const order = strokes.map((_s, i) => i);
+  let order = strokes.map((_s, i) => i);
   const boxes = strokes.map((s) => boxOf([s]));
   const mid = (i: number) => (boxes[i].x0 + boxes[i].x1) / 2;
   order.sort((a, b) => mid(a) - mid(b));
@@ -223,6 +261,10 @@ export function readLine(strokes: readonly Path[], all: readonly Sample[], grain
   if (!(H > 0)) return null;
   const big = stacks.filter((b) => b.y1 - b.y0 >= 0.5 * H).map((b) => (b.y0 + b.y1) / 2).sort((a, b) => a - b);
   const middle = big[big.length >> 1];
+  // A mouse button that bounces leaves a dot or a short piece on the ink of the same sign: it says nothing.
+  order = order.filter((i) => !strokes.some((s, k) => k !== i && covers(s, strokes[i], 0.08 * H)));
+  const n = order.length;
+  if (n < 3) return null;
 
   const small = (i: number) => Math.max(boxes[i].x1 - boxes[i].x0, boxes[i].y1 - boxes[i].y0) < 0.24 * H;
 
@@ -230,9 +272,11 @@ export function readLine(strokes: readonly Path[], all: readonly Sample[], grain
   const group = (from: number, to: number): Group | null => {
     // Strokes of one symbol are compared in the order they were written.
     const ids = order.slice(from, to).sort((a, b) => a - b);
+    let gap = 0;
     for (let i = from + 1; i < to; i++) {
       const before = Math.max(...order.slice(from, i).map((k) => boxes[k].x1));
-      if (boxes[order[i]].x0 - before > 0.2 * H) return null;
+      gap = Math.max(gap, (boxes[order[i]].x0 - before) / H);
+      if (gap > 0.2) return null;
     }
     // A dot is a sign by itself, or one of the two of a ÷ with its line between them.
     const dots = ids.filter((i) => small(i)), bar = boxes[ids.find((i) => !small(i)) ?? ids[0]];
@@ -240,13 +284,13 @@ export function readLine(strokes: readonly Path[], all: readonly Sample[], grain
     if (ids.length > 1 && dots.length && !divide) return null;
     const paths = ids.map((i) => strokes[i]), box = boxOf(paths);
     const w = box.x1 - box.x0, h = box.y1 - box.y0, y = (box.y0 + box.y1) / 2;
-    if (w > 2 * H || h > 2.2 * H) return null;
+    if (w > 2 * H || h > 3 * H) return null;
     if (Math.max(w, h) < 0.24 * H) return ids.length === 1 && y > middle + 0.1 * H ? { ids, box, signs: [[".", 0.02]] } : null;
     if (divide) return { ids, box, signs: [["÷", 0.02]] };
     const [a, b] = ids.map((i) => boxes[i]);
     const apart = b ? Math.abs(a.y0 + a.y1 - b.y0 - b.y1) / 2 : 0;
     const signs = nearest(shapeOf(paths), samples, (s) => {
-      if (isDigit(s)) return h >= 0.5 * H && Math.abs(y - middle) < 0.45 * H;
+      if (isDigit(s)) return h >= 0.4 * H && Math.abs(y - middle) < 0.45 * H;
       if (s === "(" || s === ")") return h >= 0.6 * H && w < 0.7 * h;
       if (s === "/") return h >= 0.5 * H;
       if (s === "-") return h < 0.5 * w && Math.abs(y - middle) < 0.35 * H;
@@ -254,7 +298,16 @@ export function readLine(strokes: readonly Path[], all: readonly Sample[], grain
       // The lines of a + or × cross somewhere in the middle. A number with a line under it doesn't.
       return Math.min(w, h) > 0.3 * Math.max(w, h) && (ids.length === 2 ? apart < 0.4 * h : s === "×");
     }).slice(0, 5);
-    return signs.length ? { ids, box, signs } : null;
+    // Strokes with space between them are rather two symbols, like the 1 and 0 of a small 10.
+    return signs.length ? { ids, box, signs: signs.map(([s, d]) => [s, d + GAP * gap]) } : null;
+  };
+
+  // How far one symbol reaches into the next at the heights they share.
+  const overlap = (a: Group, b: Group) => {
+    const y0 = Math.max(a.box.y0, b.box.y0), y1 = Math.min(a.box.y1, b.box.y1);
+    if (a.box.x1 <= b.box.x0 || y1 <= y0) return a.box.x1 - b.box.x0;
+    const xs = (g: Group) => g.ids.flatMap((i) => within(strokes[i], y0, y1));
+    return Math.max(...xs(a)) - Math.min(...xs(b));
   };
 
   interface Step { cost: number; group?: Group; sign?: string; from?: Step; depth: number; ops: number; kind: Kind }
@@ -269,14 +322,17 @@ export function readLine(strokes: readonly Path[], all: readonly Sample[], grain
       for (const step of ways[i].values()) {
         const last = step.group?.box;
         // Two symbols don't sit on top of each other.
-        const over = last ? Math.max(0, last.x1 - g.box.x0) / Math.max(1e-6, Math.min(last.x1 - last.x0, g.box.x1 - g.box.x0, H)) : 0;
+        const narrow = last ? Math.max(1e-6, Math.min(last.x1 - last.x0, g.box.x1 - g.box.x0, H)) : 1;
+        const over = last ? Math.max(0, last.x1 - g.box.x0) / narrow : 0;
+        // A bracket or a / goes around a number: only ink beside ink counts.
+        const around = over && step.group ? Math.max(0, overlap(step.group, g)) / narrow : 0;
         for (const [sign, d] of g.signs) {
           const kind = kindOf(sign);
           if (!AFTER[step.kind].includes(kind) || (kind === "equals" && (j < n || step.depth || !step.ops))) continue;
           const depth = step.depth + (kind === "open" ? 1 : kind === "close" ? -1 : 0);
           if (depth < 0) continue;
           const ops = step.ops || kind === "op" || (kind === "minus" && step.kind !== "start") ? 1 : 0;
-          const cost = step.cost + d * (j - i) + SPLIT + OVER * Math.min(1, over);
+          const cost = step.cost + d * (j - i) + SPLIT + OVER * Math.min(1, LONG.test(sign) || LONG.test(step.sign ?? "") ? around : over);
           const key = `${kind} ${depth} ${ops}`, known = ways[j].get(key);
           if (!known || cost < known.cost) ways[j].set(key, { cost, group: g, sign, from: step, depth, ops, kind });
         }

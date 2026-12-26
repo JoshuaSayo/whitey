@@ -41,7 +41,7 @@ export function sumInk(items: readonly Item[]): StrokeItem[] | null {
     let next: (typeof rest)[number] | undefined;
     for (const r of rest) {
       if (r.box.maxX < left - reach || Math.abs(middle(r.box) - line) > near) continue;
-      if (tall && (height(r.box) > 2.2 * tall || width(r.box) > 2.5 * tall)) continue;
+      if (tall && (height(r.box) > 3 * tall || width(r.box) > 2.5 * tall)) continue;
       if (!next || r.box.maxX > next.box.maxX) next = r;
     }
     if (!next) break;
@@ -49,7 +49,9 @@ export function sumInk(items: readonly Item[]): StrokeItem[] | null {
     if (found.size > 60) return null;
     rest = rest.filter((r) => r !== next);
     left = Math.min(left, next.box.minX);
-    tall = Math.max(tall, height(next.box) > 0.8 * wide ? height(next.box) : 0);
+    // A long / says nothing about the numbers.
+    const h = height(next.box);
+    if (h > 0.8 * wide && !(tall && h > 2.2 * tall)) tall = Math.max(tall, h);
   }
   return found.size ? [...items.filter((i): i is StrokeItem => found.has(i as StrokeItem)), a, b] : null;
 }
