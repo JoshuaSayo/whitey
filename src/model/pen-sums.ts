@@ -40,6 +40,8 @@ export function sumInk(items: readonly Item[]): StrokeItem[] | null {
     const reach = 1.2 * (tall || 1.8 * wide), near = 0.75 * (tall || 3 * wide);
     let next: (typeof rest)[number] | undefined;
     for (const r of rest) {
+      // Before the first number is known, only ink beside the "=" counts, not the end of the line above.
+      if (!tall && (r.box.minY > line + 0.15 * wide || r.box.maxY < line - 0.15 * wide)) continue;
       if (r.box.maxX < left - reach || Math.abs(middle(r.box) - line) > near) continue;
       if (tall && (height(r.box) > 3 * tall || width(r.box) > 2.5 * tall)) continue;
       if (!next || r.box.maxX > next.box.maxX) next = r;

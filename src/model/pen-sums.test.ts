@@ -37,6 +37,8 @@ describe("reading a written sum", () => {
     "7 with a bar": ["7", [[0, 0, 9, 0, 6, 7, 3, 16], [1, 7, 8, 7.5]]],
     "1 with a line under it, in three strokes": ["1", [[5, 0, 5, 16], [5, 0, 0, 7], [2, 16, 9, 16]]],
     "4 that starts with its long line": ["4", [[6, 0, 4, 16], [6, 9, 0, 6, 5, 0]]],
+    "wide 2 with a small loop": ["2", [[3.5, 4.5, 3.8, 2, 5.5, 0, 7.6, 1.6, 8.8, 5, 7.4, 11, 3.6, 15.6, 1.4, 16, 0.4, 13.4, 2.6, 11.3, 5, 11.4, 8.4, 13.6, 11, 14.2]]],
+    "5 with a wide top": ["5", [[0, 2.2, 15, 0], [5, 2.8, 4, 9.4, 10, 8.6, 13.5, 11, 12, 15, 6, 16]]],
     "2 with a loop": ["2", [[0, 4.3, 0, 2.5, 1.7, 0.8, 4.2, 0, 6.6, 0, 7.6, 2.3, 7.9, 6.2, 7.6, 10.5, 6.4, 14.2, 4.8, 16, 3.3, 14.9, 2.6, 12.4, 3, 10.7, 4.8, 10.2, 7, 10.5, 8.9, 12.1, 10.9, 13, 12, 12.3]]],
     "8 as two circles": ["8", [[5, 0, 2, 1, 1, 4, 4, 7, 8, 6, 9, 2, 5, 0], [5, 7, 1, 9, 0, 13, 4, 16, 9, 14, 9, 9, 5, 7]]],
     "5 with its own top": ["5", [[2, 1, 1, 7, 5, 6, 9, 8, 9, 13, 6, 16, 1, 15], [2, 1, 9, 0]]],
@@ -66,6 +68,9 @@ describe("reading a written sum", () => {
     // The 1 stands inside the curve of the bracket, as mouse writing does.
     const [open, close] = [[14, -8, 4, 8, 4, 28, 16, 46], [96, -10, 118, 12, 116, 30, 100, 44]];
     const small = writtenSum("10×", 18, 8, 1.4);
+    // Curving over the 5, whose top line is short beside the brackets.
+    const over = [...writtenSum("8×", -70, 0), open, ...writtenSum("10+5", 18, 14, 1.2), [84, -6, 108, 4, 112, 22, 96, 42], ...writtenSum("=", 128, 4)];
+    expect(read(over)).toBe("8×(10+5)");
     const line = [...writtenSum("9", -36, 0), open, ...small, [100, 8, 100, 30], close, ...writtenSum("-13=", 134, 0)];
     expect(read(line)).toBe("9(10×1)−13");
   });
@@ -107,6 +112,11 @@ describe("the ink of a sum", () => {
     const sum = [...writtenSum("15", 0, 40), [105, 0, 70, 115], ...writtenSum("5=", 110, 40)];
     expect(sumInk(ink(sum))).toHaveLength(sum.length);
     expect(read(sum)).toBe("15÷5");
+  });
+
+  it("leaves the = of the line above alone", () => {
+    const above = ink(writtenSum("219×10=", 0, 0), 100), sum = ink(writtenSum("30×0=", 0, 60));
+    expect(sumInk([...above, ...sum])?.map((s) => s.id)).toEqual(sum.map((s) => s.id));
   });
 
   it("waits for the =, and leaves tables to their own formulas", () => {

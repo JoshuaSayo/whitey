@@ -140,11 +140,13 @@ const RARE: [string, number[][]][] = [
   ["2", [[0, 4, 0, 2, 5, 0, 7, 4, 6, 10, 4, 16, 2, 15, 2, 11, 5, 10, 10, 13]]],
   ["2", [[0, 4, 2, 0, 6, 0, 8, 4, 6, 10, 2, 16, 0, 14, 2, 12, 5, 14, 10, 16]]],
   ["2", [[0, 3, 3, 0, 7, 1, 7, 6, 4, 13, 1, 16, 0, 13, 3, 12, 6, 15, 10, 14]]],
+  ["2", [[3, 5, 3, 2, 5, 0, 8, 2, 8, 7, 6, 13, 2, 16, 0, 14, 1, 12, 3, 11, 7, 13, 10, 14]]],
   // An 8 as two circles, from the top or from the bottom.
   ["8", [[5, 0, 2, 2, 2, 5, 5, 7, 8, 5, 8, 2, 5, 0], [5, 7, 1, 10, 1, 14, 5, 16, 9, 14, 9, 10, 5, 7]]],
   ["8", [[5, 7, 1, 10, 1, 14, 5, 16, 9, 14, 9, 10, 5, 7], [5, 0, 2, 2, 2, 5, 5, 7, 8, 5, 8, 2, 5, 0]]],
   // A 5 with its own top line, a 4 with a slanted corner, and a 1 with a line under it.
   ["5", [[2, 0, 9, 0], [2, 0, 1, 7, 6, 6, 9, 9, 8, 14, 5, 16, 1, 15]]],
+  ["5", [[0, 2, 14, 0], [4, 3, 3, 9, 9, 8, 13, 11, 11, 15, 5, 16]]],
   ["4", [[6, 0, 0, 6, 6, 9], [6, 0, 4, 16]]], ["4", [[5, 0, 0, 10, 10, 10], [7, 0, 7, 16]]],
   ["1", [[0, 6, 5, 0, 5, 16], [1, 16, 10, 16]]], ["1", [[0, 6, 5, 0], [5, 0, 5, 16], [1, 16, 10, 16]]],
 ];
@@ -261,12 +263,18 @@ export function readLine(strokes: readonly Path[], all: readonly Sample[], grain
   if (!(H > 0)) return null;
   const big = stacks.filter((b) => b.y1 - b.y0 >= 0.5 * H).map((b) => (b.y0 + b.y1) / 2).sort((a, b) => a - b);
   const middle = big[big.length >> 1];
+  // A bracket can curve over the number beside it: its place is where it is at the height of the numbers.
+  const place = strokes.map((s, i) => {
+    const xs = within(s, middle - 0.2 * H, middle + 0.2 * H);
+    return xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : mid(i);
+  });
+  order.sort((a, b) => place[a] - place[b]);
   // A mouse button that bounces leaves a dot or a short piece on the ink of the same sign: it says nothing.
   order = order.filter((i) => !strokes.some((s, k) => k !== i && covers(s, strokes[i], 0.08 * H)));
   const n = order.length;
   if (n < 3) return null;
 
-  const small = (i: number) => Math.max(boxes[i].x1 - boxes[i].x0, boxes[i].y1 - boxes[i].y0) < 0.24 * H;
+  const small = (i: number, most = 0.24) => Math.max(boxes[i].x1 - boxes[i].x0, boxes[i].y1 - boxes[i].y0) < most * H;
 
   interface Group { ids: number[]; box: Box; signs: [string, number][] }
   const group = (from: number, to: number): Group | null => {
@@ -281,11 +289,12 @@ export function readLine(strokes: readonly Path[], all: readonly Sample[], grain
     // A dot is a sign by itself, or one of the two of a ÷ with its line between them.
     const dots = ids.filter((i) => small(i)), bar = boxes[ids.find((i) => !small(i)) ?? ids[0]];
     const divide = ids.length === 3 && dots.length === 2 && dots.some((i) => boxes[i].y1 <= bar.y0 + 0.05 * H) && dots.some((i) => boxes[i].y0 >= bar.y1 - 0.05 * H);
-    if (ids.length > 1 && dots.length && !divide) return null;
+    // The top line of a small 5 between tall brackets is short too, but no dot.
+    if (ids.length > 1 && dots.some((i) => small(i, 0.15)) && !divide) return null;
     const paths = ids.map((i) => strokes[i]), box = boxOf(paths);
     const w = box.x1 - box.x0, h = box.y1 - box.y0, y = (box.y0 + box.y1) / 2;
     if (w > 2 * H || h > 3 * H) return null;
-    if (Math.max(w, h) < 0.24 * H) return ids.length === 1 && y > middle + 0.1 * H ? { ids, box, signs: [[".", 0.02]] } : null;
+    if (Math.max(w, h) < 0.24 * H) return ids.length === 1 && y > middle ? { ids, box, signs: [[".", 0.02]] } : null;
     if (divide) return { ids, box, signs: [["÷", 0.02]] };
     const [a, b] = ids.map((i) => boxes[i]);
     const apart = b ? Math.abs(a.y0 + a.y1 - b.y0 - b.y1) / 2 : 0;
