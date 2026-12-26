@@ -11,7 +11,7 @@ async function open(page: Page, items: object[] = [], mobile = false) {
     if (sessionStorage.getItem("e2e-seeded")) return;
     sessionStorage.setItem("e2e-seeded", "1");
     localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
-    localStorage.setItem("whitey.workspace", JSON.stringify({ format: "whitey", version: 25, items: list, view: { x: -100, y: -200, zoom: 1 } }));
+    localStorage.setItem("whitey.workspace", JSON.stringify({ format: "whitey", version: 26, items: list, view: { x: -100, y: -200, zoom: 1 } }));
     if (phone) localStorage.setItem("whitey.e2e.mobile", "1");
   }, [items, mobile] as const);
   await page.goto("/");
@@ -104,7 +104,7 @@ test("Messy and Shuffle change the look, one word fixed keeps the others, and it
   await page.keyboard.press("Escape");
 
   await page.evaluate(() => (window as any).whitey.ui.editNote("t1"));
-  const box = page.locator("textarea:focus");
+  const box = page.locator("#text-editor:focus");
   await box.fill("lol big hill");
   await page.keyboard.press("Escape");
   await expect.poll(async () => (await items(page))[0].text).toBe("lol big hill");
@@ -349,4 +349,45 @@ test("an exported font works outside Whitey, and Whitey can take it back", async
   await (await pick).setFiles({ name: "My hand.ttf", mimeType: "font/ttf", buffer: readFileSync(path) });
   await expect(other.getByRole("button", { name: "Edit My hand" })).toBeVisible();
   await other.close();
+});
+
+test("some words in a handwriting font get their own color, weight and highlight, also in a picture", async ({ page }) => {
+  await open(page, [text("t1", 0)]);
+  await useFont(page);
+  await page.evaluate(() => (window as any).whitey.ui.editNote("t1"));
+  await expect(page.locator("#text-editor")).toBeFocused();
+  await page.keyboard.press("Control+Home");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+ArrowRight");
+  await page.keyboard.press("Control+b");
+  const bar = page.locator("#contextbar");
+  await bar.locator(".text-color").click();
+  await page.locator('[data-text-color="#d9435a"]').click();
+  await bar.getByRole("button", { name: "Highlight" }).click();
+  await page.locator('[data-text-highlight="#ffe45c"]').click();
+  await page.keyboard.press("Escape");
+  const [t] = await items(page);
+  expect(t.marks).toEqual([{ from: 0, to: 3, bold: true, color: "#d9435a", back: "#ffe45c" }]);
+  // On the board: the highlight, the red letters on it, and the other word in the box's own color.
+  const seen = await page.evaluate(() => {
+    const { editor, renderer } = (window as any).whitey;
+    const t = editor.items[0];
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(t.w * 4);
+    canvas.height = Math.ceil(t.h * 4);
+    const ctx = canvas.getContext("2d")!;
+    ctx.setTransform(4, 0, 0, 4, -t.x * 4, -t.y * 4);
+    renderer.drawItemsAt(ctx, [t], 4);
+    const { data, width } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const found: Record<string, number[]> = {};
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 255) continue;
+      const hex = "#" + [data[i], data[i + 1], data[i + 2]].map((v) => v.toString(16).padStart(2, "0")).join("");
+      if (["#d9435a", "#ffe45c", t.color].includes(hex)) (found[hex] ??= []).push((i / 4) % width);
+    }
+    return Object.fromEntries(Object.entries(found).map(([hex, xs]) => [hex, [Math.min(...xs), Math.max(...xs)]]));
+  });
+  expect(Object.keys(seen).sort()).toEqual(["#d9435a", "#ffe45c", t.color].sort());
+  expect(seen["#d9435a"][1]).toBeLessThan(seen[t.color][0]);
+  const svg = (await exportAs(page, "SVG")).toString();
+  expect(svg).toMatch(/<rect [^>]*fill="#ffe45c"\/>.*<path [^>]*fill="#d9435a" stroke="#d9435a"/s);
 });

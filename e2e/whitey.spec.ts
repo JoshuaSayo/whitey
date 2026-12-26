@@ -424,7 +424,7 @@ test.describe("pictures and text", () => {
     // the board file only refers to the picture; its pixels are stored separately
     await expect(page.locator(".save-state")).toHaveText("Saved", { timeout: 8000 });
     const saved = await savedDoc(page);
-    expect(saved.version).toBe(25);
+    expect(saved.version).toBe(26);
     expect(saved.items[0].src).toBe(pic.src);
     expect(JSON.stringify(saved).length).toBeLessThan(2000);
 
@@ -466,9 +466,9 @@ test.describe("pictures and text", () => {
     const cx = 640;
     const cy = 400;
     await page.mouse.dblclick(cx, cy);
-    const ed = page.locator("#note-editor");
+    const ed = page.locator("#text-editor");
     await expect(ed).toBeVisible();
-    await expect(ed).toHaveValue("Grocery list\n- eggs");
+    await expect(ed).toHaveText("Grocery list\n- eggs", { useInnerText: true });
     await ed.press("End");
     await ed.pressSequentially("\n- milk");
     await ed.press("Escape");
@@ -683,7 +683,7 @@ test.describe("pictures and text", () => {
 });
 
 test.describe("text boxes", () => {
-  const ed = (page: Page) => page.locator("#note-editor");
+  const ed = (page: Page) => page.locator("#text-editor");
   const bar = (page: Page) => page.locator("#contextbar");
   async function addText(page: Page, x: number, y: number, words: string) {
     await page.locator('[data-tour="text"]').click();
@@ -701,7 +701,7 @@ test.describe("text boxes", () => {
     await expect(page.locator('[data-tour="text"]')).toHaveAttribute("aria-pressed", "true");
     await page.mouse.click(500, 300);
     await expect(ed(page)).toBeVisible();
-    await expect(ed(page)).toHaveAttribute("placeholder", "Type something");
+    await expect(ed(page)).toHaveAttribute("aria-placeholder", "Type something");
     await expect(ed(page)).toBeFocused();
     // the bar is there while she types, and the tool is back to select (as in Canva)
     await expect(bar(page).getByRole("button", { name: "Bigger text" })).toBeVisible();
@@ -745,7 +745,7 @@ test.describe("text boxes", () => {
     });
     await page.keyboard.press("t");
     await page.mouse.click(box.x, box.y);
-    await expect(ed(page)).toHaveValue("Hello there");
+    await expect(ed(page)).toHaveText("Hello there");
     await page.keyboard.press("Escape");
     expect(await items(page)).toHaveLength(2);
   });
@@ -800,7 +800,7 @@ test.describe("text boxes", () => {
     await page.reload();
     await expect(page.locator(".save-state")).toHaveText("Saved");
     expect(await one()).toMatchObject({ text: "Big idea", fontSize: 48, bold: true, italic: true, align: "center", color: "#d9435a" });
-    expect((await savedDoc(page)).version).toBe(25);
+    expect((await savedDoc(page)).version).toBe(26);
   });
 
   test("using the bar while typing keeps the text open", async ({ page }) => {

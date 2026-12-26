@@ -1,6 +1,7 @@
 // Pure helpers for styling text layers (size, bold, italic, alignment, color). No DOM.
 
 import { CLASSIC, isFontFile, isFontRef } from "./fonts";
+import { partsOf, sameMarks, withParts } from "./marks";
 import type { HandLook, Item, TextAlign, TextItem } from "./types";
 
 /** Font sizes offered in the size list and stepped through by the − and + buttons (like Canva). */
@@ -19,6 +20,8 @@ export interface TextStylePatch {
   italic?: boolean;
   align?: TextAlign;
   color?: string;
+  /** The highlight behind the words, or null for none. */
+  back?: string | null;
   /** A font reference (see src/model/fonts.ts); "classic" takes the font off. */
   font?: string;
   /** Her font's name, kept on the text box with the font. */
@@ -27,9 +30,14 @@ export interface TextStylePatch {
   hand?: HandLook;
 }
 
-/** The same text layer with a style patch applied (the same object when nothing changes). */
+/** The same text layer with a style patch applied to all of it (the same object when nothing changes). */
 export function styleTextItem(t: TextItem, patch: TextStylePatch): TextItem {
-  const next: TextItem = { ...t };
+  const { bold, italic, color, back } = patch;
+  const next: TextItem = !t.letter && (t.marks || back)
+    ? withParts(t, partsOf(t).map((p) => ({
+        ...p, bold: bold ?? p.bold, italic: italic ?? p.italic, color: color ?? p.color, back: back === undefined ? p.back : (back ?? undefined),
+      })))
+    : { ...t };
   if (patch.fontSize !== undefined && patch.fontSize > 0 && Math.abs(patch.fontSize - t.fontSize) > 1e-9) {
     // The box grows with the text, so every line breaks in the same place as before.
     next.w = t.w * (patch.fontSize / t.fontSize);
@@ -74,6 +82,7 @@ function sameText(a: TextItem, b: TextItem): boolean {
     (a.align ?? "left") === (b.align ?? "left") &&
     a.font === b.font &&
     a.fontName === b.fontName &&
+    sameMarks(a.marks, b.marks) &&
     a.hand?.seed === b.hand?.seed &&
     a.hand?.messy === b.hand?.messy &&
     a.hand?.words === b.hand?.words
@@ -115,14 +124,15 @@ export function textStyleOf(texts: readonly TextItem[]): TextStyleSummary {
   const first = texts[0];
   const sizes = new Set(texts.map((t) => Math.round(t.fontSize)));
   const aligns = new Set(texts.map((t) => t.align ?? "left"));
-  const colors = new Set(texts.map((t) => t.color));
+  const colors = new Set(texts.flatMap((t) => (t.marks ? partsOf(t).map((p) => p.color) : t.color)));
+  const all = (style: "bold" | "italic") => texts.length > 0 && texts.every((t) => t[style] && !t.marks?.some((m) => m[style] === false));
   const fonts = new Set(texts.map((t) => t.font ?? CLASSIC));
   return {
     fontSize: first && sizes.size === 1 ? Math.round(first.fontSize) : null,
-    bold: texts.length > 0 && texts.every((t) => t.bold),
-    italic: texts.length > 0 && texts.every((t) => t.italic),
+    bold: all("bold"),
+    italic: all("italic"),
     align: aligns.size === 1 && first ? (first.align ?? "left") : "left",
-    color: colors.size === 1 && first ? first.color : null,
+    color: colors.size === 1 ? [...colors][0] : null,
     font: fonts.size === 1 && first ? (first.font ?? CLASSIC) : null,
   };
 }

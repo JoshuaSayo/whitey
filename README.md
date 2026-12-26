@@ -79,6 +79,8 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <a href="https://whitey-app.vercel.app/#plan"><img src="website/media/plan-excalidraw.jpg" width="720" alt="An Excalidraw drawing opened in Whitey: Mount Fuji, a sun, a train and labeled boxes for a day trip"></a>
 </p>
 
+**Style some words** · Select a few words in a text box and make just those bold, italic, colored or highlighted, even in your own handwriting font.
+
 **Quick edits** · Double-tap an empty spot with the lasso to type there. To make things match, copy the style of one shape, line, text box, sticky note or table and paste it onto others.
 
 <p align="center">

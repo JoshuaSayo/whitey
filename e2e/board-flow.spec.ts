@@ -35,7 +35,7 @@ for (const kind of ["Sticky note","Text box"]) {
     await page.mouse.move(620,300,{steps:10});
     await page.mouse.up();
     await page.locator(".continue-end").getByRole("button",{name:kind,exact:true}).click();
-    await page.locator("#note-editor").fill("Lanterns");
+    await page.locator(kind === "Text box" ? "#text-editor" : "#note-editor").fill("Lanterns");
     await page.keyboard.press("Escape");
     const after=await board(page);
     expect(after.items.at(-1)).toMatchObject({type:kind==="Text box"?"text":"note",text:"Lanterns"});

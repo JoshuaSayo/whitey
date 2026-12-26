@@ -192,7 +192,7 @@ test.describe("dashes, opacity and the eyedropper", () => {
     expect(b).toMatchObject({ type: "shape", dash: true, opacity: 0.5 });
     await expect(page.locator(".save-state")).toHaveText("Saved");
     const saved = await savedDoc(page);
-    expect(saved.version).toBe(25);
+    expect(saved.version).toBe(26);
     expect(saved.items[1]).toMatchObject({ dash: true, opacity: 0.5 });
     await page.waitForTimeout(1000);
     expect(await settings(page)).toMatchObject({ dash: true, opacity: 0.5 });

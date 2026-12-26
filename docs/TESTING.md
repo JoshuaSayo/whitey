@@ -1,5 +1,13 @@
 # Testing
 
+## Unreleased · Styles on some words · 2026-12-26
+
+- `src/model/marks.test.ts` covers reading, joining and repairing the ranges, and a style on every word moving to the box. `src/model/compatibility.test.ts` opens boards from every older format, now with format 26. `e2e/styled-words.spec.ts` selects words and styles them, on a desktop and a phone size, and `e2e/handwriting.spec.ts` does it in a handwriting font and in an exported picture.
+- **By eye in Chromium on Linux**, 1280 x 800 and 390 x 780, in Classic, Lora, Caveat and a handwriting font: styles, line breaks and highlights are the same while typing and after. Text composed the way a Japanese keyboard does it left the styles around it alone, and the words in an exported PDF can still be read as text.
+- **Found there and changed since:** opening a box made narrower widened it, which moved its lines.
+- In the Linux container: typecheck, 896 unit tests and 577 browser tests passed. No Rust code changed; `cargo fmt` passed, and Clippy and the Rust tests were left to GitHub because the container lacks WebKitGTK.
+- **Not tested yet:** the Windows, Android and Linux apps, a real phone keyboard, and a real pen or finger.
+
 ## Whitey 0.2.18 · Speech bubbles, shifting colors and repeating a pattern · 2026-12-26
 
 - `src/model/lettering.test.ts` checks that words stay inside every new balloon, that new names in a script count only in brackets, and format 25. `src/model/shift.test.ts` covers which colors change and which don't. `src/model/repeat.test.ts` covers rows, staggered rows, the limit, copies that stay independent, and a pattern inside a panel. `e2e/drawing-helpers.spec.ts` drags out a pattern, uses it from the keyboard and inside a panel, cancels it, shifts colors with one Undo, and places, saves and draws the new balloons.

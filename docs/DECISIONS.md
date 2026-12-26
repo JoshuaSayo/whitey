@@ -984,3 +984,16 @@ Three small helpers from the Excalidraw research, which Josh asked to have in on
 - **As with ink, a drag that starts in a panel stays in it**, and pieces at the panel's edge are cut off by it.
 - **The pattern is ordinary copies in one group**, so pieces can be changed or removed after Ungroup. Hand-drawn shapes get their own wobble each time. The limit is 1,000 items, less for long pen lines. It was 2,000 at first, but with 1,890 copies of a pen drawing in view a Windows PC moved the board at only 13 to 30 frames per second.
 - **Not included:** continuing a change in size or color from one copy to the next, as the Excalidraw plugin does.
+
+## D131. Styles on part of a text (2026-12-26)
+
+Josh asked for bold, italic, color and highlight on selected words, also in handwriting fonts. (D130 was picture packs and drawn balloons, which were dropped.)
+
+- **Stored as ranges beside the text, format 26.** `marks` lists character ranges and only what differs from the box, so `text` stays plain and Find, handwriting looks, backlinks and older code keep working. Older versions would drop the styles without a word, so the format goes up.
+- **A style that covers every word becomes the box's own**, so the buttons, Copy style and new words follow it. A highlight always stays a range, because a box has no highlight of its own.
+- **The typing box is now a `contenteditable`.** A textarea can't show two styles. The browser does the editing and the styling (`execCommand`), which keeps its own Undo, spelling marks and phone keyboards working. It is marked as deprecated, but every engine Whitey runs in has it and nothing replaces it. Sticky notes and tables keep the textarea.
+- **Words are pasted plain**, as before.
+- **Without selected words, the buttons change the whole box**, as they did before this. Font, size and alignment are always for the whole box.
+- **Highlights are as tall as the browser draws them**, so nothing jumps when typing ends, and all of them are drawn before any letters.
+- **A box that already wraps keeps its width when edited.** Before, opening one she had made narrower widened it to 560 pixels, so making one word bold would have moved every line.
+- **Not included:** speech bubbles, sticky notes and tables, and sizes or fonts for part of a text. Turning a text box into lettering takes the styles off.

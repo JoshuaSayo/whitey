@@ -37,7 +37,9 @@ import type { HistoryEntry } from "../model/history";
 import { shiftItems } from "../model/shift";
 import { openRepeat } from "./repeat";
 import { copyStyle, hasStyle, pasteStyle, type StyleClip } from "../model/style";
-import { FONT_SIZES, nextAlign, nextFontSize, styleText, textStyleOf, type TextStylePatch } from "../model/text";
+import { TextEditor } from "./text-editor";
+import { sameMarks } from "../model/marks";
+import { FONT_SIZES, nextAlign, nextFontSize, styleText, styleTextItem, textStyleOf, type TextStylePatch } from "../model/text";
 import { DEFAULT_MESSY, MESSY_MAX, carryLook, newLook } from "../model/hand-look";
 import { BUILTIN_FONTS, CLASSIC, isFontFile, type FontEntry } from "../model/fonts";
 import type { FontStore } from "../editor/fonts";
@@ -263,8 +265,12 @@ function sep(): HTMLElement {
   return s;
 }
 
-/** A text box with other words. Handwriting keeps its look for the words that stay. */
-const rewrite = (t: TextItem, text: string): TextItem => ({ ...t, text, ...(t.hand ? { hand: carryLook(t.hand, t.text, text) } : {}) });
+/** The words typed into a text box. Handwriting keeps its look for the words that stay. */
+const rewrite = (t: TextItem, typed: TextItem): TextItem => ({ ...typed, ...(t.hand ? { hand: carryLook(t.hand, t.text, typed.text) } : {}) });
+const sameLook = (a: TextItem, b: TextItem) => a.color === b.color && !!a.bold === !!b.bold && !!a.italic === !!b.italic && sameMarks(a.marks, b.marks);
+const MANY_COLORS = "linear-gradient(90deg,#d9435a,#ee8427,#3b9a5e,#2e7bd6,#7b5bd5)";
+/** Behind words: light enough to read dark ink on. */
+const TEXT_HIGHLIGHTS = ["#ffe45c", "#ffcf8a", "#ffb8d9", "#d9c2ff", "#aee0ff", "#b8f0a0"];
 
 export class WhiteyUI {
   private readonly boardTools: BoardTools;
@@ -287,6 +293,9 @@ export class WhiteyUI {
   private statusbar = $("#statusbar");
   private stage = $("#stage");
   private noteEditor = $<HTMLTextAreaElement>("#note-editor");
+  private readonly textEditor = new TextEditor($("#text-editor"));
+  /** What she types in: text boxes have an editor of their own, so parts can be styled. */
+  private field: HTMLElement = this.noteEditor;
   private tooltip = $("#tooltip");
   private toastBox = $("#toast");
   private popLayer = $("#popover-layer");
@@ -369,7 +378,7 @@ export class WhiteyUI {
     }
     // Tapping another cell of a table keeps the text box, now over that cell.
     this.stage.addEventListener("mousedown", (e) => {
-      if (this.editingId && e.target !== this.noteEditor) e.preventDefault();
+      if (this.editingId && !this.field.contains(e.target as Node)) e.preventDefault();
     });
     editor.onChange((kinds) => {
       const controls = kinds.has("selection") || kinds.has("access");
@@ -2276,7 +2285,7 @@ export class WhiteyUI {
     }
     if (!ed.readOnly) {
       if(sel.length===1&&sel[0].type==="pose")bar.append(labeledButton("pose","Edit pose",null,()=>this.actions.poses(sel[0].id)));
-      if(sel.length===1&&sel[0].type==="text")bar.append(labeledButton("dialogue","Lettering",null,()=>this.actions.comics("edit",sel[0].id)));
+      if(sel.length===1&&sel[0].type==="text"&&!this.typingText)bar.append(labeledButton("dialogue","Lettering",null,()=>this.actions.comics("edit",sel[0].id)));
       const picture = sel.length === 1 && sel[0].type === "image";
       const frame = sel.find(isPanel);
       const mask = sel.find(i => i.type === "shape" && !i.frame && !i.label && (i.kind === "rect" || i.kind === "ellipse"));
@@ -2311,7 +2320,7 @@ export class WhiteyUI {
     }
     if (!containsFrame && sel.length > 1 && !ed.selectionIsOneGroup) bar.append(labeledButton("group", "Group", "kb:group", () => ed.groupSelection()));
     if (ed.selectionIsGrouped) bar.append(labeledButton("ungroup", "Ungroup", "kb:ungroup", () => ed.ungroupSelection()));
-    if (sel.length === 1 && (sel[0].type === "text" || sel[0].type === "note")) {
+    if (sel.length === 1 && (sel[0].type === "text" || sel[0].type === "note") && !this.typingText) {
       const id = sel[0].id;
       bar.append(labeledButton("text", "Edit text", "Double-tap", () => this.editNote(id)));
     }
@@ -2544,9 +2553,9 @@ export class WhiteyUI {
       sizeBtn,
       button("zoomIn", "Bigger text", null, () => this.restyleText("Bigger text", (t) => ({ fontSize: nextFontSize(t.fontSize, 1) }))),
     );
-    const bold = button("bold", "Bold", "kb:bold", () => this.restyleText("Bold", { bold: !st.bold }));
+    const bold = button("bold", "Bold", "kb:bold", () => this.toggleTextStyle("bold"));
     bold.setAttribute("aria-pressed", String(st.bold));
-    const italic = button("italic", "Italic", "kb:italic", () => this.restyleText("Italic", { italic: !st.italic }));
+    const italic = button("italic", "Italic", "kb:italic", () => this.toggleTextStyle("italic"));
     italic.setAttribute("aria-pressed", String(st.italic));
     const next = nextAlign(st.align);
     const align = button(ALIGN_ICON[st.align], `Lined up ${ALIGN_WORD[st.align]} (tap for ${ALIGN_WORD[next]})`, null, () =>
@@ -2561,8 +2570,13 @@ export class WhiteyUI {
     color.dataset.popoverOwner = "text-color";
     color.setAttribute("aria-label", "Text color");
     color.innerHTML = `<span class="text-color-a">A</span><span class="text-color-bar"></span>`;
-    (color.lastElementChild as HTMLElement).style.background = st.color ?? "linear-gradient(90deg,#d9435a,#ee8427,#3b9a5e,#2e7bd6,#7b5bd5)";
-    color.addEventListener("click", () => this.showTextColorMenu(color, st.color));
+    (color.lastElementChild as HTMLElement).style.background = st.color ?? MANY_COLORS;
+    color.addEventListener("click", () => this.showTextColorMenu(color, this.partStyle()?.color ?? st.color));
+    const back = button("highlighter", "Highlight", null, () => this.showTextHighlightMenu(back));
+    back.dataset.popoverOwner = "text-highlight";
+    const words = [bold, italic, color, ...(texts.some((t) => t.letter) ? [] : [back])];
+    // While typing, what changes the selected words comes first: a phone shows only a few buttons at a time.
+    if (this.typingText) bar.append(...words);
     bar.append(fontBtn);
     if (texts.every((t) => this.actions.fonts.handOf(t))) {
       const look = labeledButton("handwriting", "Handwriting", null, () => this.showHandMenu(look));
@@ -2570,7 +2584,75 @@ export class WhiteyUI {
       look.dataset.tip = "How neat or messy it looks";
       bar.append(look);
     }
-    bar.append(stepper, bold, italic, align, color);
+    bar.append(stepper, align);
+    if (!this.typingText) {
+      align.before(bold, italic);
+      align.after(...words.slice(2));
+    }
+    this.showPartStyle();
+  }
+
+  /** Is a text box open for typing? */
+  private get typingText(): boolean {
+    return this.editingId !== null && this.field !== this.noteEditor;
+  }
+
+  /** The style of the words selected while typing, or null when the buttons are for the whole box. */
+  private partStyle() {
+    return this.typingText && this.textEditor.hasSelection ? this.textEditor.selected() : null;
+  }
+
+  /** While words are selected in a text box, the bar shows their style. */
+  private showPartStyle(): void {
+    if (!this.typingText) return;
+    const t = this.editor.items.find((i) => i.id === this.editingId);
+    if (t?.type !== "text") return;
+    const st = this.partStyle() ?? textStyleOf([this.textEditor.apply(t)]);
+    const bar = this.contextbar;
+    bar.querySelector('[aria-label="Bold"]')?.setAttribute("aria-pressed", String(st.bold));
+    bar.querySelector('[aria-label="Italic"]')?.setAttribute("aria-pressed", String(st.italic));
+    const swatch = bar.querySelector<HTMLElement>(".text-color-bar");
+    if (swatch) swatch.style.background = st.color ?? MANY_COLORS;
+  }
+
+  /** Bold, italic, color or highlight: for the words selected while typing, otherwise for the whole box. */
+  private styleWords(label: string, style: { bold?: boolean; italic?: boolean; color?: string; back?: string | null }): void {
+    if (this.partStyle()) {
+      this.textEditor.style(style);
+      return;
+    }
+    const t = this.editor.items.find((i) => i.id === this.editingId);
+    if (t?.type !== "text") return this.restyleText(label, style);
+    // Typing: the whole box includes the words not saved yet.
+    const typed = this.textEditor.apply(t);
+    this.restyleText(label, style);
+    const now = this.editor.items.find((i) => i.id === t.id);
+    if (now?.type !== "text") return;
+    if (this.textEditor.styled || style.back) {
+      this.textEditor.show(styleTextItem(typed, style), now);
+      this.textEditor.focusEnd();
+    }
+    this.showPartStyle();
+  }
+
+  private showTextHighlightMenu(anchor: HTMLElement): void {
+    this.popover(anchor, (p) => {
+      p.classList.add("color-menu");
+      const row = document.createElement("div");
+      row.className = "row";
+      for (const c of TEXT_HIGHLIGHTS) {
+        const b = swatch(c, () => {
+          this.closePopover();
+          this.styleWords("Highlight", { back: c });
+        }, "textHighlight");
+        b.setAttribute("aria-label", `${describeColor(c)} highlight`);
+        row.append(b);
+      }
+      p.append(row, this.menuItem("noFill", "No highlight", null, () => {
+        this.closePopover();
+        this.styleWords("Highlight", { back: null });
+      }));
+    });
   }
 
   /** Neat to messy, and Shuffle, for selected text in a handwriting font. */
@@ -2681,8 +2763,9 @@ export class WhiteyUI {
   toggleTextStyle(style: "bold" | "italic"): boolean {
     const texts = this.editor.selectedItems().filter((i): i is TextItem => i.type === "text");
     if (!texts.length) return false;
-    const on = !textStyleOf(texts)[style];
-    this.restyleText(style === "bold" ? "Bold" : "Italic", { [style]: on });
+    const typed = texts.map((t) => (t.id === this.editingId && this.typingText ? this.textEditor.apply(t) : t));
+    const on = !(this.partStyle() ?? textStyleOf(typed))[style];
+    this.styleWords(style === "bold" ? "Bold" : "Italic", { [style]: on });
     return true;
   }
 
@@ -2707,16 +2790,17 @@ export class WhiteyUI {
       for (const c of colors.active.colors) {
         const b = swatch(c, () => {
           this.closePopover();
-          this.restyleText("Text color", { color: c });
+          this.styleWords("Text color", { color: c });
         }, "textColor");
         b.setAttribute("aria-label", `${describeColor(c)} text`);
         b.setAttribute("aria-pressed", String(c === current));
         row.append(b);
       }
-      p.append(
-        row,
+      p.append(row);
+      // These close the text, so they can't be for a few selected words.
+      if (!this.partStyle()) p.append(
         this.menuItem("eyedropper", "Pick a color from the board", "kb:eyedropper", () =>
-          this.startEyedropper((hex) => this.restyleText("Text color", { color: hex }), "Tap a color on the board for the text"),
+          this.startEyedropper((hex) => this.styleWords("Text color", { color: hex }), "Tap a color on the board for the text"),
         ),
         this.menuItem("palette", "Shift colors…", null, () => this.showShiftMenu(anchor)),
       );
@@ -2825,11 +2909,17 @@ export class WhiteyUI {
 
   private setupNoteEditor(): void {
     const ta = this.noteEditor;
+    const box = this.textEditor.el;
     ta.addEventListener("input", () => {
       // Rows of a table grow while she types.
-      if (ta.dataset.mode === "table" || (ta.dataset.mode === "text" && !ta.hasAttribute("data-lifted"))) this.positionNoteEditor();
+      if (ta.dataset.mode === "table") this.positionNoteEditor();
       this.showFormulaTable();
     });
+    box.addEventListener("input", () => {
+      if (!box.hasAttribute("data-lifted")) this.positionNoteEditor();
+      this.showPartStyle();
+    });
+    document.addEventListener("selectionchange", () => this.showPartStyle());
     ta.addEventListener("paste", e => {
       const text = e.clipboardData?.getData("text/plain") ?? "";
       if (this.tables.pasteCells(text) || this.maps.paste(text, this.editingId)) {
@@ -2843,21 +2933,30 @@ export class WhiteyUI {
       if (e.key === "Escape") {
         e.preventDefault();
         this.commitNoteEdit();
+      }
+    });
+    box.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        this.commitNoteEdit();
         return;
       }
       // Bold / italic keys from Preferences, as long as they don't type a letter.
       const combo = comboFromEvent(e);
-      if (ta.dataset.mode !== "text" || !combo || !(e.ctrlKey || e.metaKey || e.altKey || isFunctionKey(combo))) return;
+      if (!combo || !(e.ctrlKey || e.metaKey || e.altKey || isFunctionKey(combo))) return;
       const action = actionForCombo(keymap.current, combo);
       if (action === "bold" || action === "italic") {
         e.preventDefault();
         this.toggleTextStyle(action);
       }
     });
-    ta.addEventListener("blur", () => this.commitNoteEdit());
-    ta.addEventListener("pointerdown", (e) => e.stopPropagation());
-    // Dragging a selected word would drop a copy of it on the board.
-    ta.addEventListener("dragstart", (e) => e.preventDefault());
+    for (const el of [ta, box]) {
+      el.addEventListener("blur", () => this.commitNoteEdit());
+      el.addEventListener("pointerdown", (e) => e.stopPropagation());
+      // Dragging a selected word would drop a copy of it on the board.
+      el.addEventListener("dragstart", (e) => e.preventDefault());
+    }
   }
 
   /** Open the inline editor for a sticky note, a text layer or a table's cell (the one at `at`). */
@@ -2868,24 +2967,31 @@ export class WhiteyUI {
     if (note.type==="text"&&note.letter) return this.actions.comics("edit",note.id);
     if (isIdea(note)) this.maps.revealForTyping(note);
     this.editingId = id;
+    this.field = note.type === "text" ? this.textEditor.el : this.noteEditor;
+    if (note.type === "text") {
+      this.textEditor.el.ariaPlaceholder = this.isPhone() ? "Type here" : "Type something";
+      this.textEditor.show(note);
+      this.editor.setEditingNote(id);
+      return this.openNoteEditor();
+    }
     this.editor.setEditingNote(id);
     this.noteEditor.dataset.mode = note.type;
     if (note.type === "table") {
       this.tables.begin(note, at);
       return this.openNoteEditor();
     }
-    const hint = this.isPhone() ? "Type here" : "Type something";
-    this.noteEditor.placeholder = note.type === "text" ? hint : isIdea(note) ? (note.topic.parent ? "New idea" : "Main idea") : "";
-    this.noteEditor.setAttribute("aria-label", note.type === "text" ? "Text" : isIdea(note) ? "Topic text" : "Sticky note text");
+    this.noteEditor.placeholder = isIdea(note) ? (note.topic.parent ? "New idea" : "Main idea") : "";
+    this.noteEditor.setAttribute("aria-label", isIdea(note) ? "Topic text" : "Sticky note text");
     this.noteEditor.value = note.text;
     this.openNoteEditor();
   }
 
   private openNoteEditor(): void {
-    this.noteEditor.hidden = false;
+    this.field.hidden = false;
     this.positionNoteEditor();
     this.showFormulaTable();
     // Focus only in response to her own click/tap on the note.
+    if (this.field !== this.noteEditor) return this.textEditor.focusEnd();
     this.noteEditor.focus();
     this.noteEditor.setSelectionRange(this.noteEditor.value.length, this.noteEditor.value.length);
   }
@@ -2893,10 +2999,12 @@ export class WhiteyUI {
   commitNoteEdit(): void {
     const id = this.editingId;
     if (!id) return;
+    const box = this.typingText && this.editor.items.find((i) => i.id === id);
+    const written = box && box.type === "text" ? this.textEditor.apply(box) : null;
+    const text = written ? written.text : this.noteEditor.value;
     this.editingId = null;
-    const text = this.noteEditor.value;
-    this.noteEditor.hidden = true;
-    this.noteEditor.blur();
+    this.field.hidden = true;
+    this.field.blur();
     this.typingOver();
     const ed = this.editor;
     ed.setEditingNote(null);
@@ -2911,7 +3019,7 @@ export class WhiteyUI {
         !added.before.some(i => i.id === id)) {
       const connected = ed.items;
       const target = note.type === "text"
-        ? this.renderer.fitText({ ...rewrite(note, text), w: this.textWidth(note, text) })
+        ? this.renderer.fitText({ ...rewrite(note, written!), w: this.textWidth(note, written!) })
         : this.renderer.fitList({ ...note, text });
       if (ed.dropLastStep("Connect and continue", id)) {
         if (!text.trim()) {
@@ -2928,16 +3036,17 @@ export class WhiteyUI {
         if (!ed.dropLastStep("Add text", id)) ed.commit(ed.items.filter((i) => i.id !== id), "Delete text", []);
         return;
       }
-      const fitted = this.renderer.fitText({ ...rewrite(note, text), w: this.textWidth(note, text) });
+      const fitted = this.renderer.fitText({ ...rewrite(note, written!), w: this.textWidth(note, written!) });
       // Typing into a box that was just added makes one undo step together with adding it.
       if (ed.dropLastStep("Add text", id)) {
         ed.commit([...ed.items, fitted], "Add text", [id]);
         return;
       }
-      if (note.text === text) return;
+      const sameWords = note.text === text;
+      if (sameWords && sameLook(note, fitted)) return;
       const next = ed.items.slice();
       next[idx] = fitted;
-      ed.commit(next, "Edit text");
+      ed.commit(next, sameWords ? "Style text" : "Edit text");
       return;
     }
     if (note.type !== "note" || note.text === text) return;
@@ -2954,14 +3063,14 @@ export class WhiteyUI {
     if (!note || (note.type !== "note" && note.type !== "text" && !(note.type === "table" && this.tables.position(note)))) {
       this.editingId = null;
       this.renderer.setDraft(null);
-      this.noteEditor.hidden = true;
+      this.field.hidden = true;
       this.typingOver();
       this.editor.setEditingNote(null);
       return;
     }
     const v = this.editor.view;
     const tl = worldToScreen(v, note.x, note.y);
-    const ta = this.noteEditor;
+    const ta = this.field;
     delete ta.dataset.lifted;
     if (note.type === "table") {
       this.undoTextZoom(ta);
@@ -2980,7 +3089,9 @@ export class WhiteyUI {
     if (note.type === "text") {
       // Same font, size, style, color and wrap width as the text drawn on the board.
       // An empty new box is as wide as its hint.
-      ta.style.width = `${this.textWidth(note, ta.value || ta.placeholder) * v.zoom + 1}px`;
+      const typed = this.textEditor.apply(note);
+      ta.style.width = `${this.textWidth(note, typed.text ? typed : { ...note, text: ta.ariaPlaceholder! }) * v.zoom + 1}px`;
+      ta.style.height = "";
       ta.style.padding = "0";
       ta.style.color = note.color;
       ta.style.fontFamily = this.actions.fonts.stackFor(note);
@@ -2988,7 +3099,6 @@ export class WhiteyUI {
       ta.style.fontWeight = note.bold ? "700" : "400";
       ta.style.fontStyle = note.italic ? "italic" : "normal";
       ta.style.textAlign = note.align ?? "left";
-      this.fitTextEditor();
     } else {
       ta.style.width = `${note.w * v.zoom}px`;
       ta.style.height = `${note.h * v.zoom}px`;
@@ -3007,7 +3117,7 @@ export class WhiteyUI {
   }
 
   /** Android makes a text box's letters bigger with its font size setting, but not the ones drawn on the board. */
-  private undoTextZoom(ta: HTMLTextAreaElement): void {
+  private undoTextZoom(ta: HTMLElement): void {
     const wanted = parseFloat(ta.style.fontSize);
     const zoom = parseFloat(getComputedStyle(ta).fontSize) / wanted;
     if (Math.abs(zoom - 1) > 0.01) ta.style.fontSize = `${wanted / zoom}px`;
@@ -3018,7 +3128,7 @@ export class WhiteyUI {
 
   /** On a phone, move the board so that the keyboard doesn't hide the table a formula is about. */
   showFormulaTable(): void {
-    if (!this.editingId || this.noteEditor.dataset.mode !== "table" || !(this.isPhone() || this.actions.isMobile())) return;
+    if (!this.editingId || this.field !== this.noteEditor || this.noteEditor.dataset.mode !== "table" || !(this.isPhone() || this.actions.isMobile())) return;
     const ed = this.editor;
     // She moved the board herself: leave it.
     if (this.moved && ed.view !== this.moved.to) return;
@@ -3062,7 +3172,7 @@ export class WhiteyUI {
     // Above the keyboard of a phone on its side there is no room for the selection's buttons as well.
     const above = !dock.hidden && dock.classList.contains("as-dock") ? dock.getBoundingClientRect().top - 6 : Infinity;
     // A formula needs some rows of its table in view as well.
-    const formula = this.noteEditor.dataset.mode === "table" && startsFormula(this.noteEditor.value);
+    const formula = this.field === this.noteEditor && this.noteEditor.dataset.mode === "table" && startsFormula(this.noteEditor.value);
     const away = above - top < (formula ? 140 : 44);
     dock.classList.toggle("typing-away", away);
     dock.classList.toggle("formula", formula);
@@ -3078,7 +3188,7 @@ export class WhiteyUI {
   }
 
   /** Keep the same input, caret and camera when the keyboard covers the writing. */
-  private keepTypingVisible(ta: HTMLTextAreaElement): void {
+  private keepTypingVisible(ta: HTMLElement): void {
     const { top, left, right, limit, compact, formula } = this.typingRoom();
     const rect = ta.getBoundingClientRect();
     if (!compact && rect.top >= top && rect.bottom <= limit && rect.left >= left && rect.right <= window.innerWidth - right) return;
@@ -3121,18 +3231,11 @@ export class WhiteyUI {
     this.editNote(item.id);
   }
 
-  /** A text layer widens as she types a longer line (up to a comfortable width), then wraps. */
-  private textWidth(t: TextItem, text: string): number {
-    const cap = Math.max(t.w, 560 / this.editor.view.zoom);
-    return Math.max(t.w, this.renderer.measureText(text, t.fontSize, cap, t).w);
-  }
-
-  /** Grow or shrink the text editor to fit what she has typed. */
-  private fitTextEditor(): void {
-    const ta = this.noteEditor;
-    // Measured from zero height: "auto" would keep a textarea's default two rows.
-    ta.style.height = "0px";
-    ta.style.height = `${ta.scrollHeight}px`;
+  /** A text layer widens as she types a longer line (up to a comfortable width), then wraps. Once it wraps it keeps its width. */
+  private textWidth(saved: TextItem, typed: TextItem): number {
+    const { w, fontSize } = saved;
+    if (this.renderer.measureText(saved.text, fontSize, Infinity, saved).w > w + fontSize * 0.2) return w;
+    return Math.max(w, this.renderer.measureText(typed.text, fontSize, Math.max(w, 560 / this.editor.view.zoom), typed).w);
   }
 
   get isEditingNote(): boolean {

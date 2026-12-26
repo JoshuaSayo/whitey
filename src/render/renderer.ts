@@ -13,6 +13,7 @@ import { drawPose, forgetPosePictures } from "./pose";
 import { lettered, insideWidth, letterHeight } from "../model/lettering";
 import { paintLetter } from "./lettering";
 import { frameState } from "../model/types";
+import { partsOf, type TextPart } from "../model/marks";
 import { isPanel } from "../model/masks";
 import { clipPanel, cropPath, panelPath } from "./masks";
 import { branchInk, mapLinks } from "../model/mindmap";
@@ -66,12 +67,13 @@ export const NOTE_PAD = 14;
 export const TEXT_FONT = CLASSIC_STACK;
 export const TEXT_LINE = 1.3;
 
-/** Bold, italic and font of a text layer's look. */
+/** Bold, italic and font of a text layer's look, and the parts that differ. */
 export interface TextLook {
   bold?: boolean;
   italic?: boolean;
   font?: string;
   fontName?: string;
+  marks?: TextItem["marks"];
 }
 
 /** Which CSS font-family list a text layer draws with. The app points this at its FontStore. */
@@ -93,8 +95,9 @@ export function handText(ctx: CanvasRenderingContext2D, t: TextItem): HandLine[]
   const hand = handOf(t);
   if (!hand) return null;
   const lines = textLines(ctx, t);
+  const starts = t.marks && textRanges(ctx, t).map(([from]) => from);
   ctx.font = textFont(t.fontSize, t);
-  return keptHandLines(ctx, hand, t, lines);
+  return keptHandLines(ctx, hand, t, lines, starts);
 }
 
 /** The CSS font-family list a text layer draws with (its font, or Classic while that loads or is missing). */
@@ -180,7 +183,9 @@ export function strokePath(s: StrokeItem, last = true): Path2D {
 
 // ----- notes and text ----------------------------------------------------
 
-let layoutCache = new WeakMap<TextItem, string[]>();
+/** Where a line starts and ends in its text. */
+type Range = readonly [from: number, to: number];
+let layoutCache = new WeakMap<TextItem, { ranges: Range[]; lines: string[] }>();
 let noteCache = new WeakMap<NoteItem, ReturnType<typeof layoutNote>>();
 
 /** Forget wrapped lines, e.g. once a font has loaded and the same text measures differently. */
@@ -211,43 +216,123 @@ export function noteLines(ctx: CanvasRenderingContext2D, n: NoteItem): string[] 
 }
 
 export function textLines(ctx: CanvasRenderingContext2D, t: TextItem): string[] {
+  return textLayout(ctx, t).lines;
+}
+
+function textRanges(ctx: CanvasRenderingContext2D, t: TextItem): Range[] {
+  return textLayout(ctx, t).ranges;
+}
+
+function textLayout(ctx: CanvasRenderingContext2D, t: TextItem) {
   const cached = layoutCache.get(t);
   if (cached) return cached;
+  const ranges = wrapRanges(t.text, lettered(t) ? insideWidth(t) : Math.max(1, t.w), measureParts(ctx, t));
+  const layout = { ranges, lines: ranges.map(([from, to]) => t.text.slice(from, to)) };
+  layoutCache.set(t, layout);
+  return layout;
+}
+
+/** Measures characters `from` to `to` of a text box, with each part in its own bold and italic. */
+function measureParts(ctx: CanvasRenderingContext2D, t: Pick<TextItem, "text" | "fontSize"> & TextLook): (from: number, to: number) => number {
+  const { text, fontSize, marks } = t;
+  if (!marks) {
+    ctx.font = textFont(fontSize, t);
+    return (from, to) => ctx.measureText(text.slice(from, to)).width;
+  }
+  return (from, to) => faceRuns(t, from, to).reduce((sum, run) => {
+    ctx.font = textFont(fontSize, { ...t, ...run[0] });
+    return sum + ctx.measureText(text.slice(run[0].from, run[run.length - 1].to)).width;
+  }, 0);
+}
+
+/** Parts of a line, with neighbours that only differ in color together: they are measured as one piece. */
+function faceRuns(t: Pick<TextItem, "text"> & TextLook, from: number, to: number): TextPart[][] {
+  const runs: TextPart[][] = [];
+  for (const part of partsOf({ color: "", ...t } as TextItem, from, to)) {
+    const last = runs[runs.length - 1];
+    if (last && last[0].bold === part.bold && last[0].italic === part.italic) last.push(part);
+    else runs.push([part]);
+  }
+  return runs;
+}
+
+/** A piece of a line in one style, `x` from the line's left end. */
+export interface LinePiece extends TextPart {
+  readonly text: string;
+  readonly font: string;
+  readonly x: number;
+  readonly width: number;
+}
+
+/** The lines of a text box with styled parts, as pieces to draw one by one. */
+export function textPieces(ctx: CanvasRenderingContext2D, t: TextItem): { pieces: LinePiece[]; width: number }[] {
+  return textRanges(ctx, t).map(([from, to]) => {
+    const pieces: LinePiece[] = [];
+    let width = 0;
+    for (const run of faceRuns(t, from, to)) {
+      const font = ctx.font = textFont(t.fontSize, { ...t, ...run[0] });
+      const edge = (at: number) => width + ctx.measureText(t.text.slice(run[0].from, at)).width;
+      const next = run.map((p) => ({ ...p, text: t.text.slice(p.from, p.to), font, x: edge(p.from), width: edge(p.to) - edge(p.from) }));
+      pieces.push(...next);
+      width = edge(run[run.length - 1].to);
+    }
+    return { pieces, width };
+  });
+}
+
+/** A highlight behind words: as tall as the browser makes it while she types, so it doesn't jump. */
+export interface Highlight { x: number; y: number; w: number; h: number; color: string }
+export function highlights(ctx: CanvasRenderingContext2D, t: TextItem, lines: readonly { pieces: readonly { x: number; width: number; back?: string }[]; width: number }[]): Highlight[] {
   ctx.font = textFont(t.fontSize, t);
-  const lines = wrapLines(ctx, t.text, lettered(t) ? insideWidth(t) : Math.max(1, t.w));
-  layoutCache.set(t, lines);
-  return lines;
+  const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = ctx.measureText("x");
+  const h = up + down;
+  const lh = t.fontSize * TEXT_LINE;
+  return lines.flatMap(({ pieces, width }, i) =>
+    pieces.flatMap((p) => (p.back ? [{ x: lineLeft(t, width) + p.x, y: t.y + i * lh + (lh - h) / 2, w: p.width, h, color: p.back }] : [])));
+}
+
+/** The left end of a line this wide in a text box. */
+export function lineLeft(t: TextItem, width: number): number {
+  return t.x + (t.align === "center" ? (t.w - width) / 2 : t.align === "right" ? t.w - width : 0);
 }
 
 /** Word-wrap `text` to `maxW` using the context's current font. Long words break by character. */
 export function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
-  const lines: string[] = [];
+  return wrapRanges(text, maxW, (from, to) => ctx.measureText(text.slice(from, to)).width).map(([from, to]) => text.slice(from, to));
+}
+
+function wrapRanges(text: string, maxW: number, width: (from: number, to: number) => number): Range[] {
+  const lines: Range[] = [];
+  const push = (from: number, to: number) => lines.push([from, from + text.slice(from, to).trimEnd().length]);
+  let start = 0;
   for (const para of text.split("\n")) {
-    const words = para.split(/(\s+)/);
-    let line = "";
-    for (const w of words) {
-      const test = line + w;
-      if (ctx.measureText(test).width <= maxW) {
-        line = test;
+    // The line so far is `from` to `at`.
+    let from = start, at = start;
+    for (const w of para.split(/(\s+)/)) {
+      const end = at + w.length;
+      if (width(from, end) <= maxW) {
+        at = end;
         continue;
       }
       // The next word may itself be wider than a whole line.
-      if (line) lines.push(line.trimEnd());
-      const word = line ? w.trimStart() : w;
-      if (line && ctx.measureText(word).width <= maxW) {
-        line = word;
+      const wrapped = at > from;
+      if (wrapped) push(from, at);
+      from = wrapped ? end - w.trimStart().length : at;
+      if (wrapped && width(from, end) <= maxW) {
+        at = end;
         continue;
       }
-      line = "";
-      for (const ch of word) {
-        if (line && ctx.measureText(line + ch).width > maxW) {
-          lines.push(line);
-          line = "";
+      at = from;
+      for (const ch of text.slice(from, end)) {
+        if (at > from && width(from, at + ch.length) > maxW) {
+          lines.push([from, at]);
+          from = at;
         }
-        line += ch;
+        at += ch.length;
       }
     }
-    lines.push(line.trimEnd());
+    push(from, at);
+    start += para.length + 1;
   }
   return lines;
 }
@@ -687,12 +772,14 @@ export class Renderer {
 
   /** Width and height a text layer needs: its longest line (up to `maxW`) and its wrapped lines. */
   measureText(text: string, fontSize: number, maxW: number, look: TextLook = {}): { w: number; h: number } {
-    const ctx = this.measureCtx;
-    ctx.font = textFont(fontSize, look);
-    let widest = 0;
-    for (const para of text.split("\n")) widest = Math.max(widest, ctx.measureText(para).width);
+    const width = measureParts(this.measureCtx, { ...look, text, fontSize });
+    let widest = 0, start = 0;
+    for (const para of text.split("\n")) {
+      widest = Math.max(widest, width(start, start + para.length));
+      start += para.length + 1;
+    }
     const w = Math.max(fontSize, Math.min(maxW, Math.ceil(widest + fontSize * 0.1)));
-    const lines = wrapLines(ctx, text, w);
+    const lines = wrapRanges(text, w, width);
     return { w, h: Math.max(1, lines.length) * fontSize * TEXT_LINE };
   }
 
@@ -1431,11 +1518,13 @@ export function drawText(ctx: CanvasRenderingContext2D, t: TextItem): void {
   // Half the extra line height above the first line, like CSS line-height.
   let y = t.y + (lh - t.fontSize) / 2;
   if (hand) {
-    const left = (l: HandLine) => (align === "center" ? x - l.width / 2 : align === "right" ? x - l.width : x);
+    const left = (l: HandLine) => lineLeft(t, l.width);
+    const behind = t.marks ? highlights(ctx, t, hand.map((l) => ({ pieces: l.backs ?? [], width: l.width }))) : [];
     // Letters lean and drift a little outside the box.
     const room = t.fontSize / 2;
     const area = { minX: Math.min(t.x, ...hand.map(left)) - room, minY: t.y - room, maxX: Math.max(t.x, ...hand.map((l) => left(l) + l.width)) + room, maxY: t.y + hand.length * lh + room };
     const fill = (to: CanvasRenderingContext2D) => {
+      paintHighlights(to, behind);
       to.fillStyle = t.color;
       to.font = textFont(t.fontSize, t);
       hand.forEach((line, i) => paintHandLine(to, line, left(line), y + i * lh + (ASCENT / EM) * t.fontSize, t));
@@ -1447,11 +1536,31 @@ export function drawText(ctx: CanvasRenderingContext2D, t: TextItem): void {
     ctx.textAlign = "left";
     return;
   }
+  if (t.marks) {
+    const styled = textPieces(ctx, t);
+    paintHighlights(ctx, highlights(ctx, t, styled));
+    ctx.textAlign = "left";
+    styled.forEach(({ pieces, width }, i) => {
+      for (const p of pieces) {
+        ctx.font = p.font;
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, lineLeft(t, width) + p.x, y + i * lh);
+      }
+    });
+    return;
+  }
   for (const line of lines) {
     ctx.fillText(line, x, y);
     y += lh;
   }
   ctx.textAlign = "left";
+}
+
+function paintHighlights(ctx: CanvasRenderingContext2D, all: readonly Highlight[]): void {
+  for (const { x, y, w, h, color } of all) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  }
 }
 
 /** Canvas dash list for a dashed shape (round ends make each dash look a width longer). */

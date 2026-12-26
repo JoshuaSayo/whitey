@@ -254,7 +254,7 @@ export function showReplay(ui: WhiteyUI, ed: Editor, rec: Recording, renderer: R
       busy(true);
       message.textContent = "Preparing your clip…";
       try {
-        const palette = [paper, ...timeline.art.map(i => "color" in i ? i.color : "")];
+        const palette = [paper, ...timeline.art.flatMap(i => "color" in i ? [i.color, ...(i.type === "text" ? (i.marks ?? []).flatMap(m => [m.color ?? "", m.back ?? ""]) : [])] : "")];
         const bytes = await renderReplay(kind, shape.value as Ratio, duration(), palette, (target, f) => {
           paint(target, f);
           message.textContent = "Creating " + kind.toUpperCase() + " · " + Math.round(f * 100) + "%";

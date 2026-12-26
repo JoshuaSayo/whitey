@@ -241,6 +241,19 @@ export interface HandLook {
   /** One number per word once words were added or removed, so the others keep their look. Left out: worked out from `seed`. */
   readonly words?: readonly number[];
 }
+/** What part of a text box can have of its own. A field left out follows the box. */
+export interface MarkStyle {
+  readonly bold?: boolean;
+  readonly italic?: boolean;
+  readonly color?: string;
+  /** The highlight behind the words, "#rrggbb". */
+  readonly back?: string;
+}
+/** Characters `from` up to `to` of a text box in a style of their own. */
+export interface TextMark extends MarkStyle {
+  readonly from: number;
+  readonly to: number;
+}
 export interface TextItem extends BaseItem {
   letter?: Letter;
   type: "text";
@@ -264,6 +277,8 @@ export interface TextItem extends BaseItem {
   fontName?: string;
   /** How a handwriting font varies in this text (format 24). */
   hand?: HandLook;
+  /** Parts with a style of their own (format 26), in order and not overlapping. Never on a speech bubble. */
+  marks?: readonly TextMark[];
   /** Turn in radians around the center. */
   rot?: number;
   /** A web address the text opens (format 7). */
@@ -373,7 +388,8 @@ export const DOC_FORMAT = "whitey";
 /** 23 adds fill colors and free-form shapes. */
 /** 24 adds the look of text in a handwriting font. */
 /** 25 adds more speech bubbles. */
-export const DOC_VERSION = 25;
+/** 26 adds styles on part of a text box. */
+export const DOC_VERSION = 26;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

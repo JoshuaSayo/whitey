@@ -29,6 +29,9 @@ export function shiftItems(items: readonly Item[], ids: ReadonlySet<string>, { h
       const { paper, edge, shadow } = it.letter;
       return { ...it, color, letter: { ...it.letter, paper: shift(paper), edge: shift(edge), shadow: shift(shadow) } };
     }
+    if (it.type === "text" && it.marks) {
+      return { ...it, color, marks: it.marks.map((m) => ({ ...m, ...(m.color ? { color: shift(m.color) } : {}), ...(m.back ? { back: shift(m.back) } : {}) })) };
+    }
     if (it.type === "table") {
       return { ...it, color, cells: it.cells.map((row) => row.map((c) => (c.fill ? { ...c, fill: shift(c.fill) } : c))) };
     }

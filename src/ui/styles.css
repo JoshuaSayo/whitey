@@ -354,7 +354,7 @@ kbd {
 }
 
 /* ---------- note editor ---------- */
-#note-editor {
+#note-editor, #text-editor {
   position: absolute;
   border: 0;
   outline: 2px solid var(--accent);
@@ -369,16 +369,18 @@ kbd {
   -webkit-user-select: text;
   z-index: 4;
 }
-#note-editor::placeholder { color: rgba(58, 52, 46, 0.42); }
-#note-editor[data-lifted] {
+#text-editor { box-sizing: border-box; min-height: 1.3em; white-space: pre-wrap; overflow-wrap: break-word; }
+#text-editor[data-empty]::before { content: attr(aria-placeholder); position: absolute; pointer-events: none; }
+#note-editor::placeholder, #text-editor[data-empty]::before { color: rgba(58, 52, 46, 0.42); }
+:is(#note-editor, #text-editor)[data-lifted] {
   background: var(--surface);
   box-shadow: var(--shadow);
   border-radius: 12px;
   overflow: auto;
 }
-#note-editor[data-lifted]::placeholder { color: var(--muted); }
-#app:has(#note-editor[data-lifted]:not([hidden])) :is(.semantic-titles, .reference-pin) { visibility: hidden; }
-#app:has(#note-editor[data-lifted="compact"]:not([hidden])) #statusbar { visibility: hidden; }
+#note-editor[data-lifted]::placeholder, #text-editor[data-lifted][data-empty]::before { color: var(--muted); }
+#app:has(:is(#note-editor, #text-editor)[data-lifted]:not([hidden])) :is(.semantic-titles, .reference-pin) { visibility: hidden; }
+#app:has(:is(#note-editor, #text-editor)[data-lifted="compact"]:not([hidden])) #statusbar { visibility: hidden; }
 
 /* ---------- tooltip & toast ---------- */
 #tooltip {

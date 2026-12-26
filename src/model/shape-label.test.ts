@@ -12,7 +12,7 @@ describe("board diagrams", () => {
     const frame = {...box, id:"f", frame:"Draft", frameOrder:7 };
     const old = parseDocument(JSON.stringify({format:"whitey", version:15, items:[frame, {...box,frameId:"f"}]}));
     expect(old.migratedFrom).toBe(15);
-    expect(old.doc.version).toBe(25);
+    expect(old.doc.version).toBe(26);
     expect(old.doc.items[0]).toMatchObject(frame);
     const items = [...old.doc.items, {...box, id:"d", kind:"diamond" as const, label:"Yes & no?", rot:.3},
       {...box, id:"t", kind:"triangle" as const, label:"Next"}];

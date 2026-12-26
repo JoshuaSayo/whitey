@@ -4,6 +4,7 @@
 import { isBoardFrame } from "./board-frames";
 import { isConnector, isLine } from "./connectors";
 import { CLASSIC } from "./fonts";
+import { wholeBack } from "./marks";
 import { isPanel } from "./masks";
 import { noteTint } from "./palettes";
 import { canSketch, withSketch } from "./sketch";
@@ -48,7 +49,7 @@ function withStyle(it: Styled, from: Styled): Item {
     if (from.type !== "text") return patch(it, { color: from.color });
     const text = styleTextItem(it, {
       fontSize: from.fontSize, bold: !!from.bold, italic: !!from.italic, align: from.align ?? "left",
-      color: from.color, font: from.font ?? CLASSIC, fontName: from.fontName,
+      color: from.color, back: wholeBack(from) ?? null, font: from.font ?? CLASSIC, fontName: from.fontName,
       hand: from.hand && { seed: from.hand.seed, messy: from.hand.messy },
     });
     return text.letter && from.letter ? patch(text, { letter: patch(text.letter, letterLook(from.letter)) }) : text;

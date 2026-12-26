@@ -91,13 +91,13 @@ test("the Font list shows each font in its own letters and changes the selected 
 
   // Typing into it uses the same font
   await page.locator("#contextbar").getByRole("button", { name: "Edit text" }).click();
-  await expect(page.locator("#note-editor")).toHaveCSS("font-family", /Whitey Lora/);
+  await expect(page.locator("#text-editor")).toHaveCSS("font-family", /Whitey Lora/);
   await page.keyboard.press("Escape");
 
   // Saved with the board, as format 6
   await expect(page.locator(".save-state")).toHaveText("Saved");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("whitey.workspace")!));
-  expect(saved.version).toBe(25);
+  expect(saved.version).toBe(26);
   expect(saved.items[0].font).toBe("lora");
 });
 

@@ -1,3 +1,4 @@
+import { cleanMarks } from "./marks";
 import { cleanSketch } from "./sketch";
 import { cleanOutline } from "./outline-shape";
 import { cleanTable } from "./table";
@@ -111,6 +112,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   23: (doc) => ({ ...doc, version: 24 }),
   // 24 → 25 only added more kinds of speech bubbles. Existing balloons are unchanged.
   24: (doc) => ({ ...doc, version: 25 }),
+  // 25 → 26 only added styles on part of a text box. Existing text is unchanged.
+  25: (doc) => ({ ...doc, version: 26 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -332,6 +335,7 @@ export function sanitizeItem(raw: any): Item | null {
     case "text": {
       if (![raw.x, raw.y, raw.w, raw.h].every(isNum) || typeof raw.text !== "string") return null;
       const letter = readLetter(raw.letter);
+      const marks = letter ? undefined : cleanMarks(raw.marks, raw.text.length);
       return {
         ...base,
         type: "text",
@@ -347,6 +351,7 @@ export function sanitizeItem(raw: any): Item | null {
         ...(raw.align === "center" || raw.align === "right" ? { align: raw.align as "center" | "right" } : {}),
         ...textFont(raw),
         ...(letter ? {letter} : {}),
+        ...(marks ? { marks } : {}),
         ...rot,
         ...link(raw),
       };

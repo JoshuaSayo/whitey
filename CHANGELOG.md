@@ -2,6 +2,15 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## Unreleased
+
+- Style just some words in a text box: open it, select the words and tap B, I, the color or the new Highlight button. Everything else stays as it was. It works in every font, also one made from your own handwriting.
+- With nothing selected, the buttons still change the whole box.
+- Highlight puts one of six soft colors behind words. Choose No highlight to take it off.
+- On a phone, these buttons come first while you type.
+- A text box you made narrower keeps its width when you edit it.
+- Boards you save with this version need this version or later. Update your other devices before moving boards to them.
+
 ## 0.2.18
 
 - Fourteen more speech bubbles, picked after looking at what webtoons and manhwa use: Rounded, Double, Fluffy, Flash, Scream, Shaky, Sad, Phone, Message, System, Dark, Glow, Heart and Ribbon. Open Menu > Comics & replay > Lettering, script & My Stuff and pick one. In a script, write Yuna (phone): Hello?

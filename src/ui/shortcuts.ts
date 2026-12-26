@@ -93,7 +93,7 @@ export function installShortcuts(editor: Editor, input: InputController, ui: Whi
     const target = e.target as HTMLElement;
     // A slider keeps its own keys, such as the arrows, but not Escape or Undo.
     const slider = target instanceof HTMLInputElement && target.type === "range" && (combo === "Escape" || combo.startsWith("Ctrl+"));
-    const typing = !!target && !slider && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
+    const typing = !!target && !slider && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
     const id = actionForCombo(keymap.current, combo);
     const def = id ? keyAction(id) : undefined;
 

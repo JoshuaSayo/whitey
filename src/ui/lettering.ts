@@ -145,7 +145,7 @@ export function editLetter(d: StudioDeps, kind: LetterKind, original?: TextItem)
   const p = original ? { x: original.x + original.w / 2, y: original.y + original.h / 2 } : destination(d);
   const seed = makeLetter(d, kind, p, "");
   let t: Balloon = original
-    ? { ...original, letter: original.letter ?? seed.letter, align: original.letter ? original.align : "center" }
+    ? { ...original, marks: undefined, letter: original.letter ?? seed.letter, align: original.letter ? original.align : "center" }
     : seed;
   const source = ed.items;
   ui.openDialog((root, close) => {

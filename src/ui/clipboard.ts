@@ -123,7 +123,7 @@ export class ClipboardController {
     e.preventDefault();
     // Save the words being typed first: what is dropped becomes the selection.
     const typing = document.activeElement;
-    if (typing instanceof HTMLTextAreaElement && this.stage.contains(typing)) typing.blur();
+    if (typing instanceof HTMLElement && (typing instanceof HTMLTextAreaElement || typing.isContentEditable) && this.stage.contains(typing)) typing.blur();
     const r = this.stage.getBoundingClientRect();
     const at = screenToWorld(this.editor.view, e.clientX - r.left, e.clientY - r.top);
     void this.pasteData(e.dataTransfer, at);

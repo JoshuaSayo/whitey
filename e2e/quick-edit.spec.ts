@@ -15,7 +15,7 @@ async function open(page: Page, items: object[] = [], mobile = false) {
     sessionStorage.seed = "1";
     if (mobile) localStorage.setItem("whitey.e2e.mobile", "1");
     localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
-    localStorage.setItem("whitey.workspace", JSON.stringify({ format: "whitey", version: 25, items, view: { x: 0, y: 0, zoom: 1 } }));
+    localStorage.setItem("whitey.workspace", JSON.stringify({ format: "whitey", version: 26, items, view: { x: 0, y: 0, zoom: 1 } }));
   }, { items, mobile });
   await page.goto("/");
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
@@ -23,7 +23,7 @@ async function open(page: Page, items: object[] = [], mobile = false) {
 }
 const items = (page: Page) => page.evaluate(() => window.whitey.editor.items as any[]);
 const select = (page: Page, ids: string[]) => page.evaluate((ids) => window.whitey.editor.select(ids), ids);
-const editor = (page: Page) => page.locator("#note-editor");
+const editor = (page: Page) => page.locator("#text-editor");
 
 test("double-tap an empty spot to type there, as one undo step", async ({ page }) => {
   await open(page);

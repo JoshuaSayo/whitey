@@ -377,11 +377,12 @@ const desktopTopics = (linux: boolean): Topic[] => [
     icon: "text",
     title: "Text boxes",
     keywords:
-      "text type write words title heading label font size bigger smaller bold italic align center middle right left color colour canva textbox add double tap click empty",
+      "text type write words title heading label font size bigger smaller bold italic highlight some words part align center middle right left color colour canva textbox add double tap click empty",
     steps: [
       "Pick Text (T) in the toolbar, then tap where you want to type. Tap outside the text (or press Esc) when you're done.",
       "With the lasso, double-tap an empty spot to type right there.",
       "Select text to see its bar, like in Canva: the font name picks its font, − and + make it smaller or bigger (tap the number for a list of sizes), B makes it bold, I slanted, the lines button lines it up left, in the middle or right, and A changes its color.",
+      "To style only some words, open the text, select them and use B, I, A or Highlight. With nothing selected, the buttons change the whole text.",
       "Double-tap text (or tap Edit text) to change the words. Ctrl + B and Ctrl + I work while you type, too.",
       "Drag a corner to change the text size. Drag a side of an upright text box to wrap the words. Tilted text scales as one piece.",
       "Delete all the words and the text box goes away.",

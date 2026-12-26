@@ -23,7 +23,7 @@ import { BOLD, type HandLine } from "./handwriting";
 import { fitTable, tableSvg } from "./table";
 import { photoHeight } from "../model/edge";
 import { notePadding } from "./renderer";
-import { HIGHLIGHT_ALPHA, NOTE_FONT, PAPER, TEXT_FONT, TEXT_LINE, clampLines, handText, noteFill, noteLayout, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
+import { HIGHLIGHT_ALPHA, NOTE_FONT, PAPER, TEXT_FONT, TEXT_LINE, clampLines, handText, highlights, lineLeft, textPieces, noteFill, noteLayout, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
 import { itemBBox, itemRotation, localBox, shapeVertices, unionBBox } from "../model/geometry";
 import { CARD_TEXT_H, CARD_W, siteName } from "../model/links";
 
@@ -342,6 +342,7 @@ function textSvg(t: TextItem): string {
   const lh = t.fontSize * TEXT_LINE;
   const written = handText(measureCtx(), t);
   if (written) return handSvg(t, written);
+  if (t.marks) return piecesSvg(t);
   let body = "";
   lines.forEach((line, i) => {
     const y = t.y + (lh - t.fontSize) / 2 + i * lh;
@@ -351,23 +352,50 @@ function textSvg(t: TextItem): string {
   return `<g fill="${esc(t.color)}" font-family="${esc(textFamily(t))}" font-size="${num(t.fontSize)}" text-anchor="${anchor}"${style}>${body}</g>`;
 }
 
+/** Text with styled parts: one element per piece, over its highlights. */
+function piecesSvg(t: TextItem): string {
+  const lines = textPieces(measureCtx(), t);
+  const lh = t.fontSize * TEXT_LINE;
+  let body = highlightSvg(t, lines);
+  lines.forEach(({ pieces, width }, i) => {
+    const y = t.y + (lh - t.fontSize) / 2 + i * lh;
+    for (const p of pieces) {
+      const look = `${p.bold ? ` font-weight="700"` : ""}${p.italic ? ` font-style="italic"` : ""}`;
+      body += `<text x="${num(lineLeft(t, width) + p.x)}" y="${num(y)}" dominant-baseline="text-before-edge" xml:space="preserve" fill="${esc(p.color)}"${look}>${esc(p.text)}</text>`;
+    }
+  });
+  return `<g font-family="${esc(textFamily(t))}" font-size="${num(t.fontSize)}">${body}</g>`;
+}
+
+function highlightSvg(t: TextItem, lines: Parameters<typeof highlights>[2]): string {
+  return highlights(measureCtx(), t, lines)
+    .map(({ x, y, w, h, color }) => `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="${esc(color)}"/>`).join("");
+}
+
 /** Text in a handwriting font: outlines, so it looks the same without the font. */
 function handSvg(t: TextItem, lines: HandLine[]): string {
   const lh = t.fontSize * TEXT_LINE;
-  let d = "", words = "";
+  let words = "";
+  // One path for each style, or a single one for the whole box.
+  const inks = new Map<string, { d: string; color: string; bold: boolean }>();
   lines.forEach((line, i) => {
-    const left = t.x + (t.align === "center" ? (t.w - line.width) / 2 : t.align === "right" ? t.w - line.width : 0);
+    const left = lineLeft(t, line.width);
     const base = t.y + (lh - t.fontSize) / 2 + i * lh + (ASCENT / EM) * t.fontSize;
     for (const p of line.pieces) {
       const [a, b, c, e, x, y] = p.matrix;
-      if (p.text) words += `<text transform="matrix(${[a, b, c, e].map((n) => +n.toFixed(4)).join(" ")} ${num(left + x)} ${num(base + y)})" xml:space="preserve">${esc(p.text)}</text>`;
-      else for (const o of p.outlines!) d += outlineSvg(o.map(([px, py]) => [a * px + c * py + left + x, b * px + e * py + base + y]));
+      const { bold, italic, color } = p.style ?? { bold: !!t.bold, italic: !!t.italic, color: t.color };
+      const look = `${bold ? ` font-weight="700"` : ""}${italic ? ` font-style="italic"` : ""}`;
+      const ink = inks.get(color + bold) ?? { d: "", color, bold };
+      inks.set(color + bold, ink);
+      if (p.text) words += `<text fill="${esc(color)}"${look} transform="matrix(${[a, b, c, e].map((n) => +n.toFixed(4)).join(" ")} ${num(left + x)} ${num(base + y)})" xml:space="preserve">${esc(p.text)}</text>`;
+      else for (const o of p.outlines!) ink.d += outlineSvg(o.map(([px, py]) => [a * px + c * py + left + x, b * px + e * py + base + y]));
     }
   });
-  const bold = t.bold ? ` stroke="${esc(t.color)}" stroke-width="${num(BOLD * t.fontSize)}" stroke-linejoin="round"` : "";
-  const look = `${t.bold ? ` font-weight="700"` : ""}${t.italic ? ` font-style="italic"` : ""}`;
-  return `<g fill="${esc(t.color)}" role="img" aria-label="${esc(t.text)}"><path d="${d}"${bold}/>` +
-    `${words && `<g font-family="${esc(textFamily(t))}" font-size="${num(t.fontSize)}"${look}>${words}</g>`}</g>`;
+  const paths = [...inks.values()].map(({ d, color, bold }) =>
+    `<path d="${d}" fill="${esc(color)}"${bold ? ` stroke="${esc(color)}" stroke-width="${num(BOLD * t.fontSize)}" stroke-linejoin="round"` : ""}/>`).join("");
+  const behind = highlightSvg(t, lines.map((l) => ({ pieces: l.backs ?? [], width: l.width })));
+  return `<g role="img" aria-label="${esc(t.text)}">${behind}${paths}` +
+    `${words && `<g font-family="${esc(textFamily(t))}" font-size="${num(t.fontSize)}">${words}</g>`}</g>`;
 }
 
 function imageSvg(im: ImageItem, assets: Record<string, string>): string {

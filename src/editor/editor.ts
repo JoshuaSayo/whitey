@@ -27,6 +27,7 @@ import {
 } from "../model/operations";
 import type { EraserMode } from "../model/erase";
 import type { Guide } from "../model/snap";
+import { styleTextItem } from "../model/text";
 import { DEFAULT_HIGHLIGHTER_COLOR, DEFAULT_NOTE_COLOR, WHITEY_COLORS, noteTint } from "../model/palettes";
 import { followTargets, isLine, pinned } from "../model/connectors";
 import { DEFAULT_LOOK, type BBox, type BoardLook, type ImageItem, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type TableItem, type Vec, type View, type WhiteyDocument } from "../model/types";
@@ -702,9 +703,10 @@ export class Editor {
     const next = this.items.map((it) => {
       if (!this.selection.has(it.id)) return it;
       if (it.type === "note") return it.color === noteColor ? it : { ...it, color: noteColor };
+      if (it.type === "text") return styleTextItem(it, { color });
       // Without a line, the fill is all there is to see.
       if (it.type === "shape" && it.paint && !it.width) return it.paint === color ? it : { ...it, paint: color };
-      if (it.type === "stroke" || it.type === "shape" || it.type === "text" || it.type === "table") return it.color === color ? it : { ...it, color };
+      if (it.type === "stroke" || it.type === "shape" || it.type === "table") return it.color === color ? it : { ...it, color };
       return it;
     });
     if (next.some((it, i) => it !== this.items[i])) this.commit(next, "Recolor");

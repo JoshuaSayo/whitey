@@ -115,7 +115,7 @@ test.describe("selection dock", () => {
       await nightClass(p, true);
       await p.locator(".add-btn").tap();
       await p.getByRole("button", { name: kind, exact: true }).tap();
-      const field = p.locator("#note-editor");
+      const field = p.locator(kind === "Text" ? "#text-editor" : "#note-editor");
       await field.fill("Study the rings");
       const position = () => p.evaluate(() => {
         const { view, items } = (window as any).whitey.editor;
@@ -131,13 +131,13 @@ test.describe("selection dock", () => {
           const s = getComputedStyle(el);
           const x = r.left + parseFloat(s.paddingLeft) + 6;
           const y = r.top + parseFloat(s.paddingTop) + parseFloat(s.fontSize) / 2;
-          return document.elementFromPoint(x, y) === el && document.elementFromPoint(x, r.bottom - 8) === el;
+          return el.contains(document.elementFromPoint(x, y)) && el.contains(document.elementFromPoint(x, r.bottom - 8));
         })).toBe(true);
         await expect(field).toBeFocused();
         expect(await position()).toEqual(original);
         if (height === 283) await p.keyboard.insertText("!");
       }
-      await expect(field).toHaveValue("Study the rings!");
+      await expect.poll(() => field.evaluate((el) => (el as HTMLTextAreaElement).value ?? el.textContent)).toBe("Study the rings!");
       await expect.poll(async () => (await field.boundingBox())?.y).toBe(box!.y);
       await field.press("Escape");
       await expect(field).toBeHidden();
