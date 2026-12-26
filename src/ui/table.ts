@@ -17,6 +17,7 @@ import type { Renderer } from "../render/renderer";
 import { cellText } from "../render/table";
 import { colors } from "./colors";
 import { ICONS, type IconName } from "./icons";
+import { forgetUndo } from "./text-editor";
 import type { WhiteyUI } from "./ui";
 
 /** Letter size of a new table on screen. */
@@ -89,6 +90,7 @@ export class TableTools {
 
   private fill(t: TableItem, { row, col }: CellAt): void {
     this.ed.setTableCell({ id: t.id, row, col });
+    forgetUndo(this.ta);
     this.ta.value = t.cells[row][col].text;
     this.ta.placeholder = "";
     this.ta.setAttribute("aria-label", `Row ${row + 1}, column ${col + 1}`);

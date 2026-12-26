@@ -241,7 +241,12 @@ fn files_in(args: impl IntoIterator<Item = String>, cwd: &Path) -> Vec<PathBuf> 
         .skip(1)
         .map(|arg| cwd.join(arg))
         // A board that was just moved or deleted still gets a message.
-        .filter(|path| path.is_file() || path.extension().is_some_and(|ext| ext == "whitey"))
+        .filter(|path| {
+            path.is_file()
+                || path
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("whitey"))
+        })
         .collect()
 }
 
@@ -663,10 +668,10 @@ mod tests {
             "whitey.exe",
             "--flag",
             "gone.txt",
-            "gone.whitey",
+            "gone.WHITEY",
             "My plan.whitey",
         ];
-        let gone = dir.path().join("gone.whitey");
+        let gone = dir.path().join("gone.WHITEY");
         assert_eq!(
             super::files_in(args.map(String::from), dir.path()),
             [gone.as_path(), board.as_path()]

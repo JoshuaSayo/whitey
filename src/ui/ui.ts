@@ -2951,9 +2951,7 @@ export class WhiteyUI {
       }
     });
     for (const el of [ta, box]) {
-      el.addEventListener("blur", () => {
-        if (!this.textEditor.restyling) this.commitNoteEdit();
-      });
+      el.addEventListener("blur", () => this.commitNoteEdit());
       el.addEventListener("pointerdown", (e) => e.stopPropagation());
       // Dragging a selected word would drop a copy of it on the board.
       el.addEventListener("dragstart", (e) => e.preventDefault());

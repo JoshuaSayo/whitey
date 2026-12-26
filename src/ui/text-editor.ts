@@ -9,8 +9,6 @@ import type { MarkStyle, TextItem } from "../model/types";
 export class TextEditor {
   /** Whitey's own style changes pass; the browser's (Ctrl+U, a phone's Bold menu) don't. */
   private styling = false;
-  /** The box loses focus for a moment, but typing isn't over. */
-  restyling = false;
 
   constructor(readonly el: HTMLElement) {
     el.addEventListener("beforeinput", (e) => {
@@ -164,9 +162,7 @@ export class TextEditor {
 
   /** Show the words of `t` while typing goes on. The caret goes to the end. */
   restyle(t: TextItem, base: TextItem): void {
-    this.restyling = true;
     forgetUndo(this.el);
-    this.restyling = false;
     this.show(t, base);
     this.focusEnd();
   }
@@ -192,7 +188,13 @@ export class TextEditor {
  * back words from the box typed in before. It forgets an element that leaves the page.
  */
 export function forgetUndo(el: HTMLElement): void {
+  const typing = document.activeElement === el;
+  // Leaving the page takes the focus away, but typing isn't over.
+  const hush = (e: Event) => e.stopImmediatePropagation();
+  window.addEventListener("blur", hush, true);
   el.replaceWith(el);
+  window.removeEventListener("blur", hush, true);
+  if (typing) el.focus();
 }
 
 /** "rgb(1, 2, 3)" as "#010203", or undefined for see-through and anything else. */

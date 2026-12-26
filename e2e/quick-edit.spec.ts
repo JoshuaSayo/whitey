@@ -62,6 +62,31 @@ test("Undo in a sticky note never brings back words from another one", async ({ 
   expect((await items(page)).map((i) => i.text)).toEqual(["new", "Beta"]);
 });
 
+test("Undo in a table cell never brings back words from the cell before it", async ({ page }) => {
+  const table = { id: "tb", type: "table", x: 200, y: 300, w: 300, h: 80, cols: [150, 150], rows: [40, 40], cells: [[{ text: "Alpha" }, { text: "Beta" }], [{ text: "" }, { text: "Gamma" }]], fontSize: 16, width: 1.28, color: "#333333" };
+  await open(page, [table]);
+  const cell = page.locator("#note-editor");
+  await page.mouse.dblclick(230, 320);
+  await expect(cell).toHaveValue("Alpha");
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("new");
+  await page.keyboard.press("Tab");
+  await expect(cell).toBeFocused();
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  await expect(cell).toHaveValue("Beta");
+  // Undo still works for what is typed in this cell.
+  await page.keyboard.press("End");
+  await page.keyboard.type("!");
+  await page.keyboard.press("Control+z");
+  await expect(cell).toHaveValue("Beta");
+  await page.mouse.click(430, 360);
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Escape");
+  expect((await items(page))[0].cells.flat().map((c: any) => c.text)).toEqual(["new", "Beta", "", "Gamma"]);
+});
+
 test("only a real double-tap on empty board starts typing", async ({ page }) => {
   await open(page, [rect("box", 200), words("locked", 500, { locked: true })]);
   // One tap, two slow taps, a second tap that turns into a loop, a quick loop then a tap.
