@@ -7,7 +7,10 @@
 - **Toolbar:** from 1000 to 1900 pixels wide with a mouse, it stays in one row. In other windows it takes no more rows than with the bucket alone. Down the side, all buttons fit in a window 800 pixels high.
 - **Speed in Chromium on Linux,** without a graphics card: on 600 brush lines at 1920 × 1080 with the processor slowed down four times, 0.35 s to start, 35 ms per step and 0.7 s to finish. On 300 brush lines at a phone size, slowed down six times: 0.8 to 0.9 s, 66 ms and 2.2 s.
 - In the Linux container: typecheck and 969 unit tests passed. In the full run, 611 of 620 browser tests passed. The other nine expected format 27 or one help topic for "rub", and passed after the tests got the new format and the help text another word. After joining the bucket's later fix, the unit tests and the browser tests of both tools and the toolbar passed again. No Rust code changed, and only its formatting was checked here.
-- **Not tested yet:** the installed app on Windows and on the Xiaomi, its speed there, a real pen or finger, PNG and PDF export of a smudge by a test, and very large boards with many smudges.
+- **Whitey Test on a Windows PC**, build 52eb7ea, simulated mouse, 125% display scaling: blending with all sizes, undo and redo, quick drags, locked lines, notes, words, pictures, both erasers, the bucket, moving, resizing, turning, a comic panel, switching boards or closing right after a smudge, PNG, PDF and SVG, and the toolbar at six widths including 1279.2 pixels passed. Storing took 0.02 to 0.26 s. Twenty smudges stored 751 KB of pictures. Older boards were unchanged.
+- **Found there and changed after that build:** the widest size ran at 33 to 36 frames per second, and at 16 to 24 with two moves per frame, because the picture was redrawn for every move. It is now drawn once per frame, and only the part that changed. In Chromium on Linux, with eight moves per frame, a frame went from 29 to 16 ms.
+- **Seen there and left:** a smudge made at 100% or more and viewed at a quarter to half of that zoom can have a few slightly paler pixels along dark edges.
+- **Not tested yet:** the Xiaomi, a real mouse, pen or finger, and very large boards with many smudges.
 
 ## Fill bucket (draft) · 2026-12-26
 

@@ -33,6 +33,9 @@ type Scene = {
   under: HTMLCanvasElement;
   over: HTMLCanvasElement;
   seen: HTMLCanvasElement;
+  /** The smeared pixels on their way to `seen`, and where they changed since the last frame. */
+  patch: HTMLCanvasElement;
+  dirty: BBox | null;
 };
 
 const canvasOf = (w: number, h: number) => {
@@ -63,7 +66,11 @@ export class SmudgeDrag {
 
   /** What to show on top of the board while she drags. */
   get picture(): { image: HTMLCanvasElement; view: View } | undefined {
-    return this.scene ? { image: this.scene.seen, view: this.scene.view } : undefined;
+    const s = this.scene;
+    if (!s) return undefined;
+    const show = () => this.show(s);
+    // Drawn when a frame asks for it: a fast mouse sends many points per frame.
+    return { view: s.view, get image() { show(); return s.seen; } };
   }
 
   add(p: Vec, strength: number): void {
@@ -93,7 +100,7 @@ export class SmudgeDrag {
     else {
       old.plan = plan;
       const box = old.smear.to(this.local(old, p), strength);
-      if (box) this.show(old, box);
+      if (box) old.dirty = old.dirty ? unionBBox(old.dirty, box) : box;
     }
   }
 
@@ -132,26 +139,36 @@ export class SmudgeDrag {
       smear: new Smear(image.data, work.width, work.height, this.radius * k),
       over: r.boardPicture((it) => !ids.has(it.id) && above.has(it.id), false),
       seen: canvasOf(under.width, under.height),
+      patch: canvasOf(1, 1), dirty: null,
     };
-    let all: BBox | null = null;
     for (const { p, strength } of this.path) {
       const box = s.smear.to(this.local(s, p), strength);
-      if (box) all = all ? unionBBox(all, box) : box;
+      if (box) s.dirty = s.dirty ? unionBBox(s.dirty, box) : box;
     }
-    if (all) this.show(s, all);
   }
 
-  /** Redraw one part of what she sees. `box` is in pixels of the copy. */
-  private show(s: Scene, box: BBox): void {
+  /** Redraw the part of what she sees that changed. */
+  private show(s: Scene): void {
+    const { dirty: box, patch, work } = s;
+    if (!box) return;
+    s.dirty = null;
     const x = Math.max(0, Math.floor(box.minX)), y = Math.max(0, Math.floor(box.minY));
-    const w = Math.min(s.work.width, Math.ceil(box.maxX)) - x, h = Math.min(s.work.height, Math.ceil(box.maxY)) - y;
+    const w = Math.min(work.width, Math.ceil(box.maxX)) - x, h = Math.min(work.height, Math.ceil(box.maxY)) - y;
     if (w <= 0 || h <= 0) return;
-    s.work.getContext("2d")!.putImageData(s.image, 0, 0, x, y, w, h);
     const z = s.view.zoom * this.r.pixelRatio, f = z / s.k;
     const ox = (s.at.x - s.view.x) * z, oy = (s.at.y - s.view.y) * z;
     const l = Math.max(0, Math.floor(ox + x * f)), t = Math.max(0, Math.floor(oy + y * f));
     const cw = Math.min(s.seen.width, Math.ceil(ox + (x + w) * f)) - l, ch = Math.min(s.seen.height, Math.ceil(oy + (y + h) * f)) - t;
     if (cw <= 0 || ch <= 0) return;
+    // Scaling reads some pixels around the box too.
+    const pad = Math.ceil(4 / Math.min(1, f));
+    const px = Math.max(0, x - pad), py = Math.max(0, y - pad);
+    const pw = Math.min(work.width, x + w + pad) - px, ph = Math.min(work.height, y + h + pad) - py;
+    if (patch.width < pw || patch.height < ph) {
+      patch.width = Math.max(patch.width, pw);
+      patch.height = Math.max(patch.height, ph);
+    }
+    patch.getContext("2d")!.putImageData(s.image, -px, -py, px, py, pw, ph);
     const ctx = s.seen.getContext("2d")!;
     ctx.save();
     ctx.beginPath();
@@ -159,7 +176,7 @@ export class SmudgeDrag {
     ctx.clip();
     ctx.drawImage(s.under, l, t, cw, ch, l, t, cw, ch);
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(s.work, ox, oy, s.work.width * f, s.work.height * f);
+    ctx.drawImage(patch, 0, 0, pw, ph, ox + px * f, oy + py * f, pw * f, ph * f);
     ctx.drawImage(s.over, l, t, cw, ch, l, t, cw, ch);
     ctx.restore();
   }
@@ -174,6 +191,7 @@ export class SmudgeDrag {
     if (!region) return null;
     const { taken, area } = this.takeIn(plan, region);
     await assets.whenLoaded(taken.map((it) => it.src));
+    s.work.getContext("2d")!.putImageData(s.image, 0, 0);
     const made = this.draw(s, region, area, taken, assets);
     const blob = await canvasBlob(made.canvas, "image/png");
     if (!blob) throw Error("The smudge could not be stored.");
@@ -276,7 +294,7 @@ export class SmudgeDrag {
   /** Give the pictures' memory back. */
   free(): void {
     const s = this.scene;
-    if (s) for (const c of [s.work, s.under, s.over, s.seen]) c.width = c.height = 0;
+    if (s) for (const c of [s.work, s.under, s.over, s.seen, s.patch]) c.width = c.height = 0;
     this.scene = null;
   }
 }
