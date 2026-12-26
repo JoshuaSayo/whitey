@@ -1,6 +1,6 @@
 # Testing
 
-## Unreleased · Styles on some words · 2026-12-26
+## Whitey 0.2.19 · Styles on some words · 2026-12-26
 
 - `src/model/marks.test.ts` covers reading, joining and repairing the ranges, and a style on every word moving to the box. `src/model/compatibility.test.ts` opens boards from every older format, now with format 26. `e2e/styled-words.spec.ts` selects words and styles them, on a desktop and a phone size, and `e2e/handwriting.spec.ts` does it in a handwriting font and in an exported picture.
 - **By eye in Chromium on Linux**, 1280 x 800 and 390 x 780, in Classic, Lora, Caveat and a handwriting font: styles, line breaks and highlights are the same while typing and after. Text composed the way a Japanese keyboard does it left the styles around it alone, and the words in an exported PDF can still be read as text.
@@ -14,7 +14,7 @@
 - **Whitey Test on the Windows PC**, build 1949441, simulated input: Undo stayed inside its cell after Tab, Shift+Tab, a click, a new last row, Add row, Delete row and pasting cells; Undo in text boxes and notes, Highlight while typing, and present and missing `.WHITEY` files passed. All 221 older boards were unchanged. This last fix was not tried on the phone.
 - **Not tested yet:** a real Japanese keyboard, text from Word, Undo and styles in the Linux app, handwriting speed on the phone, and a real pen or finger.
 
-## Next version · Double-clicking a .whitey file · 2026-12-26
+## Whitey 0.2.19 · Double-clicking a .whitey file · 2026-12-26
 
 - `e2e/double-click.spec.ts` checks a new file, the same file again after changes and a restart, a newer file with the same name, Whitey's own file, and waiting for an open window. Rust tests cover which arguments count as files and which files are Whitey's own boards.
 - In the Linux container: typecheck, 889 unit tests, 571 browser tests, 39 Rust tests, `cargo fmt` and Clippy passed. The help text changed after the browser run, and its unit test passed again.

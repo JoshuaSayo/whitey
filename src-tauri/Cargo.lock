@@ -5062,7 +5062,7 @@ dependencies = [
 
 [[package]]
 name = "whitey"
-version = "0.2.18"
+version = "0.2.19"
 dependencies = [
  "auto-launch",
  "chrono",

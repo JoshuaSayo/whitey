@@ -81,6 +81,10 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
 
 **Style some words** · Select a few words in a text box and make just those bold, italic, colored or highlighted, even in your own handwriting font.
 
+<p align="center">
+  <a href="https://whitey-app.vercel.app/#collect"><img src="website/media/styled-words.jpg" width="720" alt="A travel plan in Whitey with some words bold, red, blue or highlighted, and the six highlight colors open for two selected words"></a>
+</p>
+
 **Quick edits** · Double-tap an empty spot with the lasso to type there. To make things match, copy the style of one shape, line, text box, sticky note or table and paste it onto others.
 
 <p align="center">
