@@ -1,5 +1,5 @@
 import { bboxIntersects, hitTest, inflate, isEmptyBBox, itemBBox, itemRotation, localBox, unionBBox } from "../model/geometry";
-import { BEYOND, dropSpecks, findArea, FREE, freeCell, INK, lineDistance, outlineOf, SHUT, type Area, type Cells } from "../model/fill-area";
+import { BEYOND, dropSpecks, findArea, FREE, freeCell, INK, lineDistance, looseDistance, outlineOf, SHUT, type Area, type Cells } from "../model/fill-area";
 import { newId } from "../model/ids";
 import { captureInPanel, insidePanel, isPanel } from "../model/masks";
 import { MAX_CORNERS } from "../model/outline-shape";
@@ -149,9 +149,11 @@ function search(r: Renderer, g: Grid, scene: Scene, tap: Vec, zoom: number): { c
   const plain = findArea(cells, at)!;
   const dist = lineDistance(cells);
   if (plain.closed) {
+    const widest = Math.max(0, ...scene.lines.map((it) => ("width" in it && it.width) || 0)) * zoom;
+    const loose = looseDistance(cells, plain, Math.min(widest / 2, DOORWAY) * px + 2);
     for (const gap of GAPS) {
       if (gap > DOORWAY) break;
-      const cut = gap * px, room = findArea(cells, at, cut, dist);
+      const cut = gap * px, room = findArea(cells, at, cut, dist, loose);
       // Only between two real areas: a narrow strip stays in one piece.
       if (room && room.size < plain.size && room.cells.some((on, i) => on && dist[i] >= cut)) return { closed: found(room) };
     }

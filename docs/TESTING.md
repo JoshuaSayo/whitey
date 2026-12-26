@@ -4,10 +4,13 @@
 
 - `src/model/fill-area.test.ts` covers the search: the middle of the line, closed parts inside, loose lines, gaps, sharp corners, specks, the limit of 1,000 corners and the eraser. `e2e/fill.spec.ts` covers the tool: drawing with a mouse, undo, reload, the edge of thin and thick lines at 50, 100 and 400% zoom, recoloring, open areas, dashes, turned and hand-drawn shapes, sticky notes, text, an empty board frame, locked items, comic panels, areas past the screen, and a phone size with one and two fingers.
 - **By eye in Chromium on Linux:** a cat drawn by a program with mouse-like shake and small openings, on the board and in a comic panel, on a desktop and a phone size.
-- **Toolbar:** at widths from 604 to 1840 pixels, with a mouse or touch and with tabs on top or down the side, the toolbar takes no more rows than before the bucket.
-- **Speed in Chromium on Linux:** 0.15 to 0.35 s for the area around 300 circles in a 2560 × 1440 window. At a phone size with the processor slowed down six times, 0.7 to 1.1 s, before a small speedup of the search.
-- In the Linux container: typecheck and 956 unit tests passed. 608 of 609 browser tests passed; the other one lists the buttons under More and passed with the bucket added to its list. No Rust code changed, and only its formatting was checked here.
-- **Not tested yet:** the installed app on Windows and on the Xiaomi, its speed there, a real pen or finger, pictures (the rule is the same as for sticky notes), and undo and saving on a very full board.
+- **Whitey Test on a Windows PC**, build 5bdee61, simulated input: the button and G, openings of about 9 and 18 pixels, a head, ears and eyes separately, recoloring, undo, notes, words, a picture, comic panels, a locked shape, the eyedropper, both erasers, 50, 100 and 200% zoom, and reopening passed. A fill took 0.2 to 0.6 s, and 0.26 to 0.43 s with 301 lines, while other programs used half of the processor.
+- **Whitey Test on a Xiaomi**, same build, simulated touches: More > Fill bucket, filling, recoloring, an open area, pinching, sideways, Back and reopening passed. A fill took 0.6 to 1.06 s, also with 301 lines. All 213 older boards were unchanged.
+- **Found there and fixed after that build:** the background stopped between circles 9 pixels apart, because the rule for openings also closed the space between two drawings. Now 3, 6 and 9 pixels pass in Chromium, and a head drawn in two pieces, its open ears and a sun touching a hill still keep their own color.
+- **Toolbar:** in Chromium, from 1000 to 1900 pixels wide with a mouse, it stays in one row. Before, it took two rows from 1280 to 1296 pixels and from about 1480 to 1500.
+- **Speed in Chromium on Linux:** 0.15 to 0.4 s for the area around 300 circles in a 2560 × 1440 window. At a phone size with the processor slowed down six times, 0.7 to 1.1 s.
+- In the Linux container: typecheck, 957 unit tests and 610 browser tests passed. No Rust code changed, and only its formatting was checked here.
+- **Not tested yet:** a real pen or finger; pictures, notes, panels and the eraser on the phone.
 
 ## Whitey 0.2.20 · Handwritten sums and equations · 2026-12-26
 
@@ -25,6 +28,7 @@
 - **7 more by the same person** there: 3 right, 1 misread and 3 without an offer. Whitey took strokes of the line above, a bracket curving over a 5 mixed up the order, a decimal point stood a little high, and a wide 2 with a small loop was read as 7. In Whitey Test, build d7edbfa, all 20 sums were right, and 47 of the 48 made by program.
 - **A crash found on the way, in released versions too (0.2.4 and 0.2.5 in Windows' log):** the app closed inside InkObjCore.dll, the Windows handwriting reader that Find uses. A small program around `ink/win.rs` crashed in 8 of 8 runs, and in none of 6 when the Windows objects were freed later or never. They are now kept for two seconds after each line, and each line gets its own reader: with a shared one, Windows refused some lines (20 of 116 and 72 of 122 in one try) and Find never saw them. With both changes the same program ran 8 times 60 s and 2 times 45 s without a crash or an unread line. Some lines take Windows 4 to 6 seconds, which only delays Find. Whitey Test, same build, then ran 16 minutes on the boards that had crashed it, without a crash or an unread line, and Find found the numbers on them.
 - **Not tested yet:** sums written with a pen or finger, the system's Save windows, and pasting into Obsidian.
+- **Final check of the released build** 6b619f5 in Whitey Test: on the PC 20 of 20 sums and 330 s without a crash, on the Xiaomi 20 of 20 and 15 of 15, with 210 older boards unchanged.
 
 ## Whitey 0.2.19 · Styles on some words · 2026-12-26
 

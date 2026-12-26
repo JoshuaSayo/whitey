@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BEYOND, dropSpecks, findArea, FREE, freeCell, INK, lineDistance, outlineOf, type Cells } from "./fill-area";
+import { BEYOND, dropSpecks, findArea, FREE, freeCell, INK, lineDistance, looseDistance, outlineOf, type Cells } from "./fill-area";
 import { eraseAt } from "./erase";
 import { pointInPolygon } from "./geometry";
 import type { ShapeItem } from "./types";
@@ -65,6 +65,17 @@ describe("the fill bucket's area", () => {
     expect([has(106, 60), has(110, 60)]).toEqual([false, false]);
     // From outside, the same gap doesn't close anything.
     expect(findArea(c, at(110, 60), 16, dist)).toBeNull();
+  });
+
+  it("goes between two closed things, but not through an opening in a line", () => {
+    const frame = (x: number, y: number) => Math.max(Math.abs(x - 60), Math.abs(y - 60)) >= 56;
+    const search = (c: Cells, tap: number) => findArea(c, tap, 10, lineDistance(c), looseDistance(c, findArea(c, tap)!, 4))!;
+    // Two circles, 6 cells apart and 6 from the frame: the space above them leads to the space below.
+    const pair = search(draw((x, y) => frame(x, y) || ring(33, 60, 22)(x, y) || ring(87, 60, 22)(x, y)), at(60, 15));
+    expect([pair.cells[at(60, 60)], pair.cells[at(60, 105)], pair.cells[at(33, 60)]]).toEqual([1, 1, 0]);
+    // A circle with an opening of 6 cells, next to the frame or away from it.
+    const open = draw((x, y) => frame(x, y) || (ring(60, 60, 30)(x, y) && !(x > 60 && Math.abs(y - 60) < 3)));
+    expect([search(open, at(60, 60)).cells[at(15, 15)], search(open, at(15, 15)).cells[at(60, 60)]]).toEqual([0, 0]);
   });
 
   it("reaches into sharp corners when a gap was closed", () => {
