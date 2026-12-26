@@ -90,3 +90,19 @@ test("the card fits a phone", async ({ page }) => {
   await card(page).getByRole("button").first().click();
   expect(await answers(page)).toEqual(["5"]);
 });
+
+test("near the edge of a comic panel, the answer stays inside it", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const ed = (window as any).whitey.editor, v = ed.view;
+    ed.commit([{ id: "p", type: "shape", kind: "rect", x1: v.x + 250, y1: v.y + 250, x2: v.x + 450, y2: v.y + 450, color: "#26262e", width: 3, fill: false, panel: { radius: 0 } }], "Panel");
+    ed.setTool("pen");
+  });
+  await write(page, "12+5=", 280, 300);
+  await card(page).getByRole("button", { name: "12 + 5 = 17" }).click();
+  const all = await items(page), answer = all.at(-1), panel = all[0];
+  expect(answer).toMatchObject({ text: "17", panelId: "p" });
+  expect(answer.x + answer.w).toBeLessThanOrEqual(panel.x2);
+  expect(answer.y).toBeGreaterThan(panel.y1 + 80);
+  expect(answer.y + answer.h).toBeLessThanOrEqual(panel.y2);
+});

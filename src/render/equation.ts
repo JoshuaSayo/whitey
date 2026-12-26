@@ -7,6 +7,8 @@ export type Matrix = [number, number, number, number, number, number];
 export interface EquationPart {
   d: string;
   m: Matrix;
+  /** A letter or sign of MathJax's fonts. */
+  glyph?: true;
   /** Left out: the equation's own color. */
   color?: string;
   /** Drawn as a line this thick instead of filled. */
@@ -90,16 +92,21 @@ export function equationOf(t: TextItem): EquationShape | "wait" | null {
 export function paintEquation(ctx: CanvasRenderingContext2D, t: TextItem, shape: EquationShape): void {
   let list = drawn.get(shape);
   if (!list) {
-    list = shape.parts.map((part) => {
-      const path = new Path2D();
+    list = [];
+    for (const part of shape.parts) {
+      const last = list.at(-1), plain = (p: EquationPart) => p.glyph && !p.clip;
+      // Letters in a row are one path, which is much quicker to draw than each by itself.
+      const same = last && plain(part) && plain(last.part) && last.part.color === part.color;
+      const path = same ? last.path : new Path2D();
       path.addPath(new Path2D(part.d), new DOMMatrix(part.m));
+      if (same) continue;
       let clip: Path2D | undefined;
       if (part.clip) {
         clip = new Path2D();
         clip.addPath(new Path2D(part.clip.d), new DOMMatrix(part.clip.m));
       }
-      return { path, part, ...(clip ? { clip } : {}) };
-    });
+      list.push({ path, part, ...(clip ? { clip } : {}) });
+    }
     drawn.set(shape, list);
   }
   const k = t.fontSize / 1000;

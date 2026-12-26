@@ -30,6 +30,29 @@ describe("reading a written sum", () => {
     expect(read([scribble, scribble.map((v) => v * 0.7 + 30), ...writtenSum("=", 160, 0)])).toBeNull();
   });
 
+  // Ways to write numbers that a test with mouse-like writing on a PC got wrong.
+  const OTHER: Record<string, [string, number[][]]> = {
+    "4 in one go": ["4", [[11, 9, 5, 9.5, -1, 9.5, 3, 5, 6, -1, 6.5, 8, 6, 16]]],
+    "7 with a hook": ["7", [[0, 2.5, 0.5, 0.5, 4, 0, 10, 0, 7, 6, 4, 11, 3, 16]]],
+    "7 with a bar": ["7", [[0, 0, 9, 0, 6, 7, 3, 16], [1, 7, 8, 7.5]]],
+    "8 as two circles": ["8", [[5, 0, 2, 1, 1, 4, 4, 7, 8, 6, 9, 2, 5, 0], [5, 7, 1, 9, 0, 13, 4, 16, 9, 14, 9, 9, 5, 7]]],
+    "5 with its own top": ["5", [[2, 1, 1, 7, 5, 6, 9, 8, 9, 13, 6, 16, 1, 15], [2, 1, 9, 0]]],
+  };
+  it.each(Object.keys(OTHER))("reads a %s", (name) => {
+    const [digit, paths] = OTHER[name], at = (x: number) => paths.map((p) => p.map((v, i) => (i % 2 ? v * 2.5 : v * 2.5 + x)));
+    for (const op of "÷-") {
+      const rest = writtenSum(`${op}`, 45, 0), equals = writtenSum("=", 115, 0);
+      expect(read([...at(0), ...rest, ...at(78), ...equals])).toBe(`${digit}${op === "-" ? "−" : op}${digit}`);
+    }
+  });
+
+  it("doesn't take a line under a number for a sign", () => {
+    for (const [sum, from, to] of [["125=", 0, 20], ["512=", 34, 56], ["347=", 30, 60]] as const) {
+      const paths = writtenSum(sum, 0, 0);
+      expect(read([...paths.slice(0, -2), [from, 44, to, 44], ...paths.slice(-2)])).toBeNull();
+    }
+  });
+
   it("learns from corrections", () => {
     const paths = writtenSum("4+5=", 0, 0);
     // A 4 drawn as a lightning bolt.

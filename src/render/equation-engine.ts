@@ -72,12 +72,12 @@ function collect(node: LiteElement, around: Around, out: EquationPart[]): void {
   const color = named ?? around.color;
   let m = times(around.m, matrixOf(attr(node, "transform")));
   let clip = around.clip;
-  const add = (part: Pick<EquationPart, "d" | "line" | "dash" | "text" | "font">) =>
+  const add = (part: Pick<EquationPart, "d" | "glyph" | "line" | "dash" | "text" | "font">) =>
     out.push({ ...part, m, ...(color ? { color } : {}), ...(clip ? { clip } : {}) });
   const rule = { line: num(node, "stroke-width") || RULE, ...(/dashed|dotted/.test(attr(node, "class") ?? "") ? { dash: true as const } : {}) };
   switch (kind) {
     case "path":
-      add({ d: attr(node, "d") ?? "" });
+      add({ d: attr(node, "d") ?? "", glyph: true });
       return;
     case "rect": {
       const d = box(num(node, "x"), num(node, "y"), num(node, "width"), num(node, "height"));

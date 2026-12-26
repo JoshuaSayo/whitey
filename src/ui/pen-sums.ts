@@ -1,6 +1,7 @@
 import type { Editor } from "../editor/editor";
 import { itemsBBox } from "../model/geometry";
 import type { Handwriting } from "../model/handwriting";
+import { insidePanel, isPanel } from "../model/masks";
 import { newId } from "../model/ids";
 import { corrected, pathOf, plainSum, showSum, sumInk, textOf, workOut } from "../model/pen-sums";
 import { madeSigns, readLine, shapeOf, unpackSamples, type ReadSign, type Sample } from "../model/sum-match";
@@ -206,14 +207,21 @@ export class PenSums {
     const mine = fonts.library.find((f) => f.hand && fonts.handOf({ font: f.file })?.chars.has("0"));
     const look = fonts.textFont(mine?.file ?? "caveat");
     // Lay it out once at 100 to see where its numbers come.
-    const at100 = this.renderer.digitBox(look);
+    const at100 = this.renderer.digitBox(text, look);
     const fontSize = (tall / (at100.bottom - at100.top)) * 100;
     const size = this.renderer.measureText(text, fontSize, Infinity, look);
     const ink = sum.ink[0];
-    return {
-      id: newId("t"), type: "text", text, fontSize, ...size, ...look, color: ink.color,
-      x: equals.maxX + 0.35 * tall, y: bottom - (at100.bottom / 100) * fontSize,
-      ...(ink.panelId ? { panelId: ink.panelId } : {}), ...(ink.frameId ? { frameId: ink.frameId } : {}),
-    };
+    const at = (x: number, y: number): TextItem => ({
+      id: newId("t"), type: "text", text, fontSize, ...size, ...look, color: ink.color, x, y,
+      ...(ink.frameId ? { frameId: ink.frameId } : {}),
+    });
+    const beside = at(equals.maxX + 0.35 * tall, bottom - (at100.bottom / 100) * fontSize);
+    const panel = this.ed.items.find((i) => i.id === ink.panelId);
+    if (!isPanel(panel)) return beside;
+    // A panel cuts off what sticks out. Then the answer goes under the "=", or stands over the edge in full.
+    const all = itemsBBox(sum.ink), under = at(equals.maxX - size.w, all.maxY + 0.4 * tall - (at100.top / 100) * fontSize);
+    const fits = (t: TextItem) => [t.x, t.x + t.w].every((x) => [t.y, t.y + t.h].every((y) => insidePanel(panel, { x, y })));
+    const inside = [beside, under].find(fits);
+    return inside ? { ...inside, panelId: panel.id } : beside;
   }
 }

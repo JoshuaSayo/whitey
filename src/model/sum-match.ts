@@ -17,6 +17,8 @@ const MAX_PARTS = 4;
 const MAX_STROKES = 60;
 /** What each symbol costs, and one that sits over the one before it: a 4 isn't a 2 on a 1. */
 const SPLIT = 0.03, OVER = 0.3;
+/** How far the signs of a sum are from their samples on average, at most. Of 250 simulated sums 4 went past it, and most words do. */
+const WORDS = 0.095;
 
 export interface Sample { readonly sign: string; readonly shape: Float32Array; readonly own?: boolean }
 interface Box { x0: number; y0: number; x1: number; y1: number }
@@ -29,6 +31,8 @@ export function boxOf(paths: readonly Path[]): Box {
   }
   return b;
 }
+
+const union = (a: Box, b: Box): Box => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) });
 
 /** A stroke without the shake of a mouse or a hand: even steps, each pulled halfway to its neighbors. */
 function calm(p: Path, step: number): number[] {
@@ -121,11 +125,28 @@ export function nearest(shape: Float32Array, samples: readonly Sample[], ok: (si
   return [...best].sort((a, b) => a[1] - b[1]);
 }
 
-/** Signs people write in more ways than anyone needs samples of: straight lines and dots. */
+/** Ways to write a number that the 60 people of the samples hardly used, on a grid of 10 by 16. */
+const RARE: [string, number[][]][] = [
+  // A 4 in one go: across, up to the top and down through it.
+  ["4", [[10, 10, 0, 10, 7, 0, 7, 16]]], ["4", [[10, 11, 1, 11, 5, 0, 5, 16]]], ["4", [[9, 10, 0, 10, 8, 0, 8, 16]]],
+  // The same from the top, back up to it or over to the right.
+  ["4", [[6, 0, 0, 11, 7, 11, 7, 0, 7, 16]]], ["4", [[1, 0, 0, 9, 8, 9, 8, 0, 8, 16]]], ["4", [[6, 0, 0, 11, 10, 11, 7, 5, 7, 16]]],
+  // A 7 that starts with a hook, with and without a line through it.
+  ["7", [[0, 3, 0, 0, 9, 0, 3, 16]]], ["7", [[1, 3, 0, 0, 9, 0, 6, 7, 5, 16]]], ["7", [[0, 4, 1, 0, 10, 1, 4, 16]]],
+  ["7", [[0, 3, 0, 0, 9, 0, 3, 16], [2, 8, 9, 8]]], ["7", [[0, 0, 9, 0, 3, 16], [2, 8, 9, 8]]],
+  // An 8 as two circles, from the top or from the bottom.
+  ["8", [[5, 0, 2, 2, 2, 5, 5, 7, 8, 5, 8, 2, 5, 0], [5, 7, 1, 10, 1, 14, 5, 16, 9, 14, 9, 10, 5, 7]]],
+  ["8", [[5, 7, 1, 10, 1, 14, 5, 16, 9, 14, 9, 10, 5, 7], [5, 0, 2, 2, 2, 5, 5, 7, 8, 5, 8, 2, 5, 0]]],
+  // A 5 with its top line first or last.
+  ["5", [[2, 0, 9, 0], [2, 0, 1, 7, 6, 6, 9, 9, 8, 14, 5, 16, 1, 15]]], ["5", [[2, 0, 1, 7, 6, 6, 9, 9, 8, 14, 5, 16, 1, 15], [2, 0, 9, 0]]],
+];
+
+/** Signs people write in more ways than anyone needs samples of: straight lines and dots, and the rare numbers. */
 export function madeSigns(): Sample[] {
   const out: Sample[] = [];
   const line = (x0: number, y0: number, x1: number, y1: number) => [x0, y0, x1, y1];
   const add = (sign: string, ...paths: number[][]) => out.push({ sign, shape: shapeOf(paths) });
+  for (const [sign, paths] of RARE) add(sign, ...paths);
   for (const w of [0.8, 1.2]) for (const lean of [0, 0.12]) {
     const across = line(-w / 2, 0.03, w / 2, -0.03), down = line(lean, -0.5, -lean, 0.5);
     add("+", across, down); add("+", down, across);
@@ -180,15 +201,19 @@ export function readLine(strokes: readonly Path[], samples: readonly Sample[]): 
   const boxes = strokes.map((s) => boxOf([s]));
   const mid = (i: number) => (boxes[i].x0 + boxes[i].x1) / 2;
   order.sort((a, b) => mid(a) - mid(b));
-  const tall = boxes.map((b) => b.y1 - b.y0).sort((a, b) => b - a);
+  // Strokes over each other are one number, as far as its height goes: the two circles of an 8, a 7 and its line.
+  const stacks: Box[] = [];
+  for (const i of order) {
+    const b = boxes[i], last = stacks.at(-1);
+    if (last && Math.min(last.x1, b.x1) - Math.max(last.x0, b.x0) > 0.4 * Math.min(last.x1 - last.x0, b.x1 - b.x0)) stacks[stacks.length - 1] = union(last, b);
+    else stacks.push(b);
+  }
+  const tall = stacks.map((b) => b.y1 - b.y0).sort((a, b) => b - a);
   // How tall her numbers are: brackets and long strokes may be taller.
   const H = tall[Math.min(tall.length - 1, Math.floor(tall.length * 0.25))];
   if (!(H > 0)) return null;
-  const wholeBox = boxOf(strokes);
-  const middle = (() => {
-    const big = boxes.filter((b) => b.y1 - b.y0 >= 0.5 * H).map((b) => (b.y0 + b.y1) / 2).sort((a, b) => a - b);
-    return big.length ? big[big.length >> 1] : (wholeBox.y0 + wholeBox.y1) / 2;
-  })();
+  const big = stacks.filter((b) => b.y1 - b.y0 >= 0.5 * H).map((b) => (b.y0 + b.y1) / 2).sort((a, b) => a - b);
+  const middle = big[big.length >> 1];
 
   const small = (i: number) => Math.max(boxes[i].x1 - boxes[i].x0, boxes[i].y1 - boxes[i].y0) < 0.24 * H;
 
@@ -209,13 +234,16 @@ export function readLine(strokes: readonly Path[], samples: readonly Sample[]): 
     if (w > 2 * H || h > 2.2 * H) return null;
     if (Math.max(w, h) < 0.24 * H) return ids.length === 1 && y > middle + 0.1 * H ? { ids, box, signs: [[".", 0.02]] } : null;
     if (divide) return { ids, box, signs: [["÷", 0.02]] };
+    const [a, b] = ids.map((i) => boxes[i]);
+    const apart = b ? Math.abs(a.y0 + a.y1 - b.y0 - b.y1) / 2 : 0;
     const signs = nearest(shapeOf(paths), samples, (s) => {
       if (isDigit(s)) return h >= 0.5 * H && Math.abs(y - middle) < 0.45 * H;
       if (s === "(" || s === ")") return h >= 0.6 * H && w < 0.7 * h;
       if (s === "/") return h >= 0.5 * H;
-      if (s === "-") return h < 0.5 * w && Math.abs(y - middle) < 0.5 * H;
+      if (s === "-") return h < 0.5 * w && Math.abs(y - middle) < 0.35 * H;
       if (s === "=") return ids.length === 2 && h < 1.1 * w && Math.abs(y - middle) < 0.5 * H;
-      return ids.length === 2 || s === "×";
+      // The lines of a + or × cross somewhere in the middle. A number with a line under it doesn't.
+      return Math.min(w, h) > 0.3 * Math.max(w, h) && (ids.length === 2 ? apart < 0.4 * h : s === "×");
     }).slice(0, 5);
     return signs.length ? { ids, box, signs } : null;
   };
@@ -249,14 +277,17 @@ export function readLine(strokes: readonly Path[], samples: readonly Sample[]): 
   const end = [...ways[n].values()].find((s) => s.kind === "equals");
   if (!end) return null;
   const out: ReadSign[] = [];
+  let far = 0;
   for (let s: Step | undefined = end; s?.group; s = s.from) {
     const { group: g, sign } = s, mine = g.signs.find((x) => x[0] === sign)![1];
     const others = g.signs.filter((x) => x[0] !== sign);
     // A drawing, a sign Whitey doesn't know, or one that only makes sense here as something it doesn't look like.
     if (mine > 0.3 || mine > 0.06 + 2 * g.signs[0][1]) return null;
+    far += mine;
     out.unshift({ sign: sign!, strokes: g.ids, others: others.map((x) => x[0]), unsure: others.some((x) => x[1] < mine * 1.2) });
   }
-  return out;
+  // One odd sign can be corrected and learned. When all of them are a bit off, these are words.
+  return far / out.length > WORDS ? null : out;
 }
 
 /** A shape's places as whole numbers from -127 to 127, to save. */
