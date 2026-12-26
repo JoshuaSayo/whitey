@@ -29,7 +29,7 @@ const items = [
     await page.addInitScript(doc => {
       localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
       localStorage.setItem("whitey.workspace", JSON.stringify(doc));
-    }, { format: "whitey", version: 26, items, view: { x: 0, y: 0, zoom: 1 }, meta: {} });
+    }, { format: "whitey", version: 27, items, view: { x: 0, y: 0, zoom: 1 }, meta: {} });
     await page.goto("http://whitey.test");
     await page.waitForFunction(() => window.whitey?.editor.items.length);
     await page.evaluate(async () => {

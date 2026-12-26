@@ -1,5 +1,14 @@
 # Testing
 
+## Next version · Handwritten sums and equations · 2026-12-26
+
+- `src/model/pen-sums.test.ts` covers reading signs and whole lines, lines that aren't sums, division by zero and learning from a correction. `e2e/pen-sums.spec.ts` writes sums with a mouse, taps the answer, corrects a reading, undoes and checks the card at a phone size.
+- **Reading, simulated** with UJI Pen Characters 2, 250 sums put together from single characters, the writer always left out of the samples: 222 right with other people's samples only, 242 with one sample of each sign by the same writer. With shake like a mouse: 221 and 239. `+`, `=`, `÷` and `/` were made by program. A sum took about 55 ms in the container.
+- `src/render/equation.test.ts` covers the outlines, colors, tall brackets, ñ and ₱, mistakes, format 27 and copying. `e2e/equations.spec.ts` adds, edits, resizes, undoes, reloads and exports equations, and opens the window at a phone size.
+- **By eye in Chromium on Linux:** the sum's card, its answer in Caveat, the check window, and equations on the board and in their window on a desktop and a phone size.
+- In the Linux container: typecheck, 929 unit tests, 592 browser tests and `cargo fmt` passed. No Rust code changed.
+- **Not tested yet:** sums written by a person, a real pen or finger, Whitey Test on Windows and Android, speed on a phone, pasting into Obsidian, and boards with many equations.
+
 ## Whitey 0.2.19 · Styles on some words · 2026-12-26
 
 - `src/model/marks.test.ts` covers reading, joining and repairing the ranges, and a style on every word moving to the box. `src/model/compatibility.test.ts` opens boards from every older format, now with format 26. `e2e/styled-words.spec.ts` selects words and styles them, on a desktop and a phone size, and `e2e/handwriting.spec.ts` does it in a handwriting font and in an exported picture.

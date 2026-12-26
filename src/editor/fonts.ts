@@ -1,3 +1,4 @@
+import { loadEquations } from "../render/equation";
 import { HAND_FONT, handLabel } from "../model/sketch";
 import {
   BUILTIN_FONTS,
@@ -227,8 +228,9 @@ export class FontStore {
     return !!hand;
   }
 
-  /** Wait for the fonts these items show (before an export draws them). */
+  /** Wait for the fonts these items show, and what draws their equations (before an export draws them). */
   async whenReady(items: readonly Item[]): Promise<void> {
+    if (items.some((it) => it.type === "text" && it.tex)) await loadEquations();
     const refs = new Set<string>();
     for (const it of items) {
       if (it.type === "text" && it.font) refs.add(it.font);

@@ -292,7 +292,7 @@ export function openExportDialog(d: ExportDeps, asImage = false): void {
 
     // Measure the actual font before sizing the preview or enabling export.
     const source = image?.items ?? items;
-    if (image || source.some(it => ((it.type === "text" && it.font) || handLabel(it)) && forOutput(it))) {
+    if (image || source.some(it => ((it.type === "text" && (it.font || it.tex)) || handLabel(it)) && forOutput(it))) {
       go.disabled = save.disabled = true;
       go.textContent = asImage ? (target ? verb + " PNG" : "Save PNG") : "Export";
       previewBox.textContent = "Preparing preview…";

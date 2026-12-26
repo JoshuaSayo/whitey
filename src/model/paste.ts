@@ -1,5 +1,6 @@
 // Pure helpers for copy and paste of board items. No DOM.
 
+import { markdownTex } from "./equation";
 import { redrawn } from "./sketch";
 import { portableItem } from "./portable";
 import { isBoardFrame } from "./board-frames";
@@ -112,10 +113,10 @@ export function pasteOffset(pasted: readonly Item[], existing: readonly Item[], 
   return 50 * step;
 }
 
-/** The plain text inside items (notes and text layers, tables with a tab between cells, and link cards' addresses), for pasting into other apps. */
+/** The plain text inside items (notes and text layers, equations as LaTeX between $$, tables with a tab between cells, and link cards' addresses), for pasting into other apps. */
 export function plainTextOf(items: readonly Item[]): string {
   return items
-    .map((it) => (it.type === "note" || it.type === "text" ? it.text.trim() : it.type === "link" ? it.url : it.type === "table" ? tableToText(it) : ""))
+    .map((it) => (it.type === "text" && it.tex ? markdownTex(it.text) : it.type === "note" || it.type === "text" ? it.text.trim() : it.type === "link" ? it.url : it.type === "table" ? tableToText(it) : ""))
     .filter(Boolean)
     .join("\n\n");
 }

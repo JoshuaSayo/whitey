@@ -114,6 +114,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   24: (doc) => ({ ...doc, version: 25 }),
   // 25 → 26 only added styles on part of a text box. Existing text is unchanged.
   25: (doc) => ({ ...doc, version: 26 }),
+  // 26 → 27 only added equations. Existing text is unchanged.
+  26: (doc) => ({ ...doc, version: 27 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -335,7 +337,8 @@ export function sanitizeItem(raw: any): Item | null {
     case "text": {
       if (![raw.x, raw.y, raw.w, raw.h].every(isNum) || typeof raw.text !== "string") return null;
       const letter = readLetter(raw.letter);
-      const marks = letter ? undefined : cleanMarks(raw.marks, raw.text.length);
+      const tex = !letter && raw.tex === true;
+      const marks = letter || tex ? undefined : cleanMarks(raw.marks, raw.text.length);
       return {
         ...base,
         type: "text",
@@ -346,10 +349,12 @@ export function sanitizeItem(raw: any): Item | null {
         text: raw.text,
         color: typeof raw.color === "string" && (!letter||/^#[a-f0-9]{6}$/i.test(raw.color)) ? raw.color : "#26262e",
         fontSize: isNum(raw.fontSize) && raw.fontSize > 0 ? raw.fontSize : 24,
-        ...(raw.bold === true ? { bold: true as const } : {}),
-        ...(raw.italic === true ? { italic: true as const } : {}),
-        ...(raw.align === "center" || raw.align === "right" ? { align: raw.align as "center" | "right" } : {}),
-        ...textFont(raw),
+        ...(tex ? { tex: true as const } : {
+          ...(raw.bold === true ? { bold: true as const } : {}),
+          ...(raw.italic === true ? { italic: true as const } : {}),
+          ...(raw.align === "center" || raw.align === "right" ? { align: raw.align as "center" | "right" } : {}),
+          ...textFont(raw),
+        }),
         ...(letter ? {letter} : {}),
         ...(marks ? { marks } : {}),
         ...rot,

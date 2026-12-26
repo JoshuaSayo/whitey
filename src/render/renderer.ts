@@ -23,6 +23,7 @@ import { getStroke } from "perfect-freehand";
 import { ASCENT, EM, type Handwriting } from "../model/handwriting";
 import { handKey, keptHandLines, paintHandLine, resetHandLines, type HandLine } from "./handwriting";
 import { isTextProbe } from "./text-probe";
+import { equationOf, paintEquation } from "./equation";
 import type { AssetStore } from "../editor/assets";
 import type { Editor } from "../editor/editor";
 import { dashPattern, dashRuns } from "../model/dash";
@@ -825,7 +826,7 @@ export class Renderer {
 
   screenItem(item: Item): Item {
     if (item.type === "table") return this.measuredTable(item);
-    return item.type === "text" && isFontFile(item.font) ? this.measuredText(item) : item;
+    return item.type === "text" && (item.tex || isFontFile(item.font)) ? this.measuredText(item) : item;
   }
 
   /** Another device's fonts can need taller rows than the saved ones. */
@@ -870,6 +871,12 @@ export class Renderer {
 
   /** The same text layer with its height fitted to its wrapped text (the same object when it already fits). */
   fitText(t: TextItem): TextItem {
+    const equation = equationOf(t);
+    if (equation === "wait") return t;
+    if (equation) {
+      const w = (equation.w / 1000) * t.fontSize, h = (equation.h / 1000) * t.fontSize;
+      return Math.abs(w - t.w) < 0.01 && Math.abs(h - t.h) < 0.01 ? t : { ...t, w, h };
+    }
     const lines = textLines(this.measureCtx, t);
     const lineHeight = Math.max(1, lines.length) * t.fontSize * TEXT_LINE;
     const h = lettered(t) ? letterHeight(t,lineHeight) : lineHeight;
@@ -1360,7 +1367,7 @@ export class Renderer {
     const ctx = canvas.getContext("2d")!;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (items.length === 1 && items[0].type === "text") {
+    if (items.length === 1 && items[0].type === "text" && !items[0].tex) {
       // Text shrunk to fit a preview is unreadable, so show its look instead: "Aa" in its color and style.
       const t = items[0];
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1529,6 +1536,12 @@ let sharp = 0;
 
 export function drawText(ctx: CanvasRenderingContext2D, t: TextItem): void {
   if (!t.text) return;
+  if (t.tex) {
+    if (isTextProbe(ctx)) return;
+    const equation = equationOf(t);
+    if (equation === "wait") return;
+    if (equation) return paintEquation(ctx, t, equation);
+  }
   const lines = textLines(ctx, t);
   ctx.fillStyle = t.color;
   ctx.font = textFont(t.fontSize, t);

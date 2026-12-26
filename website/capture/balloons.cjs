@@ -73,7 +73,7 @@ say("three", "fluffy", "Best day ever!", 470, 370, 300, [0.5, 1.45]);
     await page.addInitScript(doc => {
       localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
       localStorage.setItem("whitey.workspace", JSON.stringify(doc));
-    }, { format: "whitey", version: 26, items, view: VIEW, meta: {} });
+    }, { format: "whitey", version: 27, items, view: VIEW, meta: {} });
     await page.goto("http://whitey.test");
     await page.waitForFunction(() => window.whitey?.editor.items.length);
     await page.evaluate(() => document.fonts.ready);

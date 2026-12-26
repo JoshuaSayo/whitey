@@ -787,7 +787,7 @@ export class InputController {
     const turnedSide = handle.length === 1 && [...base.values()].some(it => itemRotation(it) !== 0);
     const box = itemsBBox(sel, turnedSide ? resizeBounds : undefined);
     const one = sel.length === 1 ? sel[0] : null;
-    const wrapText = !turnedSide && (handle === "e" || handle === "w");
+    const wrapText = !turnedSide && (handle === "e" || handle === "w") && !(one?.type === "text" && one.tex);
     const keepRatio = (one?.type === "table" && turnedSide) || one?.type === "image" || one?.type === "pose" || one?.type === "link" ||
       (one?.type === "text" && !wrapText) || (turnedSide && base.size > 1);
     const reflow = one?.type === "note" || (one?.type === "text" && wrapText) || (one?.type === "table" && handle.length === 1 && !turnedSide);

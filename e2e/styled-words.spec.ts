@@ -8,7 +8,7 @@ async function open(page: Page, items: object[] = [story()]) {
     if (sessionStorage.seed) return;
     sessionStorage.seed = "1";
     localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
-    localStorage.setItem("whitey.workspace", JSON.stringify({ format: "whitey", version: 26, items, view: { x: 0, y: 0, zoom: 1 } }));
+    localStorage.setItem("whitey.workspace", JSON.stringify({ format: "whitey", version: 27, items, view: { x: 0, y: 0, zoom: 1 } }));
   }, items);
   await page.goto("/");
   await expect(page.locator(".save-state")).toHaveText(/Saved/);

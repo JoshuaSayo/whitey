@@ -20,6 +20,7 @@ import { buildPdf, pdfPageSize } from "../model/pdf";
 import type { BBox, ImageItem, Item, LinkItem, NoteItem, ShapeItem, StrokeItem, TableItem, TextItem } from "../model/types";
 import { ASCENT, EM } from "../model/handwriting";
 import { BOLD, type HandLine } from "./handwriting";
+import { equationOf, equationSvg } from "./equation";
 import { fitTable, tableSvg } from "./table";
 import { photoHeight } from "../model/edge";
 import { notePadding } from "./renderer";
@@ -335,6 +336,8 @@ function noteSvg(n: NoteItem, clipId: string, assets: Record<string,string>): st
 
 function textSvg(t: TextItem): string {
   if (!t.text) return "";
+  const equation = equationOf(t);
+  if (equation && equation !== "wait") return equationSvg(t, equation);
   const lines = textLines(measureCtx(), t);
   const align = t.align ?? "left";
   const anchor = align === "center" ? "middle" : align === "right" ? "end" : "start";

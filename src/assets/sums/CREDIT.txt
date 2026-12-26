@@ -1,0 +1,5 @@
+Whitey compares handwritten sums with samples made from UJI Pen Characters (Version 2)
+by F. Prat, M. J. Castro, D. Llorens, A. Marzal and J. M. Vilar.
+UCI Machine Learning Repository, https://archive.ics.uci.edu
+Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Changed: 13 characters picked, each resampled to 24 points.

@@ -7,7 +7,7 @@ async function open(page: Page, count = 4) {
     localStorage.setItem("whitey.e2e.mobile", "1");
     localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
     localStorage.setItem("whitey.workspace", JSON.stringify({
-      format: "whitey", version: 26, view: { x: 0, y: 0, zoom: 1 },
+      format: "whitey", version: 27, view: { x: 0, y: 0, zoom: 1 },
       meta: { created: "2026-12-01T00:00:00.000Z", modified: "2026-12-01T00:00:00.000Z", app: "0.2.1" },
       items: Array.from({ length }, (_, i) => ({
         id: String(i), type: "note", color: "#ffeaa8", fontSize: 18, text: "Note " + i,

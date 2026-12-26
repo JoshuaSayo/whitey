@@ -2317,6 +2317,24 @@ dialog:has(.writing) { width: min(540px, calc(100vw - 24px)); max-height: calc(1
 .writing label { display: flex; align-items: center; min-height: 34px; gap: 8px; cursor: pointer; }
 .writing input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
 .writing-line small { display: block; margin: 0 2px 3px; color: #665e53; font-size: 13px; }
+.equation textarea {
+  width: 100%; min-height: 76px; resize: vertical; border-radius: 9px; border: 1px solid #d6ccbc; padding: 8px 10px;
+  font: 16px/1.4 "JetBrains Mono", monospace; color: var(--text); background: white;
+}
+.equation-preview {
+  display: grid; place-items: center; height: clamp(84px, 20dvh, 150px); padding: 8px; overflow: hidden;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--paper);
+}
+.equation-preview svg { max-width: 100%; max-height: 100%; min-height: 0; color: var(--text); }
+.equation-preview.old { opacity: 0.4; }
+.equation-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.equation-parts button {
+  border: 0; background: var(--accent-soft); color: #49358b; border-radius: 9px; font: inherit;
+  min-width: 40px; min-height: 36px; padding: 4px 8px; cursor: pointer;
+}
+.equation-parts button:hover { background: #e3dcff; }
+.equation .writing-status:empty { display: none; }
+.equation .copy { margin-right: auto; }
 .writing-options { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 2px; }
 .writing-options button {
   flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

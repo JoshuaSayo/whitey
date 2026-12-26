@@ -27,6 +27,7 @@ import {openPoses,setupSketch} from "./ui/poses";
 import {openComics,type Page as ComicsPage} from "./ui/comics";
 import { shelf } from "./platform/comics";
 import { parseClip } from "./model/paste";
+import { onEquationsReady } from "./render/equation";
 import {editLetter,tailHandle} from "./ui/lettering";
 import { studio } from "./ui/panels";
 import { Recording } from "./editor/recording";
@@ -39,6 +40,8 @@ import { addFontFiles, pickFontFiles } from "./ui/fonts";
 import { makeHandwriting } from "./ui/handwriting";
 import videoLicense from "../node_modules/mediabunny/LICENSE?raw";
 import roughLicense from "../node_modules/roughjs/LICENSE?raw";
+import mathjaxLicense from "../node_modules/mathjax-full/LICENSE?raw";
+import sumSamples from "./assets/sums/CREDIT.txt?raw";
 import lzLicense from "../node_modules/lz-string/LICENSE?raw";
 import fontLicenses from "./assets/fonts/OFL.txt?raw";
 import { Autosaver, type SaveStatus } from "./editor/autosave";
@@ -444,6 +447,10 @@ export class WhiteyApp implements AppActions {
       this.renderer.fontsChanged();
       this.layers.refreshTextThumbnails();
       if (!this.ui.isEditingNote) this.ui.refreshContextbar();
+    });
+    onEquationsReady(() => {
+      this.renderer.fontsChanged();
+      this.layers.refreshTextThumbnails();
     });
     this.fonts.persist = () => {
       this.settings.fonts = this.fonts.library.length ? this.fonts.library.map((f) => ({ ...f })) : undefined;
@@ -2999,7 +3006,15 @@ export class WhiteyApp implements AppActions {
       lz.className = "about-fonts";
       lz.innerHTML = "<summary>Obsidian drawings · lz-string 1.5.0 (MIT)</summary><pre></pre>";
       lz.querySelector("pre")!.textContent = lzLicense;
-      root.append(p, credits, video, rough, lz, actions);
+      const math = document.createElement("details");
+      math.className = "about-fonts";
+      math.innerHTML = "<summary>Equations · MathJax 3.2.2 (Apache 2.0)</summary><pre></pre>";
+      math.querySelector("pre")!.textContent = mathjaxLicense;
+      const sums = document.createElement("details");
+      sums.className = "about-fonts";
+      sums.innerHTML = "<summary>Handwritten sums · UJI Pen Characters (CC BY 4.0)</summary><pre></pre>";
+      sums.querySelector("pre")!.textContent = sumSamples;
+      root.append(p, credits, video, rough, lz, math, sums, actions);
     });
   }
 }

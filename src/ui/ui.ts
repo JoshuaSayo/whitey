@@ -17,6 +17,7 @@ import type { InkIndex } from "../editor/ink-index";
 import { canRead } from "../model/ink-text";
 import { reviewWriting } from "./ink-text";
 import { PenCells } from "./pen-cells";
+import { Equations } from "./equation";
 import { PenSums } from "./pen-sums";
 import "./pen.css";
 import { filters, type LassoFilter } from "../model/pen-controls";
@@ -290,6 +291,7 @@ export class WhiteyUI {
   readonly tables: TableTools;
   readonly penCells: PenCells;
   readonly penSums: PenSums;
+  readonly equations: Equations;
   private toolbar = $("#toolbar");
   private contextbar = $("#contextbar");
   private statusbar = $("#statusbar");
@@ -361,6 +363,7 @@ export class WhiteyUI {
     this.maps = new MapTools(editor, this);
     this.tables = new TableTools(editor, this, renderer, this.noteEditor);
     this.penCells = new PenCells(this, editor, () => actions.ink, renderer);
+    this.equations = new Equations(this, editor, renderer);
     this.penSums = new PenSums(this, editor, () => actions.fonts, renderer);
     this.buildToolbar();
     // Panels already leave room for one 54px row. Reserve any additional rows.
@@ -940,6 +943,7 @@ export class WhiteyUI {
           ...(ed.focusFrameId ? [] : [this.tile("pdf", "PDF pages", () => this.actions.insertPdf())]),
           this.tile("link", "Link", () => void this.askForLink()),
           this.tile("table", "Table", () => this.tables.add(this.screenCenter())),
+          this.tile("equation", "Equation", () => this.equations.add(this.screenCenter())),
           shape("rect"),
           shape("ellipse"),
           shape("line"),
@@ -1395,6 +1399,7 @@ export class WhiteyUI {
       p.append(this.menuItem("inkText", "Ideas to sticky notes", null, () => this.actions.ideas()));
       p.append(this.menuItem("mindMap", "Mind map", null, () => this.maps.start(this.screenCenter())));
       p.append(this.menuItem("table", "Table", null, () => this.tables.add(this.screenCenter())));
+      p.append(this.menuItem("equation", "Equation", null, () => this.equations.add(this.screenCenter())));
       const sepEl = document.createElement("div");
       sepEl.className = "menu-sep";
       p.append(sepEl);
@@ -2288,7 +2293,7 @@ export class WhiteyUI {
     }
     if (!ed.readOnly) {
       if(sel.length===1&&sel[0].type==="pose")bar.append(labeledButton("pose","Edit pose",null,()=>this.actions.poses(sel[0].id)));
-      if(sel.length===1&&sel[0].type==="text"&&!this.typingText)bar.append(labeledButton("dialogue","Lettering",null,()=>this.actions.comics("edit",sel[0].id)));
+      if(sel.length===1&&sel[0].type==="text"&&!sel[0].tex&&!this.typingText)bar.append(labeledButton("dialogue","Lettering",null,()=>this.actions.comics("edit",sel[0].id)));
       const picture = sel.length === 1 && sel[0].type === "image";
       const frame = sel.find(isPanel);
       const mask = sel.find(i => i.type === "shape" && !i.frame && !i.label && (i.kind === "rect" || i.kind === "ellipse"));
@@ -2325,7 +2330,8 @@ export class WhiteyUI {
     if (ed.selectionIsGrouped) bar.append(labeledButton("ungroup", "Ungroup", "kb:ungroup", () => ed.ungroupSelection()));
     if (sel.length === 1 && (sel[0].type === "text" || sel[0].type === "note") && !this.typingText) {
       const id = sel[0].id;
-      bar.append(labeledButton("text", "Edit text", "Double-tap", () => this.editNote(id)));
+      const equation = sel[0].type === "text" && sel[0].tex;
+      bar.append(labeledButton(equation ? "equation" : "text", equation ? "Edit equation" : "Edit text", "Double-tap", () => this.editNote(id)));
     }
     const texts = sel.filter((i): i is TextItem => i.type === "text");
     if (texts.length > 0 && texts.length === sel.length) {
@@ -2577,6 +2583,8 @@ export class WhiteyUI {
     color.addEventListener("click", () => this.showTextColorMenu(color, this.partStyle()?.color ?? st.color));
     const back = button("highlighter", "Highlight", null, () => this.showTextHighlightMenu(back));
     back.dataset.popoverOwner = "text-highlight";
+    // An equation only has a size and a color.
+    if (texts.every((t) => t.tex)) return bar.append(stepper, color);
     const words = [bold, italic, color, ...(texts.some((t) => t.letter) ? [] : [back])];
     // While typing, what changes the selected words comes first: a phone shows only a few buttons at a time.
     if (this.typingText) bar.append(...words);
@@ -2966,6 +2974,7 @@ export class WhiteyUI {
     if (this.editingId) this.commitNoteEdit();
     const note = this.editor.interactionItems.find((i) => i.id === id);
     if (!note || (note.type !== "note" && note.type !== "text" && note.type !== "table") || this.editor.readOnly) return;
+    if (note.type === "text" && note.tex) return this.equations.edit(note);
     if (note.type==="text"&&note.letter) return this.actions.comics("edit",note.id);
     if (isIdea(note)) this.maps.revealForTyping(note);
     this.editingId = id;

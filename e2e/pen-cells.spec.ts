@@ -16,7 +16,7 @@ async function open(page: Page, items: object[], fake: object = {}, mobile = fal
     if (mobile) localStorage.setItem("whitey.e2e.mobile", "1");
     localStorage.setItem("whitey.e2e.ink", JSON.stringify({ texts: {}, ...fake }));
     localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
-    localStorage.setItem("whitey.workspace", JSON.stringify({ format: "whitey", version: 26, items, view: { x: 0, y: 0, zoom: 1 } }));
+    localStorage.setItem("whitey.workspace", JSON.stringify({ format: "whitey", version: 27, items, view: { x: 0, y: 0, zoom: 1 } }));
   }, { items, fake, mobile });
   await page.goto("/");
   await expect(page.locator(".save-state")).toHaveText(/Saved/);

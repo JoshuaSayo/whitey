@@ -1008,3 +1008,27 @@ Josh asked for bold, italic, color and highlight on selected words, also in hand
 - **Highlights are as tall as the browser draws them**, so nothing jumps when typing ends, and all of them are drawn before any letters.
 - **A box that already wraps keeps its width when edited.** Before, opening one she had made narrower widened it to 560 pixels, so making one word bold would have moved every line.
 - **Not included:** speech bubbles, sticky notes and tables, and sizes or fonts for part of a text. Turning a text box into lettering takes the styles off.
+
+## D132. Answers for handwritten sums, without AI (2026-12-26)
+
+Josh asked for handwritten calculation without AI. Whitey reads a sum that ends in `=` and offers the answer beside it.
+
+- **Reading is comparing shapes.** Each group of strokes is resampled to 24 points and compared with samples by dynamic time warping. Nothing is trained and nothing leaves the device. One set of rules picks the best way to split the line into signs that also makes a sum.
+- **The samples are 1,560 characters by 60 people** from UJI Pen Characters 2 (CC BY 4.0, 100 KB). `+`, `=`, `/` and `×` are also made by program, and `÷` and the decimal point are rules, because the set doesn't have them.
+- **Measured with writers left out of the samples:** 222 of 250 simulated sums right with other people's samples only, and 242 of 250 with one sample of each sign by the same person. The sums were put together from single characters, so real sums can do worse.
+- **Nothing is added without a tap, and the button shows the whole sum.** A wrong reading that looks like an answer would be worse than none. A line that only reads as a sum with one bad fit is left alone.
+- **It learns from accepted answers**: the six newest samples of each sign, on this device. Characters in a handwriting font count too.
+- **The answer is text**, in her handwriting font if she has one with numbers, otherwise Caveat, as tall as her digits. It doesn't follow later changes; tables do that.
+- **The working-out is the table's** (`formula.ts`), so both give the same results.
+- **Not included:** fractions, powers, roots, several lines, and a setting to turn it off.
+
+## D133. Equations typed as LaTeX (2026-12-26)
+
+- **A text item with `tex: true`, format 27.** Color, size, links, Find, Layers, turning and copying work without new code. Older versions would show the LaTeX as words, so the format goes up.
+- **MathJax 3.2.2 draws it as outlines**, which go straight into the canvas and into SVG without fonts to embed. KaTeX makes HTML, which a canvas can't draw. MathJax adds 1.6 MB to the app (573 KB compressed) and loads only with the first equation.
+- **Only the basic, AMS, cancel and color packages** are in, so an equation can't add links, scripts or styles.
+- **Characters MathJax has no outline for**, such as ñ and ₱, are drawn with a font of the device.
+- **LaTeX that can't be read shows as typed**, so nothing is lost.
+- **Copying gives `$$ … $$`**, which Obsidian reads.
+- **An equation keeps its proportions**, because it has no lines to wrap. Bold, fonts and highlights don't apply.
+- **Not included:** turning handwriting into LaTeX, chemistry, numbered equations and own macros.

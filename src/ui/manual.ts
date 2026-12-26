@@ -503,6 +503,33 @@ const desktopTopics = (linux: boolean): Topic[] => [
     ],
   },
   {
+    id: "sums",
+    icon: "inkText",
+    title: "Answers for handwritten sums",
+    keywords: "sum sums math maths calculate calculator answer equals handwriting handwritten pen write add plus minus times multiply divide brackets arithmetic homework solve",
+    steps: [
+      "With the pen, write a sum on one line and end it with =, like 12 + 5 =. Then pause.",
+      "Check what Whitey read and tap it to put the answer after the =. Undo takes the answer away. Your writing stays as it is.",
+      "If it read something wrong, tap Change and fix it. Not now closes it until you write another sum.",
+      "It knows the numbers, + - × ÷ /, the decimal point and brackets. Write the signs apart from each other. Fractions, powers and roots are for Equation in Shapes.",
+      "Whitey compares your writing with samples on this device, without AI or internet. It learns your signs from the answers you accept.",
+      "The answer doesn't change when you change the writing. For sums that keep up with their numbers, use a table.",
+    ],
+  },
+  {
+    id: "equations",
+    icon: "equation",
+    title: "Equations with LaTeX",
+    keywords: "equation formula latex tex math maths mathjax katex obsidian markdown fraction root power exponent matrix sum integral greek symbol dollar",
+    steps: [
+      "Choose Equation in Shapes, or in Add on a phone, and type LaTeX, such as \\frac{1}{2}. The picture above shows how it will look.",
+      "New to LaTeX? Tap a button for a fraction, power, root or sign. Select something first to put it inside.",
+      "Enter adds the equation, and Shift+Enter starts a new line. Double-tap an equation to change it.",
+      "You can give it another size or color, and move, turn, group and export it like text.",
+      "Copy for Obsidian gives you the equation between $$, ready for a note. Copying the equation on the board does the same in other apps. In the Equation window you can paste one from Obsidian, $$ included.",
+    ],
+  },
+  {
     id: "excalidraw",
     icon: "handDrawn",
     title: "Excalidraw drawings and libraries",

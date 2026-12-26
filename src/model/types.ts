@@ -283,6 +283,8 @@ export interface TextItem extends BaseItem {
   rot?: number;
   /** A web address the text opens (format 7). */
   link?: string;
+  /** `text` is LaTeX, shown as an equation (format 27). Never with a font, alignment or other text styles. */
+  tex?: true;
 }
 
 /** One cell of a table. The words are kept exactly as typed, also a formula: formula.ts works out what it shows. */
@@ -389,7 +391,7 @@ export const DOC_FORMAT = "whitey";
 /** 24 adds the look of text in a handwriting font. */
 /** 25 adds more speech bubbles. */
 /** 26 adds styles on part of a text box. */
-export const DOC_VERSION = 26;
+export const DOC_VERSION = 27;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

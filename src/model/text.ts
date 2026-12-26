@@ -32,6 +32,8 @@ export interface TextStylePatch {
 
 /** The same text layer with a style patch applied to all of it (the same object when nothing changes). */
 export function styleTextItem(t: TextItem, patch: TextStylePatch): TextItem {
+  // An equation has a size and a color. Its letters follow the rules of math.
+  if (t.tex) patch = { fontSize: patch.fontSize, color: patch.color };
   const { bold, italic, color, back } = patch;
   const next: TextItem = !t.letter && (t.marks || back)
     ? withParts(t, partsOf(t).map((p) => ({

@@ -12,7 +12,7 @@ export function similarKind(it: Item): string | undefined {
     case "link": return "Link cards";
     case "table": return "Tables";
     case "pose": return it.pose.kind === "hand" ? "Hand guides" : "Body guides";
-    case "text": return it.letter ? (it.letter.kind === "effect" ? "Sound effects" : "Balloons") : "Text boxes";
+    case "text": return it.letter ? (it.letter.kind === "effect" ? "Sound effects" : "Balloons") : it.tex ? "Equations" : "Text boxes";
     case "shape":
       if (it.panel || it.frame) return;
       if (it.connector) return "Connectors";

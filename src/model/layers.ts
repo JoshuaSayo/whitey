@@ -149,7 +149,7 @@ export function itemLabel(it: Item): string {
       const text = it.text.trim().replace(/\s+/g, " ");
       if (!text) return "Empty text";
       if(it.letter)return styles[it.letter.kind]+" · "+text.slice(0,28);
-      return `Text: ${text.length > 28 ? `${text.slice(0, 27)}…` : text}`;
+      return `${it.tex ? "Equation" : "Text"}: ${text.length > 28 ? `${text.slice(0, 27)}…` : text}`;
     }
   }
 }

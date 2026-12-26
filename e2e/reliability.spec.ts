@@ -4,7 +4,7 @@ const asset = "a".repeat(64)+".png";
 const note = { id:"visible", type:"note", x:150, y:180, w:190, h:140, fontSize:16, color:"#fff1a6", text:"Trip" };
 const tucked = { ...note, id:"reference", text:"Private", hidden:true, edge:"left", photo:asset };
 function board(items:object[]) {
-  return JSON.stringify({format:"whitey",version: 26,items,view:{x:0,y:0,zoom:1}});
+  return JSON.stringify({format:"whitey",version: 27,items,view:{x:0,y:0,zoom:1}});
 }
 function backup(json:string, n=1) {
   return {name:"20261214-000000-00"+n+"-periodic.whitey",modified:10000+n,size:json.length,json};
