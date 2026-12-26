@@ -85,6 +85,12 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <a href="https://whitey-app.vercel.app/#collect"><img src="website/media/styled-words.jpg" width="720" alt="A travel plan in Whitey with some words bold, red, blue or highlighted, and the six highlight colors open for two selected words"></a>
 </p>
 
+**Sums and equations** · Write a sum with your pen and end it with `=`. Whitey reads it on your device, without AI, and offers the answer. Or type an equation in LaTeX and copy it for Obsidian.
+
+<p align="center">
+  <a href="https://whitey-app.vercel.app/#collect"><img src="website/media/math.jpg" width="720" alt="A handwritten 12 + 5 = with its answer 17, a button offering 36 × 4 = 144, and two typed equations on a Whitey board"></a>
+</p>
+
 **Quick edits** · Double-tap an empty spot with the lasso to type there. To make things match, copy the style of one shape, line, text box, sticky note or table and paste it onto others.
 
 <p align="center">

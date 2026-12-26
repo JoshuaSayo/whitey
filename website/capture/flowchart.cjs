@@ -133,6 +133,8 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
       await page.locator('#collect .still:not([hidden]) img[src="/media/handwriting-font.jpg"]').evaluate(img => img.decode());
       await page.locator('#collect .clips').getByText("Styled words", { exact: true }).click();
       await page.locator('#collect .still:not([hidden]) img[src="/media/styled-words.jpg"]').evaluate(img => img.decode());
+      await page.locator('#collect .clips').getByText("Sums & equations", { exact: true }).click();
+      await page.locator('#collect .still:not([hidden]) img[src="/media/math.jpg"]').evaluate(img => img.decode());
       await page.locator('.categories a[href="#save"]').click();
       await page.locator("#save").waitFor();
       for (const [label,file] of [["Device handoff","handoff"],["Backup preview","backup"],["Export options","export"]]) {

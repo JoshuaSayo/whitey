@@ -1,6 +1,6 @@
 # Testing
 
-## Next version · Handwritten sums and equations · 2026-12-26
+## Whitey 0.2.20 · Handwritten sums and equations · 2026-12-26
 
 - `src/model/pen-sums.test.ts` covers reading signs and whole lines, lines that aren't sums, division by zero and learning from a correction. `e2e/pen-sums.spec.ts` writes sums with a mouse, taps the answer, corrects a reading, undoes and checks the card at a phone size.
 - **Reading, simulated** with UJI Pen Characters 2, 250 sums put together from single characters, the writer always left out of the samples: 224 right with other people's samples only, 245 with one sample of each sign by the same writer. With shake like a mouse: 220 and 241. `+`, `=`, `÷` and `/` were made by program. Twelve ways to write a number, shaky and in 30 sums each: 356 of 360 right. Of 160 handwritten words with an `=` after them, by writers left out of the letters too, 13 got an offer. Tiny sums, 25 pixels tall with 2 pixels of shake: 40 of 40 right; at 18 pixels, 30 of 40. A sum took about 45 ms in the container.

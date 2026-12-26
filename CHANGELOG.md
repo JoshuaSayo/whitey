@@ -2,6 +2,14 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.20
+
+- Write a sum with your pen, finger or mouse and end it with =, like 12 + 5 =. Whitey shows the answer in a small button. Tap it to put the answer on your board. It works without internet and without AI.
+- Check the sum on the button first. If Whitey misread it, tap Change and type it right. It learns how you write your numbers, on your device only.
+- Type equations with LaTeX: choose Equation in Shapes, or under Add on a phone. You see the result while you type, with buttons for fractions, roots and more. Copy one to paste it into Obsidian.
+- On Windows, fixed a crash that could close Whitey while it read handwriting for Find. Find also no longer misses some lines of handwriting.
+- Boards you save with this version need this version or later. Update your other devices before moving boards to them.
+
 ## 0.2.19
 
 - Style just some words in a text box: open it, select the words and tap B, I, the color or the new Highlight button. Everything else stays as it was. It works in every font, also one made from your own handwriting.
