@@ -772,15 +772,20 @@ export class Renderer {
 
   /** Width and height a text layer needs: its longest line (up to `maxW`) and its wrapped lines. */
   measureText(text: string, fontSize: number, maxW: number, look: TextLook = {}): { w: number; h: number } {
+    const w = this.measureWidth(text, fontSize, maxW, look);
+    const lines = wrapRanges(text, w, measureParts(this.measureCtx, { ...look, text, fontSize }));
+    return { w, h: Math.max(1, lines.length) * fontSize * TEXT_LINE };
+  }
+
+  /** Only the width: finding the line breaks is slow in long texts, and typing asks for this on every key. */
+  measureWidth(text: string, fontSize: number, maxW: number, look: TextLook = {}): number {
     const width = measureParts(this.measureCtx, { ...look, text, fontSize });
     let widest = 0, start = 0;
     for (const para of text.split("\n")) {
       widest = Math.max(widest, width(start, start + para.length));
       start += para.length + 1;
     }
-    const w = Math.max(fontSize, Math.min(maxW, Math.ceil(widest + fontSize * 0.1)));
-    const lines = wrapRanges(text, w, width);
-    return { w, h: Math.max(1, lines.length) * fontSize * TEXT_LINE };
+    return Math.max(fontSize, Math.min(maxW, Math.ceil(widest + fontSize * 0.1)));
   }
 
   /** A loaded font can change line breaks without an edit. Keep plain text's

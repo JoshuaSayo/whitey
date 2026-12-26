@@ -106,6 +106,47 @@ test("typing, new lines, pasting and Undo keep the styles on their words", async
   expect((await item(page)).marks).toEqual([{ from: 10, to: 14, bold: true }]);
 });
 
+test("Undo in one box never brings back words from another, or from before the whole box was styled", async ({ page }) => {
+  await open(page, [story({ text: "Alpha box" }), story({ id: "t2", y: 400, text: "Beta box" })]);
+  await edit(page);
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("new");
+  await page.keyboard.press("Escape");
+  await edit(page, "t2");
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  expect(await box(page).innerText()).toBe("Beta box");
+
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("more");
+  await highlight(page);
+  await expect(box(page)).toBeFocused();
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  await page.keyboard.type("!");
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Escape");
+  expect(await item(page, 1)).toMatchObject({ text: "more", marks: [{ from: 0, to: 4, back: "#ffe45c" }] });
+  expect((await item(page)).text).toBe("new");
+});
+
+for (const [how, tool] of [["double-clicking it", "lasso"], ["the Text tool", "text"]] as const) test(`words can be styled after opening a box with ${how}`, async ({ page }) => {
+  await open(page);
+  await page.evaluate((tool) => (window as any).whitey.editor.setTool(tool), tool);
+  if (tool === "lasso") await page.mouse.dblclick(400, 275);
+  else await page.mouse.click(400, 275);
+  await expect(box(page)).toBeFocused();
+  await expect(bar(page).getByRole("button", { name: "Highlight" })).toBeVisible();
+  await pick(page, 4, 8);
+  await page.keyboard.press("Control+b");
+  await page.keyboard.press("Control+i");
+  await highlight(page);
+  await page.keyboard.press("Escape");
+  expect((await item(page)).marks).toEqual([{ from: 4, to: 8, bold: true, italic: true, back: "#ffe45c" }]);
+});
+
 test("without selected words the buttons change the whole box", async ({ page }) => {
   await open(page, [story({ marks: [{ from: 4, to: 8, bold: true, color: "#d9435a" }] })]);
   await edit(page);

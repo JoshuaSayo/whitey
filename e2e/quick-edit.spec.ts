@@ -46,6 +46,22 @@ test("double-tap an empty spot to type there, as one undo step", async ({ page }
   expect(await page.evaluate(() => window.whitey.editor.canUndo)).toBe(false);
 });
 
+test("Undo in a sticky note never brings back words from another one", async ({ page }) => {
+  const note = (id: string, x: number, text: string) => ({ id, type: "note", x, y: 300, w: 220, h: 160, text, color: "#ffe45c", fontSize: 20 });
+  await open(page, [note("a", 100, "Alpha"), note("b", 500, "Beta")]);
+  await page.mouse.dblclick(200, 380);
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("new");
+  await page.keyboard.press("Escape");
+  await page.mouse.dblclick(600, 380);
+  await expect(page.locator("#note-editor")).toBeFocused();
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Escape");
+  expect((await items(page)).map((i) => i.text)).toEqual(["new", "Beta"]);
+});
+
 test("only a real double-tap on empty board starts typing", async ({ page }) => {
   await open(page, [rect("box", 200), words("locked", 500, { locked: true })]);
   // One tap, two slow taps, a second tap that turns into a loop, a quick loop then a tap.

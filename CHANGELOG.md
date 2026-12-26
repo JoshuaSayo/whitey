@@ -9,6 +9,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 - Highlight puts one of six soft colors behind words. Choose No highlight to take it off.
 - On a phone, these buttons come first while you type.
 - A text box you made narrower keeps its width when you edit it.
+- Undo in a text box or sticky note no longer brings back words from another one.
 - Double-click a .whitey file in Windows to open it in Whitey. Open the same file again and you go back to that board, with your changes.
 - Boards you save with this version need this version or later. Update your other devices before moving boards to them.
 

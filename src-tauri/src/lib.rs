@@ -209,11 +209,17 @@ async fn read_font(
 /// Read a board file the user picked in the Open dialog.
 #[tauri::command]
 fn read_board_file(path: String) -> Result<String, String> {
-    let meta = std::fs::metadata(&path).map_err(|e| format!("{e}"))?;
+    use std::io::ErrorKind;
+    let plain = |e: std::io::Error| match e.kind() {
+        ErrorKind::NotFound => "the file isn't there anymore".into(),
+        ErrorKind::InvalidData => "this is not a Whitey board, or the file is damaged".into(),
+        _ => e.to_string(),
+    };
+    let meta = std::fs::metadata(&path).map_err(plain)?;
     if meta.len() > 512 * 1024 * 1024 {
         return Err("file is too large to be a Whitey board".into());
     }
-    std::fs::read_to_string(&path).map_err(|e| format!("{e}"))
+    std::fs::read_to_string(&path).map_err(plain)
 }
 
 /// Files that Whitey was started with (a double-click on a board), until the web layer takes them.
@@ -234,7 +240,8 @@ fn files_in(args: impl IntoIterator<Item = String>, cwd: &Path) -> Vec<PathBuf> 
     args.into_iter()
         .skip(1)
         .map(|arg| cwd.join(arg))
-        .filter(|path| path.is_file())
+        // A board that was just moved or deleted still gets a message.
+        .filter(|path| path.is_file() || path.extension().is_some_and(|ext| ext == "whitey"))
         .collect()
 }
 
@@ -648,12 +655,27 @@ pub fn run() {
 #[cfg(all(test, desktop))]
 mod tests {
     #[test]
-    fn only_real_files_in_the_arguments_are_opened() {
+    fn files_and_missing_boards_in_the_arguments_are_opened() {
         let dir = tempfile::tempdir().unwrap();
         let board = dir.path().join("My plan.whitey");
         std::fs::write(&board, "{}").unwrap();
-        let args = ["whitey.exe", "--flag", "gone.whitey", "My plan.whitey"].map(String::from);
-        assert_eq!(super::files_in(args, dir.path()), [board.as_path()]);
+        let args = [
+            "whitey.exe",
+            "--flag",
+            "gone.txt",
+            "gone.whitey",
+            "My plan.whitey",
+        ];
+        let gone = dir.path().join("gone.whitey");
+        assert_eq!(
+            super::files_in(args.map(String::from), dir.path()),
+            [gone.as_path(), board.as_path()]
+        );
+        let error = super::read_board_file(gone.display().to_string()).unwrap_err();
+        assert_eq!(error, "the file isn't there anymore");
+        std::fs::write(&gone, [0xff, 0xfe, 0x00]).unwrap();
+        let error = super::read_board_file(gone.display().to_string()).unwrap_err();
+        assert!(error.starts_with("this is not a Whitey board"));
         // The first argument is the program itself.
         assert!(super::files_in([board.display().to_string()], dir.path()).is_empty());
     }

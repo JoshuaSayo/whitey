@@ -37,7 +37,7 @@ import type { HistoryEntry } from "../model/history";
 import { shiftItems } from "../model/shift";
 import { openRepeat } from "./repeat";
 import { copyStyle, hasStyle, pasteStyle, type StyleClip } from "../model/style";
-import { TextEditor } from "./text-editor";
+import { forgetUndo, TextEditor } from "./text-editor";
 import { sameMarks } from "../model/marks";
 import { FONT_SIZES, nextAlign, nextFontSize, styleText, styleTextItem, textStyleOf, type TextStylePatch } from "../model/text";
 import { DEFAULT_MESSY, MESSY_MAX, carryLook, newLook } from "../model/hand-look";
@@ -2629,8 +2629,7 @@ export class WhiteyUI {
     const now = this.editor.items.find((i) => i.id === t.id);
     if (now?.type !== "text") return;
     if (this.textEditor.styled || style.back) {
-      this.textEditor.show(styleTextItem(typed, style), now);
-      this.textEditor.focusEnd();
+      this.textEditor.restyle(styleTextItem(typed, style), now);
     }
     this.showPartStyle();
   }
@@ -2952,7 +2951,9 @@ export class WhiteyUI {
       }
     });
     for (const el of [ta, box]) {
-      el.addEventListener("blur", () => this.commitNoteEdit());
+      el.addEventListener("blur", () => {
+        if (!this.textEditor.restyling) this.commitNoteEdit();
+      });
       el.addEventListener("pointerdown", (e) => e.stopPropagation());
       // Dragging a selected word would drop a copy of it on the board.
       el.addEventListener("dragstart", (e) => e.preventDefault());
@@ -2987,6 +2988,7 @@ export class WhiteyUI {
   }
 
   private openNoteEditor(): void {
+    forgetUndo(this.field);
     this.field.hidden = false;
     this.positionNoteEditor();
     this.showFormulaTable();
@@ -3234,8 +3236,8 @@ export class WhiteyUI {
   /** A text layer widens as she types a longer line (up to a comfortable width), then wraps. Once it wraps it keeps its width. */
   private textWidth(saved: TextItem, typed: TextItem): number {
     const { w, fontSize } = saved;
-    if (this.renderer.measureText(saved.text, fontSize, Infinity, saved).w > w + fontSize * 0.2) return w;
-    return Math.max(w, this.renderer.measureText(typed.text, fontSize, Math.max(w, 560 / this.editor.view.zoom), typed).w);
+    if (this.renderer.measureWidth(saved.text, fontSize, Infinity, saved) > w + fontSize * 0.2) return w;
+    return Math.max(w, this.renderer.measureWidth(typed.text, fontSize, Math.max(w, 560 / this.editor.view.zoom), typed));
   }
 
   get isEditingNote(): boolean {

@@ -1369,8 +1369,8 @@ export class InputController {
         if (g.quick && !cancelled && e && Math.hypot(e.clientX - g.lastX, e.clientY - g.lastY) <= TAP_SLOP) {
           this.cb.quick(g.lastX, g.lastY);
         }
-        // The double-tap that opened a cell is over: its row and column buttons can show.
-        if (g.inert && ed.editingNoteId && ed.selectedTable()) ed.emit("selection");
+        // The double-tap that opened a box or cell is over: its buttons can show.
+        if (g.inert && ed.editingNoteId) ed.emit("selection");
         break;
       case "pinch":
         break;
