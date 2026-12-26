@@ -148,6 +148,24 @@ test("a small opening between two areas ends the color, and a thin tail doesn't"
   expect(await pixel(page, 704, 440)).toBe(RED);
 });
 
+test("the background gets between closely spaced drawings, and a sun with openings keeps its color", async ({ page }) => {
+  // 16 circles 6 pixels apart, and a sun that almost touches a hill.
+  await open(page, [rect("sky", 100, 160, 316, 316),
+    ...Array.from({ length: 16 }, (_, i) => circle(`c${i}`, 145 + (i % 4) * 75, 205 + Math.floor(i / 4) * 75, 32.5)),
+    rect("page", 600, 160, 400, 316), stroke("hill", dense([[600, 400], [1000, 400]])),
+    stroke("sun", Array.from({ length: 40 }, (_, i): [number, number] => [800 + 70 * Math.cos(Math.PI * (1 + i / 39)), 388 + 70 * Math.sin(Math.PI * (1 + i / 39))]))]);
+  await page.mouse.click(110, 170);
+  for (const x of [182, 257, 332]) for (const y of [242, 317, 392]) expect(await pixel(page, x, y)).toBe(RED);
+  expect(await pixel(page, 145, 205)).toBe("#ffffff");
+  await page.mouse.click(800, 360);
+  expect(await pixel(page, 800, 360)).toBe(RED);
+  expect(await pixel(page, 650, 250)).toBe("#ffffff");
+  await color(page, BLUE);
+  await page.mouse.click(650, 250);
+  expect(await pixel(page, 650, 250)).toBe(BLUE);
+  expect(await pixel(page, 800, 360)).toBe(RED);
+});
+
 test("a shape with nothing beneath takes the color itself, also turned or hand-drawn", async ({ page }) => {
   await open(page, [rect("plain", 100, 200, 200, 150, { rot: 0.4 }), rect("hand", 500, 200, 200, 150, { sketch: 7, fill: true }),
     rect("split", 100, 450, 300, 200), stroke("line", [[250, 440], [250, 660]])]);

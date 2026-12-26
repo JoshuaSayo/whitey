@@ -118,10 +118,22 @@ export function lineDistance(c: Cells): Float32Array {
   return d;
 }
 
-/** The area around a free cell. With `gap`, openings up to that many cells wide count as closed. */
-export function findArea(c: Cells, tap: number, gap = 0, dist?: Float32Array): Area | null {
+/**
+ * Distance from each cell to the nearest loose line: one with the area on both sides, like the ends
+ * beside an opening. The outline of something closed isn't loose. `thick` is half of a line's width.
+ */
+export function looseDistance(c: Cells, area: Area, thick: number): Float32Array {
+  const past = lineDistance({ ...c, at: area.cells.map((on) => (on ? FREE : INK)) });
+  return lineDistance({ ...c, at: c.at.map((v, i) => (v === INK && past[i] > thick ? INK : FREE)) });
+}
+
+/**
+ * The area around a free cell. With `gap`, openings up to that many cells wide count as closed.
+ * With `loose` too, only those beside a loose line do, not the space between two closed things.
+ */
+export function findArea(c: Cells, tap: number, gap = 0, dist?: Float32Array, loose?: Float32Array): Area | null {
   const { at } = c, r = gap / 2;
-  const roomy = (i: number) => at[i] === FREE && (!gap || dist![i] >= r);
+  const roomy = (i: number) => at[i] === FREE && (!gap || dist![i] >= r || (!!loose && loose[i] > gap * 1.1));
   let from = tap;
   if (!roomy(tap)) {
     // A tap close to a line: start from the nearest spot with enough room.
