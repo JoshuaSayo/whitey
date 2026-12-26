@@ -987,7 +987,7 @@ Three small helpers from the Excalidraw research, which Josh asked to have in on
 
 ## D131. Styles on part of a text (2026-12-26)
 
-Josh asked for bold, italic, color and highlight on selected words, also in handwriting fonts. (D130 was picture packs and drawn balloons, which were dropped.)
+Josh asked for bold, italic, color and highlight on selected words, also in handwriting fonts.
 
 - **Stored as ranges beside the text, format 26.** `marks` lists character ranges and only what differs from the box, so `text` stays plain and Find, handwriting looks, backlinks and older code keep working. Older versions would drop the styles without a word, so the format goes up.
 - **A style that covers every word becomes the box's own**, so the buttons, Copy style and new words follow it. A highlight always stays a range, because a box has no highlight of its own.
