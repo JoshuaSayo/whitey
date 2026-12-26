@@ -1,6 +1,6 @@
 # Testing
 
-## Smudge tool (draft) · 2026-12-26
+## Whitey 0.2.21 · Smudge tool · 2026-12-26
 
 - `src/model/smudge.test.ts` covers the smearing, what a drag takes along, adding up cuts, moving, turning, resizing and flipping a cut item, and reading damaged cuts from a file. `e2e/smudge.spec.ts` covers the tool: bucket colors blended with a mouse, undo, redo, reload, quick drags one after the other, gaps around the smudge at 25 to 290% zoom, locked lines, notes, both eraser modes, the bucket on a smudge, moving, a comic panel, switching boards right away, SVG, and one and two fingers at a phone size.
 - **By eye in Chromium on Linux:** a landscape drawn by a program, colored with the bucket and smudged, at a desktop and a phone size.
@@ -16,9 +16,10 @@
 - **Build 4f22cc3 on both:** on the phone, 1 of 90 quick smudges and no pen line were lost, and the panels, lists and notes still scrolled with a finger. On the PC, a short repeat passed.
 - **Found there and changed after that build:** a smudge was lost when the app was left right after lifting and force-stopped within two seconds (0 of 19 kept; pen lines 15 of 15). Saving on the way out didn't wait for the smudge, and a hidden web view takes up to four seconds to encode a picture. Now it is encoded at once and saving waits for it. A browser test that imitates this failed before and passes now.
 - **Build ef59d14 on both, 2026-12-27:** on the phone, a smudge was kept in 19 of 19 tries when the app was left right after lifting and force-stopped 1.1 to 2 s later, and so was erasing on a smudge in 5 of 5. None of 30 quick smudges were lost. On the PC, minimizing or closing right after a smudge kept it in 6 of 6. Older boards were unchanged.
+- **Release check, 2026-12-27:** all 970 unit tests, the type check and the Rust format check passed in the Linux container, and the website's new picture was checked at 1280, 390 and 320 pixels wide. The full browser run is part of the release's own checks.
 - **Not tested yet:** a real mouse, pen or finger, other phones, an app killed within half a second of lifting, and very large boards with many smudges.
 
-## Fill bucket (draft) · 2026-12-26
+## Whitey 0.2.21 · Fill bucket · 2026-12-26
 
 - `src/model/fill-area.test.ts` covers the search: the middle of the line, closed parts inside, loose lines, gaps, sharp corners, specks, the limit of 1,000 corners and the eraser. `e2e/fill.spec.ts` covers the tool: drawing with a mouse, undo, reload, the edge of thin and thick lines at 50, 100 and 400% zoom, recoloring, open areas, dashes, turned and hand-drawn shapes, sticky notes, text, an empty board frame, locked items, comic panels, areas past the screen, and a phone size with one and two fingers.
 - **By eye in Chromium on Linux:** a cat drawn by a program with mouse-like shake and small openings, on the board and in a comic panel, on a desktop and a phone size.

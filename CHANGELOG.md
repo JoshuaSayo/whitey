@@ -2,6 +2,15 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.21
+
+- New: a fill bucket. Pick a color and tap inside a closed drawing to fill it, like coloring a page. Press G, or find it next to the eraser. On a phone it's under More.
+- New: Smudge. Drag over your drawing to blend its colors, like rubbing wet paint with a finger. Press J, or find it next to the bucket. On a phone it's under More.
+- They work together: fill the shapes first, then rub where two colors meet. Locked lines, notes and words stay sharp.
+- A smudged part becomes a small picture. It looks softer when you zoom in close, and the bucket can't change its color. Undo brings the drawing back.
+- On Android, quick strokes no longer get lost while Whitey is busy.
+- Boards you save with this version need this version or later. Update your other devices before moving boards to them.
+
 ## 0.2.20
 
 - Write a sum with your pen, finger or mouse and end it with =, like 12 + 5 =. Whitey shows the answer in a small button. Tap it to put the answer on your board. It works without internet and without AI.

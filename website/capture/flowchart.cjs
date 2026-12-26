@@ -119,6 +119,8 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
         video.pause();
         if (video.duration < 8 || video.videoWidth !== 1040) throw Error("Invalid Pen gestures recording");
       });
+      await page.locator("#draw .clips").getByText("Fill & smudge", { exact: true }).click();
+      await page.locator('#draw .still:not([hidden]) img[src="/media/smudge.jpg"]').evaluate(img => img.decode());
       await page.locator('.categories a[href="#collect"]').click();
       await page.locator("#collect").waitFor();
       await page.locator('#collect .still:not([hidden]) img[src="/media/mark-pages.jpg"]').evaluate(img => img.decode());
