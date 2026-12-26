@@ -3,12 +3,32 @@
 //! feature (Settings > Time & language > Language & region > Language options).
 
 use super::{combine_word_candidates, InkStatus, MAX_LINE_CANDIDATES};
-use windows::core::Result;
+use std::collections::VecDeque;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use windows::core::{IInspectable, Interface, Result};
 use windows::Foundation::Point;
 use windows::UI::Input::Inking::{
     InkRecognitionTarget, InkRecognizerContainer, InkStrokeBuilder, InkStrokeContainer,
 };
 use windows_collections::IIterable;
+
+/// Windows reports a line as read while its own thread is still finishing with it. Letting go
+/// of the objects at that moment crashed the app inside InkObjCore.dll, so what a line used is
+/// kept for this long and let go with a later line.
+const KEEP: Duration = Duration::from_secs(2);
+struct Used(Instant, #[allow(dead_code)] Vec<IInspectable>);
+// SAFETY: these are free-threaded ("agile") Windows objects, and they are only released here.
+unsafe impl Send for Used {}
+static USED: Mutex<VecDeque<Used>> = Mutex::new(VecDeque::new());
+
+fn let_go_later(objects: Vec<IInspectable>) {
+    let mut used = USED.lock().unwrap_or_else(|e| e.into_inner());
+    while used.front().is_some_and(|u| u.0.elapsed() > KEEP) {
+        used.pop_front();
+    }
+    used.push_back(Used(Instant::now(), objects));
+}
 
 /// Names of the installed handwriting recognizers, e.g.
 /// "Microsoft English (US) Handwriting Recognizer".
@@ -94,9 +114,14 @@ fn recognize_line(
         return Ok(Vec::new());
     }
     // One result per word, each with the recognizer's guesses (most likely first).
-    let results = container
-        .RecognizeAsync(&ink, InkRecognitionTarget::All)?
-        .join()?;
+    let reading = container.RecognizeAsync(&ink, InkRecognitionTarget::All)?;
+    let results = reading.join();
+    let mut used = vec![container.cast()?, ink.cast()?, reading.cast()?];
+    if let Ok(r) = &results {
+        used.push(r.cast()?);
+    }
+    let_go_later(used);
+    let results = results?;
     let mut words = Vec::new();
     for i in 0..results.Size()? {
         let candidates = results.GetAt(i)?.GetTextCandidates()?;
