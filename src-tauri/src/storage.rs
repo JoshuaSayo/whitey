@@ -243,6 +243,20 @@ impl Storage {
             self.root.join(BOARD_DIR).join(format!("{board}.whitey"))
         }
     }
+    /// The board whose live file this is, if it is one of Whitey's own.
+    pub fn board_at(&self, path: &Path) -> Option<String> {
+        let name = path.file_name()?.to_str()?;
+        let id = if name.eq_ignore_ascii_case(MAIN_FILE) {
+            MAIN_BOARD.to_owned()
+        } else {
+            name.to_ascii_lowercase()
+                .strip_suffix(".whitey")
+                .filter(|id| valid_board_id(id))?
+                .to_owned()
+        };
+        let same = fs::canonicalize(self.main_path(&id)).ok()? == fs::canonicalize(path).ok()?;
+        same.then_some(id)
+    }
     fn previous_path(&self, board: &str) -> PathBuf {
         if board == MAIN_BOARD {
             self.root.join(PREVIOUS_FILE)
@@ -796,6 +810,21 @@ mod tests {
         assert_eq!(other.previous.as_deref(), Some("other v1"));
         assert!(s.root().join(MAIN_FILE).is_file());
         assert!(s.root().join(BOARD_DIR).join("b1x2y3.whitey").is_file());
+        // only a board's live file counts as that board, not a copy of it
+        assert_eq!(
+            s.board_at(&s.root().join(MAIN_FILE)).as_deref(),
+            Some("main")
+        );
+        let own = s.root().join(BOARD_DIR).join("b1x2y3.whitey");
+        assert_eq!(s.board_at(&own).as_deref(), Some("b1x2y3"));
+        let copy = s.root().join("b1x2y3.whitey");
+        fs::copy(&own, &copy).unwrap();
+        assert_eq!(s.board_at(&copy), None);
+        assert_eq!(
+            s.board_at(&own.with_file_name("b1x2y3.previous.whitey")),
+            None
+        );
+        fs::remove_file(copy).unwrap();
         // a board that was never saved is empty, not an error
         assert_eq!(
             s.load("bnew1").unwrap(),

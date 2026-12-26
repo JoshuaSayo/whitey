@@ -183,6 +183,11 @@ export interface PickedArchive {
   files: string[];
 }
 
+/** `board` is set when the file is the live file of one of Whitey's own boards. */
+export interface FileToOpen extends BoardFileRef {
+  board: string | null;
+}
+
 export interface Platform {
   reviewFiles(protectedNames: string[], reviewed?: FileCandidate[]): Promise<FileCandidate[]>;
   readonly kind: "tauri" | "browser";
@@ -229,6 +234,8 @@ export interface Platform {
   /** Ask for a file and return its contents, or null when cancelled. */
   syncRecent?(paths: string[], picked?: string): Promise<void>;
   openBoardFile(): Promise<(BoardFileRef & { json: string }) | null>;
+  /** Desktop: files the system asked Whitey to open, at the start and while it runs. */
+  onFilesToOpen?(handle: (files: FileToOpen[]) => void): void;
   /** Ask for a destination and write the board there. Returns where it went, or null. */
   saveBoardFileAs(json: string, suggestedName?: string): Promise<(BoardFileRef & { downloadOnly?: boolean }) | null>;
   /** Read a board file again from a path it was opened from or saved to (Recent boards). */

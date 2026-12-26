@@ -111,6 +111,49 @@ function Test-WhiteyStartup([string]$Version, [string]$Action) {
     Write-Host "PASS installed Whitey $Version opened 136 items, made an exact backup and closed"
 }
 
+function Get-WhiteyFileType {
+    foreach ($key in '.whitey', 'Whitey.Board\shell\open\command') {
+        [Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\Software\Classes\$key", '', $null)
+    }
+}
+
+# Open board files the way Explorer does: closed, running, the same file again, and Whitey's own file.
+function Test-WhiteyFileType {
+    $type = @(Get-WhiteyFileType)
+    if ($type[0] -ne 'Whitey.Board' -or $type[1] -ne ('"' + $exe + '" "%1"')) { throw "Wrong file type: $type" }
+    $list = Join-Path $workspace 'tabs.json'
+    $count = @((Get-Content -LiteralPath $list -Raw | ConvertFrom-Json).tabs).Count
+    $steps = @(
+        @{ File = 'Double click one.whitey'; Active = 'Double click one'; Added = 1 },
+        @{ File = 'Double click two.whitey'; Active = 'Double click two'; Added = 2 },
+        @{ File = 'Double click one.whitey'; Active = 'Double click one'; Added = 2 },
+        @{ File = $board; Active = 'My board'; Added = 2 }
+    )
+    foreach ($step in $steps) {
+        $file = $step.File
+        if ($file -ne $board) {
+            $file = Join-Path $env:RUNNER_TEMP $file
+            $text = "Opened from $($step.File)"
+            $item = @{ id = 'n1'; type = 'text'; x = 0; y = 0; w = 200; h = 40; text = $text; fontSize = 20; color = '#000000' }
+            [IO.File]::WriteAllText($file, (@{ format = 'whitey'; version = 1; items = @($item); view = @{ x = 0; y = 0; zoom = 1 } } | ConvertTo-Json -Depth 5))
+        }
+        Invoke-Item -LiteralPath $file
+        $until = [DateTime]::UtcNow.AddSeconds(60)
+        do {
+            Start-Sleep -Milliseconds 500
+            $tabs = Get-Content -LiteralPath $list -Raw | ConvertFrom-Json
+            $active = $tabs.tabs | Where-Object id -eq $tabs.active
+        } until (($active.name -eq $step.Active -and @($tabs.tabs).Count -eq $count + $step.Added) -or [DateTime]::UtcNow -gt $until)
+        if ($active.name -ne $step.Active -or @($tabs.tabs).Count -ne $count + $step.Added) {
+            throw "Opening $file showed $($active.name) among $(@($tabs.tabs).Count) tabs"
+        }
+        Write-Host "PASS opening $file showed $($active.name)"
+    }
+    $app = @(Get-Process -Name whitey)
+    if ($app.Count -ne 1) { throw "Expected one Whitey, found $($app.Count)" }
+    if (!$app[0].CloseMainWindow() -or !$app[0].WaitForExit(30000)) { throw 'Whitey did not close normally' }
+}
+
 function Test-WhiteyUninstall {
     $uninstaller = Join-Path (Split-Path -Parent $exe) 'uninstall.exe'
     $saved = (Get-FileHash -LiteralPath $board).Hash
@@ -120,6 +163,7 @@ function Test-WhiteyUninstall {
     $left = @(Get-WhiteyStartup)
     Write-Host "Windows startup registration after uninstall: $($left.Count) $left"
     if ($left.Count) { throw 'Uninstall left a Whitey startup entry' }
+    if (@(Get-WhiteyFileType | Where-Object { $_ }).Count) { throw 'Uninstall left the .whitey file type' }
     Write-Host 'PASS Windows uninstall cleared startup and preserved the board'
 }
 
@@ -167,6 +211,7 @@ if ($registration.Count -ne 1 -or $registration[0] -ne 'HKEY_CURRENT_USER') { th
 Install-WhiteyTestBuild (Join-Path $BundleDirectory "Whitey_${current}_x64-setup.exe") $current @('/P', '/UPDATE')
 if (@(Get-WhiteyStartup).Count -ne 1) { throw 'Update changed the startup choice' }
 Test-WhiteyStartup $current cycle
+Test-WhiteyFileType
 if ((Get-WhiteyStartup) -ne 'HKEY_CURRENT_USER') { throw 'Wrong startup registration after toggling' }
 Test-WhiteyUninstall
 Write-Host 'PASS Windows reinstall in a custom directory preserved the workspace'

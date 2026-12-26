@@ -984,3 +984,14 @@ Three small helpers from the Excalidraw research, which Josh asked to have in on
 - **As with ink, a drag that starts in a panel stays in it**, and pieces at the panel's edge are cut off by it.
 - **The pattern is ordinary copies in one group**, so pieces can be changed or removed after Ungroup. Hand-drawn shapes get their own wobble each time. The limit is 1,000 items, less for long pen lines. It was 2,000 at first, but with 1,890 copies of a pen drawing in view a Windows PC moved the board at only 13 to 30 frames per second.
 - **Not included:** continuing a change in size or color from one copy to the next, as the Excalidraw plugin does.
+
+## D130. Double-clicking a .whitey file (2026-12-26)
+
+Windows didn't offer Whitey for `.whitey` files, because the installer never registered the type. Whitey also ignored files it was started with.
+
+- **The installer registers `.whitey`** for the current user, in `tauri.windows.conf.json`. In the shared settings it could also change the Android manifest. `installer-hooks.nsh` tells Explorer to refresh and removes the type on uninstall.
+- **Whitey's own files show their board.** Opening `Documents\Whitey\workspace.whitey` or a file in `boards` goes to that board instead of making a copy.
+- **Another file opens in a new tab the first time**, as Menu > Open does. The tab remembers the file's SHA-256, so the same file goes back to that tab, open or closed. Without this, every double-click would add a tab without her latest changes. An update also restarts Whitey with the same file.
+- **Changes are not written back to the file.** Whitey saves in its own board, as with Menu > Open. Menu > Open still makes a fresh copy each time.
+- **It waits for an open window or a presentation to close**, because switching boards under one could apply it to the wrong board.
+- **Not included:** `.whiteybackup` files, and registering the type on Linux and Android.

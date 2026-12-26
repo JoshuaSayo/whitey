@@ -54,7 +54,7 @@ For other tools, open **How to use Whitey** in the app. On Windows, press **F1**
 ## Keep your work
 
 - Use **+** to open another board or choose a template. On phones use **Boards**. Closing a tab keeps the board. **Boards**, beside the tabs, lists every board you have, in folders if you like.
-- On Windows, the first board is `Documents\Whitey\workspace.whitey`. Other boards live in `Documents\Whitey\boards`. Android stores boards inside the app.
+- On Windows, the first board is `Documents\Whitey\workspace.whitey`. Other boards live in `Documents\Whitey\boards`. Double-click a `.whitey` file to open it in Whitey. Android stores boards inside the app.
 - **Boards & backups → Save a copy** gives you a separate file. Keep a copy outside the app before changing devices or uninstalling. Use **Restore from a backup** to preview an earlier version.
 - Whitey v0.1.37 saves format 16 for shape labels, diamonds and triangles. Opening an older board upgrades it with a backup. Update every device that will edit the board. Keep an older copy if you still need to open it with an earlier app.
 

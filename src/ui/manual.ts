@@ -681,6 +681,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
       "To hide a board you no longer need, close its tab, then choose ⋯ > Put away. It moves to Put away at the end of the list. Nothing is deleted.",
       "Ctrl + Tab and Ctrl + Shift + Tab go to the next and previous tab. Each board keeps its own Undo while Whitey is open.",
       "Menu > Open and Menu > Boards & backups > Recent boards open the file in a new tab. Your other boards stay as they are.",
+      ...(linux ? [] : ["You can also double-click a .whitey file in Windows. Whitey keeps your changes in the board, not in that file. Double-click the same file again to go back to that board."]),
       "If you save only when you press Save, Whitey asks “Save your progress first?” before a new board. Preferences > Saving can make it ask every time.",
     ],
     showMe: '[data-tour="new-board"]',
