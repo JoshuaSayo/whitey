@@ -19,7 +19,8 @@
 - **Toolbar:** in Chromium, from 1000 to 1900 pixels wide with a mouse, it stays in one row. Before, it took two rows from 1280 to 1296 pixels and from about 1480 to 1500.
 - **Speed in Chromium on Linux:** 0.15 to 0.4 s for the area around 300 circles in a 2560 × 1440 window. At a phone size with the processor slowed down six times, 0.7 to 1.1 s.
 - In the Linux container: typecheck, 957 unit tests and 610 browser tests passed. No Rust code changed, and only its formatting was checked here.
-- **Not tested yet:** a real pen or finger; pictures, notes, panels and the eraser on the phone.
+- **The fix in Whitey Test on both**, build 1caaa3d, simulated input: one tap colored the whole background around 16 circles 3, 6, 9 and 12 pixels apart, also at 50 and 200% zoom, and heads with openings of 8 and 9 pixels kept their own color. On the phone, sticky notes, a picture, a comic panel and both erasers passed too. A fill took 0.18 to 0.29 s on the PC, and 0.65 to 0.69 s on the phone, or 0.96 to 1.05 s with 301 lines. All older boards were unchanged. The toolbar took two rows in a window 1279.2 pixels wide, between two rules in the styles. Fixed after that build, not seen again there.
+- **Not tested yet:** a real pen or finger. One pen circle of about 75 was cut short while a program drew it, for an unknown reason.
 
 ## Whitey 0.2.20 · Handwritten sums and equations · 2026-12-26
 
