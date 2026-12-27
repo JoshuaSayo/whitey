@@ -394,7 +394,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
     steps: [
       "Open Menu > Workspace > Preferences > General. Under Light or dark, pick Light, Dark or Same as device. This changes the toolbar, menus and windows.",
       "In dark mode, new boards start on Night paper. Boards you already have keep their paper. To change one, open Board background and pick Night.",
-      "On Night paper, Ink draws in a soft white called Chalk. On a sticky note, picture or painted shape, Ink stays dark so you can read it.",
+      "On Night paper, Ink draws in a soft white called Chalk. On a sticky note, picture or painted shape, Ink stays dark so you can read it. A color you added yourself is drawn exactly as you picked it, and Whitey tells you if it is hard to see.",
       "Your drawings never change color on their own. If something would be hard to see on the paper you pick, Whitey tells you and offers to make it lighter or darker. Undo brings everything back.",
       "When you export a Night board on White, light ink is made dark so it shows. Pick Keep it light to leave it, or the Paper background to export the board as you see it.",
     ],

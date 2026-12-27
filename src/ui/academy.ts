@@ -2,7 +2,7 @@ import { academyInk, course, lessons, nextLesson, SHEET, type Lesson } from "../
 import { pressure } from "../model/pen-controls";
 import type { StrokeItem } from "../model/types";
 import { loadAcademy, saveAcademy } from "../platform/academy";
-import { penColor } from "../model/night";
+import { visibleOn } from "../model/night";
 import { paintStroke } from "../render/renderer";
 import { theme } from "./theme";
 import type { StudioDeps } from "./export";
@@ -126,7 +126,7 @@ export function practicePad(root: HTMLElement, { editor, ui }: Pick<StudioDeps, 
     canvas.setPointerCapture(e.pointerId);
     onStart?.();
     active = { pointer: e.pointerId, stroke: {
-      type: "stroke", id: "practice", width: 3.6, pressure: e.pointerType === "pen", color: penColor(PRACTICE_INK, paper), points: [],
+      type: "stroke", id: "practice", width: 3.6, pressure: e.pointerType === "pen", color: visibleOn(PRACTICE_INK, paper), points: [],
     }};
     sample(e);
   };
@@ -338,7 +338,7 @@ export function openAcademy({ ui, editor }: StudioDeps) {
     add.onclick = () => {
       if (editor.readOnly || editor.presenting || editor.inTransient || !draft.ink.length || !ui.dialog.open) return;
       const ink = academyInk(draft.ink, editor.view, editor.viewportW, editor.viewportH)
-        .map((s) => ({ ...s, color: editor.onPaper(PRACTICE_INK) }));
+        .map((s) => ({ ...s, color: visibleOn(PRACTICE_INK, editor.paper) }));
       editor.setTool("lasso");
       editor.commit([...editor.items, ...ink], "Add practice drawing", ink.map((s) => s.id));
       close();

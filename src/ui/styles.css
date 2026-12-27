@@ -162,6 +162,7 @@ body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color
 }
 .swatch:hover span { transform: scale(1.12); }
 .swatch[aria-pressed="true"] span { box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 4.5px var(--c); }
+[data-theme="dark"] .swatch span { outline: 1px solid rgba(255, 255, 255, 0.28); }
 [data-theme="dark"] .swatch[aria-pressed="true"] span { box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 4.5px var(--c), 0 0 0 5.5px rgba(255, 255, 255, 0.35); }
 
 .width-btn span { display: block; border-radius: 50%; background: var(--text); }

@@ -50,7 +50,7 @@ import { connectorMenu } from "./connector";
 import { buildMainMenu, showMenuUpdate } from "./mainMenu";
 import { sideTabsWidth } from "./tabs";
 import { detachLine, isConnector, isLine, pinned } from "../model/connectors";
-import { PAPER_VALUES, inkFor, inkPoint, isDark } from "../model/night";
+import { PAPER_VALUES, inkFor, inkPoint, isDark, isLost, under } from "../model/night";
 import type { PaperColor, PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeItem, ShapeKind, TextAlign, TextItem, Vec, View } from "../model/types";
 import { canFlip } from "../model/geometry";
 import { typedUrl } from "../model/links";
@@ -204,6 +204,8 @@ function presetSample(p: PenPreset): string {
 }
 
 /** A round color button (the toolbar's colors and the color menus). */
+const FAINT = "hard to see on Night";
+
 function swatch(color: string, onClick: () => void, dataKey = "color", tip = describeColor(color)): HTMLButtonElement {
   const b = document.createElement("button");
   b.type = "button";
@@ -1075,12 +1077,24 @@ export class WhiteyUI {
 
   /** The active palette's colors, for the toolbar and the compact color menu. */
   private paletteSwatches(): HTMLElement[] {
-    return colors.active.colors.map((c) =>
-      swatch(this.editor.onPaper(c), () => {
+    return colors.active.colors.map((c) => {
+      const shown = this.editor.onPaper(c);
+      return swatch(shown, () => {
         this.editor.setColor(c);
         this.actions.onToolPrefsChanged();
-      }),
-    );
+        this.noteFaint();
+      }, "color", describeColor(shown) + (this.isFaint(shown) ? `, ${FAINT}` : ""));
+    });
+  }
+
+  private isFaint(color: string): boolean {
+    const { paper } = this.editor;
+    return isDark(paper) && isLost(color, paper);
+  }
+
+  /** Say so when a color she added herself can hardly be seen on Night paper: it is drawn exactly (D137). */
+  noteFaint(color = this.editor.activeColor): void {
+    if (this.isFaint(color)) this.toast(`This color is ${FAINT} paper.`, 3500);
   }
 
   /** Tell the styles which paper is under things that float on the board, and show the colors as they draw on it. */
@@ -1702,6 +1716,8 @@ export class WhiteyUI {
         const b = swatch(shown, () => {
           this.closePopover();
           ed.recolorSelection(c);
+          const light = inkFor(ed.items, ed.paper);
+          if (ed.items.some((it, i) => it !== light[i] && ed.selection.has(it.id))) this.noteFaint(shown);
         }, "recolor", onlyNotes ? `${describeColor(c)} (soft, for notes)` : describeColor(c));
         b.setAttribute("aria-pressed", String(shown === current));
         row.append(b);
@@ -2863,6 +2879,7 @@ export class WhiteyUI {
         const b = swatch(shown, () => {
           this.closePopover();
           this.styleWords("Text color", { color: shown });
+          if (!on || under(ed.items, inkPoint(on), ed.items.indexOf(on)) === null) this.noteFaint(shown);
         }, "textColor");
         b.setAttribute("aria-label", `${describeColor(shown)} text`);
         b.setAttribute("aria-pressed", String(shown === current));

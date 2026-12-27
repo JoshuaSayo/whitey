@@ -286,6 +286,25 @@ for (const [theme, paper] of [["dark", "night"], ["light", "cream"]]) test(`colo
   expect(all.filter((c) => !exported.includes(c))).toEqual([]);
 });
 
+test("a dark color she added is drawn exactly on Night paper, with a note", async ({ page }) => {
+  const mine = "#2e0002";
+  await open(page);
+  await page.keyboard.press("Control+Comma");
+  await page.click('.prefs-nav [data-section="colors"]');
+  await page.click('.pal-slot[data-slot="1"]');
+  await page.fill(".cw-hex", mine);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await page.locator(`#palette-inline .swatch[data-color="${mine}"]`).click();
+  await expect(page.getByText("This color is hard to see on Night paper.")).toBeVisible();
+  await drag(page, [[200, 300], [300, 340], [400, 300]]);
+  expect((await last(page)).color).toBe(mine);
+  // Whitey's own Ink is still light there, and a color that can be seen needs no note.
+  await page.locator(`#palette-inline .swatch[data-color="${CHALK}"]`).click();
+  await drag(page, [[200, 500], [300, 540], [400, 500]]);
+  expect((await last(page)).color).toBe(CHALK);
+});
+
 test("on a phone, the bars, the sheets and the paper are all dark", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, [], { mobile: true });

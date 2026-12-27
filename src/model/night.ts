@@ -2,7 +2,7 @@
 
 import { contrast, hexToHsl, hexToRgb, hslToHex, luminance, normalizeHex } from "./color";
 import { hitTest, itemBBox } from "./geometry";
-import { DEFAULT_INK } from "./palettes";
+import { DEFAULT_INK, STARTER_THEMES, WHITEY_PALETTE } from "./palettes";
 import { isHidden, type Item, type PaperColor, type Vec } from "./types";
 
 /** Night paper. Not pure black, so light ink on it doesn't glare. */
@@ -44,12 +44,16 @@ export const isLost = (color: string, paper: string): boolean => contrast(color,
 export const visibleOn = (color: string, paper: string): string => 
   (isLost(color, paper) || (color === CHALK && !isDark(paper)) ? readableOn(color, paper) : color);
 
+/** The colors that come with Whitey. Any other one is a color she chose herself. */
+const OURS = new Set([CHALK, ...[WHITEY_PALETTE, ...STARTER_THEMES].flatMap((p) => p.colors)]);
+
 /**
  * The color a pen draws with on `paper` when `color` is picked from a palette. Only dark paper
- * changes it, and only if it couldn't be seen there. Chalk is Ink again on light paper.
+ * changes it, and only a color of Whitey's own that couldn't be seen there: a color she added is
+ * drawn with its exact code. Chalk is Ink again on light paper.
  */
 export function penColor(color: string, paper: string): string {
-  if (isDark(paper)) return visibleOn(color, paper);
+  if (isDark(paper)) return OURS.has(color) ? visibleOn(color, paper) : color;
   return color === CHALK ? DEFAULT_INK : color;
 }
 

@@ -104,6 +104,7 @@ export class QuickMenu {
               if (ed.tool !== "pen" && ed.tool !== "highlighter") ed.setTool("pen");
               ed.setColor(value);
               this.save();
+              this.ui.noteFaint();
             };
           } else {
             const id = ed.penControls.slots[index];

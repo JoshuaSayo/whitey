@@ -23,6 +23,10 @@ describe("colors on Night paper", () => {
     expect(penColor(DEFAULT_INK, NIGHT)).toBe(CHALK);
   });
 
+  it("draws a color she added with its exact code, also when it is hard to see", () => {
+    for (const c of ["#2e0002", "#123456", "#0000ff", "#000000", "#3ad0e6"]) expect(penColor(c, NIGHT)).toBe(c);
+  });
+
   it("draws with the picked color on every light paper", () => {
     for (const paper of Object.values(PAPER_VALUES).filter((p) => p !== NIGHT)) {
       for (const { value } of WHITEY_COLORS) expect(penColor(value, paper)).toBe(value);
