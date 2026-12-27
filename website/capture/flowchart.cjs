@@ -123,7 +123,10 @@ const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
       await page.locator('#draw .still:not([hidden]) img[src="/media/smudge.jpg"]').evaluate(img => img.decode());
       await page.locator('.categories a[href="#collect"]').click();
       await page.locator("#collect").waitFor();
-      await page.locator('#collect .still:not([hidden]) img[src="/media/mark-pages.jpg"]').evaluate(img => img.decode());
+      // On narrow phones the introduction can put this lazy image several screens below the tabs.
+      const markup = page.locator('#collect .still:not([hidden]) img[src="/media/mark-pages.jpg"]');
+      await markup.scrollIntoViewIfNeeded();
+      await markup.evaluate(img => img.decode());
       const sample = await page.request.get(new URL("/media/fuji-study.pdf", site).href);
       assert.equal(sample.status(),200);
       assert.match((await sample.body()).toString("latin1"), /\/Kids \[3 0 R 6 0 R\] \/Count 2/);
