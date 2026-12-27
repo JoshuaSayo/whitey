@@ -34,12 +34,26 @@ class ApkUpdateTest {
     }
   }
 
+  @Test fun usesOnlyNativeCacheSlotsAndRechecksThemAcrossVersions() {
+    val arm = name.replace(".apk", "-32bit.apk")
+    val arm64 = apk.prepare(tmp.root, sums) { it.writeText("abc") }
+    val arm32 = ApkUpdate(base + arm, arm).prepare(tmp.root, sums) { it.writeText("abc") }
+    assertEquals(tmp.root.resolve("whitey-arm64.apk"), arm64)
+    assertEquals(tmp.root.resolve("whitey-arm.apk"), arm32)
+    val next = name.replace("1.2.3", "1.2.4")
+    val update = ApkUpdate(base.replace("1.2.3", "1.2.4") + next, next)
+    val newer = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824  $next"
+    assertEquals(arm64, update.prepare(tmp.root, newer) { it.writeText("hello") })
+    assertEquals("hello", arm64.readText())
+    assertEquals("abc", arm32.readText())
+  }
+
   @Test fun verifiesTheCacheOnEveryAttemptAndReplacesDamagedCopies() {
     val ready = apk.prepare(tmp.root, sums) { it.writeText("abc") }
     assertEquals(ready, apk.prepare(tmp.root, sums) { fail("valid cache should work") })
     ready.writeText("abd")
     assertEquals("abc", apk.prepare(tmp.root, sums) { it.writeText("abc") }.readText())
-    assertEquals(listOf(name), tmp.root.list()!!.toList())
+    assertEquals(listOf(ready.name), tmp.root.list()!!.toList())
   }
 
   @Test fun failedVerificationOrInterruptionNeverLeavesAnInstaller() {

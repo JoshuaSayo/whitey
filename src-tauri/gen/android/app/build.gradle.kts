@@ -99,6 +99,13 @@ rust {
 }
 
 dependencies {
+    // Keep Tauri's JSON modules compatible with one another. ML Kit
+    // brings in the older Java HTTP client and its stream reader.
+    implementation(platform("com.fasterxml.jackson:jackson-bom:2.18.11"))
+    constraints {
+        implementation("com.squareup.okhttp3:okhttp:4.12.0")
+        implementation("com.squareup.okio:okio:3.6.0")
+    }
     implementation("androidx.webkit:webkit:1.14.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.activity:activity-ktx:1.10.1")

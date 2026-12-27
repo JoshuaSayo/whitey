@@ -24,22 +24,26 @@ internal fun trustedDownload(url: URL): Boolean =
 /** The checksum comes from the same stable tag, never from the WebView or the APK cache. */
 internal class ApkUpdate(url: String, private val name: String) {
   val checksums: String
+  private val cacheName: String
 
   init {
     val version = apkName.matchEntire(name)?.groupValues?.get(1) ?: throw IOException("not an update file")
     val base = RELEASES + "download/v$version/"
     if (url != base + name) throw IOException("wrong update address")
     checksums = base + "SHA256SUMS.txt"
+    // WebView input identifies a release, never a file path. Each CPU type
+    // has one native slot, checked against this release before every use.
+    cacheName = if (name.endsWith("-32bit.apk")) "whitey-arm.apk" else "whitey-arm64.apk"
   }
 
   fun prepare(dir: File, sums: String, download: (File) -> Unit): File {
     val row = Regex("([a-f0-9]{64})  " + Regex.escape(name))
     val expected = sums.lineSequence().mapNotNull { row.matchEntire(it)?.groupValues?.get(1) }
       .singleOrNull() ?: throw IOException("couldn't verify the release checksum. Please try again later")
-    val apk = File(dir, name)
+    val apk = File(dir, cacheName)
     if (matches(apk, expected)) return apk
     if (apk.exists() && !apk.delete()) throw IOException("couldn't replace the old download")
-    val part = File(dir, "$name.part")
+    val part = File(dir, "$cacheName.part")
     try {
       download(part)
       if (!matches(part, expected)) throw IOException("the download didn't match the release checksum. Please try again")

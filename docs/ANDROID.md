@@ -77,6 +77,10 @@ From 0.1.9 the app updates itself ([DECISIONS D22](DECISIONS.md)):
 
 The native bridge accepts only Whitey’s feed and the exact versioned APK address. It reads SHA256SUMS.txt over HTTPS from that tag, validates the exact filename and checks fresh and cached files. The limit is 128 MiB per APK, even without Content-Length. A broken cache is replaced. Missing checksums, partial downloads and unexpected redirects stop the update. Package name, increasing version and Android’s installer confirmation still apply.
 
+Only two fixed cache filenames are used, one per architecture. A matching version label alone never validates an APK.
+
+CI uploads the selected dependencies of both release variants and the two Gradle build classpaths as the `android-dependencies` artifact. The shared build constraints apply to AGP and buildSrc. The app separately aligns the Jackson modules used by Tauri and sets minimum OkHttp and Okio versions for ML Kit. Check the resolved report when updating these versions, then rerun the local updater tests and both APK startup checks.
+
 Every stable release needs both signed APKs and its checksum file before publication. The verification added in 0.2.24 takes effect for updates started from that version onward.
 
 ## Backups and new phones
