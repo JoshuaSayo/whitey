@@ -538,6 +538,8 @@ export class WhiteyApp implements AppActions {
   }
 
   async start(): Promise<void> {
+    // public/theme.js already set the theme: no light paper while the board loads.
+    if (document.documentElement.dataset.theme === "dark") this.editor.look = { ...DEFAULT_LOOK, paper: "night" };
     const resize = () => this.renderer.resize(window.innerWidth, window.innerHeight);
     window.addEventListener("resize", resize);
     resize();

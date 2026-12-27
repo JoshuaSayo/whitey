@@ -494,24 +494,58 @@ fn save_settings(cfg: State<Config>, json: String) -> Result<(), String> {
     atomic_write(&cfg.settings_path, json.as_bytes())
 }
 
-/// Give the window its theme before the page loads, so dark mode never starts with a white flash.
-#[cfg(desktop)]
-fn start_theme(window: &tauri::WebviewWindow, settings_path: &Path) {
-    use tauri::{window::Color, Theme};
-    let mode = std::fs::read_to_string(settings_path)
-        .ok()
-        .and_then(|json| serde_json::from_str::<serde_json::Value>(&json).ok())
-        .and_then(|settings| settings["theme"].as_str().map(str::to_owned));
-    let theme = match mode.as_deref() {
-        Some("dark") => Some(Theme::Dark),
-        Some("device") => None,
-        _ => Some(Theme::Light),
-    };
-    let _ = window.set_theme(theme);
-    if theme.or_else(|| window.theme().ok()) == Some(Theme::Dark) {
-        // --paper in dark mode (src/ui/styles.css).
-        let _ = window.set_background_color(Some(Color(0x1b, 0x19, 0x20, 0xff)));
+/// Open the window with its theme and background already set. Setting them on an open window is
+/// too late: on Windows it stays white until the page first paints.
+fn open_window(app: &tauri::App, settings_path: &Path) -> tauri::Result<()> {
+    let config = &app.config().app.windows[0];
+    let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), config)?;
+    #[cfg(mobile)]
+    {
+        let _ = settings_path;
+        builder.build()?;
     }
+    #[cfg(desktop)]
+    {
+        use tauri::{window::Color, Theme};
+        // --paper in dark mode (src/ui/styles.css).
+        const DARK: Color = Color(0x1b, 0x19, 0x20, 0xff);
+        let settings = std::fs::read_to_string(settings_path).unwrap_or_default();
+        let theme = start_theme(&settings);
+        let mut builder = builder.theme(theme);
+        if theme == Some(Theme::Dark) || (theme.is_none() && device_dark()) {
+            builder = builder.background_color(DARK);
+        }
+        let window = builder.build()?;
+        // Linux only tells the device's theme once there is a window.
+        if theme.is_none() && window.theme().ok() == Some(Theme::Dark) {
+            let _ = window.set_background_color(Some(DARK));
+        }
+    }
+    Ok(())
+}
+
+/// The theme in the settings file; `None` follows the device.
+#[cfg(desktop)]
+fn start_theme(settings: &str) -> Option<tauri::Theme> {
+    let settings: serde_json::Value = serde_json::from_str(settings).unwrap_or_default();
+    match settings["theme"].as_str() {
+        Some("dark") => Some(tauri::Theme::Dark),
+        Some("device") => None,
+        _ => Some(tauri::Theme::Light),
+    }
+}
+
+#[cfg(windows)]
+fn device_dark() -> bool {
+    windows_registry::CURRENT_USER
+        .open(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
+        .and_then(|key| key.get_u32("AppsUseLightTheme"))
+        .is_ok_and(|light| light == 0)
+}
+
+#[cfg(all(desktop, not(windows)))]
+fn device_dark() -> bool {
+    false
 }
 
 /// Keep native Documents boards where they are. Android and the Linux Flatpak
@@ -626,12 +660,11 @@ pub fn run() {
                 .app_config_dir()
                 .map(|d| d.join("settings.json"))
                 .unwrap_or_else(|_| PathBuf::from("settings.json"));
-            #[cfg(desktop)]
-            if let Some(window) = app.get_webview_window("main") {
-                start_theme(&window, &settings_path);
-            }
-            app.manage(Config { settings_path });
+            app.manage(Config {
+                settings_path: settings_path.clone(),
+            });
             app.manage(PickedArchive::default());
+            open_window(app, &settings_path)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -683,6 +716,17 @@ pub fn run() {
 
 #[cfg(all(test, desktop))]
 mod tests {
+    #[test]
+    fn the_window_starts_in_the_saved_theme() {
+        use super::start_theme;
+        use tauri::Theme;
+        assert_eq!(start_theme(r#"{"theme":"dark"}"#), Some(Theme::Dark));
+        assert_eq!(start_theme(r#"{"theme":"device"}"#), None);
+        for light in [r#"{"theme":"light"}"#, "{}", "", "not json"] {
+            assert_eq!(start_theme(light), Some(Theme::Light));
+        }
+    }
+
     #[test]
     fn files_and_missing_boards_in_the_arguments_are_opened() {
         let dir = tempfile::tempdir().unwrap();

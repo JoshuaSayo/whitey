@@ -49,6 +49,20 @@ async function pickPaper(page: Page, name: string) {
   await page.locator(".bg-menu").getByRole("button", { name, exact: true }).click();
 }
 
+test("no light board shows while a dark board loads", async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen: string[] = ((window as any).papers = []), fill = CanvasRenderingContext2D.prototype.fillRect;
+    CanvasRenderingContext2D.prototype.fillRect = function (...box) {
+      if (this.canvas.id === "board") seen.push(String(this.fillStyle));
+      return fill.apply(this, box);
+    };
+  });
+  await open(page);
+  const papers = await page.evaluate(() => (window as any).papers as string[]);
+  expect(papers).toContain(NIGHT);
+  expect(papers).not.toContain(CREAM);
+});
+
 test("the setting turns the menus dark, stays after a restart and never starts white", async ({ page }) => {
   await open(page, [], { theme: "light", paper: "cream" });
   expect(await isNight(page)).toBe(false);
