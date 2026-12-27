@@ -41,6 +41,8 @@
 }
 
 :where([data-theme="dark"]) ::placeholder { color: #a097ac; }
+/* Android writes dark letters on its own blue. */
+:where([data-theme="dark"]) ::selection { color: #fff; background: #5846bf; }
 /* Fields that set no background of their own get the browser's gray. */
 :where([data-theme="dark"] :is(input:not([type]), input[type="text"], input[type="search"], input[type="number"], textarea)) { background: var(--surface); }
 /* Faded things fade less than on light, where the same share is easier to see. */
@@ -476,7 +478,7 @@ dialog {
 dialog::backdrop { background: rgba(60, 50, 40, 0.25); }
 .dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
 .dlg h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px; }
-.dlg p { margin: 0; line-height: 1.5; color: #4c463f; user-select: text; -webkit-user-select: text; }
+.dlg p { margin: 0; overflow-wrap: anywhere; line-height: 1.5; color: #4c463f; user-select: text; -webkit-user-select: text; }
 .dlg .notes ul { margin: 0; padding-left: 18px; }
 .dlg .notes li { margin: 0 0 6px; }
 .dlg .notes p { margin: 0 0 6px; }
