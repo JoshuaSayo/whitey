@@ -88,6 +88,8 @@ export interface Outline {
   readonly points: readonly number[];
   /** A curve through the corners instead of straight sides. */
   readonly smooth?: true;
+  /** Openings inside, each a list like `points` (format 30). */
+  readonly holes?: readonly (readonly number[])[];
 }
 
 /** A connector stores target item IDs and keeps the last endpoints if a target goes away. */
@@ -101,6 +103,8 @@ export interface Connector {
   elbowAxis?: "x" | "y";
   heads: "none" | "start" | "end" | "both";
   label?: string;
+  /** Where along the line the label sits, 0 to 1 (format 30). Left out: the middle, or beside it if something is in the way. */
+  at?: number;
 }
 
 /** Geometric organizer. Rect/ellipse use the two corners; line/arrow go from (x1,y1) to (x2,y2). */
@@ -111,7 +115,7 @@ export interface ShapeItem extends BaseItem {
   frameOrder?: number;
   panel?: PanelStyle;
   type: "shape";
-  /** "free" has the form in `outline` (format 23). From the fill bucket and imported drawings. */
+  /** "free" has the form in `outline` (format 23). From the fill bucket, imported drawings and combined shapes. */
   kind: ShapeKind | "free";
   outline?: Outline;
   /** Editable text centered inside an ordinary closed shape. */
@@ -131,6 +135,10 @@ export interface ShapeItem extends BaseItem {
   paint?: string;
   /** Turn in radians around the box center (rect/ellipse only; lines and arrows turn their end points). */
   rot?: number;
+  /** How round the corners are, from 0 (sharp) to 1 (as round as fits) (format 30). Left out: the kind's usual corners. */
+  round?: number;
+  /** A soft shadow around a closed shape (format 30). */
+  shadow?: true;
   /** Hand-drawn look: the random number that decides this shape's wobble (src/model/hand-drawn.ts). Left out for clean shapes. */
   sketch?: number;
   /** Dashed outline or line. */
@@ -399,7 +407,7 @@ export const DOC_FORMAT = "whitey";
 /** 25 adds more speech bubbles. */
 /** 26 adds styles on part of a text box. */
 /** 28 adds smudges, and the parts they cut out of a drawing. */
-export const DOC_VERSION = 29;
+export const DOC_VERSION = 30;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

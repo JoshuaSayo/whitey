@@ -46,6 +46,9 @@ const examples: [number, { id: string; [key: string]: unknown }][] = [
   [23, { ...shape, id: "painted", width: 0, paint: "#ffec99" }],
   [23, { ...shape, id: "leaf shape", kind: "free", paint: "#2f9e44", outline: { points: [0, 0.5, 0.5, 0, 1, 0.5, 0.5, 1], smooth: true } }],
   [26, { ...text, id: "partly", marks: [{ from: 0, to: 6, bold: true, color: "#d9435a" }, { from: 7, to: 11, italic: false, back: "#ffe45c" }] }],
+  [30, { ...shape, id: "ring", kind: "free", shadow: true, outline: { points: [0, 0, 1, 0, 1, 1, 0, 1], holes: [[0.2, 0.2, 0.2, 0.8, 0.8, 0.8]] } }],
+  [30, { ...shape, id: "pill", round: 1 }],
+  [30, { ...shape, id: "placed", kind: "arrow", connector: { route: "straight", heads: "end", label: "Next", at: 0.25 } }],
 ];
 
 it.each(Array.from({ length: DOC_VERSION }, (_, n) => n + 1))("keeps the work in a format %i board across migration, save and handoff", version => {

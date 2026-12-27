@@ -1,7 +1,7 @@
 import { drawBrush, drawKept, forgetBrushPictures, paintBlend, paintOrder, setBrushTips } from "./brush";
 import { cutBox } from "../model/cut";
-import { shapeVertices } from "../model/geometry";
-import { inkedBBox, handDrawn, type HandDrawn } from "../model/hand-drawn";
+import { closedPath, cornerRadius, shadowDepth, shapeLoops } from "../model/outline-shape";
+import { inkedBBox, handDrawn, outlineKey, type HandDrawn } from "../model/hand-drawn";
 import { labelColor, labelFont, measuredLabel, resetShapeLabels } from "./shape-label";
 import { columnName } from "../model/formula";
 import { cellBox, type CellAt } from "../model/table";
@@ -1778,6 +1778,44 @@ function drawLabel(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   ctx.restore();
 }
 
+/** Dark enough to see on this paper. */
+export const shadowColor = (): string => (onNight() ? "rgba(0, 0, 0, 0.6)" : "rgba(50, 38, 25, 0.34)");
+
+/** The way down on the board, for something drawn inside the shape's own turn. */
+export const shadowOffset = (s: ShapeItem, depth: number): Vec => ({ x: depth * Math.sin(s.rot ?? 0), y: depth * Math.cos(s.rot ?? 0) });
+
+/** A soft shadow around a closed shape. The inside stays clear, so an empty shape shows what is behind it. */
+function drawShadow(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
+  const depth = shadowDepth(s);
+  if (!depth) return;
+  const x = Math.min(s.x1, s.x2), y = Math.min(s.y1, s.y2), w = Math.abs(s.x2 - s.x1), h = Math.abs(s.y2 - s.y1);
+  const area = inflate({ minX: 0, minY: 0, maxX: w, maxY: h }, depth * 3.5);
+  const color = shadowColor();
+  const key = `shadow|${s.kind}|${[s.x2 - s.x1, s.y2 - s.y1, cornerRadius(s), depth, s.rot ?? 0].map((v) => v.toPrecision(7)).join()}|${outlineKey(s.outline)}|${color}`;
+  ctx.save();
+  ctx.translate(x, y);
+  // Blurring is slow, so the screen keeps a picture of it.
+  drawKept(ctx, key, area, (to) => {
+    const edge = closedPath({ ...s, x1: s.x1 - x, x2: s.x2 - x, y1: s.y1 - y, y2: s.y2 - y });
+    const size = { w: area.maxX - area.minX, h: area.maxY - area.minY };
+    to.save();
+    to.clip(new Path2D(`M${area.minX} ${area.minY}h${size.w}v${size.h}h${-size.w}Z${edge}`), "evenodd");
+    // The shape itself is drawn far away and only its shadow lands here. Shadows ignore the canvas's own scale and turn.
+    const m = to.getTransform(), away = size.w * 4;
+    const by = shadowOffset(s, depth);
+    const dx = by.x + away;
+    to.shadowOffsetX = m.a * dx + m.c * by.y;
+    to.shadowOffsetY = m.b * dx + m.d * by.y;
+    to.shadowBlur = 2 * depth * Math.hypot(m.a, m.b);
+    to.shadowColor = color;
+    to.fillStyle = "#000";
+    to.translate(-away, 0);
+    to.fill(new Path2D(edge));
+    to.restore();
+  });
+  ctx.restore();
+}
+
 export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   if (s.frame) {
     const x = Math.min(s.x1,s.x2), y = Math.min(s.y1,s.y2);
@@ -1859,6 +1897,7 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   ctx.strokeStyle = s.color;
+  if (s.shadow) drawShadow(ctx, s);
   if (s.sketch) {
     drawSketch(ctx, s);
     drawLabel(ctx, s);
@@ -1870,12 +1909,12 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   const w = Math.abs(s.x2 - s.x1);
   const h = Math.abs(s.y2 - s.y1);
   ctx.beginPath();
-  const vertices = shapeVertices(s);
-  if (vertices) {
-    ctx.moveTo(vertices[0].x,vertices[0].y);
-    for (const v of vertices.slice(1)) ctx.lineTo(v.x,v.y);
+  const loops = s.kind === "rect" ? undefined : shapeLoops(s);
+  if (loops) for (const loop of loops) {
+    ctx.moveTo(loop[0].x, loop[0].y);
+    for (const v of loop.slice(1)) ctx.lineTo(v.x, v.y);
     ctx.closePath();
-  } else if (s.kind === "rect") roundRect(ctx, minX, minY, w, h, Math.min(10, w / 6, h / 6));
+  } else if (s.kind === "rect") roundRect(ctx, minX, minY, w, h, cornerRadius(s));
   else if (s.kind === "ellipse") ctx.ellipse(minX + w / 2, minY + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
   else {
     ctx.moveTo(s.x1, s.y1);
@@ -1889,7 +1928,7 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
       }
     }
   }
-  if (s.fill && (vertices || s.kind === "rect" || s.kind === "ellipse")) {
+  if (s.fill && (loops || s.kind === "rect" || s.kind === "ellipse")) {
     ctx.save();
     ctx.globalAlpha *= 0.16;
     ctx.fillStyle = s.paint ?? s.color;

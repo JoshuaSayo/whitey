@@ -226,6 +226,18 @@ export const ICONS = {
     `<path d="M7.5 15.5l5.5-7M11 17l6-8" stroke="#7466e8" stroke-opacity=".45" stroke-width="1.4"/>` +
       `<path d="M3.6 6.6c5-.9 11-.8 16.9-.4M19.6 4.8c.5 4.6.3 9.2.1 14M20.7 18.2c-5.6.7-11 .5-16.6.1M4.7 19.6c-.7-4.6-.3-9.6.1-14.4" stroke="#7466e8" stroke-width="1.6"/>`,
   ),
+  combine: svg(
+    `<path d="M4 5.5h10.5v4.6A5.6 5.6 0 1 1 9.4 16H4Z" fill="#d9d3fa" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/>`,
+  ),
+  cutOut: svg(
+    `<path d="M4 5.5h10.5v4A5.6 5.6 0 0 0 9 16H4Z" fill="#d9d3fa" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="14.8" cy="14.6" r="5.2" stroke="${O}" stroke-width="1.3" stroke-dasharray="2 2.2"/>`,
+  ),
+  shadow: svg(
+    `<rect x="7" y="8.5" width="14" height="12" rx="2.4" fill="#b9b2c4"/><rect x="3.8" y="4.5" width="14" height="12" rx="2.4" fill="#fffdf8" stroke="${O}" stroke-width="1.6"/>`,
+  ),
+  corners: svg(
+    `<path d="M4.5 19V12A7.5 7.5 0 0 1 12 4.5h7" stroke="${O}" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 8.5v-4h4" stroke="#7466e8" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1.6 2.4"/>`,
+  ),
   noFill: svg(`<rect x="4" y="5.5" width="16" height="13" rx="2.2" stroke="#7466e8" stroke-width="1.6"/>`),
   /** A paint roller: carries one item's look to another. */
   style: svg(

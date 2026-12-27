@@ -30,6 +30,17 @@ export function connectorMenu(p: HTMLElement, ed: Editor, item: ShapeItem, close
   input.maxLength = LABEL_LIMIT;
   input.placeholder = "Add a label";
   input.setAttribute("aria-label", "Connector label");
+  // Dragging the label does the same.
+  const place = document.createElement("label");
+  place.className = "shift-row";
+  const spot = document.createElement("input");
+  spot.type = "range";
+  spot.min = "5";
+  spot.max = "95";
+  spot.value = String(Math.round((initial.at ?? 0.5) * 100));
+  spot.dataset.shift = "corners";
+  spot.setAttribute("aria-label", "Label position along the line");
+  place.append("Label position", spot);
   const choices = <T extends Connector["heads"] | Connector["route"]>(
     name: string, options: readonly (readonly [T, string, string])[], current: T, pick: (value: T) => void,
   ) => {
@@ -57,7 +68,7 @@ export function connectorMenu(p: HTMLElement, ed: Editor, item: ShapeItem, close
   apply.className = "primary";
   const save = (detach: boolean) => {
     const connector = cleanConnector({
-      ...(detach ? {} : initial), route, heads: ends, label: input.value,
+      ...(detach ? {} : initial), route, heads: ends, label: input.value, at: spot.value === "50" ? undefined : Number(spot.value) / 100,
     });
     close();
     ed.patchItem(item.id, it => {
@@ -84,5 +95,5 @@ export function connectorMenu(p: HTMLElement, ed: Editor, item: ShapeItem, close
     e.stopPropagation();
   });
   p.append(title, hint, choices("Route", routes, route, v => route = v),
-    choices("Arrowheads", heads, ends, v => ends = v), input, actions);
+    choices("Arrowheads", heads, ends, v => ends = v), input, ...(initial.label ? [place] : []), actions);
 }

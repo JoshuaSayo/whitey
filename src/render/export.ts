@@ -26,8 +26,9 @@ import { equationOf, equationSvg } from "./equation";
 import { fitTable, tableSvg } from "./table";
 import { photoHeight } from "../model/edge";
 import { notePadding } from "./renderer";
-import { HIGHLIGHT_ALPHA, NOTE_FONT, PAPER, TEXT_FONT, TEXT_LINE, clampLines, handText, highlights, lineLeft, textPieces, noteFill, noteLayout, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
-import { itemBBox, itemRotation, localBox, shapeVertices, unionBBox } from "../model/geometry";
+import { HIGHLIGHT_ALPHA, NOTE_FONT, PAPER, TEXT_FONT, TEXT_LINE, clampLines, handText, highlights, lineLeft, textPieces, noteFill, noteLayout, shadowColor, shadowOffset, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
+import { itemBBox, itemRotation, localBox, unionBBox } from "../model/geometry";
+import { closedPath, cornerRadius, shadowDepth, shapeLoops } from "../model/outline-shape";
 import { CARD_TEXT_H, CARD_W, siteName } from "../model/links";
 
 /** Fonts can change the line count after a board opens. Grow the export bounds
@@ -263,14 +264,15 @@ function shapeSvg(s: ShapeItem): string {
       return text ? `<text x="${num(layout.x)}" y="${num(layout.top+i*layout.step)}" text-anchor="middle" dominant-baseline="central" ${labelAttrs(s, layout.size)} fill="${esc(labelColor(s))}" textLength="${num(length)}" lengthAdjust="spacingAndGlyphs"${see}>${esc(text)}</text>` : "";
     }).join("");
   }
-  if (s.sketch) return sketchSvg(s, dash, see) + label;
-  const vertices = shapeVertices(s);
-  if (vertices) return `<polygon points="${vertices.map(p=>num(p.x)+","+num(p.y)).join(" ")}" ${fill} ${line}/>` + label;
+  const shadow = shadowSvg(s, see);
+  if (s.sketch) return shadow + sketchSvg(s, dash, see) + label;
+  const loops = s.kind === "rect" ? undefined : shapeLoops(s);
+  if (loops) return shadow + `<path d="${loops.map(l => "M" + l.map(p => num(p.x) + " " + num(p.y)).join("L") + "Z").join("")}" ${fill} ${line}/>` + label;
   if (s.kind === "rect") {
-    const r = Math.max(0, Math.min(10, w / 6, h / 6));
-    return `<rect x="${num(minX)}" y="${num(minY)}" width="${num(w)}" height="${num(h)}" rx="${num(r)}" ${fill} ${line}/>` + label;
+    const r = cornerRadius(s);
+    return shadow + `<rect x="${num(minX)}" y="${num(minY)}" width="${num(w)}" height="${num(h)}" rx="${num(r)}" ${fill} ${line}/>` + label;
   }
-  if (s.kind === "ellipse") return `<ellipse cx="${num(minX + w / 2)}" cy="${num(minY + h / 2)}" rx="${num(w / 2)}" ry="${num(h / 2)}" ${fill} ${line}/>` + label;
+  if (s.kind === "ellipse") return shadow + `<ellipse cx="${num(minX + w / 2)}" cy="${num(minY + h / 2)}" rx="${num(w / 2)}" ry="${num(h / 2)}" ${fill} ${line}/>` + label;
   let d = `M${num(s.x1)} ${num(s.y1)}L${num(s.x2)} ${num(s.y2)}`;
   if (s.kind === "arrow") {
     const ang = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
@@ -278,6 +280,19 @@ function shapeSvg(s: ShapeItem): string {
     for (const a of [-0.45, 0.45]) d += `M${num(s.x2)} ${num(s.y2)}L${num(s.x2 - len * Math.cos(ang + a))} ${num(s.y2 - len * Math.sin(ang + a))}`;
   }
   return `<path d="${d}" fill="none" ${line}/>`;
+}
+
+/** drawShadow, as SVG: the blurred shape, clipped to what is around it. */
+function shadowSvg(s: ShapeItem, see: string): string {
+  const depth = shadowDepth(s);
+  if (!depth) return "";
+  const { cx, cy, w, h } = localBox(s), pad = depth * 3.5;
+  const x = num(cx - w / 2 - pad), y = num(cy - h / 2 - pad), wide = num(w + pad * 2), tall = num(h + pad * 2);
+  const edge = closedPath(s), by = shadowOffset(s, depth), id = esc(s.id);
+  const [, rgb, alpha] = /^rgba\((.*), ([\d.]+)\)$/.exec(shadowColor())!;
+  return `<clipPath id="shadow-clip-${id}"><path clip-rule="evenodd" d="M${x} ${y}h${wide}v${tall}h-${wide}Z${edge}"/></clipPath>` +
+    `<filter id="shadow-blur-${id}" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${wide}" height="${tall}"><feGaussianBlur stdDeviation="${num(depth)}"/></filter>` +
+    `<g clip-path="url(#shadow-clip-${id})"${see}><g filter="url(#shadow-blur-${id})"><path transform="translate(${num(by.x)} ${num(by.y)})" d="${edge}" fill="rgb(${rgb})" fill-opacity="${alpha}"/></g></g>`;
 }
 
 /** The same paths the canvas draws, so an SVG wobbles exactly like the board. */

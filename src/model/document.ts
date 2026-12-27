@@ -1,6 +1,6 @@
 import { cleanMarks } from "./marks";
 import { cleanSketch } from "./sketch";
-import { cleanOutline } from "./outline-shape";
+import { canRound, canShade, cleanOutline } from "./outline-shape";
 import { cleanTable } from "./table";
 import { cleanBrush } from "./brushes";
 import { cleanCut, cleanCuts } from "./cut";
@@ -122,6 +122,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   27: (doc) => ({ ...doc, version: 28 }),
   // 28 → 29 only added Night paper. Existing boards keep their paper.
   28: (doc) => ({ ...doc, version: 29 }),
+  // 29 → 30 only added corners, shadows, holes in free forms and placed labels. Existing shapes are unchanged.
+  29: (doc) => ({ ...doc, version: 30 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -272,6 +274,8 @@ export function sanitizeItem(raw: any): Item | null {
           typeof raw.label === "string" && raw.label.trim()
           ? { label: Array.from(raw.label.trim()).slice(0, 240).join("") } : {}),
         ...(!frame && !panel && cleanSketch(raw.sketch) ? { sketch: raw.sketch as number } : {}),
+        ...(isNum(raw.round) && raw.round >= 0 && raw.round <= 1 && canRound(raw) ? { round: raw.round as number } : {}),
+        ...(raw.shadow === true && canShade(raw) ? { shadow: true as const } : {}),
         ...ink(raw),
         ...link(raw),
       };

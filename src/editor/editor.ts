@@ -1,4 +1,6 @@
 import { canLabel } from "../model/shape-label";
+import { combineShapes, type CombineHow } from "../model/combine";
+import { canRound, canShade } from "../model/outline-shape";
 import { canSketch, withSketch } from "../model/sketch";
 import type { CellAt } from "../model/table";
 import { brushKey, brushWidth, cleanBrushSizes, type MyBrush, type StrokeBrush } from "../model/brushes";
@@ -866,6 +868,34 @@ export class Editor {
     const next = this.items.map((it) =>
       this.selection.has(it.id) && canSketch(it) && (on ? again || !it.sketch : !!it.sketch) ? sketched(it) : it);
     if (next.some((it, i) => it !== this.items[i])) this.commit(next, on ? (again ? "Draw again" : "Hand-drawn") : "Clean shapes");
+  }
+
+  /** Selected closed shapes that can have a shadow. Those with corners can also be rounded. */
+  selectedClosed(): ShapeItem[] {
+    return this.items.filter((it): it is ShapeItem => this.selection.has(it.id) && it.type === "shape" && canShade(it));
+  }
+
+  /** The selected shapes with corners this round, 0 to 1. For a slider, so it doesn't make an undo step. */
+  roundedSelection(round: number, items = this.items): readonly Item[] {
+    return items.map((it) => (this.selection.has(it.id) && it.type === "shape" && canRound(it) ? { ...it, round } : it));
+  }
+
+  shadeSelection(on: boolean): void {
+    const next = this.items.map((it): Item => {
+      if (!this.selection.has(it.id) || it.type !== "shape" || !canShade(it) || !!it.shadow === on) return it;
+      const { shadow: _shadow, ...rest } = it;
+      return on ? { ...rest, shadow: true } : rest;
+    });
+    if (next.some((it, i) => it !== this.items[i])) this.commit(next, on ? "Shadow" : "No shadow");
+  }
+
+  /** Join the selected shapes, or cut the upper ones out of the lowest. Returns what stands in the way, if anything. */
+  combineSelection(how: CombineHow): string | null {
+    if (this.readOnly) return null;
+    const made = combineShapes(this.items, this.selection, how);
+    if ("problem" in made) return made.problem;
+    this.commit(made.items, how === "join" ? "Join shapes" : "Cut out", made.selected);
+    return null;
   }
 
   /** Opacity of the selected ink, shapes and pictures, or of new ink and shapes when nothing is selected. */

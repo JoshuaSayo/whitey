@@ -80,9 +80,9 @@ function turned(ctx: CanvasRenderingContext2D, it: Exclude<Item, StrokeItem>, dr
 
 /** A shape's own line or its inside, solid. */
 const lineOnly = (s: ShapeItem, thinnest: number): ShapeItem =>
-  ({ ...s, width: Math.max(s.width, thinnest), fill: false, paint: undefined, dash: undefined, opacity: undefined, label: undefined, cut: undefined });
+  ({ ...s, width: Math.max(s.width, thinnest), fill: false, paint: undefined, dash: undefined, opacity: undefined, label: undefined, shadow: undefined, cut: undefined });
 const insideOnly = (s: ShapeItem): ShapeItem =>
-  ({ ...s, sketch: undefined, width: 0, fill: false, paint: "#000000", opacity: undefined, label: undefined, cut: undefined });
+  ({ ...s, sketch: undefined, width: 0, fill: false, paint: "#000000", opacity: undefined, label: undefined, shadow: undefined, cut: undefined });
 
 function drawLine(r: Renderer, ctx: CanvasRenderingContext2D, it: Item, cell: number): void {
   if (it.type === "shape") r.drawItem(ctx, lineOnly(it, cell * 1.5));

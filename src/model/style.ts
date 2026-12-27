@@ -6,6 +6,7 @@ import { isConnector, isLine } from "./connectors";
 import { CLASSIC } from "./fonts";
 import { wholeBack } from "./marks";
 import { isPanel } from "./masks";
+import { canRound, canShade } from "./outline-shape";
 import { noteTint } from "./palettes";
 import { canSketch, withSketch } from "./sketch";
 import { styleTextItem } from "./text";
@@ -76,6 +77,8 @@ function withStyle(it: Styled, from: Styled): Item {
   if (from.type === "stroke") return patch(it, from.brush ? line : { ...line, width: from.width, dash: from.dash });
   let shape: ShapeItem = patch(it, { ...line, width, dash: from.dash });
   if (!isLine(it) && !isLine(from)) shape = patch(shape, { fill: from.fill, paint: isPanel(it) ? undefined : from.paint });
+  if (canShade(shape) && canShade(from)) shape = patch(shape, { shadow: from.shadow });
+  if (canRound(shape) && canRound(from)) shape = patch(shape, { round: from.round });
   if (isPanel(shape) && isPanel(from)) shape = patch(shape, { panel: patch(shape.panel, { radius: from.panel.radius }) });
   if (isConnector(shape) && isConnector(from)) {
     shape = patch(shape, { connector: patch(shape.connector, { route: from.connector.route, heads: from.connector.heads }) });

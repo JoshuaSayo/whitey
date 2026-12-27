@@ -1,6 +1,6 @@
 import { brushReach } from "./brushes";
-import { carryCuts, cutAway } from "./cut";
-import { outlineVertices } from "./outline-shape";
+import { carryCuts, cutAway, inLoops } from "./cut";
+import { shapeLoops } from "./outline-shape";
 import { minCol } from "./table";
 import { GLOW, lettered, hasTail, tailTip } from "./lettering";
 import { inCrop, insidePanel, isPanel, withinMask } from "./masks";
@@ -303,7 +303,7 @@ export function samplePoints(item: Item): Vec[] {
         for (let t = 0; t <= 1.0001; t += 0.125) out.push({ x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t });
         return out;
       }
-      const vertices = shapeVertices(item);
+      const vertices = isPlainRect(item) ? undefined : shapeLoops(item)?.[0];
       if (vertices) return vertices.flatMap((a,i) => {
         const b = vertices[(i+1)%vertices.length];
         return [a, {x:(a.x+b.x)/2,y:(a.y+b.y)/2}];
@@ -371,16 +371,8 @@ function strokeHit(s: StrokeItem, p: Vec, tol: number): boolean {
   return false;
 }
 
-/** Unrotated polygon vertices shared by selection, canvas and SVG. */
-export function shapeVertices(s: ShapeItem): Vec[] | undefined {
-  if (s.outline) return outlineVertices(s, s.outline);
-  if (s.kind !== "diamond" && s.kind !== "triangle") return;
-  const {cx,cy,w,h} = localBox(s);
-  const apex = { x:cx, y:cy-h/2 };
-  return s.kind === "diamond"
-    ? [apex, {x:cx+w/2,y:cy}, {x:cx,y:cy+h/2}, {x:cx-w/2,y:cy}]
-    : [apex, {x:cx+w/2,y:cy+h/2}, {x:cx-w/2,y:cy+h/2}];
-}
+/** A box with its usual corners is close enough to a plain one. */
+const isPlainRect = (s: ShapeItem) => s.kind === "rect" && s.round === undefined;
 
 function shapeHit(s: ShapeItem, p: Vec, tol: number): boolean {
   const r = s.width / 2 + tol;
@@ -396,10 +388,10 @@ function shapeHit(s: ShapeItem, p: Vec, tol: number): boolean {
   const maxX = Math.max(x1, x2);
   const minY = Math.min(y1, y2);
   const maxY = Math.max(y1, y2);
-  const vertices = shapeVertices(s);
-  if (vertices) {
-    if ((s.label || s.fill || s.paint) && pointInPolygon(p.x, p.y, vertices.flatMap(v => [v.x, v.y]))) return true;
-    return vertices.some((v, i) => distToSegmentSq(p, v, vertices[(i+1)%vertices.length]) <= r*r);
+  const loops = isPlainRect(s) ? undefined : shapeLoops(s);
+  if (loops) {
+    if ((s.label || s.fill || s.paint) && inLoops(loops.map(l => l.flatMap(v => [v.x, v.y])), p.x, p.y)) return true;
+    return loops.some(l => l.some((v, i) => distToSegmentSq(p, v, l[(i+1)%l.length]) <= r*r));
   }
   if (s.kind === "rect") {
     const inside = p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY;

@@ -42,6 +42,7 @@ import { addFontFiles, pickFontFiles } from "./ui/fonts";
 import { makeHandwriting } from "./ui/handwriting";
 import videoLicense from "../node_modules/mediabunny/LICENSE?raw";
 import roughLicense from "../node_modules/roughjs/LICENSE?raw";
+import clippingLicense from "../node_modules/polygon-clipping/LICENSE.md?raw";
 import mathjaxLicense from "../node_modules/mathjax-full/LICENSE?raw";
 import sumSamples from "./assets/sums/CREDIT.txt?raw";
 import lzLicense from "../node_modules/lz-string/LICENSE?raw";
@@ -3037,6 +3038,10 @@ export class WhiteyApp implements AppActions {
       lz.className = "about-fonts";
       lz.innerHTML = "<summary>Obsidian drawings · lz-string 1.5.0 (MIT)</summary><pre></pre>";
       lz.querySelector("pre")!.textContent = lzLicense;
+      const clipping = document.createElement("details");
+      clipping.className = "about-fonts";
+      clipping.innerHTML = "<summary>Joining and cutting shapes · polygon-clipping 0.15.7 (MIT)</summary><pre></pre>";
+      clipping.querySelector("pre")!.textContent = "Includes splaytree (MIT, Copyright (c) 2019 Alexander Milevski) and robust-predicates (public domain).\n\n" + clippingLicense;
       const math = document.createElement("details");
       math.className = "about-fonts";
       math.innerHTML = "<summary>Equations · MathJax 3.2.2 (Apache 2.0)</summary><pre></pre>";
@@ -3045,7 +3050,7 @@ export class WhiteyApp implements AppActions {
       sums.className = "about-fonts";
       sums.innerHTML = "<summary>Handwritten sums · UJI Pen Characters (CC BY 4.0)</summary><pre></pre>";
       sums.querySelector("pre")!.textContent = sumSamples;
-      root.append(p, credits, video, rough, lz, math, sums, actions);
+      root.append(p, credits, video, rough, clipping, lz, math, sums, actions);
     });
   }
 }

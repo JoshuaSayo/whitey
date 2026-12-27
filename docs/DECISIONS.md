@@ -1107,3 +1107,40 @@ Josh asked for a true dark mode, after a look at how other drawing apps and whit
 - **No white flash:** `public/theme.js` sets the theme before anything is drawn, and Android's start screen begins dark. On Windows, a color set on an open window came too late, and it stayed white for up to 0.9 s. So `open_window` in `lib.rs` makes the window itself, with its theme and color (`"create": false` in `tauri.conf.json`). The board starts on Night paper until the saved one is read.
 - **Saved format 29,** because older versions would show a Night board on cream paper with its light ink lost.
 - **Not included:** dark sticky notes, a paper color of her own, dark versions of pictures, and switching the paper of all boards at once.
+
+## D138. Combining shapes, corners, shadows and placed labels (2026-12-27)
+
+Four ideas left in the plan. What others do:
+
+- **Figma:** [union takes the look of the top layer, subtract that of the bottom one](https://help.figma.com/hc/en-us/articles/360039957534), and the upper layers are cut away. [Sketch](https://www.sketch.com/docs/designing/shapes/boolean-operations/) cuts the same way.
+- **Labels on arrows:** Excalidraw lets people [drag them along the line](https://plus.excalidraw.com/changelog) since September 2026, and [tldraw](https://tldraw.dev/blog/release-notes-20240208) since 2024. Excalidraw's changelog has nothing on combining shapes, shadows or a choice of corners.
+
+**Combine**
+
+- **Join and Cut out, as in Figma.** Joining keeps the look and the place of the top shape, cutting those of the lowest. Overlap-only and exclude are left out, because nobody asked for them.
+- **The result is an ordinary free form,** so coloring, the bucket, labels, Hand-drawn, resizing and exports work as before. It can't be taken apart except with Undo.
+- **Each separate piece becomes a shape of its own.** A bar that is cut in two can be pulled apart. Shapes that touch nothing are left alone when joining.
+- **Arrows, labels and links:** arrows to any joined shape go to the whole. Joined labels are put together. A cut shape keeps its label on the biggest piece, and arrows to what was cut out come loose.
+- **[polygon-clipping](https://github.com/mfogel/polygon-clipping) does the geometry** (MIT, about 30 KB). It can fail on sides that are nearly the same, so corners are put on a grid of a millionth of the size first, and on a coarser one if it still fails. A test joins and cuts 150 random sets with many shared corners and checks points inside and outside.
+- **Small corners stay adjustable.** If all shapes have the same slightly round corners, the sharp forms are combined and rounded afterwards, so the slider still works and the inner corners match. Otherwise each keeps its own, or a pill would lose its ends.
+
+**Corners**
+
+- **A share of what fits, 0 to 1,** instead of a fixed size, so a pill stays a pill when it is resized. For boxes, diamonds, triangles and free forms with straight sides. Shapes that weren't touched keep the corners they had.
+- **For selected shapes.** Copy style takes corners and shadow to others. New shapes start as before.
+- **Arrows reach round corners and free forms.** Before, they stopped at the box around a free form. Arrows to imported Excalidraw forms get a little longer by this.
+
+**Shadow**
+
+- **One soft shadow, on or off,** like the one of sticky notes. It grows with the line, so shapes drawn at any zoom look alike, and falls down however the shape is turned.
+- **Only around the shape.** An empty box stays clear inside. Lines have none.
+- **The bucket ignores it,** and the screen keeps a picture of it, because blurring in every frame is slow.
+
+**Labels**
+
+- **Drag the label,** or use Label position in the Connector menu. Near the middle it snaps back to its usual place, where it also moves aside for other things. Once placed, it stays at its share of the line.
+- Dragging a loose arrow by its label used to move the arrow. Now it slides the label, and the line moves the arrow.
+
+**Hand-drawn curves:** a curve in a combined shape is a row of short pieces, too short to wobble one by one. It is now drawn in one go. Imported forms with many corners get this too, so their wobble looks different than before.
+
+**Saved format 30,** because older versions would lose holes, corners and the place of labels when saving.

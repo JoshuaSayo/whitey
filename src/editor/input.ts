@@ -9,7 +9,7 @@ import { SmudgeDrag, SmudgeEraser } from "../render/smudge";
 import { panBy, pinchView, screenToWorld, visibleWorldRect, zoomAt } from "./camera";
 import type { Editor } from "./editor";
 import { toggleCheck } from "../model/checklist";
-import { aimEnd, connectShape, dragEnd, isConnector, isLine } from "../model/connectors";
+import { aimEnd, connectShape, dragEnd, isConnector, isLine, type Connected } from "../model/connectors";
 import { eraseAlong } from "../model/erase";
 import {
   hitTest,
@@ -28,7 +28,9 @@ import {
   scaleItem,
   topItemAt,
   translateItem,
+  bboxContainsPoint,
 } from "../model/geometry";
+import { connectorPath, slideLabel } from "../model/connector-path";
 import { canTuck, dropSide } from "../model/edge";
 import type { EdgeSide } from "../model/types";
 import { newId } from "../model/ids";
@@ -110,6 +112,7 @@ type Gesture =
       keepRatio: boolean;
     }
   | { kind: "endpoint"; base: ShapeItem; end: "from" | "to"; start: Vec; last?: Vec }
+  | { kind: "label"; base: Connected; start: Vec; grab: Vec; moved: boolean }
   | { kind: "shape"; start: Vec; shape: ShapeItem }
   | { kind: "note"; start: Vec }
   | { kind: "text"; start: Vec }
@@ -552,6 +555,14 @@ export class InputController {
     return { kind: "endpoint", base: line, end: a < b ? "from" : "to", start: this.world(e) };
   }
 
+  /** Dragging a connector's label slides it along the line. */
+  private labelGesture(it: Item, p: Vec): Gesture | null {
+    const box = isConnector(it) && !this.editor.readOnly ? connectorPath(it).label : undefined;
+    if (!isConnector(it) || !box || !bboxContainsPoint(box, p)) return null;
+    this.editor.beginTransient();
+    return { kind: "label", base: it, start: p, grab: { x: (box.minX + box.maxX) / 2 - p.x, y: (box.minY + box.maxY) / 2 - p.y }, moved: false };
+  }
+
   private selectGesture(e: PointerEvent, p: Vec, sx: number, sy: number): Gesture {
     const ed = this.editor;
     const tol = 6 / ed.view.zoom;
@@ -560,7 +571,7 @@ export class InputController {
     const box = this.renderer.selectionScreenBox();
 
     const single = ed.selection.size === 1 ? ed.selectedItems()[0] : undefined;
-    if (isLine(single) && !e.shiftKey && hitTest(single, p, tol)) return this.startMove(p);
+    if (isLine(single) && !e.shiftKey && hitTest(single, p, tol)) return this.labelGesture(single, p) ?? this.startMove(p);
 
     // double-tap on a note opens the editor
     const now = performance.now();
@@ -636,7 +647,7 @@ export class InputController {
     if (hit) {
       if (e.shiftKey) ed.selectWithLasso([hit.id], true);
       else if (!ed.selection.has(hit.id)) ed.selectWithLasso([hit.id]);
-      return this.startMove(p);
+      return (ed.selection.size === 1 && !e.shiftKey && this.labelGesture(hit, p)) || this.startMove(p);
     }
     if (!e.shiftKey) ed.clearSelection();
     // Double-tapping an empty spot types there, once the second tap lifts without a drag.
@@ -988,6 +999,14 @@ export class InputController {
               y: (g.end === "from" ? s.y1 : s.y2) + (p.y - g.start.y),
             }, e.shiftKey);
         ed.updateTransient(ed.items.map(it => it.id === g.base.id ? next : it));
+        break;
+      }
+      case "label": {
+        const p = this.world(e), zoom = ed.view.zoom;
+        if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) * zoom < TAP_SLOP) break;
+        g.moved = true;
+        const next = slideLabel(g.base, { x: p.x + g.grab.x, y: p.y + g.grab.y }, SNAP_PX / zoom);
+        ed.updateTransient(ed.items.map((it) => (it.id === g.base.id ? next : it)));
         break;
       }
       case "tableLine": {
@@ -1368,6 +1387,11 @@ export class InputController {
         this.lastTap.time = -Infinity; // A quick loop is never the first tap of a double-tap.
         const hits = this.renderer.screenItems(ed.interactionItems).filter(it => isPickable(it) && matchesFilter(it, ed.lassoFilter) && itemInLasso(it, g.points)).map(it => it.id);
         ed.selectWithLasso(hits, g.additive);
+        break;
+      }
+      case "label": {
+        if (cancelled || !g.moved) ed.cancelTransient();
+        else ed.endTransient("Move label");
         break;
       }
       case "endpoint": {

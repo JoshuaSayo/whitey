@@ -6,9 +6,11 @@ export function canLabel(it?: Item): it is ShapeItem {
 
 // An inscribed rectangle keeps lines away from the sloping sides and the border.
 function inset(s: ShapeItem) {
-  const [fx,fy] = s.kind === "diamond" ? [.56,.42] : s.kind === "triangle" ? [.5,.4] :
-    s.kind === "ellipse" ? [.76,.62] : [.92,.88];
   const w = Math.abs(s.x2-s.x1), h = Math.abs(s.y2-s.y1);
+  // A box as round as it gets is an ellipse where its short sides are.
+  const rounded = (s.round ?? 0) * Math.min(w,h);
+  const [fx,fy] = s.kind === "diamond" ? [.56,.42] : s.kind === "triangle" ? [.5,.4] :
+    s.kind === "ellipse" ? [.76,.62] : [.92-.16*rounded/(w||1),.88-.26*rounded/(h||1)];
   const pad = Math.min(10+s.width, Math.min(w,h)*.12);
   return { x:(s.x1+s.x2)/2, y:(s.y1+s.y2)/2+(s.kind === "triangle" ? h*.2 : 0),
     width: Math.max(.01,(w-pad)*fx), height: Math.max(.01,(h-pad)*fy), fx, fy };

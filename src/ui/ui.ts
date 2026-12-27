@@ -38,6 +38,8 @@ import { openFrameOverview } from "./frame-overview";
 import { newId } from "../model/ids";
 import type { HistoryEntry } from "../model/history";
 import { shiftItems } from "../model/shift";
+import { combinable, type CombineHow } from "../model/combine";
+import { canRound, roundOf } from "../model/outline-shape";
 import { openRepeat } from "./repeat";
 import { copyStyle, hasStyle, pasteStyle, type StyleClip } from "../model/style";
 import { forgetUndo, TextEditor } from "./text-editor";
@@ -1283,6 +1285,41 @@ export class WhiteyUI {
     window.addEventListener("resize", fit);
   }
 
+  private combine(how: CombineHow): void {
+    const problem = this.editor.combineSelection(how);
+    if (problem) this.toast(problem, 3600);
+  }
+
+  /** Corners: a slider for how round they are, and the shadow. Sliding is one undo step. */
+  private showCornersMenu(anchor: HTMLElement): void {
+    const ed = this.editor;
+    this.popover(anchor, (p) => {
+      p.classList.add("shift-menu");
+      const closed = ed.selectedClosed(), round = closed.filter(canRound);
+      if (round.length) {
+        const row = document.createElement("label");
+        row.className = "shift-row";
+        const range = document.createElement("input");
+        range.type = "range";
+        range.min = "0";
+        range.max = "100";
+        range.value = String(Math.round(roundOf(round[0]) * 100));
+        range.dataset.shift = "corners";
+        range.setAttribute("aria-label", "How round the corners are");
+        row.append("Sharp", range, "Round");
+        range.addEventListener("input", () => {
+          if (ed.readOnly) return;
+          if (!ed.inTransient) ed.beginTransient();
+          ed.updateTransient(ed.roundedSelection(Number(range.value) / 100));
+        });
+        range.addEventListener("change", () => { if (ed.inTransient) ed.endTransient("Corners"); });
+        p.append(row);
+      }
+      const on = closed.every((s) => s.shadow);
+      p.append(this.menuItem("shadow", on ? "Shadow: on" : "Shadow: off", null, () => ed.shadeSelection(!on)));
+    });
+  }
+
   /** Shift colors: sliders that change every color of the selection together. All of it is one undo step. */
   private showShiftMenu(anchor: HTMLElement): void {
     const ed = this.editor;
@@ -2402,6 +2439,15 @@ export class WhiteyUI {
         bar.append(labeledButton("straighten","Turn into shape",null,()=>cleanOutline(this,ed,this.renderer)));
     }
     if (!containsFrame && sel.length > 1 && !ed.selectionIsOneGroup) bar.append(labeledButton("group", "Group", "kb:group", () => ed.groupSelection()));
+    if (!ed.readOnly && combinable(ed.items, ed.selection).length > 1) {
+      const combine = labeledButton("combine", "Combine", null, () => this.showMenu(combine, [
+        { icon: "combine", label: "Join into one shape", run: () => this.combine("join") },
+        { icon: "cutOut", label: "Cut out the top shape", run: () => this.combine("cut") },
+      ]));
+      combine.dataset.tip = "Join the shapes, or cut the top one out of the one below";
+      combine.dataset.popoverOwner = "combine";
+      bar.append(combine);
+    }
     if (ed.selectionIsGrouped) bar.append(labeledButton("ungroup", "Ungroup", "kb:ungroup", () => ed.ungroupSelection()));
     if (sel.length === 1 && (sel[0].type === "text" || sel[0].type === "note") && !this.typingText) {
       const id = sel[0].id;
@@ -2478,6 +2524,12 @@ export class WhiteyUI {
       look.dataset.popoverOwner = "sketch";
       look.setAttribute("aria-pressed", String(drawn === shapes.length));
       bar.append(look);
+      if (ed.selectedClosed().length) {
+        const corners = labeledButton("corners", "Corners", null, () => this.showCornersMenu(corners));
+        corners.dataset.tip = "How round the corners are, and a soft shadow";
+        corners.dataset.popoverOwner = "corners";
+        bar.append(corners);
+      }
     }
     const see = ed.selectedSeeThrough();
     if (!containsFrame && see.length) {

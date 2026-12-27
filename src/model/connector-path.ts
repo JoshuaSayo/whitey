@@ -59,13 +59,49 @@ export function connectorPath(s: ShapeItem): ConnectorPath {
   const fontSize = Math.max(14, Math.min(36, 11 + s.width * 1.7));
   const result: ConnectorPath = { d, points, heads, fontSize };
   if (c.label) {
-    if (c[routeHint]?.center) Object.assign(mid, c[routeHint].center);
+    if (c.at !== undefined) Object.assign(mid, pointAt(points, c.at));
+    else if (c[routeHint]?.center) Object.assign(mid, c[routeHint].center);
     const em = Array.from(c.label).reduce((sum, ch) => sum + (/[^\x00-\xff]/.test(ch) ? 1 : 0.59), 0);
     const half = fontSize * (0.58 + em / 2);
     result.label = { minX: mid.x - half, maxX: mid.x + half, minY: mid.y - fontSize * 0.84, maxY: mid.y + fontSize * 0.84 };
   }
   cache.set(s, result);
   return result;
+}
+
+/** The point `at` (0 to 1) of the way along a line. */
+function pointAt(points: readonly Vec[], at: number): Vec {
+  let left = at * points.reduce((sum, p, i) => (i ? sum + Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y) : 0), 0);
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i], d = Math.hypot(b.x - a.x, b.y - a.y);
+    if (d && left <= d) return { x: a.x + ((b.x - a.x) * left) / d, y: a.y + ((b.y - a.y) * left) / d };
+    left -= d;
+  }
+  return points[points.length - 1];
+}
+
+/** How close to an end a label can go. */
+const LABEL_END = 0.05;
+export const cleanAt = (at: unknown): number | undefined =>
+  typeof at === "number" && Number.isFinite(at) ? Math.max(LABEL_END, Math.min(1 - LABEL_END, at)) : undefined;
+
+/** Slide the label to the spot on its line nearest to `p`. Within `snap` of the middle it goes back to its usual place. */
+export function slideLabel<T extends ShapeItem>(s: T, p: Vec, snap: number): T {
+  const { points } = connectorPath(s);
+  let total = 0, along = 0, best = Infinity;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], dx = points[i].x - a.x, dy = points[i].y - a.y, d = Math.hypot(dx, dy);
+    if (!d) continue;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (d * d)));
+    const off = Math.hypot(a.x + t * dx - p.x, a.y + t * dy - p.y);
+    if (off < best) { best = off; along = total + t * d; }
+    total += d;
+  }
+  if (!total) return s;
+  const at = Math.abs(along - total / 2) <= snap ? undefined : cleanAt(along / total);
+  if (at === s.connector!.at) return s;
+  const { at: _at, ...connector } = s.connector!;
+  return { ...s, connector: at === undefined ? connector : { ...connector, at } };
 }
 
 export function connectorBounds(item: ShapeItem): BBox {

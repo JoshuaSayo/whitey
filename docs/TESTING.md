@@ -1,5 +1,14 @@
 # Testing
 
+## Whitey 0.2.24 (draft) · Combining shapes, corners, shadows and placed labels · 2026-12-27
+
+- `src/model/shapes.test.ts` covers joining, holes, pieces, turned shapes, arrows and labels of combined shapes, corners, shadows, copying them as a style, and sliding a label on all three kinds of line. It also joins and cuts 150 random sets of five shapes, many with shared corners, and checks 40 points in each. `src/model/compatibility.test.ts` has the new fields in format 30.
+- `e2e/shapes.spec.ts` does the same in the app at a desktop and a phone size, with undo and the message when shapes don't touch. It compares an SVG with a ring, a turned pill and a hand-drawn ellipse, all with shadows, to the board pixel by pixel.
+- **By eye in Chromium on Linux:** joined and cut shapes, round corners and shadows, clean, hand-drawn and shaded, on cream and Night paper, and the new menus at 1280 × 800 and 390 × 800.
+- **Speed in Chromium on Linux,** without a graphics card: a frame while moving over 300 small shapes took 15 ms with shadows and 7 ms without.
+- In the Linux container: typecheck, 1,028 unit tests, 648 browser tests and the Rust format check passed. No Rust code changed, so clippy and the Rust tests were left to CI.
+- **Not tested yet:** Windows, Android, a real pen or finger, and the speed of shadows on a phone.
+
 ## Whitey 0.2.23 · Dark mode and Night paper · 2026-12-27
 
 - `src/model/night.test.ts` and `src/editor/editor-colors.test.ts` cover which colors change on Night, ink over notes, pictures and painted shapes, and the single undo step. `src/ui/dark-css.test.ts` covers the dark styles made by the build. `e2e/dark-mode.spec.ts` covers the rest in the app: the setting after a restart and before the app has loaded, following the device, the three answers of the warning in both directions, pasted dark ink, new boards and all templates, the highlighter, SVG exports on white, paper and see-through, and a phone size.

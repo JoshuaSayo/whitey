@@ -85,7 +85,8 @@ export function routeAround(s: ShapeItem, nearby: ReturnType<typeof obstacles>):
       }
     }
   }
-  if (label) {
+  // A label she has placed stays there.
+  if (label && c.at===undefined) {
     const x=(label.minX+label.maxX)/2, y=(label.minY+label.maxY)/2;
     const w=(label.maxX-label.minX)/2, h=(label.maxY-label.minY)/2;
     const base=center??{x,y};

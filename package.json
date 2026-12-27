@@ -32,6 +32,7 @@
     "mediabunny": "1.66.7",
     "pdfjs-dist": "6.5.438",
     "perfect-freehand": "^1.2.3",
+    "polygon-clipping": "^0.15.7",
     "roughjs": "^4.6.6",
     "three": "0.187.0"
   },

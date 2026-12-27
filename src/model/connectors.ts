@@ -1,5 +1,7 @@
 import { obstacles, routeAround } from "./routing";
 import { isBoardFrame, resolveFrameIds } from "./board-frames";
+import { cleanAt } from "./connector-path";
+import { shapeLoops } from "./outline-shape";
 import { linkBalloons, lettered } from "./lettering";
 import { resolvePanels } from "./masks";
 import { isHidden } from "./types";
@@ -36,10 +38,10 @@ export function aimEnd(s: ShapeItem, end: "from" | "to", p: Vec, constrain = fal
 export function detachLine(s: ShapeItem): ShapeItem {
   const { connector, ...shape } = s;
   if (!connector) return s;
-  const { route, heads, label } = connector;
+  const { route, heads, label, at } = connector;
   const kind = heads === "none" ? "line" : "arrow";
   if (route === "straight" && !label && (heads === "none" || heads === "end")) return { ...shape, kind };
-  return { ...shape, kind, connector: { route, heads, ...(label ? { label } : {}) } };
+  return { ...shape, kind, connector: { route, heads, ...(label ? { label, ...(at !== undefined ? { at } : {}) } : {}) } };
 }
 
 export type Connected = ShapeItem & { connector: Connector };
@@ -57,13 +59,13 @@ export function cleanConnector(raw: unknown): Connector | undefined {
     heads: c.heads === "start" || c.heads === "both" || c.heads === "none" ? c.heads : "end",
     ...(typeof c.from === "string" && c.from ? { from: c.from } : {}),
     ...(typeof c.to === "string" && c.to ? { to: c.to } : {}),
-    ...(label ? { label } : {}),
+    ...(label ? { label, ...(cleanAt(c.at) !== undefined ? { at: cleanAt(c.at) } : {}) } : {}),
   };
 }
 
 // Connect to a member by ID. Outside a group it stands for the whole group.
 // Inside the same group, the two members remain separate targets.
-type Target = { x: number; y: number; w: number; h: number; rot: number; ellipse: boolean; kind?: ShapeItem['kind'] };
+type Target = { x: number; y: number; w: number; h: number; rot: number; ellipse: boolean; kind?: ShapeItem['kind']; sides?: Vec[] };
 function boxTarget(b: BBox): Target {
   return { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2, w: b.maxX - b.minX, h: b.maxY - b.minY, rot: 0, ellipse: false };
 }
@@ -72,7 +74,22 @@ function targetBox(item: Item, groups: Map<string, BBox>, other?: Item): Target 
   if (item.groupId && item.groupId !== other?.groupId) return boxTarget(groups.get(item.groupId)!);
   if (item.type === "stroke" || (item.type === "shape" && (item.kind === "line" || item.kind === "arrow"))) return boxTarget(itemBBox(item));
   const { cx, cy, w, h } = localBox(item);
-  return { x: cx, y: cy, w, h, rot: itemRotation(item), kind: item.type === "shape" ? item.kind : undefined, ellipse: item.type === "shape" && item.kind === "ellipse" };
+  // Round corners and free forms leave parts of the box empty.
+  const sides = item.type === "shape" && !item.panel && (item.round || item.outline) ? shapeLoops(item)?.[0].map(p => ({ x: p.x - cx, y: p.y - cy })) : undefined;
+  return { x: cx, y: cy, w, h, sides, rot: itemRotation(item), kind: item.type === "shape" ? item.kind : undefined, ellipse: item.type === "shape" && item.kind === "ellipse" };
+}
+
+/** How many times `d` it takes to leave the outline for good, going from (0, 0). */
+function farthest(sides: readonly Vec[], d: Vec): number {
+  let best = 0;
+  sides.forEach((a, i) => {
+    const b = sides[(i + 1) % sides.length], ex = b.x - a.x, ey = b.y - a.y;
+    const cross = d.x * ey - d.y * ex;
+    if (!cross) return;
+    const t = (a.x * ey - a.y * ex) / cross, u = (a.x * d.y - a.y * d.x) / cross;
+    if (u >= 0 && u <= 1) best = Math.max(best, t);
+  });
+  return best;
 }
 
 // Cast a ray in the unturned frame so attachment points follow rotation too.
@@ -84,6 +101,8 @@ function boundary(t: Target, towards: Vec, axis: Connector["elbowAxis"], fallbac
   const d = rotatePoint(dx, dy, 0, 0, -t.rot);
   const u = Math.abs(d.x) / Math.max(t.w / 2, 0.5);
   const v = Math.abs(d.y) / Math.max(t.h / 2, 0.5);
+  const hit = t.sides && farthest(t.sides, d);
+  if (hit) return { x: t.x + dx * hit, y: t.y + dy * hit };
   const signedY = d.y < 0 ? -v : v;
   const scale = 1 / (t.kind === "diamond" ? u + v :
     t.kind === "triangle" ? Math.max(signedY, 2*u - signedY) :
