@@ -31,4 +31,3 @@
   .repeat .placement-controls { width: calc(100% - 20px); grid-template-columns: minmax(0, 1fr) auto auto auto; text-align: left; }
   .repeat .placement-controls > div { grid-column: auto; }
 }
-@media (prefers-color-scheme: dark) { #repeat-hint { color: #eee8f3; } }

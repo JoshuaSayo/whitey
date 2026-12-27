@@ -29,7 +29,7 @@ All in `src/ui/styles.css` (the end of the file) and the `.dock` / `.appbar` wra
 - **Phones held upright** (≤ 600 px wide): undo/redo/fit top left, Layers/Help/Menu top right, the tools and color button in a bar along the bottom. Layers and Help open as sheets from the bottom; the text bar wraps; menus from the bottom bar open upward.
 - **Phones on their side** (≤ 500 px tall): tools in a rail down the left (its menus open to the right), undo and Menu top right.
 - **Tablets and foldables:** the one toolbar row, with 44 px buttons and bigger menu rows on touch screens.
-- The Android activity pads the WebView by the status bar, navigation bar, camera cutout and keyboard insets (`MainActivity.kt`), so nothing sits under a system bar and the board shrinks above the keyboard. System bars use the paper color with dark icons; Whitey is always light.
+- The Android activity pads the WebView by the status bar, navigation bar, camera cutout and keyboard insets (`MainActivity.kt`), so nothing sits under a system bar and the board shrinks above the keyboard. System bars are light or dark with the theme (D137). The app sets the night mode of its own activity, so from Android 12 the start screen matches too.
 
 UI tests (`e2e/android.spec.ts`) check seven screen sizes for on-screen, non-overlapping, tappable controls and menus, plus pinch, two-finger pan, finger drawing and palm rejection.
 

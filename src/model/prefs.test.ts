@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autosaveTiming, sanitizeAutosave, sanitizeBackupMinutes, sanitizeWheel, wheelAction, wheelLabels } from "./prefs";
+import { autosaveTiming, sanitizeAutosave, sanitizeBackupMinutes, sanitizeTheme, sanitizeWheel, wheelAction, wheelLabels } from "./prefs";
 
 describe("saving preferences", () => {
   it("falls back to the defaults for unknown values", () => {
@@ -46,5 +46,14 @@ describe("mouse wheel", () => {
   it("labels the wheel for Help", () => {
     expect(wheelLabels("scroll")).toEqual({ zoom: "Ctrl+wheel", scroll: "Wheel" });
     expect(wheelLabels("zoom")).toEqual({ zoom: "Wheel", scroll: "Ctrl+wheel" });
+  });
+});
+
+describe("light or dark", () => {
+  it("stays light until she picks something else", () => {
+    expect(sanitizeTheme(undefined)).toBe("light");
+    expect(sanitizeTheme("midnight")).toBe("light");
+    expect(sanitizeTheme("dark")).toBe("dark");
+    expect(sanitizeTheme("device")).toBe("device");
   });
 });

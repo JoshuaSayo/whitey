@@ -354,7 +354,7 @@ export interface View {
 
 /** The dotted paper the board has always had, or another pattern. */
 export type Pattern = "dots" | "grid" | "lines" | "plain";
-export type PaperColor = "cream" | "white" | "blush" | "mint" | "sky";
+export type PaperColor = "cream" | "white" | "blush" | "mint" | "sky" | "night";
 
 /** How the board's paper looks (Menu > Board background). */
 export interface BoardLook {
@@ -399,7 +399,7 @@ export const DOC_FORMAT = "whitey";
 /** 25 adds more speech bubbles. */
 /** 26 adds styles on part of a text box. */
 /** 28 adds smudges, and the parts they cut out of a drawing. */
-export const DOC_VERSION = 28;
+export const DOC_VERSION = 29;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

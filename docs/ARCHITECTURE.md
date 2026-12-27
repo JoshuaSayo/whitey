@@ -25,6 +25,7 @@ src/                      web layer (runs in WebView2)
     geometry.ts           bounds, hit tests, lasso test, translate/scale/rotate (turned boxes keep `rot`), flip, pickable (not hidden or locked), link buttons
     erase.ts              precise (cut) and whole-stroke erasing
     fill-area.ts          the fill bucket's search: from a tap to the outline of the area, on a grid (D134)
+    night.ts              Night paper: which colors can be read on a paper, what is under a point, making lost ink light or dark (D137)
     smudge.ts             the smudge tool: smearing pixels, what a drag takes along, cutting the smeared cells out (D135)
     cut.ts                the parts cut out of an item: hit tests, moving along, reading from a file
     operations.ts         group/ungroup, z-order, delete, duplicate
@@ -69,7 +70,8 @@ src/                      web layer (runs in WebView2)
     pen-controls.ts       local defaults and validation, pressure response, button mapping and lasso filters
     keybinds.ts           keyboard shortcuts: actions and default keys, reading key presses and mouse side buttons, her changes, clashes, reserved keys
     prefs.ts              Preferences values with defaults: save timing, backup interval, mouse wheel (scroll or zoom)
-    palettes.ts           color palettes (1-8 colors), color math for the wheel and whole-palette shifts, note tints, color names, the eyedropper's pick
+    color.ts              color math: hex, RGB, HSL, HSV, contrast; imports nothing, the build uses it too
+    palettes.ts           color palettes (1-8 colors), whole-palette shifts, note tints, color names, the eyedropper's pick
     dash.ts               dashed lines: dash/gap lengths, cutting a freehand stroke into dashes that keep their pressure
     toolbar.ts            her toolbar: button order, hidden buttons, side, phone dock and fade; dividers between kinds of buttons
     brushes.ts            the brush recipes, her brushes, where stamps and nib shapes go along a stroke (D108)
@@ -96,6 +98,7 @@ src/                      web layer (runs in WebView2)
     ink-index.ts          InkIndex queues background Find and explicit selection reads on the same device reader
   render/renderer.ts      two canvases: board (items) and overlay (live ink, lasso, selection, find marks)
   render/fill.ts          fill bucket: draws the lines into that grid, places the color or recolors what was tapped
+  render/on-paper.ts      which paper is being drawn on, for the canvas and for SVG (D137)
   render/smudge.ts        smudge tool: the copy of the drawing that is smeared, the picture made from it, erasing smudges
   render/text-layer.ts    which typed words show in a PDF page, and where (text-probe.ts catches them as they are drawn)
   render/export.ts        PNG/JPG/PDF via an offscreen canvas with the same drawing code; SVG writer
@@ -170,6 +173,7 @@ Drawing, document state, persistence, OS integration and updating are separate m
 - Version 25 adds fourteen kinds of balloons (D129). Existing ones are unchanged.
 - Version 26 adds an optional `marks` on text items (D131): character ranges, in order, with their own `bold`, `italic`, `color` or `back` (highlight). The renderer measures and wraps each part in its own style. `src/ui/text-editor.ts` is the box she types in, a `contenteditable`, because a textarea shows one style only.
 - Version 27 adds `tex: true` on text items (D133): `text` is then LaTeX, and the box is as large as the equation. `src/render/equation-engine.ts` is the only file that imports MathJax. It turns LaTeX into outlines, and `src/render/equation.ts` loads it with the first equation, keeps the results and draws them on the canvas and in SVG. `src/ui/equation.ts` is the window to type in. Whatever draws a picture waits in `FontStore.whenReady`.
+- Version 29 adds the paper `night` (D137). Items are unchanged: `Editor.inkAt` picks the color when something is drawn.
 - Handwritten sums save nothing new on the board (D132). `src/model/sum-match.ts` reads a line of strokes by comparing shapes, `src/model/pen-sums.ts` picks the strokes that can be a sum and works it out with `formula.ts`, and `src/ui/pen-sums.ts` has the offer. The samples are in `src/assets/sums/`. The ones learned from her stay on the device (`src/platform/sum-samples.ts`). Numbers in tables use the same samples (`src/ui/hand-signs.ts`).
 - Corrected words are kept outside the board too (D136): `src/model/corrections.ts` finds what was changed and applies it to the next reading, and `src/platform/word-corrections.ts` stores it.
 - `assets\<sha256>.<png|jpg|gif|webp>`: pasted and dropped pictures, and link cards' preview pictures (`preview`). An image item stores only this name (`src`), so the board file, autosaves and the 60 backups stay small. Names are the SHA-256 of the bytes, so the same picture is stored once, and both TypeScript (`ASSET_NAME_RE`) and Rust (`valid_asset_name`) accept nothing but `hex.ext`, so a name can never leave the folder. Bytes cross the IPC bridge raw (Tauri `InvokeBody::Raw` / `ipc::Response`), not as base64. Pictures over 4096 px on a side are scaled down on paste; other types (BMP and the like) are converted to PNG. Unused pictures remain until a storage review confirms removal (D70).
@@ -202,6 +206,7 @@ Before a desktop close or an update, check all pending boards, the tab list and 
 
 ## Drawing and practice
 
+- Dark mode (D137): `src/ui/theme.ts` sets `data-theme="dark"` on `<html>`, and `public/theme.js` does it before the first paint. The shared colors have dark values at the top of `styles.css`; `scripts/dark-css.ts` writes the rest while building. What lies on the board follows the paper instead: `data-paper="night"` and `--board`, set by `WhiteyUI.followPaper`.
 - `src/ui/mainMenu.ts` generates grouped commands and search results from the same actions. The app routes menu and Help actions to the same tools.
 - `src/model/academy*.ts` defines lesson paths, progress validation and transfer to ordinary ink. `src/platform/academy.ts` keeps device-local progress. The Academy dialog owns its temporary ink and demonstrations.
 - `src/model/aids.ts` projects pressure samples and reflects strokes in board space. The input controller snapshots the ruler at pen down. `src/ui/aids.ts` projects the handles through the current camera. The board renderer applies guided fading only in its interactive pass.

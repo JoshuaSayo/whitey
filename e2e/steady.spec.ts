@@ -162,6 +162,7 @@ test("Preferences > General: both sliders, a pad to try them, and Reset puts the
   await expect.poll(async () => (await settings(page)).steady).toEqual({ pen: 7, highlighter: 4 });
 
   // drawing on the pad leaves the board alone
+  await card.locator("canvas[data-steady-pad]").scrollIntoViewIfNeeded();
   const pad = (await card.locator("canvas[data-steady-pad]").boundingBox())!;
   await expect(card.locator(".steady-pad-hint")).toBeVisible();
   await page.mouse.move(pad.x + 30, pad.y + 60);

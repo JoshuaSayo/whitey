@@ -1,7 +1,7 @@
 import { handLabel } from "../model/sketch";
 import { referencedAssets } from "../model/assets";
 import { frameMembers, isBoardFrame } from "../model/board-frames";
-import { forOutput } from "../model/types";
+import { forOutput, type Item } from "../model/types";
 // The Export dialog: pick what to export (whole board, selection, or what's on
 // screen), the format (PNG, JPG, SVG, PDF), the size and the background, with a
 // live preview, like the download panel in Canva.
@@ -28,6 +28,7 @@ import {
 import { imageTarget } from "../platform/clipboard";
 import type { Platform } from "../platform/platform";
 import { backgroundColor, exportBytes, outputBounds } from "../render/export";
+import { inkFor, isDark } from "../model/night";
 import { paperColor, type Renderer } from "../render/renderer";
 import { ICONS } from "./icons";
 import { previewCanvas } from "./preview";
@@ -139,6 +140,10 @@ export function openExportDialog(d: ExportDeps, asImage = false): void {
     actions.append(go);
 
     const region = () => exportRegion(items, opts.area, selection, screen, it => outputBounds(d.renderer, it));
+    // Light ink from Night paper would vanish on white, so it is made dark unless she wants it as it is.
+    let keepLight = false;
+    const inked = (list: readonly Item[]) => (opts.background === "white" && isDark(paper) ? inkFor(list, "#ffffff") : list);
+    const art = (list: readonly Item[]) => (keepLight ? list : inked(list));
     const active = () => !!root.closest("dialog[open]");
 
     const render = () => {
@@ -202,6 +207,11 @@ export function openExportDialog(d: ExportDeps, asImage = false): void {
         ),
       );
 
+      if (r && inked(r.items) !== r.items) {
+        controls.append(segmented<string>("Light ink", [{ value: "dark", text: "Make it dark" }, { value: "keep", text: "Keep it light" }],
+          keepLight ? "keep" : "dark", (v) => ((keepLight = v === "keep"), render())));
+      }
+
       previewBox.replaceChildren();
       const background = backgroundColor(opts.background, opts.format, paper);
       previewBox.classList.toggle("checker", background === null);
@@ -214,7 +224,7 @@ export function openExportDialog(d: ExportDeps, asImage = false): void {
         go.textContent = "Export";
         return;
       }
-      previewBox.append(previewCanvas(d.renderer, r.items, 440, 200, background, r.bbox));
+      previewBox.append(previewCanvas(d.renderer, art(r.items), 440, 200, background, r.bbox));
       const size = exportPixelSize(r.bbox, opts.scale, limits);
       if (opts.format === "svg") info.textContent = r.items.some(i => i.type==="pose" || i.panelId || (i.type === "image" && i.crop))
         ? "References and masked artwork are embedded as rendered images." : "Vector file: stays sharp at any size.";
@@ -248,7 +258,7 @@ export function openExportDialog(d: ExportDeps, asImage = false): void {
           assets: d.assets,
           fonts: d.fonts,
           androidShare: send && mobile,
-          items: r.items,
+          items: art(r.items),
           bbox: r.bbox,
           format: opts.format,
           w: size.w,

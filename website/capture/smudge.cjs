@@ -38,7 +38,7 @@ const bands = [[228, L, R], [320, L, 356], [320, 424, 703], [320, 781, R], [412,
     await page.addInitScript(doc => {
       localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
       localStorage.setItem("whitey.workspace", JSON.stringify(doc));
-    }, { format: "whitey", version: 28, items: [...items, ...bands], look: { pattern: "dots", paper: "cream" }, view: { x: 0, y: 0, zoom: 1 }, meta: {} });
+    }, { format: "whitey", version: 29, items: [...items, ...bands], look: { pattern: "dots", paper: "cream" }, view: { x: 0, y: 0, zoom: 1 }, meta: {} });
     await page.goto("http://whitey.test");
     await page.waitForFunction(() => window.whitey?.editor.items.length);
     const fill = async (color, x, y) => {

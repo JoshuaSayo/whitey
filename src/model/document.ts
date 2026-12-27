@@ -120,6 +120,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   26: (doc) => ({ ...doc, version: 27 }),
   // 27 → 28 only added smudges. Existing drawings and pictures are unchanged.
   27: (doc) => ({ ...doc, version: 28 }),
+  // 28 → 29 only added Night paper. Existing boards keep their paper.
+  28: (doc) => ({ ...doc, version: 29 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -135,7 +137,7 @@ export function sanitizeOpacity(raw: unknown): number | undefined {
 }
 
 export const PATTERNS: readonly Pattern[] = ["dots", "grid", "lines", "plain"];
-export const PAPER_COLORS: readonly PaperColor[] = ["cream", "white", "blush", "mint", "sky"];
+export const PAPER_COLORS: readonly PaperColor[] = ["cream", "white", "blush", "mint", "sky", "night"];
 
 /** A valid board look, or undefined for the default (dotted cream paper) or anything unreadable. */
 export function sanitizeLook(raw: any): BoardLook | undefined {

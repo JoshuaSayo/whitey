@@ -1,5 +1,14 @@
 # Testing
 
+## Dark mode and Night paper · 2026-12-27
+
+- `src/model/night.test.ts` and `src/editor/editor-colors.test.ts` cover which colors change on Night, ink over notes, pictures and painted shapes, and the single undo step. `src/ui/dark-css.test.ts` covers the dark styles made by the build. `e2e/dark-mode.spec.ts` covers the rest in the app: the setting after a restart and before the app has loaded, following the device, the three answers of the warning in both directions, pasted dark ink, new boards and all templates, the highlighter, SVG exports on white, paper and see-through, and a phone size.
+- **Every screen by eye and by measurement in Chromium on Linux:** about 85 menus, panels and windows, with dark menus on Night and cream at 1280 × 800, on Night at 390 × 844, and light menus on Night. A script measured the contrast of all text and icons and looked for bright areas. Found and fixed: the dimming behind windows turned pale, dark ink on dark practice pads, small previews of dark ink on dark tiles, faint brown switches and hidden toolbar dots. Left, and the same in light mode: icons in three purple buttons with a contrast of 1.5 to 2.9.
+- **By eye:** PNG on white and paper, and Frames to PDF with light ink made dark and kept.
+- **Speed in Chromium on Linux,** without a graphics card, zooming over 900 lines with 100 highlights: 23 ms per frame on Night, 26 ms on cream.
+- In the Linux container: typecheck, 1,012 unit tests, 637 browser tests, the Rust format check, clippy and the Rust tests passed. One browser test failed in the full run, because the new setting moved a pad below the edge of the window. It passed after the test scrolls to it.
+- **Not tested yet:** the title bar and the first moment of starting on Windows, the bars and start screen on Android, and a real pen or finger. Android's code is only compiled by CI.
+
 ## Whitey 0.2.22 · Learning from corrections · 2026-12-27
 
 - `src/model/corrections.test.ts` covers which words are remembered, filled in, only offered and forgotten. `src/model/pen-sums.test.ts` and `pen-cells.test.ts` cover reading plain numbers, learning from a corrected one for tables and sums, and the order of the two readers. `e2e/pen-cells.spec.ts` and `e2e/ink-text.spec.ts` do the same in the app with a mouse and a stand-in for the device's reader, and use the Forget button.

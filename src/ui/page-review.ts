@@ -3,6 +3,7 @@ import { fitView } from "../editor/camera";
 import { referencedAssets } from "../model/assets";
 import { exportFileName, exportPixelSize } from "../model/export";
 import { framePages, type FramePage } from "../model/frame-pages";
+import { inkFor, isDark } from "../model/night";
 import { buildPagePdf, pdfPageSize, type PdfPage } from "../model/pdf";
 import { canvasBytes, outputBounds, rasterize } from "../render/export";
 import { visibleText } from "../render/text-layer";
@@ -174,6 +175,13 @@ export class PageReview {
         '<option value="2">Fine · 2×</option><option value="1">Smaller · 1×</option><option value="3">Print · 3×</option>';
       if (saved) quality.value = saved.quality;
       options.append(toggle, quality);
+      // Pages are white, so light ink from Night paper is made dark unless she wants it as it is.
+      const night = isDark(ed.paper);
+      const lightInk = document.createElement("select");
+      lightInk.setAttribute("aria-label", "Light ink");
+      lightInk.innerHTML = '<option value="dark">Light ink made dark</option><option value="keep">Light ink kept</option>';
+      const art = (p: FramePage) => (night && lightInk.value === "dark" ? inkFor(p.items, "#ffffff") : p.items);
+      if (night && pages.some((p) => art(p) !== p.items)) options.append(lightInk);
       const cancel = action("Cancel", close);
       cancel.className = "secondary";
       const save = action("Save PDF", () => void run());
@@ -217,7 +225,7 @@ export class PageReview {
                 if (!current()) return;
                 if (!(await assets.preview(referencedAssets(page.items), current))) throw Error();
                 await fonts?.whenReady(page.items);
-                if (current()) el.replaceChildren(previewCanvas(renderer, page.items, 88, 66, "white", page.box));
+                if (current()) el.replaceChildren(previewCanvas(renderer, art(page), 88, 66, "#ffffff", page.box));
               })
               .catch(() => {
                 if (current()) el.textContent = "Unavailable";
@@ -353,7 +361,7 @@ export class PageReview {
               platform.mobile ? { maxSide: 3000, maxArea: 5500000 } : { maxSide: 5400, maxArea: 14000000 },
             );
             const jpeg = await canvasBytes(
-              rasterize(renderer, p.items, p.box, size.w, size.h, "#fff"),
+              rasterize(renderer, art(p), p.box, size.w, size.h, "#ffffff"),
               "image/jpeg",
               0.94,
             );

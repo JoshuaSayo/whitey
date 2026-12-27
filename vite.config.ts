@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { defineConfig } from "vite";
+import { darkCss } from "./scripts/dark-css.ts";
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
@@ -22,6 +23,7 @@ export default defineConfig({
       });
     },
   }],
+  css: { postcss: { plugins: [darkCss] } },
   clearScreen: false,
   server: { port: 1420, strictPort: true },
   envPrefix: ["VITE_", "TAURI_ENV_"],

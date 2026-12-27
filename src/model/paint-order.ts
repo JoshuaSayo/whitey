@@ -1,4 +1,4 @@
-// The order to paint a board in where see-through paint can't be multiplied (Android). Pure.
+// The order to paint a board in where see-through paint can't be multiplied (Android, and Night paper). Pure.
 
 import { builtinBrush } from "./brushes";
 import { bboxIntersects } from "./geometry";

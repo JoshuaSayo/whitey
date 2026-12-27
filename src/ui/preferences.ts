@@ -16,7 +16,7 @@ import {
   type KeyGroup,
   type KeyOverrides,
 } from "../model/keybinds";
-import { AUTOSAVE_CHOICES, BACKUP_CHOICES, DEFAULT_AUTOSAVE, DEFAULT_BACKUP_MINUTES, WHEEL_CHOICES, type AutosaveMode, type BackupMinutes, type WheelMode } from "../model/prefs";
+import { AUTOSAVE_CHOICES, BACKUP_CHOICES, DEFAULT_AUTOSAVE, DEFAULT_BACKUP_MINUTES, THEME_CHOICES, WHEEL_CHOICES, type AutosaveMode, type BackupMinutes, type ThemeMode, type WheelMode } from "../model/prefs";
 import {
   DEFAULT_HIGHLIGHTER_COLOR,
   DEFAULT_NOTE_COLOR,
@@ -103,6 +103,9 @@ export interface PrefsHooks {
   /** Show "Save your progress first?" before every new board, not only when something is unsaved. */
   askNewBoard(): boolean;
   setAskNewBoard(on: boolean): void;
+  /** Light, dark, or the same as the device. */
+  theme(): ThemeMode;
+  setTheme(m: ThemeMode): void;
   /** What the mouse wheel does on the board (Ctrl+wheel does the other). */
   wheel(): WheelMode;
   setWheel(m: WheelMode): void;
@@ -266,7 +269,7 @@ export function buildPreferences(root: HTMLElement, close: () => void, hooks: Pr
 // ------------------------------------------------------------------ general
 
 function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection) => void): void {
-  pane.append(el("h3", "", "General"));
+  pane.append(el("h3", "", "General"), themeCard(hooks));
   // Drawing: how the pen feels.
   const draw = el("div", "pref-card");
   draw.dataset.prefCard = "drawing";
@@ -1354,6 +1357,30 @@ interface Clash {
   combo: string;
   other: string;
   canSwap: boolean;
+}
+
+/** Light, dark, or the same as the device. */
+function themeCard(hooks: PrefsHooks): HTMLElement {
+  const card = el("div", "pref-card");
+  card.dataset.prefCard = "theme";
+  card.append(el("div", "pref-label", "Light or dark"));
+  const seg = el("div", "pref-seg");
+  seg.setAttribute("role", "radiogroup");
+  seg.setAttribute("aria-label", "Light or dark");
+  for (const c of THEME_CHOICES) {
+    const b = el("button", "", c.label);
+    b.type = "button";
+    b.setAttribute("role", "radio");
+    b.dataset.pref = `theme-${c.id}`;
+    b.setAttribute("aria-checked", String(c.id === hooks.theme()));
+    b.addEventListener("click", () => {
+      hooks.setTheme(c.id);
+      for (const o of seg.children) o.setAttribute("aria-checked", String(o === b));
+    });
+    seg.append(b);
+  }
+  card.append(seg, el("div", "pref-hint", "For the toolbar, menus and windows. In dark mode, new boards start on Night paper. Boards you already have keep their paper: change it under Board background."));
+  return card;
 }
 
 /** Mouse wheel: scroll the board up and down, or zoom. Ctrl+wheel does the other one. */

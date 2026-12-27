@@ -40,7 +40,7 @@ export class Equations {
     if (this.ed.readOnly) return;
     const ed = this.ed;
     this.open("", "Add equation", (tex) => {
-      const t = this.renderer.fitText({ id: newId("t"), type: "text", x: at.x, y: at.y, w: 1, h: 1, text: tex, tex: true, color: ed.color, fontSize: NEW_PX / ed.view.zoom });
+      const t = this.renderer.fitText({ id: newId("t"), type: "text", x: at.x, y: at.y, w: 1, h: 1, text: tex, tex: true, color: ed.inkAt(at), fontSize: NEW_PX / ed.view.zoom });
       this.ui.pickSelect(ed.lassoRect);
       ed.commit([...ed.items, captureInPanel(ed.interactionItems, { ...t, x: at.x - t.w / 2, y: at.y - t.h / 2 }, at)], "Add equation", [t.id]);
       ed.revealItems([t.id]);

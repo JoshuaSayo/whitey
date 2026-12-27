@@ -487,7 +487,7 @@ export function openComics(d: StudioDeps, board: string, page: Page, showFolder 
           message.textContent = "Restore missing pictures or fonts before saving.";
           return;
         }
-        entry.thumb = thumbnailDataUrl(d.renderer, items, 180, 105, "#fff");
+        entry.thumb = thumbnailDataUrl(d.renderer, items, 180, 105, d.editor.paper);
         await shelf.save(entry);
         list.unshift(entry);
         name.value = search.value = filter.value = "";

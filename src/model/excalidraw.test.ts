@@ -35,6 +35,10 @@ describe("an Excalidraw drawing", () => {
     expect(items.filter((i) => i.type === "image")).toHaveLength(2);
     expect(items.find((i) => i.type === "text")).toMatchObject({ text: "To the station", link: "https://example.com/" });
   });
+  it("a dark drawing opens on Night paper", () => {
+    const doc = { type: "excalidraw", elements: [], appState: { viewBackgroundColor: "#121212" } };
+    expect(read(doc).look?.paper).toBe("night");
+  });
   it("counts what it had to leave out", () => {
     expect(lost).toEqual({ pictures: 1, unknown: 1 });
     expect(describeLost(lost)).toHaveLength(2);

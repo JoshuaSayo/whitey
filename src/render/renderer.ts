@@ -1,4 +1,4 @@
-import { drawBrush, drawKept, forgetBrushPictures, MULTIPLY, paintOrder, setBrushTips } from "./brush";
+import { drawBrush, drawKept, forgetBrushPictures, paintBlend, paintOrder, setBrushTips } from "./brush";
 import { cutBox } from "../model/cut";
 import { shapeVertices } from "../model/geometry";
 import { inkedBBox, handDrawn, type HandDrawn } from "../model/hand-drawn";
@@ -27,6 +27,9 @@ import { isTextProbe } from "./text-probe";
 import { equationOf, paintEquation } from "./equation";
 import type { AssetStore } from "../editor/assets";
 import type { Editor } from "../editor/editor";
+import { drawOn, labelInk, labelPaper, onNight } from "./on-paper";
+import { PAPER_VALUES } from "../model/night";
+import { rgbToHex } from "../model/palettes";
 import { dashPattern, dashRuns } from "../model/dash";
 import { noteColorValue } from "../model/document";
 import { CLASSIC_STACK, fontStack, isFontFile } from "../model/fonts";
@@ -39,25 +42,20 @@ import { bboxIntersects, inflate, itemBBox, itemRotation, itemsBBox, isEmptyBBox
 import { CARD_TEXT_H, CARD_W, linkKind, siteName } from "../model/links";
 import type { BBox, BoardLook, ImageItem, Item, LinkItem, NoteItem, PaperColor, Pattern, ShapeItem, StrokeItem, TableItem, TextItem, Vec, View } from "../model/types";
 
-export const PAPER = "#f8f5ef";
-/** Paper colors for Menu > Board background. Cream is the paper Whitey always had. */
-export const PAPERS: { id: PaperColor; value: string; name: string }[] = [
-  { id: "cream", value: PAPER, name: "Cream" },
-  { id: "white", value: "#ffffff", name: "White" },
-  { id: "blush", value: "#fbefee", name: "Blush" },
-  { id: "mint", value: "#edf6ef", name: "Mint" },
-  { id: "sky", value: "#edf3fb", name: "Sky" },
-];
+export const PAPER = PAPER_VALUES.cream;
+/** Paper names for Menu > Board background. Cream is the paper Whitey always had. */
+export const PAPER_NAMES: Record<PaperColor, string> = { cream: "Cream", white: "White", blush: "Blush", mint: "Mint", sky: "Sky", night: "Night" };
 export const PATTERN_NAMES: Record<Pattern, string> = { dots: "Dots", grid: "Grid", lines: "Lines", plain: "Plain" };
 export function paperColor(look: BoardLook): string {
-  return PAPERS.find((p) => p.id === look.paper)?.value ?? PAPER;
+  return PAPER_VALUES[look.paper];
 }
-const GRID_DOT = "rgba(120, 104, 84, 0.22)";
+/** The pattern on the paper: light papers, then Night. */
+const GRID_DOT = ["rgba(120, 104, 84, 0.22)", "rgba(214, 204, 232, 0.17)"];
 const PAPER_SHADOW = "rgba(70, 50, 20, 0.16)";
 /** How far a note's shadow reaches past the note, in board units. */
 const SHADOW_PAD = 16;
-const GRID_LINE = "rgba(120, 104, 84, 0.13)";
-const RULED_LINE = "rgba(80, 120, 180, 0.2)";
+const GRID_LINE = ["rgba(120, 104, 84, 0.13)", "rgba(214, 204, 232, 0.09)"];
+const RULED_LINE = ["rgba(80, 120, 180, 0.2)", "rgba(138, 170, 224, 0.2)"];
 /** Highlighter ink: see-through, and multiplied so dark ink under it stays dark. */
 export const HIGHLIGHT_ALPHA = 0.4;
 /** Pink, like the alignment guides in design tools. */
@@ -361,7 +359,7 @@ export class Renderer {
   private dots?: { key: string; path: Path2D };
   private shadows = new Map<string, HTMLCanvasElement>();
   private badge?: { key: number; image: HTMLCanvasElement };
-  private branches?: { scene: readonly Item[]; lines: ReturnType<typeof mapLinks> };
+  private branches?: { scene: readonly Item[]; night: boolean; lines: ReturnType<typeof mapLinks> };
   private mainDirty = true;
   private overlayDirty = true;
   private raf = 0;
@@ -496,6 +494,7 @@ export class Renderer {
   }
 
   private renderMain(ctx = this.mainCtx, show?: (it: Item) => boolean, paper = true): void {
+    drawOn(paperColor(this.editor.look));
     sharp = 0;
     const e = this.editor;
     const v = e.view;
@@ -570,7 +569,7 @@ export class Renderer {
     const step = spacing * v.zoom;
     const offX = -((v.x * v.zoom) % step);
     const offY = -((v.y * v.zoom) % step);
-    ctx.strokeStyle = both ? GRID_LINE : RULED_LINE;
+    ctx.strokeStyle = (both ? GRID_LINE : RULED_LINE)[+onNight()];
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let y = offY; y < h + step; y += step) {
@@ -610,7 +609,7 @@ export class Renderer {
       this.dots = { key, path };
     }
     ctx.save();
-    ctx.fillStyle = GRID_DOT;
+    ctx.fillStyle = GRID_DOT[+onNight()];
     ctx.translate(offX, offY);
     ctx.fill(this.dots.path);
     ctx.restore();
@@ -672,6 +671,29 @@ export class Renderer {
     }
   }
 
+  private readonly tones = new Map<string, string | undefined>();
+  /** A picture's color overall, or undefined when it is mostly see-through or not loaded. */
+  toneOf(im: ImageItem): string | undefined {
+    if (this.tones.has(im.src)) return this.tones.get(im.src);
+    const bmp = this.assets.bitmap(im.src);
+    if (!bmp) return undefined;
+    const side = 8;
+    const c = document.createElement("canvas");
+    c.width = c.height = side;
+    const ctx = c.getContext("2d", { willReadFrequently: true })!;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bmp, 0, 0, side, side);
+    const { data } = ctx.getImageData(0, 0, side, side);
+    const sum = [0, 0, 0, 0];
+    for (let i = 0; i < data.length; i += 4) {
+      for (let k = 0; k < 3; k++) sum[k] += data[i + k] * data[i + 3];
+      sum[3] += data[i + 3];
+    }
+    const tone = sum[3] / (side * side) < 128 ? undefined : rgbToHex({ r: sum[0] / sum[3], g: sum[1] / sum[3], b: sum[2] / sum[3] });
+    this.tones.set(im.src, tone);
+    return tone;
+  }
+
   private drawImage(ctx: CanvasRenderingContext2D, im: ImageItem): void {
     const side = Math.max(im.w / (im.crop?.w ?? 1), im.h / (im.crop?.h ?? 1));
     const bmp = this.wet.get(im.id) ?? this.assets.bitmap(im.src, ctx === this.mainCtx ? side * this.editor.view.zoom * this.dpr : 0);
@@ -706,7 +728,7 @@ export class Renderer {
     ctx.strokeRect(im.x, im.y, im.w, im.h);
     if (missing) {
       const fs = Math.max(4, Math.min(im.h * 0.12, im.w / 10));
-      ctx.fillStyle = "rgba(160, 50, 70, 0.8)";
+      ctx.fillStyle = onNight() ? "#f2a3ae" : "rgba(160, 50, 70, 0.8)";
       ctx.font = `${fs}px ${TEXT_FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -932,9 +954,10 @@ export class Renderer {
 
   /**
    * Draw items onto any canvas whose transform is already set, at `pixelScale`
-   * device pixels per board unit (exports and previews).
+   * device pixels per board unit (exports and previews). `paper` is what they are drawn on, when it isn't this board's.
    */
-  drawItemsAt(ctx: CanvasRenderingContext2D, items: readonly Item[], pixelScale: number, translationSource?: readonly Item[]): void {
+  drawItemsAt(ctx: CanvasRenderingContext2D, items: readonly Item[], pixelScale: number, translationSource?: readonly Item[], paper = paperColor(this.editor.look)): void {
+    drawOn(paper);
     this.exportScale = pixelScale;
     try {
       this.drawBranches(ctx, items);
@@ -962,8 +985,9 @@ export class Renderer {
    * holds up the app. Use a canvas made for reading, so each step's time is real.
    * False when `pause` says to stop.
    */
-  async drawItemsInSteps(ctx: CanvasRenderingContext2D, items: readonly Item[], pixelScale: number, pause: () => Promise<boolean>): Promise<boolean> {
+  async drawItemsInSteps(ctx: CanvasRenderingContext2D, items: readonly Item[], pixelScale: number, pause: () => Promise<boolean>, paper: string): Promise<boolean> {
     const step = (draw: () => void) => {
+      drawOn(paper);
       this.exportScale = pixelScale;
       try {
         draw();
@@ -972,7 +996,8 @@ export class Renderer {
       }
     };
     step(() => this.drawBranches(ctx, items));
-    const order = paintOrder(items).filter((it) => !isHidden(it));
+    let order: Item[] = [];
+    step(() => (order = paintOrder(items).filter((it) => !isHidden(it))));
     let many = 4;
     for (let at = 0; at < order.length; ) {
       if (!(await pause())) return false;
@@ -991,7 +1016,8 @@ export class Renderer {
 
   private drawBranches(ctx: CanvasRenderingContext2D, items: readonly Item[]): void {
     ctx.save();
-    if (this.branches?.scene !== items) this.branches = { scene: items, lines: mapLinks(items) };
+    const night = onNight();
+    if (this.branches?.scene !== items || this.branches.night !== night) this.branches = { scene: items, night, lines: mapLinks(items, night) };
     for (const { d, color, width } of this.branches.lines) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
@@ -1134,6 +1160,7 @@ export class Renderer {
   private renderOverlay(): void {
     const ctx = this.overlayCtx;
     const e = this.editor;
+    drawOn(paperColor(e.look));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.overlay.width, this.overlay.height);
     const live = e.live;
@@ -1392,6 +1419,7 @@ export class Renderer {
 
   /** Draw items scaled to fit a small canvas (Layers panel previews). */
   drawThumbnail(canvas: HTMLCanvasElement, items: readonly Item[], cssW: number, cssH: number): void {
+    drawOn(paperColor(this.editor.look));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(cssW * dpr)) canvas.width = Math.round(cssW * dpr);
     if (canvas.height !== Math.round(cssH * dpr)) canvas.height = Math.round(cssH * dpr);
@@ -1547,7 +1575,7 @@ export function drawStroke(ctx: CanvasRenderingContext2D, s: StrokeItem, path: P
   }
   ctx.save();
   ctx.globalAlpha = HIGHLIGHT_ALPHA;
-  ctx.globalCompositeOperation = MULTIPLY;
+  ctx.globalCompositeOperation = paintBlend();
   ctx.fill(path);
   ctx.restore();
 }
@@ -1757,7 +1785,7 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
     roundRect(ctx,x,y,w,h,Math.min(12,w/2,h/2));
     ctx.stroke();
     ctx.clip();
-    ctx.fillStyle = "#fffdf9";
+    ctx.fillStyle = labelPaper();
     ctx.fillRect(x,y,w,bar);
     ctx.fillStyle = s.color;
     ctx.globalAlpha *= 0.17;
@@ -1766,7 +1794,7 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
     ctx.fillRect(x+10,y+9,4,14);
     ctx.font = "bold 16px sans-serif";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#352e49";
+    ctx.fillStyle = labelInk();
     if (w>34) ctx.fillText(s.frame,x+22,y+bar/2, w-34);
     ctx.restore();
     return;
@@ -1806,11 +1834,11 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
       const w = box.maxX - box.minX, h = box.maxY - box.minY;
       ctx.beginPath();
       roundRect(ctx, box.minX, box.minY, w, h, h / 2);
-      ctx.fillStyle = "#fffdf8";
+      ctx.fillStyle = labelPaper();
       ctx.fill();
       ctx.lineWidth = 1.3;
       ctx.stroke();
-      ctx.fillStyle = "#302c46";
+      ctx.fillStyle = labelInk();
       ctx.font = labelFont(s, path.fontSize);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";

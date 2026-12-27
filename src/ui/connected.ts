@@ -8,7 +8,7 @@ import { itemBBox } from "../model/geometry";
 import type { InkEntry } from "../model/ink";
 import { viewForSpot } from "../model/spots";
 import type { TabList } from "../model/tabs";
-import { isHidden, type Item, type View } from "../model/types";
+import { isHidden, type BoardLook, type Item, type View } from "../model/types";
 import type { Renderer } from "../render/renderer";
 import type { WhiteyUI } from "./ui";
 import { ICONS } from "./icons";
@@ -24,7 +24,7 @@ export interface BoardAccess {
   activate(id: string): Promise<void>;
   reopen(id: string): Promise<void>;
   readings(): InkEntry[];
-  load(id: string): Promise<Source>;
+  load(id: string): Promise<Source & { look: BoardLook }>;
 }
 type ReturnPoint = { board: string; view: View; tool: Tool };
 

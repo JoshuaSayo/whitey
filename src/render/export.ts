@@ -1,5 +1,7 @@
 import { canvasBlob } from "./canvas-blob";
 import { builtinBrush } from "../model/brushes";
+import { writingOnTop } from "../model/paint-order";
+import { drawOn, labelInk, labelPaper, onNight } from "./on-paper";
 import { labelFont, measuredLabel } from "./shape-label";
 import { handDrawn, inkedBBox } from "../model/hand-drawn";
 import { visibleText } from "./text-layer";
@@ -56,7 +58,7 @@ export function rasterize(renderer: Renderer, items: readonly Item[], bbox: BBox
   }
   const k = w / Math.max(1, bbox.maxX - bbox.minX);
   ctx.setTransform(k, 0, 0, k, -bbox.minX * k, -bbox.minY * k);
-  renderer.drawItemsAt(ctx, items, k);
+  renderer.drawItemsAt(ctx, items, k, undefined, background ?? undefined);
   return canvas;
 }
 
@@ -92,7 +94,7 @@ function needsBaking(i: Item) {
 
 // An SVG clipPath would ship the complete source photo and hidden ink.
 // Embed only visible pixels for protected items, keeping other items vector.
-async function bakeMasks(job: ExportJob) {
+async function bakeMasks(job: ExportJob, paper: string) {
   const images = new Map<Item, string>();
   let total = 0;
   for (const it of job.items) {
@@ -112,11 +114,11 @@ async function bakeMasks(job: ExportJob) {
     const ctx = checkedSurface(canvas);
     const sx = width / w, sy = height / h;
     ctx.setTransform(sx, 0, 0, sy, -box.minX * sx, -box.minY * sy);
-    job.renderer.drawItemsAt(ctx, [it], k);
+    job.renderer.drawItemsAt(ctx, [it], k, undefined, paper);
     const bytes = await canvasBytes(canvas, "image/png");
     total += bytes.length;
     if (total > 48*1024*1024) throw Error("Try a smaller selection or PNG instead.");
-    const blend = it.type === "stroke" && builtinBrush(it.brush)?.multiply ? ' style="mix-blend-mode:multiply"' : "";
+    const blend = it.type === "stroke" && builtinBrush(it.brush)?.multiply ? BLEND() : "";
     images.set(it, `<image${blend} x="${num(box.minX)}" y="${num(box.minY)}" width="${num(w)}" height="${num(h)}" preserveAspectRatio="none" href="data:image/png;base64,${toBase64(bytes)}"/>`);
   }
   return images;
@@ -160,13 +162,17 @@ export async function exportBytes(job: ExportJob): Promise<Uint8Array> {
       return buildPdf({ jpeg, width: job.w, height: job.h }, page, undefined, { runs, bbox: job.bbox });
     }
     case "svg": {
-      const baked = await bakeMasks(job);
+      const paper = bg ?? job.paper ?? PAPER;
+      const baked = await bakeMasks(job, paper);
       const { assets } = await job.assets.exportAssets(referencedAssets(job.items.filter(i => !needsBaking(i))));
       const fontCss = (await job.fonts?.embedCss(job.items)) ?? "";
-      return new TextEncoder().encode(buildSvg(job.items, job.bbox, bg, assets, fontCss, baked));
+      return new TextEncoder().encode(buildSvg(job.items, job.bbox, bg, assets, fontCss, baked, paper));
     }
   }
 }
+
+/** Paint that lets what is under it show through. */
+const BLEND = () => (onNight() ? "" : ' style="mix-blend-mode:multiply"');
 
 // ----- SVG --------------------------------------------------------------------
 
@@ -196,7 +202,7 @@ function strokeSvg(s: StrokeItem): string {
   const d = strokeOutlines(s, true).map(outlineSvg).join("");
   if (!d) return "";
   return s.highlight
-    ? `<path d="${d}" fill="${esc(s.color)}" fill-opacity="${HIGHLIGHT_ALPHA}" style="mix-blend-mode:multiply"/>`
+    ? `<path d="${d}" fill="${esc(s.color)}" fill-opacity="${HIGHLIGHT_ALPHA}"${BLEND()}/>`
     : `<path d="${d}" fill="${esc(s.color)}"${see}/>`;
 }
 
@@ -221,7 +227,7 @@ function shapeSvg(s: ShapeItem): string {
     const len=Math.min(w-34,ctx.measureText(s.frame).width);
     return `<g transform="translate(${minX} ${minY})"><rect width="${w}" height="${h}" rx="12" fill="none" stroke="${color}" stroke-width="2"/>` +
       `<rect width="${w}" height="${bar}" rx="10" fill="${color}" opacity=".17"/><rect x="10" y="9" width="4" height="14" fill="${color}"/>` +
-      (len>0 ? `<text x="22" y="${bar/2}" font-size="16" font-weight="bold" font-family="sans-serif" fill="#352e49" dominant-baseline="central" textLength="${len}" lengthAdjust="spacingAndGlyphs">${esc(s.frame)}</text>` : "") + "</g>";
+      (len>0 ? `<text x="22" y="${bar/2}" font-size="16" font-weight="bold" font-family="sans-serif" fill="${labelInk()}" dominant-baseline="central" textLength="${len}" lengthAdjust="spacingAndGlyphs">${esc(s.frame)}</text>` : "") + "</g>";
   }
   const dash = shapeDash(s);
   const see = s.opacity !== undefined && s.opacity < 1 ? ` opacity="${num(s.opacity)}"` : "";
@@ -242,8 +248,8 @@ function shapeSvg(s: ShapeItem): string {
       const ctx = measureCtx();
       ctx.font = labelFont(s, path.fontSize);
       const len = Math.min(w - path.fontSize, ctx.measureText(s.connector.label).width);
-      parts.push(`<g${see}><rect x="${num(b.minX)}" y="${num(b.minY)}" width="${num(w)}" height="${num(h)}" rx="${num(h/2)}" fill="#fffdf8" stroke="${esc(s.color)}" stroke-width="1.3"/>` +
-        `<text x="${num(b.minX + w/2)}" y="${num(b.minY + h/2)}" text-anchor="middle" dominant-baseline="central" ${labelAttrs(s, path.fontSize)} fill="#302c46" textLength="${num(len)}" lengthAdjust="spacingAndGlyphs">${esc(s.connector.label)}</text></g>`);
+      parts.push(`<g${see}><rect x="${num(b.minX)}" y="${num(b.minY)}" width="${num(w)}" height="${num(h)}" rx="${num(h/2)}" fill="${labelPaper()}" stroke="${esc(s.color)}" stroke-width="1.3"/>` +
+        `<text x="${num(b.minX + w/2)}" y="${num(b.minY + h/2)}" text-anchor="middle" dominant-baseline="central" ${labelAttrs(s, path.fontSize)} fill="${labelInk()}" textLength="${num(len)}" lengthAdjust="spacingAndGlyphs">${esc(s.connector.label)}</text></g>`);
     }
     return parts.join("");
   }
@@ -450,15 +456,16 @@ function linkSvg(c: LinkItem, assets: Record<string, string>, clipId: string): s
  * A standalone SVG of `items` covering `bbox`, one SVG unit per board unit. Pictures are
  * embedded, and so are the text's fonts when `fontCss` holds their @font-face rules.
  */
-export function buildSvg(items: readonly Item[], bbox: BBox, background: string | null, assets: Record<string, string>, fontCss = "", baked = new Map<Item, string>()): string {
+export function buildSvg(items: readonly Item[], bbox: BBox, background: string | null, assets: Record<string, string>, fontCss = "", baked = new Map<Item, string>(), paper = background ?? PAPER): string {
+  drawOn(paper);
   const w = Math.max(1, bbox.maxX - bbox.minX);
   const h = Math.max(1, bbox.maxY - bbox.minY);
   const parts: string[] = [];
-  for (const { d, color, width } of mapLinks(items)) {
+  for (const { d, color, width } of mapLinks(items, onNight())) {
     parts.push(`<path d="${d}" stroke="${color}" stroke-width="${num(width)}" fill="none"/>`);
   }
   let clip = 0;
-  for (const it of items) {
+  for (const it of onNight() ? writingOnTop(items) : items) {
     if (!forOutput(it)) continue;
     const before = parts.length;
     if (needsBaking(it)) {

@@ -494,6 +494,26 @@ fn save_settings(cfg: State<Config>, json: String) -> Result<(), String> {
     atomic_write(&cfg.settings_path, json.as_bytes())
 }
 
+/// Give the window its theme before the page loads, so dark mode never starts with a white flash.
+#[cfg(desktop)]
+fn start_theme(window: &tauri::WebviewWindow, settings_path: &Path) {
+    use tauri::{window::Color, Theme};
+    let mode = std::fs::read_to_string(settings_path)
+        .ok()
+        .and_then(|json| serde_json::from_str::<serde_json::Value>(&json).ok())
+        .and_then(|settings| settings["theme"].as_str().map(str::to_owned));
+    let theme = match mode.as_deref() {
+        Some("dark") => Some(Theme::Dark),
+        Some("device") => None,
+        _ => Some(Theme::Light),
+    };
+    let _ = window.set_theme(theme);
+    if theme.or_else(|| window.theme().ok()) == Some(Theme::Dark) {
+        // --paper in dark mode (src/ui/styles.css).
+        let _ = window.set_background_color(Some(Color(0x1b, 0x19, 0x20, 0xff)));
+    }
+}
+
 /// Keep native Documents boards where they are. Android and the Linux Flatpak
 /// use private data and expose copies through the system file picker.
 fn data_dir(app: &tauri::App) -> PathBuf {
@@ -606,6 +626,10 @@ pub fn run() {
                 .app_config_dir()
                 .map(|d| d.join("settings.json"))
                 .unwrap_or_else(|_| PathBuf::from("settings.json"));
+            #[cfg(desktop)]
+            if let Some(window) = app.get_webview_window("main") {
+                start_theme(&window, &settings_path);
+            }
             app.manage(Config { settings_path });
             app.manage(PickedArchive::default());
             Ok(())

@@ -20,6 +20,8 @@ export interface Settings {
   boardsPanel?: { open?: boolean; expanded?: string[]; foldedTabs?: string[] };
   /** The tabs run down the left side; unset = along the top. */
   sideTabs?: boolean;
+  /** "dark" or "device"; unset = light (see src/model/prefs.ts). */
+  theme?: string;
   penControls?: import("../model/pen-controls").PenControls;
   alwaysOnTop: boolean;
   tool?: string;
@@ -261,6 +263,11 @@ export interface Platform {
   saveSettings(s: Settings): Promise<void>;
 
   setAlwaysOnTop(on: boolean): Promise<void>;
+  /** The window's own parts: the title bar, or Android's status and navigation bars. */
+  setTheme(mode: import("../model/prefs").ThemeMode): Promise<void>;
+  /** Is the device itself set to dark? */
+  deviceDark(): boolean;
+  onDeviceTheme(changed: () => void): void;
   /** Fill the whole screen (presenting) or go back to a normal window. */
   setFullscreen(on: boolean): Promise<void>;
   /** Desktop: the name in the window's title bar and the taskbar. */

@@ -333,6 +333,13 @@ export class BrowserPlatform implements Platform {
     this.onTop = on;
     document.documentElement.dataset.ontop = String(this.onTop);
   }
+  async setTheme() {}
+  deviceDark(): boolean {
+    return matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  onDeviceTheme(changed: () => void): void {
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", changed);
+  }
   async setFullscreen(on: boolean) {
     // UI tests can't enter real full screen; record the request instead.
     document.documentElement.dataset.fullscreen = String(on);

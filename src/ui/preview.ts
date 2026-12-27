@@ -104,7 +104,7 @@ export async function thumbnailInSteps(
     ctx.fillRect(0, 0, t.w, t.h);
     const k = t.w / Math.max(1, t.b.maxX - t.b.minX);
     ctx.setTransform(k, 0, 0, k, -t.b.minX * k, -t.b.minY * k);
-    if (!(await renderer.drawItemsInSteps(ctx, t.items, k, pause))) return undefined;
+    if (!(await renderer.drawItemsInSteps(ctx, t.items, k, pause, paper))) return undefined;
     return framed(canvas, W, H, paper);
   } catch {
     return null;

@@ -81,7 +81,7 @@ export function openPracticeCopy(deps: StudioDeps): void {
     let draft = traceDraft;
     let compareFirst = false;
     let lastOpacity = slider.value;
-    const pad = practicePad(root, deps, () => draft);
+    const pad = practicePad(root, deps, () => draft, editor.paper);
     guide.width = canvas.width;
     guide.height = canvas.height;
     const scale = guide.width / SHEET.width;

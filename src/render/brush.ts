@@ -5,6 +5,7 @@ import { getStroke } from "perfect-freehand";
 import { builtinBrush, nibPieces, paperSlant, rng, stampsAlong, STRIPS, stripsAlong, strokeSeed, type Grain, type Layer, type Stamp } from "../model/brushes";
 import { itemBBox } from "../model/geometry";
 import { writingOnTop } from "../model/paint-order";
+import { onNight } from "./on-paper";
 import type { BBox, Item, StrokeItem } from "../model/types";
 import { outlineToPath, toInput } from "./renderer";
 
@@ -54,10 +55,12 @@ const ANDROID = /Android/.test(navigator.userAgent);
 /**
  * How paint that lets the lines under it show through meets the board. Not multiplied on Android: on a
  * Xiaomi (Mali-G52) that punched blocks into the board in 55 of 60 pictures of a zoom, and none without it.
- * "darken" did the same. Writing under it is painted after it instead (`paintOrder`).
+ * "darken" did the same. Nor on Night paper, where multiplied paint is as good as black.
+ * Writing under it is painted after it instead (`paintOrder`).
  */
-export const MULTIPLY: GlobalCompositeOperation = ANDROID ? "source-over" : "multiply";
-export const paintOrder = (items: readonly Item[]): readonly Item[] => (ANDROID ? writingOnTop(items) : items);
+const multiplies = (): boolean => !ANDROID && !onNight();
+export const paintBlend = (): GlobalCompositeOperation => (multiplies() ? "multiply" : "source-over");
+export const paintOrder = (items: readonly Item[]): readonly Item[] => (multiplies() ? items : writingOnTop(items));
 
 /** A few recent values, oldest out first. */
 class Recent<V> {
@@ -843,7 +846,7 @@ export function drawBrush(ctx: CanvasRenderingContext2D, s: StrokeItem, last = t
   const m = ctx.getTransform();
   ctx.save();
   ctx.globalAlpha *= s.opacity ?? 1;
-  if (built?.multiply) ctx.globalCompositeOperation = MULTIPLY;
+  if (built?.multiply) ctx.globalCompositeOperation = paintBlend();
   const onScreen = ctx.canvas.isConnected;
   const live = slow && onScreen && (!last || lives.size) ? lives.get(liveKey(s)) : undefined;
   const calm = !live && !(onScreen && moving(ctx.canvas, m, performance.now()));

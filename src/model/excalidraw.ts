@@ -2,6 +2,7 @@ import lz from "lz-string";
 import { sanitizeItem } from "./document";
 import { LABEL_LIMIT } from "./connectors";
 import { newId } from "./ids";
+import { PAPER_VALUES } from "./night";
 import { cleanUrl, placeholderTitle } from "./links";
 import { curveThrough, MAX_CORNERS } from "./outline-shape";
 import { hexToRgb, normalizeHex, rgbToHex } from "./palettes";
@@ -92,11 +93,11 @@ function fromNote(source: string): unknown {
   return null;
 }
 
-const PAPERS: [PaperColor, string][] = [["white", "#ffffff"], ["cream", "#f8f5ef"], ["blush", "#fbefee"], ["mint", "#edf6ef"], ["sky", "#edf3fb"]];
 function lookOf(state: Raw): BoardLook {
   const c = hexToRgb(normalizeHex(state.viewBackgroundColor) ?? "#ffffff");
   const off = (hex: string) => { const p = hexToRgb(hex); return Math.hypot(p.r - c.r, p.g - c.g, p.b - c.b); };
-  const [paper] = PAPERS.reduce((a, b) => (off(b[1]) < off(a[1]) ? b : a));
+  const papers = Object.entries(PAPER_VALUES) as [PaperColor, string][];
+  const [paper] = papers.reduce((a, b) => (off(b[1]) < off(a[1]) ? b : a));
   return { pattern: state.gridModeEnabled === true ? "grid" : "plain", paper };
 }
 

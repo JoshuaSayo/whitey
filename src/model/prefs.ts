@@ -48,6 +48,19 @@ export function autosaveTiming(mode: AutosaveMode): { debounceMs: number; maxWai
   }
 }
 
+/** The look of the toolbar, menus and windows. Each board's paper is its own (Board background). */
+export type ThemeMode = "light" | "dark" | "device";
+
+export const THEME_CHOICES: { id: ThemeMode; label: string }[] = [
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
+  { id: "device", label: "Same as device" },
+];
+
+export function sanitizeTheme(v: unknown): ThemeMode {
+  return THEME_CHOICES.some((c) => c.id === v) ? (v as ThemeMode) : "light";
+}
+
 /**
  * What the mouse wheel does on the board. "scroll" moves the board up and down
  * (Ctrl+wheel zooms); "zoom" zooms around the cursor (Ctrl+wheel scrolls).

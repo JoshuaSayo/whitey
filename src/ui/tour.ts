@@ -70,7 +70,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: visible("#palette-inline", "#palette-compact"),
     title: "Colors and sizes",
     body: "Pick an ink color and a fine, medium or bold line here.",
-    task: { hint: "Try it: tap another color, then draw again.", done: (c) => c.editor.color !== "#26262e" && c.kinds.has("items") },
+    task: { hint: "Try it: tap another color, then draw again.", done: (c) => c.editor.picked !== "#26262e" && c.kinds.has("items") },
     dim: true,
   },
   {

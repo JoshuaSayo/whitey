@@ -5,6 +5,7 @@ import { frameContents } from "../model/frame-contents";
 import { hitTest, itemBBox, itemsBBox } from "../model/geometry";
 import type { Item, View } from "../model/types";
 import { outputBounds } from "../render/export";
+import { inkFor, isDark } from "../model/night";
 import { paperColor, type Renderer } from "../render/renderer";
 import { ICONS } from "./icons";
 import type { WhiteyUI } from "./ui";
@@ -99,7 +100,7 @@ export function openFrameContents(
         ctx.clip();
         ctx.fillStyle = "#fff";
         ctx.fillRect(box.minX, box.minY, bw, bh);
-        renderer.drawItemsAt(ctx, printing, k);
+        renderer.drawItemsAt(ctx, isDark(ed.paper) ? inkFor(printing, "#ffffff") : printing, k, undefined, "#ffffff");
         return;
       }
       renderer.drawItemsAt(ctx, [frame, ...moving], k);

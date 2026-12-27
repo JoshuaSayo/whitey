@@ -11,7 +11,10 @@ import {
   type BrushGroup, type MyBrush, type StrokeBrush,
 } from "../model/brushes";
 import type { StrokeItem } from "../model/types";
+import { contrast } from "../model/color";
+import { drawOn } from "../render/on-paper";
 import { paintStroke } from "../render/renderer";
+import { theme } from "./theme";
 import type { WhiteyUI } from "./ui";
 import "./brushes.css";
 
@@ -22,10 +25,12 @@ export function brushName(b: StrokeBrush | undefined, mine: readonly MyBrush[] =
   return builtinBrush(b)?.name ?? mine.find((m) => sameBrush(m.brush, b))?.name ?? "My brush";
 }
 
-/** White and near-white can't be seen on the menu. */
-function paleInk(color: string): boolean {
-  const [r, g, b] = [1, 3, 5].map((i) => (parseInt(color.slice(i, i + 2), 16) / 255) ** 2.2);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.84;
+const menuPaper = () => (theme.dark ? "#26232d" : "#fffdf9");
+
+/** Ink as light (or as dark) as the menu itself gets a tile of this color behind it, so it can be seen. */
+export function tileBehind(color: string): string | null {
+  if (contrast(color, menuPaper()) >= (theme.dark ? 2 : 1.17)) return null;
+  return theme.dark ? "#cfc8bb" : "#6b6880";
 }
 
 /** Paint a short wavy line with a brush. Redraw it when its tip has loaded. */
@@ -37,8 +42,9 @@ export function paintSample(canvas: HTMLCanvasElement, brush: StrokeBrush | unde
   canvas.style.height = `${h}px`;
   const ctx = canvas.getContext("2d")!;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (paleInk(color)) {
-    ctx.fillStyle = "#6b6880";
+  const back = tileBehind(color);
+  if (back) {
+    ctx.fillStyle = back;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 8);
     ctx.fill();
@@ -51,6 +57,7 @@ export function paintSample(canvas: HTMLCanvasElement, brush: StrokeBrush | unde
     const t = i / 28;
     points.push(edge + (w - edge * 2) * t, h / 2 - Math.sin(t * Math.PI * 2) * (h / 2 - width / 2 - 3) * 0.7, 0.35 + 0.6 * Math.sin(t * Math.PI));
   }
+  drawOn(back ?? menuPaper());
   paintStroke(ctx, { id: "sample", type: "stroke", color, width, pressure: true, points, ...(brush ? { brush } : {}) } as StrokeItem);
 }
 

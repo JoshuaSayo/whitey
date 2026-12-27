@@ -2,7 +2,9 @@ import { academyInk, course, lessons, nextLesson, SHEET, type Lesson } from "../
 import { pressure } from "../model/pen-controls";
 import type { StrokeItem } from "../model/types";
 import { loadAcademy, saveAcademy } from "../platform/academy";
+import { penColor } from "../model/night";
 import { paintStroke } from "../render/renderer";
+import { theme } from "./theme";
 import type { StudioDeps } from "./export";
 import { ICONS, LOGO } from "./icons";
 import "./academy.css";
@@ -68,9 +70,11 @@ function demonstration(svg: SVGSVGElement, hint: HTMLElement) {
 export type PracticeDraft = { ink: StrokeItem[]; beforeRetry?: StrokeItem[] };
 type Draft = PracticeDraft & { step: number };
 
+const PRACTICE_INK = "#2f3047";
+
 /** Both guided lessons and board references use the same pointer handling and local undo. */
 export function practicePad(root: HTMLElement, { editor, ui }: Pick<StudioDeps, "editor" | "ui">,
-                            draft: () => PracticeDraft, onStart?: () => void) {
+                            draft: () => PracticeDraft, paper: string, onStart?: () => void) {
   const canvas = root.querySelector<HTMLCanvasElement>(".academy-ink")!;
   const undo = root.querySelector<HTMLButtonElement>(".academy-undo")!;
   const retry = root.querySelector<HTMLButtonElement>(".academy-retry")!;
@@ -122,7 +126,7 @@ export function practicePad(root: HTMLElement, { editor, ui }: Pick<StudioDeps, 
     canvas.setPointerCapture(e.pointerId);
     onStart?.();
     active = { pointer: e.pointerId, stroke: {
-      type: "stroke", id: "practice", width: 3.6, pressure: e.pointerType === "pen", color: "#2f3047", points: [],
+      type: "stroke", id: "practice", width: 3.6, pressure: e.pointerType === "pen", color: penColor(PRACTICE_INK, paper), points: [],
     }};
     sample(e);
   };
@@ -226,7 +230,7 @@ export function openAcademy({ ui, editor }: StudioDeps) {
     let draft: Draft;
     let warned = false;
     let practiceOpacity = fade.value;
-    const pad = practicePad(root, { editor, ui }, () => draft, demo.stop);
+    const pad = practicePad(root, { editor, ui }, () => draft, theme.paper, demo.stop);
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
     function save(current = lesson.id) {
@@ -333,7 +337,8 @@ export function openAcademy({ ui, editor }: StudioDeps) {
     };
     add.onclick = () => {
       if (editor.readOnly || editor.presenting || editor.inTransient || !draft.ink.length || !ui.dialog.open) return;
-      const ink = academyInk(draft.ink, editor.view, editor.viewportW, editor.viewportH);
+      const ink = academyInk(draft.ink, editor.view, editor.viewportW, editor.viewportH)
+        .map((s) => ({ ...s, color: editor.onPaper(PRACTICE_INK) }));
       editor.setTool("lasso");
       editor.commit([...editor.items, ...ink], "Add practice drawing", ink.map((s) => s.id));
       close();

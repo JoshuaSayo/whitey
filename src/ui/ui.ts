@@ -1,7 +1,7 @@
 import { rescueTaps } from "./lost-taps";
 import { startsFormula } from "../model/formula";
 import { isWriting, sameBrush, type StrokeBrush } from "../model/brushes";
-import { brushName, buildBrushMenu, paintSample, type BrushTab } from "./brushes";
+import { brushName, buildBrushMenu, paintSample, tileBehind, type BrushTab } from "./brushes";
 import { cleanOutline, editShapeLabel } from "./diagram";
 import { dockPosition, selectionDock } from "./selection-dock";
 import { canLabel } from "../model/shape-label";
@@ -29,7 +29,7 @@ import { MAX_COLORS, NOTE_PAPERS, addColor, colorAt, describeColor, noteTint, up
 import { colors } from "./colors";
 import { PATTERNS, PAPER_COLORS } from "../model/document";
 import type { PenPreset } from "../model/pens";
-import { PAPERS, PATTERN_NAMES } from "../render/renderer";
+import { PAPER_NAMES, PATTERN_NAMES } from "../render/renderer";
 import { buildSpotsMenu, type SpotsMenuHooks } from "./spots";
 import { worldToScreen } from "../editor/camera";
 import type { InputController } from "../editor/input";
@@ -50,7 +50,8 @@ import { connectorMenu } from "./connector";
 import { buildMainMenu, showMenuUpdate } from "./mainMenu";
 import { sideTabsWidth } from "./tabs";
 import { detachLine, isConnector, isLine, pinned } from "../model/connectors";
-import type { PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeItem, ShapeKind, TextAlign, TextItem, Vec, View } from "../model/types";
+import { PAPER_VALUES, inkFor, inkPoint, isDark } from "../model/night";
+import type { PaperColor, PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeItem, ShapeKind, TextAlign, TextItem, Vec, View } from "../model/types";
 import { canFlip } from "../model/geometry";
 import { typedUrl } from "../model/links";
 import type { Renderer } from "../render/renderer";
@@ -194,10 +195,11 @@ export function presetName(p: PenPreset, brush = p.brush ? brushName(p.brush).to
 
 /** A short sample line in a saved pen's color, size, dashes and opacity. */
 function presetSample(p: PenPreset): string {
+  const back = tileBehind(p.color);
   const w = p.tool === "highlighter" ? [7, 10, 13][p.widthIndex] : [1.6, 2.8, 4.6][p.widthIndex];
   const op = p.tool === "highlighter" ? 0.45 : (p.opacity ?? 1);
   const dash = p.tool === "pen" && p.dash ? ` stroke-dasharray="${w * 2 + 2} ${w * 2 + 3}"` : "";
-  return `<svg class="pen-sample" viewBox="0 0 44 20" width="44" height="20" aria-hidden="true"><path d="M4 13c6-7 10-7 14-3s9 5 13 0 7-5 9-3" fill="none" stroke="${p.color}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round"${dash}/></svg>`;
+  return `<svg class="pen-sample" viewBox="0 0 44 20" width="44" height="20" aria-hidden="true"${back ? ` style="background:${back};border-radius:6px"` : ""}><path d="M4 13c6-7 10-7 14-3s9 5 13 0 7-5 9-3" fill="none" stroke="${p.color}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round"${dash}/></svg>`;
 }
 
 /** A round color button (the toolbar's colors and the color menus). */
@@ -389,6 +391,8 @@ export class WhiteyUI {
       if (this.editingId && !this.field.contains(e.target as Node)) e.preventDefault();
     });
     editor.onChange((kinds) => {
+      if (kinds.has("board")) this.followPaper();
+      if (kinds.has("history") && !kinds.has("load")) this.offerLight();
       const controls = kinds.has("selection") || kinds.has("access");
       if (controls || kinds.has("tool") || kinds.has("history")) this.refreshToolbar();
       if (kinds.has("view")) this.refreshZoom();
@@ -410,6 +414,7 @@ export class WhiteyUI {
       this.refreshToolbar();
       if (!this.contextbar.hidden) this.refreshContextbar();
     });
+    this.followPaper();
     this.refreshToolbar();
     this.refreshZoom();
   }
@@ -1070,12 +1075,40 @@ export class WhiteyUI {
   /** The active palette's colors, for the toolbar and the compact color menu. */
   private paletteSwatches(): HTMLElement[] {
     return colors.active.colors.map((c) =>
-      swatch(c, () => {
+      swatch(this.editor.onPaper(c), () => {
         this.editor.setColor(c);
         this.actions.onToolPrefsChanged();
       }),
     );
   }
+
+  /** Tell the styles which paper is under things that float on the board, and show the colors as they draw on it. */
+  private followPaper(): void {
+    const { paper } = this.editor;
+    const root = document.documentElement;
+    if (root.style.getPropertyValue("--board") === paper) return;
+    root.style.setProperty("--board", paper);
+    if (isDark(paper)) root.dataset.paper = "night";
+    else delete root.dataset.paper;
+    this.paintSwatches();
+  }
+
+  /** Things pasted or placed on Night paper can bring ink from a light board: offer to make it light too. */
+  private offerLight(): void {
+    const ed = this.editor;
+    const step = ed.lastStep;
+    if (!isDark(ed.paper) || !step || step === this.offered || step.after !== ed.items || step.after.length <= step.before.length) return;
+    this.offered = step;
+    if (step.label.startsWith("Draw")) return;
+    const had = new Set(step.before.map((it) => it.id));
+    const lost = () => {
+      const light = inkFor(ed.items, ed.paper);
+      return ed.items.map((it, i) => (had.has(it.id) ? it : light[i]));
+    };
+    if (lost().every((it, i) => it === ed.items[i])) return;
+    this.toast("Some of that is dark ink, which is hard to see on Night paper.", 6000, { label: "Make it light", run: () => ed.commit(lost(), "Recolor") });
+  }
+  private offered?: HistoryEntry;
 
   /** Repaint the toolbar's colors from the active palette (after Preferences > Colors or a palette switch). */
   private paintSwatches(): void {
@@ -1126,7 +1159,7 @@ export class WhiteyUI {
     for (const s of document.querySelectorAll<HTMLElement>("[data-color]"))
       s.setAttribute("aria-pressed", String(s.dataset.color === ed.activeColor));
     // A color from the eyedropper (or another palette) shows as one more swatch, so she can see what's in hand.
-    const inPalette = colors.active.colors.includes(ed.activeColor);
+    const inPalette = colors.active.colors.some((c) => ed.onPaper(c) === ed.activeColor);
     this.customSwatch.hidden = inPalette;
     if (!inPalette) {
       const name = describeColor(ed.activeColor);
@@ -1473,14 +1506,14 @@ export class WhiteyUI {
         use.className = "menu-item pen-use";
         use.dataset.pen = String(i + 1);
         const current =
-          ed.tool === preset.tool && (preset.tool !== "pen" || sameBrush(ed.brush, preset.brush)) && ed.activeColor === preset.color && ed.activeWidthIndex === preset.widthIndex;
+          ed.tool === preset.tool && (preset.tool !== "pen" || sameBrush(ed.brush, preset.brush)) && ed.activeColor === ed.onPaper(preset.color) && ed.activeWidthIndex === preset.widthIndex;
         use.setAttribute("aria-pressed", String(current));
-        use.innerHTML = `${presetSample(preset)}<span></span>${kbd(`kb:pen${i + 1}`)}`;
+        use.innerHTML = `${presetSample({ ...preset, color: ed.onPaper(preset.color) })}<span></span>${kbd(`kb:pen${i + 1}`)}`;
         // Her brush names are her own words, so they go in as text.
         use.querySelector("span")!.textContent = this.penName(preset);
         if (preset.brush) {
           const sample = document.createElement("canvas");
-          this.sampleBrush(sample, preset.brush, preset.color, 44, 20);
+          this.sampleBrush(sample, preset.brush, ed.onPaper(preset.color), 44, 20);
           sample.className = "pen-sample";
           use.querySelector("svg")!.replaceWith(sample);
         }
@@ -1569,6 +1602,28 @@ export class WhiteyUI {
     this.popover(this.spotsBtn.offsetParent ? this.spotsBtn : this.menuBtn, (p) => buildSpotsMenu(p, this.editor, hooks, () => this.closePopover()));
   }
 
+  /** Change the paper, and ask first when ink on the board could hardly be seen on it. */
+  async choosePaper(paper: PaperColor): Promise<void> {
+    const ed = this.editor;
+    const value = PAPER_VALUES[paper];
+    // Between light papers nothing changes, and pale ink there was a choice.
+    const inked = isDark(value) === isDark(ed.paper) ? ed.items : inkFor(ed.items, value);
+    if (inked === ed.items) return ed.setLook({ paper });
+    const n = inked.reduce((sum, it, i) => sum + Number(it !== ed.items[i]), 0);
+    const [ink, to] = isDark(value) ? ["dark", "light"] : ["light", "dark"];
+    const board = ed.items;
+    const answer = await this.choose(
+      `${n === 1 ? "One thing is" : `${n} things are`} too ${ink} for ${PAPER_NAMES[paper]} paper`,
+      `Whitey can make ${n === 1 ? "it" : "them"} ${to}, so you can see ${n === 1 ? "it" : "them"}. Other colors, notes and pictures stay as they are. Undo brings everything back.`,
+      [
+        { label: "Cancel", value: null, kind: "secondary" },
+        { label: "Keep the colors", value: "keep", kind: "secondary" },
+        { label: `Make ${n === 1 ? "it" : "them"} ${to}`, value: "ink", kind: "primary" },
+      ],
+    );
+    if (answer && ed.items === board) ed.setLook({ paper }, answer === "ink" ? inked : undefined);
+  }
+
   /** Menu > Workspace > Board background: the paper's pattern and color. */
   showBackgroundMenu(anchor?: HTMLElement): void {
     const ed = this.editor;
@@ -1596,14 +1651,13 @@ export class WhiteyUI {
       const papers = document.createElement("div");
       papers.className = "bg-tiles";
       for (const id of PAPER_COLORS) {
-        const paper = PAPERS.find((x) => x.id === id)!;
         const b = document.createElement("button");
         b.type = "button";
         b.className = "bg-tile paper";
         b.dataset.paper = id;
         b.setAttribute("aria-pressed", String(ed.look.paper === id));
-        b.innerHTML = `<span class="bg-sample" style="background:${paper.value}"></span><span>${paper.name}</span>`;
-        b.addEventListener("click", () => ed.setLook({ paper: id }));
+        b.innerHTML = `<span class="bg-sample" style="background:${PAPER_VALUES[id]}"></span><span>${PAPER_NAMES[id]}</span>`;
+        b.addEventListener("click", () => void this.choosePaper(id));
         papers.append(b);
       }
       const hint = document.createElement("p");
@@ -1643,7 +1697,7 @@ export class WhiteyUI {
       const row = document.createElement("div");
       row.className = "row";
       for (const c of colors.active.colors) {
-        const shown = onlyNotes ? noteTint(c) : c;
+        const shown = onlyNotes ? noteTint(c) : ed.onPaper(c);
         const b = swatch(shown, () => {
           this.closePopover();
           ed.recolorSelection(c);
@@ -1676,7 +1730,7 @@ export class WhiteyUI {
         t.textContent = "Fill";
         const fills = document.createElement("div");
         fills.className = "row fills";
-        for (const c of colors.active.colors) {
+        for (const c of colors.active.colors.map((c) => ed.onPaper(c))) {
           const b = swatch(c, () => {
             this.closePopover();
             ed.paintSelection(c);
@@ -1694,7 +1748,7 @@ export class WhiteyUI {
       }
       p.append(
         this.menuItem("eyedropper", "Pick a color from the board", "kb:eyedropper", () =>
-          this.startEyedropper((hex) => ed.recolorSelection(hex), "Tap a color on the board for the selection"),
+          this.startEyedropper((hex) => ed.recolorSelection(hex, undefined, true), "Tap a color on the board for the selection"),
         ),
         this.menuItem("palette", "Shift colors…", null, () => this.showShiftMenu(anchor)),
       );
@@ -2046,11 +2100,11 @@ export class WhiteyUI {
   startToolEyedropper(): void {
     const ed = this.editor;
     if (ed.tool === "lasso" && ed.selection.size) {
-      this.startEyedropper((hex) => ed.recolorSelection(hex), "Tap a color on the board for the selection");
+      this.startEyedropper((hex) => ed.recolorSelection(hex, undefined, true), "Tap a color on the board for the selection");
       return;
     }
     this.startEyedropper((hex) => {
-      ed.setColor(hex);
+      ed.setColor(hex, true);
       this.actions.onToolPrefsChanged();
       return this.offerAddToPalette(hex);
     }, "Tap any color on the board to pick it up");
@@ -2098,7 +2152,7 @@ export class WhiteyUI {
   altPick(at: Vec, sx: number, sy: number): void {
     const hex = this.colorAtPoint(at, sx, sy);
     if (!hex) return;
-    this.editor.setColor(hex);
+    this.editor.setColor(hex, true);
     this.actions.onToolPrefsChanged();
     this.toast(`Picked ${describeColor(hex)} ${hex}`, 1600);
   }
@@ -2119,7 +2173,7 @@ export class WhiteyUI {
   /** After a pick: "Add to palette" when the color isn't in the active palette. Returns true if it showed a message. */
   private offerAddToPalette(hex: string): boolean {
     const pal = colors.active;
-    if (pal.colors.includes(hex)) return false;
+    if (pal.colors.some((c) => c === hex || this.editor.onPaper(c) === hex)) return false;
     const picked = `Picked ${describeColor(hex)} ${hex}.`;
     if (pal.colors.length >= MAX_COLORS) {
       this.toast(`${picked} ${pal.name} is full (8 colors), so change a color in Preferences > Colors to keep it.`, 3600);
@@ -2801,13 +2855,16 @@ export class WhiteyUI {
       p.append(this.paletteHeader(() => this.showTextColorMenu(anchor, current)));
       const row = document.createElement("div");
       row.className = "row";
+      const ed = this.editor;
+      const on = ed.items.find((it) => it.type === "text" && (ed.selection.has(it.id) || it.id === this.editingId));
       for (const c of colors.active.colors) {
-        const b = swatch(c, () => {
+        const shown = on ? ed.inkAt(inkPoint(on), c, ed.items.indexOf(on)) : c;
+        const b = swatch(shown, () => {
           this.closePopover();
-          this.styleWords("Text color", { color: c });
+          this.styleWords("Text color", { color: shown });
         }, "textColor");
-        b.setAttribute("aria-label", `${describeColor(c)} text`);
-        b.setAttribute("aria-pressed", String(c === current));
+        b.setAttribute("aria-label", `${describeColor(shown)} text`);
+        b.setAttribute("aria-pressed", String(shown === current));
         row.append(b);
       }
       p.append(row);
@@ -3238,7 +3295,7 @@ export class WhiteyUI {
       w: fontSize,
       h: lh,
       text: "",
-      color: ed.color,
+      color: ed.inkAt(at),
       fontSize,
       ...this.actions.fonts.newTextFont(),
     };

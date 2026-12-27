@@ -78,7 +78,9 @@ import {
 } from "./model/tabs";
 import { TEMPLATES, buildTemplate, templateById, type TemplateId } from "./model/templates";
 import { fitView } from "./editor/camera";
+import { NIGHT, inkFor } from "./model/night";
 import { paperColor } from "./render/renderer";
+import { theme } from "./ui/theme";
 import { TabStrip, openTemplatePicker } from "./ui/tabs";
 import { gatherTabs, orderTabs, stepTab } from "./model/tab-groups";
 import {
@@ -123,7 +125,7 @@ import { keymap } from "./ui/keymap";
 import { buildPreferences, type PrefsSection } from "./ui/preferences";
 import { defaultToolbar, sanitizeToolbar, toolbarSettings, type ToolbarLayout } from "./model/toolbar";
 import { sanitizeKeyOverrides, type KeyOverrides } from "./model/keybinds";
-import { autosaveTiming, sanitizeAutosave, sanitizeBackupMinutes, sanitizeWheel, type AutosaveMode, type BackupMinutes, type WheelMode } from "./model/prefs";
+import { autosaveTiming, sanitizeAutosave, sanitizeBackupMinutes, sanitizeTheme, sanitizeWheel, type AutosaveMode, type BackupMinutes, type ThemeMode, type WheelMode } from "./model/prefs";
 import { Tour, tourStepsFor } from "./ui/tour";
 import { penControls } from "./model/pen-controls";
 import { QuickMenu } from "./ui/quick-menu";
@@ -262,6 +264,7 @@ export class WhiteyApp implements AppActions {
     setTextFamilies((t) => this.fonts.stackFor(t));
     setHandwriting((t) => this.fonts.handOf(t));
     this.renderer = new Renderer(this.editor, board, overlay, this.assets);
+    this.editor.toneOf = (picture) => this.renderer.toneOf(picture);
     this.links = new LinkController(this.editor, this.assets, platform, {
       toast: (text, ms) => this.ui.toast(text, ms),
       onToolChanged: () => this.onToolPrefsChanged(),
@@ -472,8 +475,8 @@ export class WhiteyApp implements AppActions {
         if (id === this.tabs.active) return this.editor;
         const json = this.sessions.get(id)?.unsaved ?? (await this.platform.loadWorkspace(id)).main;
         if (!json) throw Error("Board unavailable");
-        const { items, spots = [] } = parseDocument(json).doc;
-        return { items, spots };
+        const { items, spots = [], look = DEFAULT_LOOK } = parseDocument(json).doc;
+        return { items, spots, look };
       },
     });
     this.find = new FindBar(
@@ -925,8 +928,14 @@ export class WhiteyApp implements AppActions {
     if (await this.askBeforeNewBoard()) await this.createBoard("blank");
   }
 
-  private templatePreview(id: TemplateId): HTMLElement {
+  /** A template as it is made now: on Night paper in dark mode. */
+  private template(id: TemplateId): ReturnType<typeof buildTemplate> {
     const b = buildTemplate(id);
+    return theme.dark ? { ...b, look: { ...b.look, paper: "night" }, items: [...inkFor(b.items, NIGHT)] } : b;
+  }
+
+  private templatePreview(id: TemplateId): HTMLElement {
+    const b = this.template(id);
     const canvas = previewCanvas(this.renderer, this.fitTexts(b.items), 200, 120, paperColor(b.look), b.focus ?? undefined);
     return canvas;
   }
@@ -983,7 +992,7 @@ export class WhiteyApp implements AppActions {
 
   private async createBoard(template: TemplateId): Promise<void> {
     const t = templateById(template) ?? TEMPLATES[0];
-    const built = buildTemplate(t.id);
+    const built = this.template(t.id);
     const doc: WhiteyDocument = { ...createDocument(), items: this.fitTexts(built.items) };
     if (built.look.pattern !== DEFAULT_LOOK.pattern || built.look.paper !== DEFAULT_LOOK.paper) doc.look = built.look;
     if (built.spots.length) doc.spots = built.spots;
@@ -1504,7 +1513,7 @@ export class WhiteyApp implements AppActions {
       if (!(await this.addBoard(file.name.replace(/\.whitey$/i, ""), doc, null, true))) return false;
       const broken = [failed ? `${failed} picture(s)` : "", failedFonts ? `${failedFonts} font(s)` : ""].filter(Boolean).join(" and ");
       this.ui.toast(broken ? `Opened ${file.name} in a new tab. ${broken} in it could not be loaded.` : `Opened ${file.name} in a new tab`, broken ? 5000 : 2500);
-      this.rememberRecent(file, "opened", res.doc.items);
+      this.rememberRecent(file, "opened", res.doc);
       return true;
     } catch (err) {
       if (err instanceof DocumentError && (err.code === "not-json" || err.code === "not-whitey")) return this.openExcalidraw(file, json);
@@ -1544,7 +1553,7 @@ export class WhiteyApp implements AppActions {
     if (!(await this.addBoard(name, { ...createDocument(), items, look: drawing.look }, itemsBBox(items)))) return false;
     this.ui.toast(`Opened ${name} in a new tab`, 2500);
     // A dropped file has no address to open it from again.
-    if (file.path) this.rememberRecent(file, "opened", items);
+    if (file.path) this.rememberRecent(file, "opened", { items, look: drawing.look });
     showLost(this, name, lost);
     return true;
   }
@@ -1561,9 +1570,9 @@ export class WhiteyApp implements AppActions {
       .catch(err => console.warn("Recent file permission unavailable", err));
   }
 
-  private rememberRecent(file: BoardFileRef, action: RecentFile["action"], items: readonly Item[]): void {
+  private rememberRecent(file: BoardFileRef, action: RecentFile["action"], doc: Pick<WhiteyDocument, "items" | "look">): void {
     const entry: RecentFile = { path: file.path, name: file.name, at: Date.now(), action };
-    const thumb = thumbnailDataUrl(this.renderer, items);
+    const thumb = thumbnailDataUrl(this.renderer, doc.items, 120, 80, paperColor(doc.look ?? DEFAULT_LOOK));
     if (thumb) entry.thumb = thumb;
     this.settings.recent = addRecent(this.recentFiles(), entry);
     this.syncBoardGrants(file.path);
@@ -1856,7 +1865,7 @@ export class WhiteyApp implements AppActions {
         accept: plan => done(section(plan)),
         cancel,
       }) : undefined,
-      saved: (file, copy) => this.rememberRecent(file, "saved", copy.items),
+      saved: (file, copy) => this.rememberRecent(file, "saved", copy),
       receive: async (file, checked, active) => {
         if (this.tabs.tabs.length >= MAX_TABS) throw Error("Close a tab before opening another board.");
         const copy = handoffCopy(checked.doc, true);
@@ -1869,7 +1878,7 @@ export class WhiteyApp implements AppActions {
         if (!await this.addBoard(boardTitle(file.name), copy, null, true)) {
           throw Error("The copy could not be saved in a new tab. Your original is unchanged.");
         }
-        this.rememberRecent(file, "opened", copy.items);
+        this.rememberRecent(file, "opened", copy);
         this.ui.toast("Opened a separate copy · " + checked.code);
       },
     }, received);
@@ -1912,7 +1921,7 @@ export class WhiteyApp implements AppActions {
       const name = file.name;
       const left = [missing ? `${missing} picture(s)` : "", missingFonts ? `${missingFonts} font(s)` : ""].filter(Boolean).join(" and ");
       this.ui.toast(left ? `Saved a copy as ${name}, but ${left} were missing and are not in it.` : `Saved a copy as ${name}`);
-      this.rememberRecent(file, "saved", copy.items);
+      this.rememberRecent(file, "saved", copy);
     } catch (err) {
       this.ui.toast(`Could not save the copy: ${String(err)}`, 5000);
     }
@@ -2172,7 +2181,7 @@ export class WhiteyApp implements AppActions {
         root.querySelector("h2 span")!.textContent = `Backup from ${when}`;
         const pic = document.createElement("div");
         pic.className = "backup-preview";
-        pic.append(previewCanvas(this.renderer, res.doc.items, 460, 220));
+        pic.append(previewCanvas(this.renderer, res.doc.items, 460, 220, paperColor(res.doc.look ?? DEFAULT_LOOK)));
         const facts = document.createElement("div");
         facts.className = "backup-facts";
         const line = (label: string, text: string) => {
@@ -2457,6 +2466,8 @@ export class WhiteyApp implements AppActions {
     s.keybinds = Object.keys(keys).length ? keys : undefined;
     keymap.set(keys);
     this.applyWheel(sanitizeWheel(s.wheel));
+    s.theme = sanitizeTheme(s.theme) === "light" ? undefined : sanitizeTheme(s.theme);
+    theme.start(this.platform, sanitizeTheme(s.theme));
     s.autosave = sanitizeAutosave(s.autosave) === "instant" ? undefined : sanitizeAutosave(s.autosave);
     s.backupMinutes = sanitizeBackupMinutes(s.backupMinutes) === 10 ? undefined : sanitizeBackupMinutes(s.backupMinutes);
     const list = sanitizePalettes(s.palettes ?? undefined);
@@ -2475,6 +2486,12 @@ export class WhiteyApp implements AppActions {
     this.input.wheelMode = mode;
     keymap.setWheel(mode);
     this.settings.wheel = mode === "scroll" ? undefined : mode;
+  }
+
+  private setTheme(mode: ThemeMode): void {
+    theme.set(mode);
+    this.settings.theme = mode === "light" ? undefined : mode;
+    this.scheduleSettingsSave();
   }
 
   private applySaving(): void {
@@ -2569,7 +2586,7 @@ export class WhiteyApp implements AppActions {
             this.editor.setNoteColor(hex);
             this.onToolPrefsChanged();
           },
-          hlColor: () => this.editor.hlColor,
+          hlColor: () => this.editor.pickedHl,
           setHlColor: (hex) => {
             this.editor.hlColor = hex;
             this.editor.emit("tool");
@@ -2600,6 +2617,8 @@ export class WhiteyApp implements AppActions {
           },
           sideTabs: () => !!this.settings.sideTabs,
           setSideTabs: (on) => this.setSideTabs(on),
+          theme: () => theme.mode,
+          setTheme: (m: ThemeMode) => this.setTheme(m),
           wheel: () => this.input.wheelMode,
           setWheel: (m: WheelMode) => {
             this.applyWheel(m);
@@ -2615,6 +2634,7 @@ export class WhiteyApp implements AppActions {
             keymap.set({});
             this.settings.keybinds = undefined;
             this.applyWheel("scroll");
+            this.setTheme("light");
             this.settings.autosave = undefined;
             this.settings.backupMinutes = undefined;
             this.settings.askNewBoard = undefined;
@@ -2683,9 +2703,9 @@ export class WhiteyApp implements AppActions {
     const ed = this.editor;
     Object.assign(this.settings, {
       tool: ed.tool,
-      color: ed.color,
+      color: ed.picked,
       widthIndex: ed.widthIndex,
-      hlColor: ed.hlColor,
+      hlColor: ed.pickedHl,
       hlWidthIndex: ed.hlWidthIndex,
       eraserMode: ed.eraserMode,
       favorites: ed.favorites,

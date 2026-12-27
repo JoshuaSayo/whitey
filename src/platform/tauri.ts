@@ -9,10 +9,14 @@ import { isPermissionGranted, requestPermission, sendNotification } from "@tauri
 import { check } from "@tauri-apps/plugin-updater";
 import { readTextFile } from "@tauri-apps/plugin-fs";
 import { isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
+import type { ThemeMode } from "../model/prefs";
 import { ARCHIVE_EXT, isArchiveName } from "../model/archive";
 import { fileInfo, type FileFormat } from "../model/export";
 import { androidBridge, checkAndroidUpdate } from "./android-update";
 import { defaultSettings, type FetchedPage, type InkGroup, type InkStatus, type PickedArchive, type SavedArchive, type BackupInfo, type BoardFileInfo, type FileToOpen, type Platform, type Settings, type UpdateInfo, type WorkspaceFiles } from "./platform";
+
+/** ThemeBridge in MainActivity.kt. */
+const androidTheme = () => (window as Window & { WhiteyTheme?: { set(mode: string): void; deviceDark(): boolean } }).WhiteyTheme;
 
 const FILTERS = [{ name: "Whitey board", extensions: ["whitey"] }];
 
@@ -210,6 +214,18 @@ export class TauriPlatform implements Platform {
     if (this.mobile) return;
     // Changes z-order only; it does not activate or focus the window.
     return getCurrentWindow().setAlwaysOnTop(on);
+  }
+  async setTheme(mode: ThemeMode) {
+    if (this.mobile) return androidTheme()?.set(mode);
+    return getCurrentWindow().setTheme(mode === "device" ? null : mode);
+  }
+  deviceDark(): boolean {
+    // Android's web view goes by Whitey's own theme there, not by the device.
+    return androidTheme()?.deviceDark() ?? matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  onDeviceTheme(changed: () => void): void {
+    if (this.mobile) window.addEventListener("whitey-device-theme", changed);
+    else matchMedia("(prefers-color-scheme: dark)").addEventListener("change", changed);
   }
   async setFullscreen(on: boolean) {
     // Android apps already fill the screen.

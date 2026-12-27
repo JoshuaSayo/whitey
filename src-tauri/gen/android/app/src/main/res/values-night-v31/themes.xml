@@ -1,0 +1,11 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Dark mode, while Whitey opens. Only from Android 12: before that, the app's own choice
+         (ThemeBridge) isn't known yet, and the device's could be the wrong one. -->
+    <style name="Theme.whitey" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:statusBarColor">@color/night</item>
+        <item name="android:navigationBarColor">@color/night</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+    </style>
+</resources>

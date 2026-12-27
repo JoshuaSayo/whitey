@@ -30,6 +30,7 @@ import type { Guide } from "../model/snap";
 import { styleTextItem } from "../model/text";
 import { DEFAULT_HIGHLIGHTER_COLOR, DEFAULT_NOTE_COLOR, WHITEY_COLORS, noteTint } from "../model/palettes";
 import { followTargets, isLine, pinned } from "../model/connectors";
+import { inkPoint, isDark, PAPER_VALUES, penColor, under } from "../model/night";
 import { DEFAULT_LOOK, type BBox, type BoardLook, type ImageItem, type Item, type ShapeItem, type ShapeKind, type Spot, type StrokeItem, type TableItem, type Vec, type View, type WhiteyDocument } from "../model/types";
 
 export type Tool = "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "shape" | "note" | "text" | "picture" | "fill" | "smudge";
@@ -181,6 +182,11 @@ export class Editor {
     this.history.push(entry);
   }
 
+  /** The step Undo would take back next. */
+  get lastStep(): HistoryEntry | undefined {
+    return this.history.peek();
+  }
+
   get canUndo() {
     const step = this.history.peek();
     return !!step && (!this.focus || this.focus.steps.has(step));
@@ -202,7 +208,11 @@ export class Editor {
   previousTool: Tool = "eraser";
   penControls = penControls();
   lassoFilter: LassoFilter = "all";
-  color: string = PEN_COLORS[0].value;
+  /** The colors as she picked them, which is how they are saved. `color` and `hlColor` are what they draw with here. */
+  picked: string = PEN_COLORS[0].value;
+  pickedHl: string = DEFAULT_HIGHLIGHTER_COLOR;
+  /** The paper `picked` was taken for as it is, with the eyedropper: there it may be dark on dark. */
+  private exactOn?: string;
   widthIndex = 1;
   /** The Pen tool's brush (left out: the plain pen). */
   brush?: StrokeBrush;
@@ -211,7 +221,6 @@ export class Editor {
   /** Brushes she added from files. */
   brushes: readonly MyBrush[] = [];
   /** The highlighter keeps its own color and size, so switching tools doesn't mix them up. */
-  hlColor: string = DEFAULT_HIGHLIGHTER_COLOR;
   hlWidthIndex = 1;
   /** Three saved pens (1, 2, 3). */
   favorites: PenPreset[] = DEFAULT_FAVORITES.map((p) => ({ ...p }));
@@ -310,6 +319,46 @@ export class Editor {
     for (const listen of this.listeners) listen(kinds);
   }
 
+  // ----- ink for the paper (D137) -----------------------------------------
+
+  /** The color the board is painted with. */
+  get paper(): string {
+    return PAPER_VALUES[this.look.paper];
+  }
+
+  get color(): string {
+    return this.exactOn === this.paper ? this.picked : this.onPaper(this.picked);
+  }
+  set color(hex: string) {
+    this.picked = hex;
+    this.exactOn = undefined;
+  }
+  get hlColor(): string {
+    return this.onPaper(this.pickedHl);
+  }
+  set hlColor(hex: string) {
+    this.pickedHl = hex;
+  }
+
+  /** What a palette color draws with on this board: on Night paper, Ink is Chalk. */
+  onPaper(color: string): string {
+    return penColor(color, this.paper);
+  }
+
+  /**
+   * What a picked color draws with at `p`. On Night paper that is dark again over a note, a page or
+   * anything else light, so the default ink can be read there too.
+   */
+  inkAt(p: Vec, color = this.picked, end = this.items.length): string {
+    if (!isDark(this.paper)) return color === this.picked ? this.color : color;
+    const on = under(this.items, p, end);
+    if (on === null) return color === this.picked ? this.color : this.onPaper(color);
+    return penColor(color, typeof on === "string" ? on : (this.toneOf?.(on) ?? this.paper));
+  }
+
+  /** The usual color of a picture, or undefined when it is mostly see-through. The app sets this. */
+  toneOf?: (picture: ImageItem) => string | undefined;
+
   // ----- document state -------------------------------------------------
 
   /** Put a board on screen. `history` brings back its Undo steps (another tab she returns to). */
@@ -331,13 +380,17 @@ export class Editor {
     this.emit("items", "view", "selection", "history", "board", "load", "overlay");
   }
 
-  /** Change the board's paper pattern or color (saved with the board). */
-  setLook(patch: Partial<BoardLook>): void {
+  /** Change the board's paper pattern or color (saved with the board), and its ink with it when `items` is given. */
+  setLook(patch: Partial<BoardLook>, items = this.items): void {
     if (this.readOnly) return;
     const next = { ...this.look, ...patch };
     if (next.pattern === this.look.pattern && next.paper === this.look.paper) return;
-    this.recordSettings("Board background", { look: { before: this.look, after: next } });
+    this.recordSettings("Board background", { look: { before: this.look, after: next } }, items);
     this.look = next;
+    if (items !== this.items) {
+      this.items = items;
+      this.emit("items");
+    }
     this.emit("board", "history");
   }
 
@@ -356,10 +409,10 @@ export class Editor {
     this.emit("board", "history");
   }
 
-  private recordSettings(label: string, restore: HistoryEntry["restore"]): void {
+  private recordSettings(label: string, restore: HistoryEntry["restore"], after = this.items): void {
     if (this.inTransient) this.endTransient("Edit");
     const selection = [...this.selection];
-    this.record({ label, before: this.items, after: this.items, selectionBefore: selection, selectionAfter: selection, restore });
+    this.record({ label, before: this.items, after, selectionBefore: selection, selectionAfter: selection, restore });
   }
 
   /** Replace the item list as one undoable step. */
@@ -701,11 +754,14 @@ export class Editor {
 
   /**
    * Recolor the selection: ink, shapes and text take `color`; sticky notes take
-   * `noteColor`, a soft light version of it unless a paper color is given.
+   * `noteColor`, a soft light version of it unless a paper color is given. On Night paper, ink takes the
+   * color this one has there, unless it is `exact`.
    */
-  recolorSelection(color: string, noteColor: string = noteTint(color)): void {
-    const next = this.items.map((it) => {
+  recolorSelection(color: string, noteColor: string = noteTint(color), exact = false): void {
+    const picked = color, night = !exact && isDark(this.paper);
+    const next = this.items.map((it, i) => {
       if (!this.selection.has(it.id)) return it;
+      const color = night && it.type !== "table" ? this.inkAt(inkPoint(it), picked, i) : picked;
       if (it.type === "note") return it.color === noteColor ? it : { ...it, color: noteColor };
       if (it.type === "text") return styleTextItem(it, { color });
       // Without a line, the fill is all there is to see.
@@ -845,7 +901,8 @@ export class Editor {
     this.emit("tool", "overlay");
   }
 
-  setColor(color: string): void {
+  /** Pick a color. `exact`: draw with just this one, even if it can hardly be seen on this paper. */
+  setColor(color: string, exact = false): void {
     if (this.tool === "highlighter") {
       this.hlColor = color;
       this.emit("tool");
@@ -857,7 +914,8 @@ export class Editor {
       return;
     }
     this.color = color;
-    if (this.tool === "lasso" && this.selection.size > 0) this.recolorSelection(color);
+    if (exact) this.exactOn = this.paper;
+    if (this.tool === "lasso" && this.selection.size > 0) this.recolorSelection(color, noteTint(color), exact);
     else if (this.tool !== "pen" && this.tool !== "shape" && this.tool !== "text" && this.tool !== "fill") this.setTool("pen");
     this.emit("tool");
   }
@@ -950,10 +1008,10 @@ export class Editor {
     const next = this.favorites.slice();
     next[i] =
       tool === "highlighter"
-        ? { tool, color: this.hlColor, widthIndex: this.hlWidthIndex, ...(this.hlSteady > 0 ? { steady: this.hlSteady } : {}) }
+        ? { tool, color: this.pickedHl, widthIndex: this.hlWidthIndex, ...(this.hlSteady > 0 ? { steady: this.hlSteady } : {}) }
         : {
             tool,
-            color: this.color,
+            color: this.picked,
             widthIndex: this.widthIndex,
             ...(this.brush ? { brush: this.brush } : {}),
             ...(this.dash ? { dash: true } : {}),

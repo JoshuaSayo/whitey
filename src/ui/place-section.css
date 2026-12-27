@@ -76,9 +76,3 @@
   .placement-controls { bottom: max(5px, env(safe-area-inset-bottom)); padding: 6px 8px; }
   .placement-controls strong { display: none; }
 }
-@media (prefers-color-scheme: dark) {
-  .placement-controls { color: #fffdf9; background: #2f2a38; border-color: #706779; }
-  #placement-hint { color: #eee8f3; }
-  .dlg .placement-controls .secondary { color: #fffdf9; background: #433d4e; border-color: #746c80; }
-  .dlg .placement-controls .primary { color: #1b123a; background: #bdadff; }
-}

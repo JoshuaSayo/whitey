@@ -72,7 +72,7 @@ export class TableTools {
 
   private make({ cells, header }: PastedTable, cols: number[], at: Vec): TableItem {
     const ed = this.ed;
-    return makeTable({ id: newId("tb"), cells, cols, header, fontSize: TEXT_PX / ed.view.zoom, color: ed.color, ...(ed.sketchy ? { sketch: newSketch() } : {}) }, at);
+    return makeTable({ id: newId("tb"), cells, cols, header, fontSize: TEXT_PX / ed.view.zoom, color: ed.picked, ...(ed.sketchy ? { sketch: newSketch() } : {}) }, at);
   }
 
   private place(table: TableItem, label: string): void {

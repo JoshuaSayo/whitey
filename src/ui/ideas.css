@@ -68,7 +68,7 @@ dialog:has(.ideas .idea-review:not([hidden])) { width: min(760px, calc(100vw - 2
   height: 64px;
   object-fit: contain;
   border: 1px solid var(--line);
-  background: radial-gradient(#dfd8cc .8px, transparent 1px) 0 0/12px 12px, var(--paper);
+  background: radial-gradient(#8a847a66 .8px, transparent 1px) 0 0/12px 12px, var(--board); /* paper */
   border-radius: 10px;
   margin-bottom: 6px;
 }

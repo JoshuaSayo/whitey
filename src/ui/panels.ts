@@ -182,7 +182,7 @@ function editPanel(d: StudioDeps, shape?: ShapeItem, selection: Item[] = []) {
       const bounds = itemsBBox([panel]);
       const pad = Math.max(w, h) * 0.04;
       const box = { minX: bounds.minX - pad, minY: bounds.minY - pad, maxX: bounds.maxX + pad, maxY: bounds.maxY + pad };
-      const canvas = previewCanvas(d.renderer, art, 550, 235, "#fff", box);
+      const canvas = previewCanvas(d.renderer, art, 550, 235, d.editor.paper, box);
       stage.replaceChildren(canvas);
       mapPointer = (e) => {
         const rect = canvas.getBoundingClientRect();

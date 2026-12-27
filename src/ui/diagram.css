@@ -2,7 +2,7 @@ dialog:has(.diagram-dialog) { width:min(444px,calc(100vw - 24px)); max-height:ca
 .dlg.diagram-dialog { padding:18px; gap:14px; }
 .diagram-dialog canvas {
   display:block; width:100%; min-width:0; height:auto; border-radius:12px;
-  background-color:#fcf9f4; background-image:radial-gradient(#ded8e8 1px,transparent 1px);
+  background-color:var(--board); background-image:radial-gradient(#8a849466 1px,transparent 1px); /* paper */
   background-size:15px 15px; border:1px solid var(--line);
 }
 .shape-label textarea { width:100%; min-height:54px; font:inherit; font-size:16px; padding:10px; color:inherit;

@@ -9,8 +9,9 @@ import { placeSection } from "./place-section";
 import { destination, region, type Reference } from "../model/connected";
 import { isEmptyBBox } from "../model/geometry";
 import { newId } from "../model/ids";
+import { isDark } from "../model/night";
 import type { ImageItem } from "../model/types";
-import type { Renderer } from "../render/renderer";
+import { paperColor, type Renderer } from "../render/renderer";
 import type { WhiteyUI } from "./ui";
 import type { BoardAccess } from "./connected";
 
@@ -78,7 +79,9 @@ export class ReferenceView {
     canvas.height = Math.max(1, Math.floor(h * scale));
     const ctx = canvas.getContext("2d")!;
     ctx.setTransform(scale, 0, 0, scale, -box.minX * scale, -box.minY * scale);
-    this.renderer.drawItemsAt(ctx, items, scale);
+    const paper = paperColor(source.look);
+    canvas.dataset.paper = canvas.style.background = paper;
+    this.renderer.drawItemsAt(ctx, items, scale, undefined, paper);
     const title = ref.entry.kind === "frame" ? items.find((i) => i.id === ref.entry.id) : undefined;
     const label =
       title?.type === "shape"
@@ -274,6 +277,8 @@ export class ReferenceView {
       const copy = document.createElement("canvas");
       copy.width = canvas.width;
       copy.height = canvas.height;
+      const source = canvas.dataset.paper!;
+      copy.style.background = source;
       copy.getContext("2d")!.drawImage(canvas, 0, 0);
       paper.prepend(copy);
       const selection = root.querySelector<HTMLElement>(".crop-selection")!;
@@ -341,7 +346,13 @@ export class ReferenceView {
         const crop = document.createElement("canvas");
         crop.width = Math.floor((x + w) * copy.width) - sx;
         crop.height = Math.floor((y + h) * copy.height) - sy;
-        crop.getContext("2d")!.drawImage(copy, -sx, -sy);
+        const ctx = crop.getContext("2d")!;
+        // Light ink from a dark board can't be seen on light paper, or the reverse, so the clip brings its paper.
+        if (isDark(source) !== isDark(ed.paper)) {
+          ctx.fillStyle = source;
+          ctx.fillRect(0, 0, crop.width, crop.height);
+        }
+        ctx.drawImage(copy, -sx, -sy);
         const current = () =>
           root.isConnected && this.ui.dialog.open && board === this.access.tabs().active && !ed.readOnly;
         try {

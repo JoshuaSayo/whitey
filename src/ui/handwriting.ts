@@ -5,16 +5,18 @@ import {
   CHAR_SETS, EM, GUIDES, MAX_VERSIONS, THICK, charName, cleanHandwriting, glyphOf, oneChar, packHandwriting,
   type HandStroke, type HandVersion, type Handwriting,
 } from "../model/handwriting";
+import { CHALK } from "../model/night";
+import { DEFAULT_INK } from "../model/palettes";
 import { Steadier, type SteadyPoint } from "../model/steady";
 import { handwritingDraft } from "../platform/handwriting-draft";
 import { handLines, paintHandLine } from "../render/handwriting";
 import { ICONS } from "./icons";
+import { theme } from "./theme";
 import type { WhiteyUI } from "./ui";
 import "./handwriting.css";
 
 /** The part of a font size the pad shows, from its top down to its bottom edge. */
 const PAD = { top: -880, height: 1260 };
-const INK = "#26262e";
 /** Steady lines for a mouse or a finger, whose shake would show in every word. A pen writes as it is. */
 const STEADY = 6;
 const SAMPLE = "The quick brown fox jumps over the lazy dog";
@@ -96,7 +98,7 @@ export function makeHandwriting(ui: WhiteyUI, fonts: FontStore, file = ""): Prom
         const k = height / PAD.height;
         ctx.translate(width / 2, -PAD.top * k);
         ctx.scale(k, k);
-        ctx.fillStyle = INK;
+        ctx.fillStyle = theme.dark ? CHALK : DEFAULT_INK;
         const glyph = glyphOf({ name: "", thick: Number(thick.value), chars: new Map([["x", [version]]]) }, "x");
         if (!glyph) return;
         // The font centers a letter in its own room. On the pad it stays where she wrote it.
@@ -110,7 +112,7 @@ export function makeHandwriting(ui: WhiteyUI, fonts: FontStore, file = ""): Prom
         const ctx = surface(pad), w = pad.clientWidth, h = pad.clientHeight, k = h / PAD.height;
         ctx.lineWidth = 1;
         for (const [y, strong] of [[GUIDES.top, false], [GUIDES.middle, false], [0, true], [GUIDES.bottom, false]] as const) {
-          ctx.strokeStyle = strong ? "#a99fe0" : "#d9d3c6";
+          ctx.strokeStyle = strong ? "#a99fe0" : theme.dark ? "#4b4557" : "#d9d3c6";
           ctx.setLineDash(strong ? [] : [5, 6]);
           const at = Math.round((y - PAD.top) * k) + 0.5;
           ctx.beginPath();
@@ -131,7 +133,7 @@ export function makeHandwriting(ui: WhiteyUI, fonts: FontStore, file = ""): Prom
         };
         const fontSize = Math.min(h * 0.72, ((h * 0.72) * (w - 24)) / lay(h * 0.72).width);
         const line = lay(fontSize);
-        ctx.fillStyle = INK;
+        ctx.fillStyle = theme.dark ? CHALK : DEFAULT_INK;
         paintHandLine(ctx, line, (w - line.width) / 2, h / 2 + fontSize * 0.25, { fontSize });
       };
 

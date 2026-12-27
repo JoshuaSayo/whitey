@@ -62,6 +62,7 @@
 .edge-peek button[aria-pressed] { flex:1.2; background:var(--accent); color:white }
 .edge-peek button[aria-pressed=true] { background:var(--accent-soft); color:var(--accent); box-shadow:inset 0 0 0 1px currentColor }
 .edge-content {
+  /* paper */
   font:19px/1.35 "Ink Free","Segoe Print","Comic Neue",cursive,sans-serif;
   color:#3a342e; white-space:pre-wrap; overflow-wrap:anywhere; border-radius:10px;
   overflow:auto; overscroll-behavior:contain; padding:13px; touch-action:pan-y;
@@ -70,7 +71,7 @@
 .edge-content div:has(canvas):not(:last-child) { margin-bottom:10px }
 .edge-content label { cursor:pointer; display:flex; gap:10px; min-height:40px; align-items:center }
 .edge-content input { width:20px; height:20px; flex:none; accent-color:#6146bc; margin:0 }
-.edge-content label:has(:checked) { text-decoration:line-through; color:#64564e }
+.edge-content label:has(:checked) { /* paper */ text-decoration:line-through; color:#64564e }
 .edge-content small { display:block; margin-top:9px; font:600 12px system-ui }
 .edge-flight { position:fixed; pointer-events:none; width:50px; height:48px; transform:translate(-50%,-50%); z-index:2 }
 .edge-dialog { width:100%; max-width:100% }

@@ -169,8 +169,8 @@ export function arrangeMap(items: readonly Item[], member: Idea, layout?: MapLay
   return placed.size ? items.map(i => placed.get(i.id) ?? i) : items;
 }
 
-/** The links are derived, never separate deletable shapes. Canvas and SVG share the path. */
-export function mapLinks(items: readonly Item[]): { d: string; color: string; width: number }[] {
+/** The links are derived, never separate deletable shapes. Canvas and SVG share the path. `night`: they go on dark paper. */
+export function mapLinks(items: readonly Item[], night = false): { d: string; color: string; width: number }[] {
   if (!items.some(isIdea)) return [];
   const nodes = new Map(items.filter(isIdea).filter(n => !isHidden(n)).map(n => [n.id, n]));
   const paths = [];
@@ -193,7 +193,7 @@ export function mapLinks(items: readonly Item[]): { d: string; color: string; wi
     const mx = (x + u) / 2, my = (y + v) / 2;
     const controls = horizontal ? [mx, y, mx, v] : [x, my, u, my];
     paths.push({ d: "M" + x + " " + y + " C" + controls.join(" ") + " " + u + " " + v,
-      color: branchInk(child.color), width: child.fontSize * 0.21 });
+      color: night ? child.color : branchInk(child.color), width: child.fontSize * 0.21 });
   }
   return paths;
 }

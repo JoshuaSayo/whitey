@@ -480,7 +480,7 @@ export class InputController {
         const rawStroke: StrokeItem = {
           id: newId("s"),
           type: "stroke",
-          color: hl ? ed.hlColor : ed.color,
+          color: hl ? ed.hlColor : ed.inkAt(start),
           width: hl ? ed.highlighterWorldWidth() : ed.brushWorldWidth(),
           pressure: !hl && e.pointerType === "pen",
           points: [start.x, start.y, hl ? 0.5 : this.pressureOf(e)],
@@ -510,7 +510,7 @@ export class InputController {
           y1: p.y,
           x2: p.x,
           y2: p.y,
-          color: ed.color,
+          color: ed.inkAt(p),
           width: ed.penWorldWidth(),
           fill: ed.shapeFill,
           ...(ed.sketchy && ed.shapeKind !== "boardFrame" ? { sketch: newSketch() } : {}),

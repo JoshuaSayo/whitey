@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Editor } from "./editor";
+import { CHALK, NIGHT, inkFor } from "../model/night";
 import { noteTint } from "../model/palettes";
 import type { Item, NoteItem, ShapeItem, StrokeItem, TextItem } from "../model/types";
 
@@ -96,5 +97,56 @@ describe("editor colors", () => {
     ed.useFavorite(1);
     expect(ed.dash).toBe(false);
     expect(ed.opacity).toBe(1);
+  });
+});
+
+describe("editor colors on Night paper", () => {
+  const night = (items: Item[] = [], selected: string[] = []) => {
+    const ed = editorWith(items, selected);
+    ed.setLook({ paper: "night" });
+    return ed;
+  };
+
+  it("draws light where Ink would vanish, and remembers the color that was picked", () => {
+    const ed = night([note]);
+    ed.setColor("#26262e");
+    expect(ed.color).toBe(CHALK);
+    expect(ed.inkAt({ x: 100, y: 100 })).toBe(CHALK);
+    expect(ed.inkAt({ x: 5, y: 5 })).toBe("#26262e");
+    ed.setLook({ paper: "cream" });
+    expect(ed.color).toBe("#26262e");
+    expect(ed.inkAt({ x: 100, y: 100 })).toBe("#26262e");
+  });
+
+  it("goes by what a picture looks like, and by the paper when the picture is mostly see-through", () => {
+    const picture: Item = { id: "p", type: "image", x: 0, y: 0, w: 10, h: 10, src: "a.png" };
+    const ed = night([picture]);
+    expect(ed.inkAt({ x: 5, y: 5 })).toBe(CHALK);
+    ed.toneOf = () => "#fafafa";
+    expect(ed.inkAt({ x: 5, y: 5 })).toBe("#26262e");
+  });
+
+  it("a color from the eyedropper is used exactly", () => {
+    const ed = night();
+    ed.setColor("#26262e", true);
+    expect(ed.color).toBe("#26262e");
+  });
+
+  it("recoloring follows what each thing lies on", () => {
+    const onNote: StrokeItem = { ...ink, id: "on", points: [2, 2, 0.5, 8, 8, 0.5] };
+    const away: StrokeItem = { ...ink, id: "off", points: [100, 100, 0.5, 109, 109, 0.5] };
+    const ed = night([note, onNote, away], ["on", "off"]);
+    ed.recolorSelection("#26262e");
+    expect((byId(ed, "on") as StrokeItem).color).toBe("#26262e");
+    expect((byId(ed, "off") as StrokeItem).color).toBe(CHALK);
+  });
+
+  it("the paper and the ink change together, as one undo step", () => {
+    const ed = editorWith([ink], []);
+    ed.setLook({ paper: "night" }, inkFor(ed.items, NIGHT));
+    expect((byId(ed, "s") as StrokeItem).color).toBe(CHALK);
+    ed.undo();
+    expect(ed.look.paper).toBe("cream");
+    expect(ed.items).toEqual([ink]);
   });
 });

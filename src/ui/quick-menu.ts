@@ -95,9 +95,10 @@ export class QuickMenu {
           b.style.top = 50 - 35 * Math.cos(angle) + "%";
           if (palette) {
             b.classList.add("quick-color");
-            b.style.setProperty("--swatch", value);
-            b.setAttribute("aria-label", "Color " + value);
-            b.setAttribute("aria-pressed", String(ed.activeColor === value));
+            const shown = ed.onPaper(value);
+            b.style.setProperty("--swatch", shown);
+            b.setAttribute("aria-label", "Color " + shown);
+            b.setAttribute("aria-pressed", String(ed.activeColor === shown));
             b.onclick = () => {
               close();
               if (ed.tool !== "pen" && ed.tool !== "highlighter") ed.setTool("pen");

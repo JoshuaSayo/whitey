@@ -5,6 +5,9 @@ import { isHidden } from "./types";
 
 import type { Item, Vec } from "./types";
 import { hitTest } from "./geometry";
+import { hexToHsl, hslToHex, normalizeHex } from "./color";
+
+export * from "./color";
 
 export interface Palette {
   id: string;
@@ -16,9 +19,11 @@ export interface Palette {
 export const MAX_COLORS = 8;
 export const NAME_MAX = 40;
 
+export const DEFAULT_INK = "#26262e";
+
 /** Whitey's own eight colors, with their names. */
 export const WHITEY_COLORS: readonly { value: string; name: string }[] = [
-  { value: "#26262e", name: "Ink" },
+  { value: DEFAULT_INK, name: "Ink" },
   { value: "#d9435a", name: "Berry" },
   { value: "#ee8427", name: "Tangerine" },
   { value: "#d9a514", name: "Honey" },
@@ -49,95 +54,7 @@ export const STARTER_THEMES: readonly Palette[] = [
   { id: "grays", name: "Grays", colors: ["#1b1b1f", "#3a3a40", "#5a5a62", "#7b7b84", "#9c9ca5", "#bdbdc5", "#dcdce2", "#ffffff"] },
 ];
 
-const NAMES = new Map<string, string>([...WHITEY_COLORS, ...NOTE_PAPERS].map((c) => [c.value, c.name]));
-
-// ----- hex, RGB, HSL, HSV ------------------------------------------------------
-
-/** "#abc", "abc", "#AABBCC" or "aabbcc" as "#aabbcc"; null for anything else. */
-export function normalizeHex(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  let s = raw.trim().toLowerCase();
-  if (s.startsWith("#")) s = s.slice(1);
-  if (/^[0-9a-f]{3}$/.test(s)) s = [...s].map((c) => c + c).join("");
-  return /^[0-9a-f]{6}$/.test(s) ? `#${s}` : null;
-}
-
-export interface RGB {
-  r: number;
-  g: number;
-  b: number;
-}
-
-export function hexToRgb(hex: string): RGB {
-  const h = normalizeHex(hex) ?? "#000000";
-  return { r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) };
-}
-
-export function rgbToHex({ r, g, b }: RGB): string {
-  const c = (v: number) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0");
-  return `#${c(r)}${c(g)}${c(b)}`;
-}
-
-/** Hue in degrees (0-360), saturation and lightness 0-1. */
-export interface HSL {
-  h: number;
-  s: number;
-  l: number;
-}
-
-export function hexToHsl(hex: string): HSL {
-  const { r, g, b } = hexToRgb(hex);
-  const R = r / 255;
-  const G = g / 255;
-  const B = b / 255;
-  const max = Math.max(R, G, B);
-  const min = Math.min(R, G, B);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (d === 0) return { h: 0, s: 0, l };
-  const s = d / (1 - Math.abs(2 * l - 1));
-  let h = max === R ? ((G - B) / d) % 6 : max === G ? (B - R) / d + 2 : (R - G) / d + 4;
-  h *= 60;
-  if (h < 0) h += 360;
-  return { h, s, l };
-}
-
-export function hslToHex({ h, s, l }: HSL): string {
-  const S = clamp01(s);
-  const L = clamp01(l);
-  const c = (1 - Math.abs(2 * L - 1)) * S;
-  const hh = (((h % 360) + 360) % 360) / 60;
-  const x = c * (1 - Math.abs((hh % 2) - 1));
-  const [r, g, b] = hh < 1 ? [c, x, 0] : hh < 2 ? [x, c, 0] : hh < 3 ? [0, c, x] : hh < 4 ? [0, x, c] : hh < 5 ? [x, 0, c] : [c, 0, x];
-  const m = L - c / 2;
-  return rgbToHex({ r: (r + m) * 255, g: (g + m) * 255, b: (b + m) * 255 });
-}
-
-/** Hue in degrees (0-360), saturation and value (brightness) 0-1: what the color wheel shows. */
-export interface HSV {
-  h: number;
-  s: number;
-  v: number;
-}
-
-export function hexToHsv(hex: string): HSV {
-  const { r, g, b } = hexToRgb(hex);
-  const max = Math.max(r, g, b) / 255;
-  const min = Math.min(r, g, b) / 255;
-  const d = max - min;
-  const { h } = hexToHsl(hex);
-  return { h: d === 0 ? 0 : h, s: max === 0 ? 0 : d / max, v: max };
-}
-
-export function hsvToHex({ h, s, v }: HSV): string {
-  const S = clamp01(s);
-  const V = clamp01(v);
-  const l = V * (1 - S / 2);
-  const sl = l === 0 || l === 1 ? 0 : (V - l) / Math.min(l, 1 - l);
-  return hslToHex({ h, s: sl, l });
-}
-
-const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+const NAMES = new Map<string, string>([...WHITEY_COLORS, ...NOTE_PAPERS, { value: "#f1ede4", name: "Chalk" }].map((c) => [c.value, c.name]));
 
 // ----- names --------------------------------------------------------------------
 

@@ -1078,3 +1078,32 @@ Josh asked that a correction helps the next time. It works by comparing and reme
 - **The newest correction wins.** If a remembered misreading turns out right once, it is forgotten.
 - **Forget what it learned** is in Preferences > General. It clears words and signs, also those from sums. Reset all preferences doesn't, because these aren't settings.
 - **Not included:** moving what was learned to another device, backups of it, and changes to Find, which already allows small mistakes.
+
+## D137. Dark mode and Night paper (2026-12-27)
+
+Josh asked for a true dark mode, after a look at how other drawing apps and whiteboards do it.
+
+**What others do**
+
+| App | How | What people say |
+|---|---|---|
+| Excalidraw | inverts the whole drawing in dark mode | colors and pictures come out wrong (issues [6669](https://github.com/excalidraw/excalidraw/issues/6669), [10127](https://github.com/excalidraw/excalidraw/issues/10127), [6516](https://github.com/excalidraw/excalidraw/issues/6516)) |
+| [tldraw](https://tldraw.dev/sdk-features/themes) | named colors, each with a light and a dark version | works, but only without free colors |
+| [OneNote](https://techcommunity.microsoft.com/blog/microsoft_365blog/go-dark-mode-and-more-on-onenote/653056) | shows ink in another color than it was drawn in | |
+| GoodNotes | only the menus are dark | [a request for a true dark mode](https://feedback.goodnotes.com/forums/191274-customer-suggestions-for-goodnotes/suggestions/46042741-true-dark-mode) has over 1,100 votes; black ink vanishes on dark paper, and dark notes print badly |
+| FigJam | none | [a request](https://forum.figma.com/suggest-a-feature-11/dark-mode-for-figjam-8472/index22.html) for a dark background per board that leaves sticky notes alone |
+
+**What Whitey does**
+
+- **Two separate things.** Light, Dark or Same as device is for the toolbar, menus and windows on this device. The paper belongs to the board, so it looks the same everywhere. Night is the sixth paper, `#1e1c23` instead of black, so that light ink doesn't glare.
+- **Light stays the default,** also after updating. In dark mode, new boards and templates start on Night. Existing boards keep their paper. The window's title bar follows Whitey's setting, so with Light it is light even when Windows is dark.
+- **Colors that are drawn never change on their own.** Inverting them would show a comic page in colors nobody picked. Instead the pen picks a color that can be seen: Ink becomes Chalk (`#f1ede4`) on Night, and very dark colors become a lighter shade. Everything with at least 3:1 contrast stays exact, and so does a color from the eyedropper.
+- **Ink goes by what is under it.** On a sticky note, table, link card, painted shape, speech bubble or light picture it stays dark on Night too. The palette keeps the color that was picked, so Ink is Ink again on the next light board.
+- **A warning before the paper changes,** if something would vanish: Cancel, Keep the colors or Make them light, and the reverse on the way back. Paper and ink are one undo step. Dark ink that is pasted or placed on Night gets the same offer in a message.
+- **Notes, tables, link cards and pictures keep their paper.** They are things lying on the board.
+- **Highlighter and watercolor** darken what is under them on light paper, which hides them on Night. There they are drawn normally and the words go on top.
+- **Exports** on Paper look like the board. On White, light ink is made dark, with a choice to keep it. The same goes for Frames to PDF. The board isn't changed. See-through exports keep the light ink.
+- **The dark styles are made by the build** (`scripts/dark-css.ts`) from the light ones: every rule with a fixed color gets a dark copy behind it. So nothing changes in light mode, and a new window is dark without extra work. A `/* paper */` comment in a rule leaves it alone.
+- **No white flash:** `public/theme.js` sets the theme before anything is drawn, and the window and Android's start screen begin dark.
+- **Saved format 29,** because older versions would show a Night board on cream paper with its light ink lost.
+- **Not included:** dark sticky notes, a paper color of her own, dark versions of pictures, and switching the paper of all boards at once.

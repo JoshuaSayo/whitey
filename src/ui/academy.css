@@ -115,7 +115,7 @@ dialog:has(.academy) {
   content: "";
   width: 8px;
   height: 8px;
-  background: var(--violet);
+  background: #6040bc;
   border-radius: inherit;
 }
 .academy nav button > svg { width: 18px; margin: 0 -2px; }
@@ -205,7 +205,7 @@ dialog:has(.academy) {
 .academy-tools output { min-width: 34px; font-variant-numeric: tabular-nums; text-align: right; }
 .academy footer { padding-top: 12px; border-top: 1px solid var(--line); }
 .academy .academy-add { margin-right: auto; border: 1px solid #e3daef; color: #5339a2; }
-.academy .academy-next { min-width: 126px; padding: 8px 17px; color: white; background: var(--violet); }
+.academy .academy-next { min-width: 126px; padding: 8px 17px; color: white; background: #6040bc; }
 .academy .academy-next:enabled:hover { background: #5030a2; }
 .academy-note { color: var(--soft); font-size: 12px; }
 
