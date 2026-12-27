@@ -1218,13 +1218,12 @@ dialog { overflow-y: auto; }
 .present-btn svg path { stroke: #fff; }
 
 /* Layers: eye and lock on each row. */
-.layer-toggle { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer; opacity: 0.62; padding: 0; }
+.layer-toggle { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer; opacity: 0.8; padding: 0; }
 .layer-toggle svg { width: 18px; height: 18px; }
-.layer-row:hover .layer-toggle, .layer-toggle:focus-visible { opacity: 0.75; }
 .layer-toggle[aria-pressed="true"] { opacity: 1; }
 .layer-toggle:hover { background: rgba(0, 0, 0, 0.06); opacity: 1; }
 .layer-row.is-hidden .layer-thumb, .layer-row.is-hidden .layer-name { opacity: 0.4; }
-[data-platform="android"] .layer-toggle { opacity: 0.7; width: 34px; height: 34px; }
+[data-platform="android"] .layer-toggle { width: 34px; height: 34px; }
 /* Small phones: nine tool buttons have to fit along the bottom. */
 @media (max-width: 400px) {
   .dock .btn { width: 36px; }

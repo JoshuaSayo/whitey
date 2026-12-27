@@ -1430,6 +1430,10 @@ export class Renderer {
       // Text shrunk to fit a preview is unreadable, so show its look instead: "Aa" in its color and style.
       const t = items[0];
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (t.letter) {
+        ctx.fillStyle = t.letter.paper;
+        ctx.fillRect(0, 0, cssW, cssH);
+      }
       ctx.fillStyle = t.color;
       ctx.font = textFont(18, t);
       ctx.textAlign = "center";
