@@ -26,12 +26,14 @@ dialog:has(.list-style) {
   max-height: 42dvh;
   padding: 12px;
   font: 17px/1.5 "Segoe UI", sans-serif;
-  color: #3a342e;
   border-radius: 10px;
   border: 1px solid #0002;
   overflow-wrap: anywhere;
   resize: vertical;
 }
+/* On the note's own color. */
+.list-style textarea { /* paper */ color: #3a342e; }
+.list-style textarea::placeholder { /* paper */ color: #3a342e99; }
 .list-style :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .list-style small { color: #665e53; font-size: 13px; }
 @media (max-width: 420px), (max-height: 480px) {

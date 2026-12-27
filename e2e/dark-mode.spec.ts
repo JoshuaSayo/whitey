@@ -239,3 +239,21 @@ test("on a phone, the bars, the sheets and the paper are all dark", async ({ pag
   expect(isDark(await seen(page, 200, 300))).toBe(true);
   expect(isDark(CREAM)).toBe(false);
 });
+
+test("text typed on a sticky note's own color stays dark in its windows", async ({ page }) => {
+  await open(page, [{ ...note, text: "Plot twist" }]);
+  for (const tool of ["List style", "Note & sticker"]) {
+    await page.evaluate(() => {
+      const ed = window.whitey.editor;
+      ed.setTool("lasso");
+      ed.select(["note"]);
+    });
+    await page.locator("#contextbar").getByText("Board tools").click();
+    await page.locator(".popover").getByText(tool).click();
+    const [ink, back] = await page.locator("dialog textarea").first().evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]);
+    const hex = (c: string) => "#" + c.match(/\d+/g)!.slice(0, 3).map((v) => Number(v).toString(16).padStart(2, "0")).join("");
+    expect(contrast(hex(ink), hex(back)), tool).toBeGreaterThan(4.5);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog")).toBeHidden();
+  }
+});
