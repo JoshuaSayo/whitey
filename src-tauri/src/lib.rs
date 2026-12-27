@@ -8,9 +8,7 @@ mod startup;
 mod storage;
 mod web;
 
-#[cfg(desktop)]
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use storage::{
     archive, atomic_write, BackupInfo, BoardFileInfo, Storage, WorkspaceFiles, MAIN_BOARD,
 };
@@ -557,7 +555,7 @@ fn data_dir(app: &tauri::App) -> PathBuf {
         }
     }
     #[cfg(any(mobile, target_os = "linux"))]
-    if cfg!(mobile) || std::path::Path::new("/.flatpak-info").exists() {
+    if cfg!(mobile) || Path::new("/.flatpak-info").exists() {
         if let Ok(dir) = app.path().app_data_dir() {
             return dir.join("boards");
         }
