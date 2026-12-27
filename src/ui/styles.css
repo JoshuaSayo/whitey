@@ -41,10 +41,11 @@
 }
 
 :where([data-theme="dark"]) ::placeholder { color: #a097ac; }
+/* Fields that set no background of their own get the browser's gray. */
+:where([data-theme="dark"] :is(input:not([type]), input[type="text"], input[type="search"], input[type="number"], textarea)) { background: var(--surface); }
 /* Faded things fade less than on light, where the same share is easier to see. */
 :root[data-theme="dark"] button:disabled:disabled:not(.pref-primary) { opacity: 0.62; }
 :root[data-theme="dark"] .dlg button.primary:disabled { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent-text); opacity: 0.8; }
-[data-theme="dark"] .layer-row .layer-toggle:not([aria-pressed="true"], :hover) { opacity: 0.62; }
 
 /* The desktop toolbar can wrap after resizing, scaling or changing the tool order. */
 [data-toolbar-pos="top"] { --top-base: calc(var(--tabs-h) + var(--toolbar-extra, 0px)); }
@@ -327,7 +328,7 @@ kbd {
   align-items: center;
   gap: 8px;
   padding: 4px 10px 4px 6px;
-  background: rgba(255, 253, 249, 0.85);
+  background: rgba(255, 253, 249, 0.92);
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--muted);
@@ -403,7 +404,7 @@ kbd {
 }
 #text-editor { box-sizing: border-box; min-height: 1.3em; white-space: pre-wrap; overflow-wrap: break-word; }
 #text-editor[data-empty]::before { content: attr(aria-placeholder); position: absolute; pointer-events: none; }
-#note-editor::placeholder, #text-editor[data-empty]::before { /* paper */ color: rgba(58, 52, 46, 0.42); }
+#note-editor::placeholder, #text-editor[data-empty]::before { /* paper */ color: rgba(58, 52, 46, 0.74); }
 [data-paper="night"] #text-editor[data-empty]::before { color: rgba(241, 237, 228, 0.5); }
 :is(#note-editor, #text-editor)[data-lifted] {
   background: var(--surface);
@@ -1217,7 +1218,7 @@ dialog { overflow-y: auto; }
 .present-btn svg path { stroke: #fff; }
 
 /* Layers: eye and lock on each row. */
-.layer-toggle { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer; opacity: 0.3; padding: 0; }
+.layer-toggle { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer; opacity: 0.62; padding: 0; }
 .layer-toggle svg { width: 18px; height: 18px; }
 .layer-row:hover .layer-toggle, .layer-toggle:focus-visible { opacity: 0.75; }
 .layer-toggle[aria-pressed="true"] { opacity: 1; }
