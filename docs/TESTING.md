@@ -1,6 +1,6 @@
 # Testing
 
-## Dark mode and Night paper · 2026-12-27
+## Whitey 0.2.23 · Dark mode and Night paper · 2026-12-27
 
 - `src/model/night.test.ts` and `src/editor/editor-colors.test.ts` cover which colors change on Night, ink over notes, pictures and painted shapes, and the single undo step. `src/ui/dark-css.test.ts` covers the dark styles made by the build. `e2e/dark-mode.spec.ts` covers the rest in the app: the setting after a restart and before the app has loaded, following the device, the three answers of the warning in both directions, pasted dark ink, new boards and all templates, the highlighter, SVG exports on white, paper and see-through, and a phone size.
 - **Every screen by eye and by measurement in Chromium on Linux:** about 85 menus, panels and windows, with dark menus on Night and cream at 1280 × 800, on Night at 390 × 844, and light menus on Night. A script measured the contrast of all text and icons and looked for bright areas. Found and fixed: the dimming behind windows turned pale, dark ink on dark practice pads, small previews of dark ink on dark tiles, faint brown switches and hidden toolbar dots. Also fixed: icons in three purple buttons, and typed text and hints on a note's own color.

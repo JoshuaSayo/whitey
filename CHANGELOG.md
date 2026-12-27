@@ -2,6 +2,16 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.23
+
+- New: dark mode. Open Preferences > General and pick Light, Dark or Same as device. The toolbar, menus and windows all change, and Whitey opens dark without a white flash.
+- New: Night paper, a dark page for your board. Find it under Board background. In dark mode, new boards start on it. Your older boards keep their paper.
+- On Night, Ink draws in a soft white. On sticky notes and light pictures it stays dark, so you can always read it.
+- Your drawings keep their exact colors. A color you added yourself is drawn just as you picked it, and Whitey tells you if it's hard to see.
+- If you change the paper and something would be hard to see, Whitey asks first and can make it lighter or darker. One Undo brings everything back.
+- Exports on White turn light ink dark so it shows, or keep it light if you like.
+- Boards you save with this version need this version or later. Update your other devices before moving boards to them.
+
 ## 0.2.22
 
 - Whitey learns how you write numbers. Each number you put in a table from your handwriting helps it read the next one, in tables and in sums.

@@ -69,6 +69,12 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <a href="https://whitey-app.vercel.app/#draw"><img src="website/media/smudge.jpg" width="720" alt="A white cat watching a sunset in Whitey, colored with the fill bucket, with the sky blended by the Smudge tool"></a>
 </p>
 
+**Dark mode** · Choose Light, Dark or Same as device, and give a board a dark page with Night paper. Ink turns a soft white there, and the colors you add keep their exact codes.
+
+<p align="center">
+  <a href="https://whitey-app.vercel.app/#draw"><img src="website/media/dark.jpg" width="720" alt="A story plan and a cat on a roof under the moon, drawn in light colors on Whitey's Night paper with dark menus"></a>
+</p>
+
 **Hand-drawn shapes** · Turn on Hand-drawn in Shapes for wobbly boxes, arrows and connectors with pencil-style shading and handwritten labels. Every shape is drawn a little differently.
 
 <p align="center">
