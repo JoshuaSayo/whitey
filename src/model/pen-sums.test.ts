@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { writtenSum } from "../../e2e/fixtures/sums";
 import file from "../assets/sums/samples.json";
+import { numberSigns } from "./pen-cells";
 import { corrected, pathOf, showSum, sumInk, textOf, workOut } from "./pen-sums";
-import { madeSigns, packShape, readLine, shapeOf, unpackSamples, unpackShape } from "./sum-match";
+import { madeSigns, packShape, readLine, readNumber, shapeOf, unpackSamples, unpackShape } from "./sum-match";
 import type { Item, StrokeItem } from "./types";
 
 const samples = [...unpackSamples(file), ...madeSigns()];
@@ -96,6 +97,39 @@ describe("reading a written sum", () => {
     const shape = shapeOf(writtenSum("8", 0, 0));
     const back = unpackShape(packShape(shape));
     expect(Math.max(...shape.map((v, i) => Math.abs(v - back[i])))).toBeLessThan(0.02);
+  });
+});
+
+describe("reading a number in a table", () => {
+  const number = (paths: number[][], more: typeof samples = []) => readNumber(paths, [...more, ...samples]);
+  const text = (signs: ReturnType<typeof number>) => signs && signs.map((s) => s.sign).join("");
+
+  it.each(["7", "1", "12", "305", "3.5", "-48", "9.99"])("reads %s", (n) => expect(text(number(writtenSum(n, 300, 200)))).toBe(n));
+
+  it("leaves other ink alone", () => {
+    for (const other of ["-", "1-2", "."]) expect(text(number(writtenSum(other, 0, 0)))).not.toBe(other);
+    expect(number(writtenSum("-", 0, 0))).toBeNull();
+  });
+
+  // A 4 without its stem.
+  const odd = [15, 0, 0, 28, 25, 28, 15, 0];
+  const learn = (paths: number[][], typed: string) => numberSigns(number(paths), typed, paths.length)
+    .map((c) => ({ sign: c.sign, own: true as const, shape: shapeOf(c.strokes.map((i) => paths[i])) }));
+
+  it("learns a corrected number, for tables and for sums", () => {
+    const paths = [...writtenSum("2", -40, 0), odd];
+    expect(text(number(paths))).not.toBe("24");
+    const learned = learn(paths, "24");
+    expect(learned.map((l) => l.sign)).toEqual(["2", "4"]);
+    expect(text(number([odd, ...writtenSum("7", 30, 0)], learned))).toBe("47");
+    expect(textOf(readLine([odd, ...writtenSum("+5=", 30, 0)], [...learned, ...samples])!)).toBe("4+5");
+  });
+
+  it("learns one digit from all of its ink, and nothing from what doesn't fit", () => {
+    const eleven = writtenSum("11", 0, 0);
+    expect(numberSigns(number(eleven), "4", 2)).toEqual([{ sign: "4", strokes: [0, 1] }]);
+    expect(numberSigns(null, "4", 1)).toEqual([{ sign: "4", strokes: [0] }]);
+    for (const typed of ["111", "Mon", "$4", ""]) expect(numberSigns(number(eleven), typed, 2)).toEqual([]);
   });
 });
 

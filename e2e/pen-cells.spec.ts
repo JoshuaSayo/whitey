@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { writtenSum } from "./fixtures/sums";
 
-// Numbers written with the pen on a table. The reader is a stand-in: `texts` says what each stroke reads as.
+// Numbers written with the pen on a table. The device's reader is a stand-in: `texts` says what each stroke
+// reads as. Whitey's own reader, which compares shapes, is the real one.
 
 const table = (cells = [["Day", "Cost"], ["Mon", ""], ["Tue", ""], ["Total", "=SUM(B2:B3)"]], more: object = {}) => ({
   id: "t", type: "table", x: 200, y: 260, w: 240, h: 200, cols: [120, 120], rows: [50, 50, 50, 50], fontSize: 16, width: 1.28, color: "#2e7bd6", header: true,
@@ -9,6 +11,7 @@ const table = (cells = [["Day", "Cost"], ["Mon", ""], ["Tue", ""], ["Total", "=S
 const ink = (id: string, x: number, y: number) => ({
   id, type: "stroke", color: "#755aeb", width: 3, pressure: false, points: [x, y, .5, x + 14, y + 12, .5, x, y + 28, .5],
 });
+const two = (id: string, x: number, y: number) => ({ ...ink(id, x, y), points: writtenSum("2", x, y, 1.75)[0].flatMap((v, i) => (i % 2 ? [v, .5] : [v])) });
 async function open(page: Page, items: object[], fake: object = {}, mobile = false) {
   await page.addInitScript(({ items, fake, mobile }) => {
     if (sessionStorage.seed) return;
@@ -28,13 +31,14 @@ const strokes = async (page: Page) => (await items(page)).filter((i) => i.type =
 const card = (page: Page) => page.getByRole("group", { name: "Pen numbers" });
 const onBar = (page: Page, name: string) => page.locator("#contextbar").getByRole("button", { name, exact: true });
 const button = (page: Page, name: string) => page.getByRole("dialog").getByRole("button", { name, exact: true });
-/** Draw one stroke that the reader will read as `text`. */
-async function write(page: Page, x: number, y: number, text: string) {
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + 14, y + 12, { steps: 4 });
-  await page.mouse.move(x, y + 28, { steps: 4 });
-  await page.mouse.up();
+/** Draw a number that the device's reader will read as `text`, or a mark for a word. */
+async function write(page: Page, x: number, y: number, text: string, paths = /^\d+$/.test(text) ? writtenSum(text, x, y, 1.75) : [[x, y, x + 14, y + 12, x, y + 28]]) {
+  for (const path of paths) {
+    await page.mouse.move(path[0], path[1]);
+    await page.mouse.down();
+    for (let i = 2; i < path.length; i += 2) await page.mouse.move(path[i], path[i + 1], { steps: 4 });
+    await page.mouse.up();
+  }
   await page.evaluate((text) => {
     const fake = JSON.parse(localStorage.getItem("whitey.e2e.ink")!);
     fake.texts[(window as any).whitey.editor.items.at(-1).id] = text;
@@ -54,7 +58,7 @@ test("numbers written in cells are offered after a pause, fill in with one tap a
   // Nothing goes in before the tap, and the card stays off the table.
   expect(await costs(page)).toEqual(["Cost", "", "", "=SUM(B2:B3)"]);
   expect((await card(page).boundingBox())!.y).toBeGreaterThan(460);
-  await write(page, 350, 370, "3OO");
+  await write(page, 350, 370, "3OO", writtenSum("300", 350, 370, 1.75));
   await expect(card(page)).toHaveCount(0);
   await card(page).getByRole("button", { name: "Put 12 · 300 in table" }).click();
   expect(await costs(page)).toEqual(["Cost", "12", "300", "=SUM(B2:B3)"]);
@@ -62,7 +66,37 @@ test("numbers written in cells are offered after a pause, fill in with one tap a
   await expect(card(page)).toHaveCount(0);
   await page.keyboard.press("Control+z");
   expect(await costs(page)).toEqual(["Cost", "", "", "=SUM(B2:B3)"]);
-  expect(await strokes(page)).toBe(2);
+  expect(await strokes(page)).toBe(5);
+});
+
+test("when the two readers disagree, the one that learns comes first and the other is a choice", async ({ page }) => {
+  await open(page, [table()]);
+  await write(page, 350, 320, "17", writtenSum("12", 350, 320, 1.75));
+  await expect(card(page).getByRole("button").first()).toHaveText("Put 12 in table");
+  await card(page).getByRole("button", { name: "Change" }).click();
+  await button(page, "17").click();
+  await expect(page.getByLabel("Cell B2")).toHaveValue("17");
+});
+
+test("a corrected number is read right the next time, until Whitey forgets it", async ({ page }) => {
+  await open(page, [table([["Day", "Cost"], ["", ""], ["", ""], ["", ""]])]);
+  // A 4 without its stem, which the device's reader takes for a 0.
+  const odd = (y: number) => [[366, y, 350, y + 26, 378, y + 26, 366, y]];
+  const first = card(page).getByRole("button").first();
+  await write(page, 0, 0, "0", odd(320));
+  await expect(first).toHaveText(/^Put [^4] in table$/);
+  await card(page).getByRole("button", { name: "Change" }).click();
+  await page.getByLabel("Cell B2").fill("4");
+  await button(page, "Put in table").click();
+  await write(page, 0, 0, "0", odd(370));
+  await expect(first).toHaveText("Put 4 in table");
+  await page.keyboard.press("Control+,");
+  await button(page, "Forget what it learned").click();
+  await button(page, "Sure? Tap again to forget").click();
+  await expect(page.locator("[data-pref-card=learned]")).toContainText("Forgotten.");
+  await page.keyboard.press("Escape");
+  await write(page, 0, 0, "0", odd(420));
+  await expect(first).toHaveText(/^Put 4 · [^4] in table$/);
 });
 
 test("numbers drawn with a paint brush are read too", async ({ page }) => {
@@ -100,7 +134,7 @@ test("words, drawings beside the table and filled cells are left alone", async (
 });
 
 test("Keep ink stops the offers for that table, and Read numbers on its bar still reads all of it", async ({ page }) => {
-  await open(page, [table([["Day", "Cost"], ["Mon", "20"], ["Tue", ""], ["Wed", ""]]), ink("old", 350, 320)], { texts: { old: "25" } });
+  await open(page, [table([["Day", "Cost"], ["Mon", "20"], ["Tue", ""], ["Wed", ""]]), two("old", 350, 320)], { texts: { old: "2" } });
   await write(page, 350, 370, "7");
   // The older ink isn't part of the offer.
   await expect(card(page).getByRole("button").first()).toHaveText("Put 7 in table");
@@ -110,11 +144,11 @@ test("Keep ink stops the offers for that table, and Read numbers on its bar stil
   await expect(card(page)).toHaveCount(0);
   await select(page);
   await onBar(page, "Read numbers").click();
-  await expect(page.getByLabel("Cell B2")).toHaveValue("25");
+  await expect(page.getByLabel("Cell B2")).toHaveValue("2");
   await expect(page.getByRole("dialog")).toContainText("B2, replaces 20");
   await expect(page.getByLabel("Cell B4")).toHaveValue("9");
   await button(page, "Put in table").click();
-  expect(await costs(page)).toEqual(["Cost", "25", "7", "9"]);
+  expect(await costs(page)).toEqual(["Cost", "2", "7", "9"]);
   await expect(onBar(page, "Read numbers")).toHaveCount(0);
   // Filling in starts the offers again.
   await page.evaluate(() => {
@@ -136,23 +170,23 @@ test("many numbers are checked in the list, not on the card", async ({ page }) =
   expect(await costs(page)).toEqual(["Cost", "1", "2", "3"]);
 });
 
-test("without a reader the numbers can be typed beside the ink", async ({ page }) => {
-  await open(page, [table(), ink("a", 350, 320)], { missing: true });
+test("without the device's reader nothing is offered, but Read numbers still reads", async ({ page }) => {
+  await open(page, [table(), two("a", 350, 320)], { missing: true });
   await write(page, 350, 370, "7");
   await page.waitForTimeout(1600);
   await expect(card(page)).toHaveCount(0);
   await select(page);
   await onBar(page, "Read numbers").click();
-  await expect(page.locator(".writing-status")).toContainText("Windows");
-  await expect(button(page, "Put in table")).toBeDisabled();
+  await expect(page.getByLabel("Cell B2")).toHaveValue("2");
   await page.getByLabel("Cell B2").fill("12");
+  await page.getByLabel("Cell B3").clear();
   await button(page, "Put in table").click();
   expect(await costs(page)).toEqual(["Cost", "12", "", "=SUM(B2:B3)"]);
 });
 
 test("a phone asks before the download, then offers what is written, inside the screen", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await open(page, [table(undefined, { x: 60 }), ink("a", 210, 320)], { download: true, texts: { a: "12" } }, true);
+  await open(page, [table(undefined, { x: 60 }), two("a", 210, 320)], { download: true, texts: { a: "2" } }, true);
   await write(page, 210, 370, "8");
   await page.waitForTimeout(1600);
   await expect(card(page)).toHaveCount(0);
@@ -161,7 +195,7 @@ test("a phone asks before the download, then offers what is written, inside the 
   await expect(onBar(page, "Read numbers")).toBeInViewport({ ratio: 1 });
   await onBar(page, "Read numbers").click();
   await button(page, "Download reader").click();
-  await expect(page.getByLabel("Cell B2")).toHaveValue("12");
+  await expect(page.getByLabel("Cell B2")).toHaveValue("2");
   await expect(button(page, "Put in table")).toBeInViewport();
   await button(page, "Cancel").click();
   await page.evaluate(() => { const ed = (window as any).whitey.editor; ed.select([]); ed.setTool("pen"); });

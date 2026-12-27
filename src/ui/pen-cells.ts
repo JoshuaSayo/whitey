@@ -3,9 +3,12 @@ import type { InkIndex } from "../editor/ink-index";
 import { worldToScreen } from "../editor/camera";
 import { bboxIntersects, itemBBox, itemsBBox } from "../model/geometry";
 import { cellName } from "../model/formula";
-import { fillFromPen, penCells, penNumbers, readsAsNumber, type PenAnswer, type PenCell } from "../model/pen-cells";
+import { fillFromPen, numberSigns, penCells, penNumbers, readsAsNumber, type PenAnswer, type PenCell } from "../model/pen-cells";
+import { pathOf } from "../model/pen-sums";
+import { readNumber, type ReadSign } from "../model/sum-match";
 import type { BBox, TableItem, View } from "../model/types";
 import type { Renderer } from "../render/renderer";
+import type { HandSigns } from "./hand-signs";
 import { ICONS } from "./icons";
 import { addInkChoices, previewInk, readWriting } from "./ink-text";
 import type { WhiteyUI } from "./ui";
@@ -36,10 +39,10 @@ export class PenCells {
   private kept = new Set<string>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private card: HTMLElement | null = null;
-  /** Guesses by the strokes they are for. */
-  private readings = new Map<string, string[]>();
+  /** What was read, by the strokes it is for. */
+  private readings = new Map<string, { guesses: string[]; signs: ReadSign[] | null }>();
 
-  constructor(private readonly ui: WhiteyUI, private readonly ed: Editor, private readonly reader: () => InkIndex, private readonly renderer: Renderer) {
+  constructor(private readonly ui: WhiteyUI, private readonly ed: Editor, private readonly reader: () => InkIndex, private readonly hand: HandSigns, private readonly renderer: Renderer) {
     ed.onChange((kinds) => {
       if (kinds.has("load")) this.stop();
       else if (["items", "view", "tool", "selection", "access", "editing"].some((k) => kinds.has(k as never))) this.later();
@@ -59,6 +62,20 @@ export class PenCells {
     if (!this.ed.items.slice(0, at).some((t) => t.type === "table" && !this.kept.has(t.id) && bboxIntersects(itemBBox(t), box))) return;
     this.fresh.add(id);
     this.later();
+  }
+
+  /** The number on each cell by comparing shapes. Without samples the device's reader still works. */
+  private async signs(cells: readonly PenCell[]): Promise<(ReadSign[] | null)[]> {
+    const samples = await this.hand.all().catch((err) => {
+      console.warn("numbers can't be compared", err);
+      return [];
+    });
+    const out: (ReadSign[] | null)[] = [];
+    for (const c of cells) {
+      out.push(readNumber(c.strokes.map(pathOf), samples));
+      await new Promise((next) => setTimeout(next)); // A long list would hold up a phone.
+    }
+    return out;
   }
 
   private stop(): void {
@@ -104,7 +121,8 @@ export class PenCells {
       const unread = cells.filter((c) => !this.readings.has(key(c)));
       try {
         const guesses = await this.reader().readSelection(unread.map((c) => ({ ids: c.ink.map((s) => s.id), strokes: c.strokes })), () => ed.items === items);
-        unread.forEach((c, i) => guesses[i] && this.readings.set(key(c), guesses[i]));
+        const signs = await this.signs(unread);
+        unread.forEach((c, i) => guesses[i] && this.readings.set(key(c), { guesses: guesses[i], signs: signs[i] }));
       } catch (err) {
         console.warn("pen numbers could not be read", err);
         return;
@@ -113,8 +131,8 @@ export class PenCells {
       if (this.timer || ed.items !== items || ed.tool !== "pen") return;
       if (ed.live.stroke || ed.inTransient || this.ui.dialog.open) return this.later();
       const answers = cells.flatMap((c) => {
-        const read = this.readings.get(key(c)) ?? [];
-        return readsAsNumber(read) ? [{ ...c, text: penNumbers(read)[0] }] : [];
+        const read = this.readings.get(key(c));
+        return read && readsAsNumber(read.guesses) ? [{ ...c, signs: read.signs, text: penNumbers(read.guesses, read.signs)[0] }] : [];
       });
       if (answers.length) return this.offer(table, answers);
     }
@@ -166,7 +184,11 @@ export class PenCells {
       this.ui.toast("Your board changed. Try again.", 3000);
       return false;
     }
-    for (const a of answers) for (const s of a.ink) this.fresh.delete(s.id);
+    for (const a of answers) {
+      for (const s of a.ink) this.fresh.delete(s.id);
+      this.hand.learn(a.strokes.map(pathOf), numberSigns(a.signs, a.text, a.strokes.length));
+    }
+    this.readings.clear(); // The next ones are read with what was just learned.
     // She wants numbers on this table after all.
     this.kept.delete(table.id);
     ed.commit(next, "Pen numbers", ed.selection.has(table.id) ? [table.id] : []);
@@ -178,7 +200,7 @@ export class PenCells {
     const ed = this.ed;
     if (ed.inTransient || ed.presenting || !this.open(table)) return;
     const all = first ?? penCells(ed.interactionItems, table);
-    const rows = all.slice(0, MAX_IN_LIST).map((c) => ({ ...c, text: "", key: "", ids: c.ink.map((s) => s.id) }));
+    const rows = all.slice(0, MAX_IN_LIST).map((c) => ({ ...c, text: "", signs: null as ReadSign[] | null, key: "", ids: c.ink.map((s) => s.id) }));
     if (!rows.length) return;
     this.ui.openDialog((root, close) => {
       root.classList.add("writing");
@@ -199,9 +221,10 @@ export class PenCells {
       root.querySelector<HTMLButtonElement>(".secondary")!.onclick = close;
       const live = () => !!root.closest("dialog[open]");
       const refresh = () => { apply.disabled = !rows.some((r) => r.text.trim()); };
-      readWriting(this.reader(), rows, status, live, (guesses, message) => {
+      readWriting(this.reader(), rows, status, live, async (guesses, message) => {
+        const signs = await this.signs(rows);
         if (!live()) return;
-        const read = rows.map((_r, i) => penNumbers(guesses[i] ?? []));
+        const read = rows.map((row, i) => penNumbers(guesses[i] ?? [], row.signs = signs[i]));
         status.textContent = read.some((r) => r.length) ? "Check each number. Empty ones stay in ink." : message;
         rows.forEach((row, i) => {
           const name = cellName(row.at), old = table.cells[row.at.row][row.at.col].text.trim();

@@ -16,6 +16,7 @@ import { isIdea } from "../model/mindmap";
 import type { InkIndex } from "../editor/ink-index";
 import { canRead } from "../model/ink-text";
 import { reviewWriting } from "./ink-text";
+import { HandSigns } from "./hand-signs";
 import { PenCells } from "./pen-cells";
 import { Equations } from "./equation";
 import { PenSums } from "./pen-sums";
@@ -362,9 +363,10 @@ export class WhiteyUI {
     this.boardTools = new BoardTools(this, editor, renderer, actions);
     this.maps = new MapTools(editor, this);
     this.tables = new TableTools(editor, this, renderer, this.noteEditor);
-    this.penCells = new PenCells(this, editor, () => actions.ink, renderer);
+    const hand = new HandSigns(() => actions.fonts);
+    this.penCells = new PenCells(this, editor, () => actions.ink, hand, renderer);
     this.equations = new Equations(this, editor, renderer);
-    this.penSums = new PenSums(this, editor, () => actions.fonts, renderer);
+    this.penSums = new PenSums(this, editor, () => actions.fonts, hand, renderer);
     this.buildToolbar();
     // Panels already leave room for one 54px row. Reserve any additional rows.
     new ResizeObserver(() => {

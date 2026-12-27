@@ -26,6 +26,8 @@ import { openAids } from "./ui/aids";
 import {openPoses,setupSketch} from "./ui/poses";
 import {openComics,type Page as ComicsPage} from "./ui/comics";
 import { shelf } from "./platform/comics";
+import { sumSamples as sumSigns } from "./platform/sum-samples";
+import { wordCorrections } from "./platform/word-corrections";
 import { parseClip } from "./model/paste";
 import { onEquationsReady } from "./render/equation";
 import {editLetter,tailHandle} from "./ui/lettering";
@@ -2590,6 +2592,11 @@ export class WhiteyApp implements AppActions {
             if (this.platform.mobile || this.platform.kind !== "tauri") return "";
             const dir = await this.platform.dataLocation().catch(() => "");
             return dir ? `${dir}${this.platform.linux ? "/" : "\\"}fonts` : "";
+          },
+          hasLearned: () => sumSigns.load().length > 0 || wordCorrections.load().length > 0,
+          forgetLearned: () => {
+            sumSigns.forget();
+            wordCorrections.forget();
           },
           sideTabs: () => !!this.settings.sideTabs,
           setSideTabs: (on) => this.setSideTabs(on),

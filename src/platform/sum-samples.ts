@@ -1,6 +1,6 @@
 import { POINTS, packShape, unpackShape, type Sample } from "../model/sum-match";
 
-// How she writes numbers and signs, learned from the sums she accepted. Kept on this device only.
+// How she writes numbers and signs, learned from the sums and table numbers she accepted. Kept on this device only.
 
 const KEY = "whitey.sums";
 /** The newest ones per sign: enough for a few ways to write it. */
@@ -17,10 +17,10 @@ export const sumSamples = {
       return [];
     }
   },
-  /** Keep these with the ones from before, and give back all of them. */
-  add(old: readonly Sample[], more: readonly Sample[]): Sample[] {
+  /** Keep these with the ones from before. */
+  add(more: readonly Sample[]): void {
     const seen = new Map<string, number>();
-    const kept = [...more, ...old].filter((s) => {
+    const kept = [...more, ...sumSamples.load()].filter((s) => {
       const n = (seen.get(s.sign) ?? 0) + 1;
       seen.set(s.sign, n);
       return n <= PER_SIGN;
@@ -28,6 +28,8 @@ export const sumSamples = {
     try {
       localStorage.setItem(KEY, JSON.stringify(kept.map((s) => ({ sign: s.sign, shape: packShape(s.shape) }))));
     } catch { /* Without room she only has to correct more often. */ }
-    return kept;
+  },
+  forget(): void {
+    localStorage.removeItem(KEY);
   },
 };

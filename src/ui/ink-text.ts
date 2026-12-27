@@ -1,6 +1,8 @@
 import type { Editor } from "../editor/editor";
 import type { InkIndex } from "../editor/ink-index";
+import { withCorrections } from "../model/corrections";
 import { canAddTo, convertWriting, writingRows, type WritingRow } from "../model/ink-text";
+import { wordCorrections } from "../platform/word-corrections";
 import type { Renderer } from "../render/renderer";
 import { colors } from "./colors";
 import { ICONS } from "./icons";
@@ -98,8 +100,11 @@ export function reviewWriting(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer:
     picker.onchange = refresh;
     refresh();
 
-    function review(guesses: string[][], message: string) {
+    let read: string[][] = [];
+    function review(raw: string[][], message: string) {
       if (!live()) return;
+      read = raw;
+      const known = wordCorrections.load(), guesses = raw.map(g => withCorrections(known, g));
       status.textContent = message;
       rows.forEach((row, i) => {
         const section = document.createElement("div");
@@ -134,6 +139,7 @@ export function reviewWriting(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer:
         measure: (text, size) => renderer.measureText(text, size, Math.min(800, Math.max(240, ed.viewportW - 96)) / zoom),
       });
       if (!result) return;
+      wordCorrections.learn(rows.map((row, i) => ({ read: read[i]?.[0], text: row.text })));
       close();
       ed.commit(result.items, mapping ? "Handwriting to mind map" : "Make it text", [result.selected]);
       if (mapping) ui.maps.showMap();

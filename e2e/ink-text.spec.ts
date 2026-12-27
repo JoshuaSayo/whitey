@@ -198,3 +198,45 @@ test("a long selection keeps line order across batches and leaves an unread row 
   expect(out[1]).toMatchObject({ type: "text", text: Array.from({ length: 25 }, (_, i) => "line" + i)
     .filter(s => s !== "line12").join("\n") });
 });
+
+test("a corrected word is filled in the next time, for sticky notes too, and can be forgotten", async ({ page }) => {
+  await open(page);
+  await action(page, "Make it text").click();
+  await line(page, 1).fill("Trina");
+  await line(page, 3).fill("Fuji!");
+  await button(page, "Create text box").click();
+  expect(await page.evaluate(() => localStorage.getItem("whitey.words"))).toBe('[{"read":"trip","right":"Trina"}]');
+  await page.keyboard.press("Control+z");
+
+  await select(page, ["a", "b", "c"]);
+  await action(page, "Make it text").click();
+  await expect(line(page, 1)).toHaveValue("Trina");
+  await expect(line(page, 3)).toHaveValue("Fuji");
+  // What was read is still a choice, and taking it makes Whitey forget the word.
+  await button(page, "Trip").click();
+  await expect(line(page, 1)).toHaveValue("Trip");
+  await button(page, "Cancel").click();
+
+  await page.locator("#contextbar").getByRole("button", { name: "Board tools" }).click();
+  await page.locator(".popover").getByText("Ideas to sticky notes", { exact: true }).click();
+  const idea = page.getByLabel("Idea line 1", { exact: true });
+  await expect(idea).toHaveValue("Trina");
+  await idea.fill("Trip");
+  await button(page, "Create 3 notes").click();
+  expect(await page.evaluate(() => localStorage.getItem("whitey.words"))).toBe("[]");
+});
+
+test("Preferences says when nothing is learned, and forgets words after two taps", async ({ page }) => {
+  await open(page);
+  const mine = page.locator("[data-pref-card=learned]");
+  await page.keyboard.press("Control+,");
+  await expect(mine).toContainText("Nothing learned yet.");
+  await expect(mine.getByRole("button")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => localStorage.setItem("whitey.words", '[{"read":"trip","right":"Trina"},{"read":5}]'));
+  await page.keyboard.press("Control+,");
+  await mine.getByRole("button").click();
+  await mine.getByRole("button").click();
+  await expect(mine).toContainText("Forgotten.");
+  expect(await page.evaluate(() => localStorage.getItem("whitey.words"))).toBeNull();
+});

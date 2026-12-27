@@ -1063,3 +1063,18 @@ Drag over ink and color to blend them, like a finger over wet paint. It works on
 - **Eraser:** Precise rubs the smear out where it passes. Whole strokes removes the whole smear.
 - **Bucket:** smudged lines still close an area. A tap on a solid smear explains that it has to be rubbed out first, because its pixels have no single color to change.
 - **Key and place:** J, after the bucket. On a phone it is under More. Toolbar buttons are 5 pixels narrower in windows up to 1840 pixels instead of 3, and a toolbar down the side has room for one more.
+
+## D136. Learning from corrected words and table numbers (2026-12-27)
+
+Josh asked that a correction helps the next time. It works by comparing and remembering, without AI, and stays on the device.
+
+- **Numbers in tables have two readers.** The device's reader can't learn, so the one for sums (D132) reads the ink too. If they disagree, its answer comes first and the device's guesses stay as choices.
+- **Something else has to say that it is a number.** The sums reader turns "Mon" into 404. The strict check that keeps words out of sums also refused 87 of 600 single digits, so numbers go without it. Instead its reading only counts when the device's reader saw something like a number, or saw nothing. Offers after a pause still need a digit from the device's reader.
+- **It learns when numbers are put in the table,** also uncorrected ones, as sums do. Tables and sums share the samples: the six newest of each sign. If the typed number has as many signs as were read, each sign is learned. A single digit is learned from all of its ink. Otherwise nothing is.
+- **Measured** with the 60 writers of UJI Pen Characters 2, the writer always left out of the samples, with numbers put together from single characters: 584 of 600 single digits and 226 of 240 numbers of two or three digits right. With one sample of each digit by the same writer it was 594 and 236. Real numbers can do worse.
+- **For words it remembers the text, not the shape.** Names and slang are what the device's reader misses. A line in Make it text or Ideas to sticky notes is compared with what was read, and each changed word is kept as "read" and "should be". The newest 500 stay.
+- **The same misreading is filled in,** and what was read becomes the next choice. A reading that is one or two letters off only gets the corrected word as a choice. So does a reading of up to three letters, because those are mostly ordinary words.
+- **Not learned:** words left as they were, capitals and punctuation, and changes too big to be a misreading (more than half of the letters).
+- **The newest correction wins.** If a remembered misreading turns out right once, it is forgotten.
+- **Forget what it learned** is in Preferences > General. It clears words and signs, also those from sums. Reset all preferences doesn't, because these aren't settings.
+- **Not included:** moving what was learned to another device, backups of it, and changes to Find, which already allows small mistakes.

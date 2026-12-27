@@ -136,6 +136,12 @@ describe("guesses as numbers", () => {
     [["/"], ["1"]],
     [["1/2", "Mon", "$20", "-"], []],
   ])("%j", (guesses, numbers) => expect(penNumbers(guesses)).toEqual(numbers));
+  it("puts the reading that learns first, but not for words", () => {
+    const signs = [..."17"].map((sign, i) => ({ sign, strokes: [i], others: [], unsure: false }));
+    expect(penNumbers(["11", "17", "77"], signs)).toEqual(["17", "11", "77"]);
+    expect(penNumbers([], signs)).toEqual(["17"]);
+    expect(penNumbers(["Mon", "Non"], signs)).toEqual([]);
+  });
   it("needs a digit before it offers anything", () => {
     expect(readsAsNumber(["so", "SO", "go"])).toBe(false);
     expect(readsAsNumber(["Mon", "1/2"])).toBe(false);

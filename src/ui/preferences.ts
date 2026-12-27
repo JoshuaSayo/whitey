@@ -78,6 +78,9 @@ export interface PrefsHooks {
   /** Steady lines (0 to 10) for the pen and the highlighter. */
   steady(tool: SteadyTool): number;
   setSteady(tool: SteadyTool, level: number): void;
+  /** Whether Whitey remembers corrected words or how she writes numbers. */
+  hasLearned(): boolean;
+  forgetLearned(): void;
   /** Board tabs down the left side instead of along the top. */
   sideTabs(): boolean;
   setSideTabs(on: boolean): void;
@@ -321,7 +324,7 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
     ),
   );
   draw.append(steadyBox);
-  pane.append(draw);
+  pane.append(draw, learnedCard(hooks));
 
   const card = el("div", "pref-card");
   if (hooks.canAutoUpdate()) {
@@ -405,6 +408,25 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
   });
   reset.append(btn, el("span", "pref-hint", "Shortcuts, colors, the toolbar, saving, pen controls, Steady lines and these switches go back to how Whitey came. Your boards stay as they are."));
   pane.append(reset);
+}
+
+function learnedCard(hooks: PrefsHooks): HTMLElement {
+  const card = el("div", "pref-card");
+  card.dataset.prefCard = "learned";
+  const hint = el("div", "pref-hint", "Whitey remembers words you correct in Make it text and Ideas to sticky notes, and how you write numbers in tables and sums. This stays on this device, not in your boards or backups.");
+  const status = el("div", "pref-hint");
+  status.setAttribute("role", "status");
+  const forget = twoTap("Forget what it learned", "Sure? Tap again to forget", "trash", () => {
+    hooks.forgetLearned();
+    paint("Forgotten. Whitey starts learning again.");
+  });
+  const paint = (empty: string) => {
+    forget.hidden = !hooks.hasLearned();
+    status.textContent = forget.hidden ? empty : "";
+  };
+  paint("Nothing learned yet.");
+  card.append(el("div", "pref-label", "Your handwriting"), hint, status, forget);
+  return card;
 }
 
 // ------------------------------------------------------------------ fonts

@@ -1,14 +1,13 @@
 import type { Editor } from "../editor/editor";
 import { itemsBBox } from "../model/geometry";
-import type { Handwriting } from "../model/handwriting";
 import { insidePanel, isPanel } from "../model/masks";
 import { newId } from "../model/ids";
 import { corrected, pathOf, plainSum, showSum, sumInk, textOf, workOut } from "../model/pen-sums";
-import { madeSigns, readLine, shapeOf, unpackSamples, type ReadSign, type Sample } from "../model/sum-match";
+import { readLine, type ReadSign, type Sample } from "../model/sum-match";
 import type { StrokeItem, TextItem } from "../model/types";
-import { sumSamples } from "../platform/sum-samples";
 import type { Renderer } from "../render/renderer";
 import type { FontStore } from "../editor/fonts";
+import type { HandSigns } from "./hand-signs";
 import { ICONS } from "./icons";
 import { previewInk } from "./ink-text";
 import { placeCard } from "./pen-cells";
@@ -16,9 +15,6 @@ import type { WhiteyUI } from "./ui";
 
 /** Read this long after the last pen stroke, so the sum is finished. */
 const PAUSE_MS = 900;
-/** The signs of a handwriting font that a sum can have. */
-const FROM_FONT: Record<string, string> = { "+": "+", "-": "-", "×": "×", "/": "/", "=": "=", "(": "(", ")": ")" };
-for (const d of "0123456789") FROM_FONT[d] = d;
 
 interface Sum { ink: StrokeItem[]; signs: ReadSign[]; text: string }
 
@@ -28,11 +24,8 @@ export class PenSums {
   private card: HTMLElement | null = null;
   /** The sum's last stroke, until it is answered or something else happens. */
   private last = "";
-  private samples: Promise<Sample[]> | null = null;
-  private own: Sample[] = sumSamples.load();
-  private readonly fromFonts = new WeakMap<Handwriting, Sample[]>();
 
-  constructor(private readonly ui: WhiteyUI, private readonly ed: Editor, private readonly fonts: () => FontStore, private readonly renderer: Renderer) {
+  constructor(private readonly ui: WhiteyUI, private readonly ed: Editor, private readonly fonts: () => FontStore, private readonly hand: HandSigns, private readonly renderer: Renderer) {
     ed.onChange((kinds) => {
       if (kinds.has("load")) this.stop();
       else if (["items", "view", "tool", "selection", "access", "editing"].some((k) => kinds.has(k as never))) this.later();
@@ -46,7 +39,7 @@ export class PenSums {
   /** A pen stroke was finished. */
   drew(id: string): void {
     this.last = sumInk(this.ed.interactionItems) ? id : "";
-    if (this.last) void this.load(); // Ready by the time the pause is over.
+    if (this.last) this.hand.prepare(); // Ready by the time the pause is over.
     this.later();
   }
 
@@ -62,29 +55,6 @@ export class PenSums {
     this.timer = this.last ? setTimeout(() => void this.look(), PAUSE_MS) : null;
   }
 
-  /** Whitey's samples of other people's writing. */
-  private load(): Promise<Sample[]> {
-    this.samples ??= import("../assets/sums/samples.json").then((file) => [...unpackSamples(file.default), ...madeSigns()]);
-    this.samples.catch(() => { this.samples = null; });
-    return this.samples;
-  }
-
-  /** How she writes, from her handwriting fonts. */
-  private written(): Sample[] {
-    const fonts = this.fonts();
-    return fonts.library.filter((f) => f.hand).flatMap((f) => {
-      const hand = fonts.handOf({ font: f.file });
-      if (!hand) return [];
-      let list = this.fromFonts.get(hand);
-      if (!list) {
-        list = Object.entries(FROM_FONT).flatMap(([ch, sign]) => (hand.chars.get(ch) ?? []).map((version) =>
-          ({ sign, own: true as const, shape: shapeOf(version.map((s) => s.points.filter((_v, i) => i % 3 !== 2))) })));
-        this.fromFonts.set(hand, list);
-      }
-      return list;
-    });
-  }
-
   private async look(): Promise<void> {
     this.timer = null;
     const ed = this.ed, items = ed.items;
@@ -95,13 +65,13 @@ export class PenSums {
     if (!ink) return this.stop();
     let samples: Sample[];
     try {
-      samples = await this.load();
+      samples = await this.hand.all();
     } catch (err) {
       console.warn("sums can't be read", err);
       return;
     }
     if (this.timer || ed.items !== items || ed.tool !== "pen" || ed.live.stroke || this.ui.dialog.open) return;
-    const signs = readLine(ink.map(pathOf), [...this.own, ...this.written(), ...samples], 1 / ed.view.zoom);
+    const signs = readLine(ink.map(pathOf), samples, 1 / ed.view.zoom);
     const text = signs && textOf(signs);
     if (!text || !workOut(text)) return;
     this.offer({ ink, signs, text });
@@ -190,9 +160,7 @@ export class PenSums {
       return;
     }
     const paths = sum.ink.map(pathOf);
-    this.own = sumSamples.add(this.own, corrected(sum.signs, plainSum(text))
-      .filter((c) => c.sign !== "." && c.sign !== "÷")
-      .map((c) => ({ sign: c.sign, own: true as const, shape: shapeOf(c.strokes.map((i) => paths[i])) })));
+    this.hand.learn(paths, corrected(sum.signs, plainSum(text)));
     const item = this.answer(sum, answer.text);
     ed.commit([...ed.items, item], "Answer");
   }

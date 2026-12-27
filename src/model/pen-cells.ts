@@ -2,6 +2,8 @@ import { bboxIntersects, flipItems, isPickable, itemBBox, itemsBBox, rotateItem,
 import { isNumber } from "./formula";
 import { pointBounds } from "./ink";
 import { deleteItems } from "./operations";
+import { plainSum } from "./pen-sums";
+import type { ReadSign } from "./sum-match";
 import { cellAt, cellBox, setCellText, type CellAt } from "./table";
 import type { BBox, Item, StrokeItem, TableItem } from "./types";
 
@@ -214,19 +216,33 @@ function asNumber(guess: string): { text: string; exact: boolean } | null {
   return isNumber(alike) ? { text: alike, exact: false } : null;
 }
 
-/** The reader's guesses for a cell as numbers, most likely first. */
-export function penNumbers(guesses: readonly string[]): string[] {
+/**
+ * What a cell can say as numbers, most likely first. `signs` is the reading that learns from her
+ * (`readNumber`): it comes before the guesses of the device's reader, which can't learn. It takes words
+ * for numbers, so it doesn't count when the device's reader only saw something else.
+ */
+export function penNumbers(guesses: readonly string[], signs: readonly ReadSign[] | null = null): string[] {
   const found = guesses.flatMap((guess, i) => {
     const n = asNumber(guess);
     return n ? [{ text: n.text, rank: n.exact ? i : i + 1.5 }] : [];
   });
-  return [...new Set(found.sort((a, b) => a.rank - b.rank).map((f) => f.text))].slice(0, 4);
+  const own = guesses.length && !found.length ? "" : signs?.map((s) => s.sign).join("") ?? "";
+  return [...new Set([...(isNumber(own) ? [own] : []), ...found.sort((a, b) => a.rank - b.rank).map((f) => f.text)])].slice(0, 4);
 }
 
 /** Whether a number is likely: at least one guess has a digit in it. "so" could be 50, but most likely isn't. */
 export const readsAsNumber = (guesses: readonly string[]) => guesses.some((g) => /\d/.test(g) && asNumber(g));
 
-export interface PenAnswer extends PenCell { text: string }
+/** Which strokes of a cell are which sign, now that its number is known. Whitey learns from these. */
+export function numberSigns(signs: readonly ReadSign[] | null | undefined, text: string, strokes: number): { sign: string; strokes: readonly number[] }[] {
+  const right = plainSum(text).replace(/−/g, "-");
+  if (!/^-?[\d.]+$/.test(right)) return [];
+  if (signs?.length === right.length) return signs.map((s, i) => ({ sign: right[i], strokes: s.strokes }));
+  // One digit is all of the ink, also when it was taken for two or for nothing.
+  return right.length === 1 && strokes <= 4 ? [{ sign: right, strokes: Array.from({ length: strokes }, (_v, i) => i) }] : [];
+}
+
+export interface PenAnswer extends PenCell { text: string; signs?: readonly ReadSign[] | null }
 
 /**
  * The board with the numbers in their cells instead of the ink. Cells with nothing typed keep their ink.

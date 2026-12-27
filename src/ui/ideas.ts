@@ -2,10 +2,12 @@ import { fitView, screenToWorld } from "../editor/camera";
 import type { Editor } from "../editor/editor";
 import type { InkIndex } from "../editor/ink-index";
 import { checklistIdeas } from "../model/checklist";
+import { withCorrections } from "../model/corrections";
 import { noteColorValue } from "../model/document";
 import { itemsBBox } from "../model/geometry";
 import { ideaLines, makeStickyNotes, MAX_IDEAS, reviewedIdeas, type IdeaLine } from "../model/ideas";
 import { canRead, writingRows } from "../model/ink-text";
+import { wordCorrections } from "../platform/word-corrections";
 import { noteLayout, type Renderer } from "../render/renderer";
 import { ICONS } from "./icons";
 import { addInkChoices, previewInk, readWriting } from "./ink-text";
@@ -69,6 +71,7 @@ export function openIdeas(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer: Ren
     let handwriting = rows.length > 0;
     let typedLines: IdeaLine[] | undefined;
     let inkLines: IdeaLine[] | undefined;
+    let read: string[][] = [];
     let readings: string[][] = [];
     const current = () => handwriting ? inkLines : typedLines;
 
@@ -189,6 +192,7 @@ export function openIdeas(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer: Ren
         measure: n => noteLayout(ctx, n).height,
       });
       if (!result) return;
+      if (handwriting) wordCorrections.learn(lines.map((line, i) => ({ read: read[i]?.[0], text: line.text })));
       close();
       ed.setTool("lasso");
       ed.commit(result.items, one ? "Create checklist" : "Ideas to sticky notes", result.notes.map(n => n.id));
@@ -200,8 +204,10 @@ export function openIdeas(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer: Ren
       const live = () => !!root.closest("dialog[open]");
       readWriting(ink, rows, status, live, (guesses, message) => {
         if (!live()) return;
-        readings = guesses;
-        inkLines = rows.map((source, i) => ({ source, text: guesses[i]?.[0] ?? "" }));
+        const known = wordCorrections.load();
+        read = guesses;
+        readings = guesses.map(g => withCorrections(known, g));
+        inkLines = rows.map((source, i) => ({ source, text: readings[i]?.[0] ?? "" }));
         status.textContent = message;
         if (handwriting) show();
       });

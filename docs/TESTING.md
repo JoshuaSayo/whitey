@@ -1,5 +1,14 @@
 # Testing
 
+## Next version · Learning from corrections · 2026-12-27
+
+- `src/model/corrections.test.ts` covers which words are remembered, filled in, only offered and forgotten. `src/model/pen-sums.test.ts` and `pen-cells.test.ts` cover reading plain numbers, learning from a corrected one for tables and sums, and the order of the two readers. `e2e/pen-cells.spec.ts` and `e2e/ink-text.spec.ts` do the same in the app with a mouse and a stand-in for the device's reader, and use the Forget button.
+- **Reading, simulated** with UJI Pen Characters 2, the writer always left out of the samples: D136 has the numbers. With shake added (3% of the height), 586 of 600 single digits and 226 of 240 longer numbers were right, and 595 and 234 after learning. Of 240 decimals and negative numbers, 226 were right, and 233 after.
+- **In Chromium on Linux,** at a desktop and a phone size: six numbers in a table, each by another person of that set and with mouse-like shake, were all right while the stand-in reader said 0 for each.
+- **Speed:** 50 numbers take 0.4 s on the container's processor. The list reads them one by one, so a phone stays responsive.
+- In the Linux container: typecheck, 989 unit tests, 626 browser tests and the Rust format check passed. No Rust code changed, so clippy and the Rust tests were left to CI.
+- **Not tested yet:** the readers of Windows, Android and Linux together with the new one, a real pen or finger, and writing by a real person.
+
 ## Whitey 0.2.21 · Smudge tool · 2026-12-26
 
 - `src/model/smudge.test.ts` covers the smearing, what a drag takes along, adding up cuts, moving, turning, resizing and flipping a cut item, and reading damaged cuts from a file. `e2e/smudge.spec.ts` covers the tool: bucket colors blended with a mouse, undo, redo, reload, quick drags one after the other, gaps around the smudge at 25 to 290% zoom, locked lines, notes, both eraser modes, the bucket on a smudge, moving, a comic panel, switching boards right away, SVG, and one and two fingers at a phone size.
