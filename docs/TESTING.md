@@ -1,6 +1,6 @@
 # Testing
 
-## Next version · Learning from corrections · 2026-12-27
+## Whitey 0.2.22 · Learning from corrections · 2026-12-27
 
 - `src/model/corrections.test.ts` covers which words are remembered, filled in, only offered and forgotten. `src/model/pen-sums.test.ts` and `pen-cells.test.ts` cover reading plain numbers, learning from a corrected one for tables and sums, and the order of the two readers. `e2e/pen-cells.spec.ts` and `e2e/ink-text.spec.ts` do the same in the app with a mouse and a stand-in for the device's reader, and use the Forget button.
 - **Reading, simulated** with UJI Pen Characters 2, the writer always left out of the samples: D136 has the numbers. With shake added (3% of the height), 586 of 600 single digits and 226 of 240 longer numbers were right, and 595 and 234 after learning. Of 240 decimals and negative numbers, 226 were right, and 233 after.

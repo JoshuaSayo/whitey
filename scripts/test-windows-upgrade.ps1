@@ -6,8 +6,8 @@ if (!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -
     throw 'Requires a disposable GitHub-hosted Windows runner.'
 }
 
-$previous = '0.2.20'
-$previousHash = '30837ade3452a7980ab094e8ccf0c89e607859d6300adda36e5c0cd8722f102a'
+$previous = '0.2.21'
+$previousHash = '5674e60ee284092ae587a33cd3637519f9767209394bf4ab761e50416f9aaba6'
 $current = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
 $exe = Join-Path $env:LOCALAPPDATA 'Whitey\whitey.exe'
 $config = Join-Path $env:APPDATA 'io.github.joshuasayo.whitey'

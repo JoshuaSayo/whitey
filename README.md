@@ -75,7 +75,7 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <a href="https://whitey-app.vercel.app/#plan"><img src="website/media/plan-drawn.jpg" width="720" alt="A day trip flowchart in Whitey with hand-drawn shapes, pencil shading and handwritten labels"></a>
 </p>
 
-**Tables** · Choose Table in Shapes and start typing. Tab goes to the next cell and rows grow with your words. Color a cell, a row or a column, switch to Hand-drawn, or paste cells from Excel or a Markdown table. Choose Total, Average or Count for a row or column, or type your own math like `=B2*3`. Write numbers in cells with your pen, check what Whitey read and tap Put in table.
+**Tables** · Choose Table in Shapes and start typing. Tab goes to the next cell and rows grow with your words. Color a cell, a row or a column, switch to Hand-drawn, or paste cells from Excel or a Markdown table. Choose Total, Average or Count for a row or column, or type your own math like `=B2*3`. Write numbers in cells with your pen, check what Whitey read and tap Put in table. It learns how you write them, on your device only.
 
 **Tabs** · Keep up to 30 boards open. Group related tabs and fold a group away, or put the tabs down the side of the window.
 

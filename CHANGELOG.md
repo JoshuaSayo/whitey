@@ -2,6 +2,13 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.22
+
+- Whitey learns how you write numbers. Each number you put in a table from your handwriting helps it read the next one, in tables and in sums.
+- If it reads a number wrong, tap Change and fix it. Numbers in tables are also read right more often from the start.
+- It remembers words you correct, like names. Fix one in Make it text or Ideas to sticky notes, and it's filled in the next time Whitey reads it the same way. What it read first is still there to tap.
+- What it learns stays on this device. To start over, open Preferences > General and tap Forget what it learned.
+
 ## 0.2.21
 
 - New: a fill bucket. Pick a color and tap inside a closed drawing to fill it, like coloring a page. Press G, or find it next to the eraser. On a phone it's under More.
