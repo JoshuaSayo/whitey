@@ -1326,7 +1326,7 @@ dialog:has(.prefs-dlg) { width: min(820px, calc(100vw - 24px)); height: min(640p
 .pref-chip:hover { background: var(--surface-2); }
 .pref-chip.on { border-color: var(--accent); background: var(--accent-soft); color: #4b3fc4; cursor: default; }
 .pref-chip:focus-visible, .font-remove:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
-.font-own-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 4px; }
+.font-own-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 4px; }
 .font-own-head .pref-label { margin: 0; }
 .font-own-head .pref-primary svg { width: 18px; height: 18px; }
 .font-own-head .pref-label { margin-right: auto; }
@@ -1340,7 +1340,6 @@ dialog:has(.prefs-dlg) { width: min(820px, calc(100vw - 24px)); height: min(640p
 @media (max-width: 600px) {
   .font-row { flex-wrap: wrap; column-gap: 10px; }
   .font-row .pref-words { flex-basis: 100%; }
-  .font-own-head { flex-wrap: wrap; }
 }
 /* About Whitey: the bundled fonts' license */
 .about-fonts { font-size: 13px; margin: 0 0 8px; }
