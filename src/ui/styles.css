@@ -1283,6 +1283,7 @@ dialog:has(.prefs-dlg) { width: min(820px, calc(100vw - 24px)); height: min(640p
 .storage-review .pref-ghost:last-child { color: var(--danger); }
 .storage-review .pref-hint { overflow-wrap: anywhere; }
 .pref-ghost[hidden] { display: none; }
+[data-pref-card="learned"] .pref-ghost { margin: 8px 0 6px; }
 .pref-ghost svg { width: 18px; height: 18px; }
 .pref-ghost:hover { background: var(--surface-2); }
 .pref-ghost:disabled { opacity: 0.45; cursor: default; }

@@ -7,7 +7,13 @@
 - **In Chromium on Linux,** at a desktop and a phone size: six numbers in a table, each by another person of that set and with mouse-like shake, were all right while the stand-in reader said 0 for each.
 - **Speed:** 50 numbers take 0.4 s on the container's processor. The list reads them one by one, so a phone stays responsive.
 - In the Linux container: typecheck, 989 unit tests, 626 browser tests and the Rust format check passed. No Rust code changed, so clippy and the Rust tests were left to CI.
-- **Not tested yet:** the readers of Windows, Android and Linux together with the new one, a real pen or finger, and writing by a real person.
+- **Whitey Test on a Xiaomi**, build bddca0a, simulated strokes, Android's reader. First answers right, Whitey's next to the device's own: 30 and 28 of 30 normal numbers (10 of them digits a person wrote with a mouse), 47 and 36 of 48 slanted and stretched on purpose. 48 written cells took 4.3 to 6.4 s to read, without a freeze longer than 0.1 s.
+- **Whitey Test on a Windows PC**, same build, Windows' reader: 64 and 55 of 64 normal numbers (22 of them with digits written with a mouse), 140 and 111 of 144 slanted ones. 48 cells took 1.4 to 1.7 s.
+- **Most of those digits are by people whose writing is among the samples**, so the results flatter.
+- **Wrong while the device was right:** a slanted 712 read as 442 on the phone and a slanted 844 as 899 on the PC, each with the right number as the next choice. 41 and 541 stayed empty on the PC, and a lone 1 and 9 got no offer, because the device's reader saw letters or punctuation.
+- **On both:** corrected digits were read right in the next cell and in a sum. After one correction Windows still saw no digit in a 0, so only Read numbers read it. One corrected word was filled in the next time, also in Ideas to sticky notes, and forgotten after taking the first reading. Words in cells got no offer, 10 of 10 sums were right, learned things survived a restart, Forget cleared them, and older boards were unchanged.
+- **Changed since:** more space above the Forget button.
+- **Not tested yet:** a real pen or finger, and someone writing live.
 
 ## Whitey 0.2.21 · Smudge tool · 2026-12-26
 
