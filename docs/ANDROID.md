@@ -50,6 +50,7 @@ Android only installs an update over an app signed with the **same key**, so the
 
 - Keystore: `%USERPROFILE%\.tauri\whitey-android.jks` on Josh's PC (PKCS12, alias `whitey`, 4096-bit RSA, valid 100 years), password in `whitey-android-password.txt` next to it. **Back both up** (with the updater key). Certificate SHA-256: `BC:75:EA:DE:93:6C:81:0B:14:69:78:31:E9:2C:04:A8:43:A4:D1:85:01:94:64:DB:87:6C:3C:B7:AE:E0:42:D1`.
 - The release signing step reads the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`. It runs `scripts/sign-android.sh` on a fresh hosted runner. Keep production keys out of Gradle and CI test builds.
+- The signing job uses `apksigner verify --print-certs-pem` and checks the SHA-256 of the single DER certificate. Human-readable labels vary across SDK versions. Run the same reader on both CI APKs with a disposable key before tagging. Missing or extra certificates stop the job.
 - A release stops if the key is missing or the certificate differs. Local and PR builds use a development key by default. Use Whitey Test alongside the real app. Never uninstall a real copy to try a test APK.
 
 To recreate the secrets from the PC (PowerShell):

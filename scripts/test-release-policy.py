@@ -1,4 +1,5 @@
 """Release invariants that can be checked without credentials or an Android SDK."""
+import base64
 import hashlib
 import re
 import tomllib
@@ -60,6 +61,21 @@ class ReleasePolicy(unittest.TestCase):
             text = workflow.read_text("utf-8")
             self.assertNotIn("secrets.ANDROID_", text)
             self.assertNotIn("secrets.TAURI_SIGNING_", text)
+
+    def test_signer_certificate(self):
+        from verify_android_cert import certificate_sha256
+
+        der = b"test certificate bytes"
+        pem = b"-----BEGIN CERTIFICATE-----\n" + base64.encodebytes(der) + b"-----END CERTIFICATE-----\n"
+        for prefix in (b"Signer #1", b"V2 Signer:"):
+            # Ignore the human-readable prefix and digest. Hash the actual certificate.
+            report = prefix + b" certificate SHA-256 digest: " + b"0" * 64 + b"\n" + pem
+            self.assertEqual(certificate_sha256(report), hashlib.sha256(der).hexdigest())
+        reversed_markers = b"-----END CERTIFICATE-----\n" + pem.split(b"-----END")[0]
+        for bad in (b"", report.splitlines()[0], pem + pem, reversed_markers, pem.split(b"-----END")[0],
+                    pem.replace(base64.encodebytes(der), b"!\n"), pem.replace(base64.encodebytes(der), b"")):
+            with self.subTest(report=bad), self.assertRaises(ValueError):
+                certificate_sha256(bad)
 
     def test_required_provenance(self):
         release = (WORKFLOWS / "release.yml").read_text("utf-8")

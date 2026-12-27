@@ -3,6 +3,19 @@
 # AGP 9 creates local tests for the tested build type (debug) by default.
 # Inspect the shipped release classpath separately from the shared updater tests.
 set -euo pipefail
+# Run the real signer reader before a tag exists. PRs have only the disposable key.
+if [[ "${WHITEY_UNSIGNED:-}" != 1 ]]; then
+  tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | sort -V | tail -1)
+  for apk in dist-android/*.apk; do
+    "$tools/apksigner" verify --print-certs-pem "$apk" | python3 -B -c '
+import sys
+from scripts.verify_android_cert import RELEASE_SHA256, certificate_sha256
+if certificate_sha256(sys.stdin.buffer.read()) == RELEASE_SHA256:
+    sys.exit("Unexpected production signer on a CI test build")
+'
+    echo "Verified the development certificate format for $apk"
+  done
+fi
 report="$RUNNER_TEMP/whitey-gradle.txt"
 (
   cd src-tauri/gen/android

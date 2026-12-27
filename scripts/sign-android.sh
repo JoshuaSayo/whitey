@@ -19,10 +19,6 @@ for suffix in android.apk android-32bit.apk; do
   "$tools/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
     --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
     --v4-signing-enabled false "$file"
-  cert=$("$tools/apksigner" verify --print-certs "$file" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-  test "$cert" = bc75eade936c810b14697831e92c04a843a4d185019464db876c3cb7aee042d1 || {
-    echo "::error::Unexpected Android signing certificate"
-    exit 1
-  }
+  "$tools/apksigner" verify --print-certs-pem "$file" | python3 scripts/verify_android_cert.py
   echo "Verified the release signature of $file"
 done
