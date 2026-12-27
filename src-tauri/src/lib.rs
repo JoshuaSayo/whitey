@@ -54,6 +54,32 @@ struct Config {
     settings_path: PathBuf,
 }
 
+/// Only the update notice needs a toast. Keep free-form messages out of the webview API.
+#[cfg(any(windows, target_os = "macos"))]
+#[tauri::command]
+async fn notify_update(app: tauri::AppHandle, version: semver::Version) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut notice = notify_rust::Notification::new();
+        notice
+            .summary(&format!("Whitey {version} is ready"))
+            .body("Open Whitey to see what's new. Update now or later, it's up to you.")
+            .auto_icon();
+        #[cfg(windows)]
+        if !tauri::is_dev() {
+            notice.app_id(&app.config().identifier);
+        }
+        #[cfg(target_os = "macos")]
+        let _ = notify_rust::set_application(if tauri::is_dev() {
+            "com.apple.Terminal"
+        } else {
+            &app.config().identifier
+        });
+        notice.show().map(|_| ()).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 fn data_location(store: State<Storage>) -> String {
     store.root().display().to_string()
@@ -622,8 +648,6 @@ pub fn run() {
             .plugin(tauri_plugin_updater::Builder::new().build())
             // Remembers window size, position and maximized state between sessions.
             .plugin(tauri_plugin_window_state::Builder::default().build())
-            // Windows notification when an update is found while Whitey is in the background.
-            .plugin(tauri_plugin_notification::init())
             // Query the OS through the plugin. Only the desktop command may change startup.
             .plugin(tauri_plugin_autostart::init(
                 tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -648,8 +672,6 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
-        // Link cards' Open button: the browser on Windows, the app Android picks.
-        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let root = data_dir(app);
             app.manage(Storage::new(root));
@@ -667,6 +689,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             board_files::board_files,
+            #[cfg(any(windows, target_os = "macos"))]
+            notify_update,
             #[cfg(desktop)]
             set_autostart,
             #[cfg(desktop)]

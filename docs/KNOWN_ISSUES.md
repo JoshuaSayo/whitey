@@ -1,7 +1,7 @@
 # Known issues and limitations
 
 - **Android transfers.** Whitey opts out of system backup and phone-to-phone transfers in 0.2.24. Export boards before moving phones. A manufacturer may handle device transfer differently. Whitey cannot erase older provider backups.
-- **Dependency maintenance.** RustSec lists four unmaintained packages. `chrono` remains optional in the lockfile without an active dependency. Three Linux packages from zbus 5 depend on future Tauri plugin updates. MathJax 3 is deprecated. Keep the equation export and visual tests as migration checks. See [security reporting](../SECURITY.md).
+- **Dependency maintenance.** RustSec flags `chrono` as unmaintained. It remains optional in the lockfile without an active dependency. Return to the published single-instance plugin once it supports patched zbus (see [the migration note](../src-tauri/vendor/tauri-plugin-single-instance/README.md)). MathJax 3 is deprecated. Keep the equation export and visual tests as migration checks. See [security reporting](../SECURITY.md).
 
 - Words in a text box move 6 to 7 pixels down at 200% zoom when you start typing, and back when you finish (1 to 2 at 100%). Older than 0.2.12; table cells and sticky notes stay within 1 pixel on the PC.
 - **Brushes** paint whole strokes, not pixels: their colors don't blend while you paint. Use Smudge afterwards. The texture of the pieces can shift when you erase part of a stroke. While you draw, Watercolor, Wet wash and Marker darken what is under them only after you lift the pen. SVG exports include each brushed stroke as a picture.

@@ -20,6 +20,16 @@ class ReleasePolicy(unittest.TestCase):
         for version in versions:
             self.assertGreaterEqual(tuple(map(int, version.split("."))), (1, 0, 157))
 
+    def test_linux_dbus(self):
+        # RUSTSEC-2026-0724. A second copy can come in through a desktop plugin.
+        packages = tomllib.loads((ROOT / "src-tauri/Cargo.lock").read_text("utf-8"))["package"]
+        copies = [p for p in packages if p["name"] == "zbus"]
+        self.assertTrue(copies)
+        for package in copies:
+            with self.subTest(version=package["version"]):
+                self.assertEqual(package.get("source"), "registry+https://github.com/rust-lang/crates.io-index")
+                self.assertGreaterEqual(tuple(map(int, package["version"].split("."))), (6, 9, 0))
+
     def test_wrapper(self):
         wrapper = ANDROID / "gradle/wrapper"
         properties = (wrapper / "gradle-wrapper.properties").read_text("utf-8").splitlines()

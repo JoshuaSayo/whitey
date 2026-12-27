@@ -5,7 +5,6 @@
 use serde::Serialize;
 use std::sync::OnceLock;
 use std::time::Duration;
-use tauri_plugin_opener::OpenerExt;
 
 /// Enough of any page to hold its <head> (titles and preview tags live there).
 const PAGE_LIMIT: usize = 1_500_000;
@@ -135,11 +134,16 @@ pub async fn fetch_picture(url: String) -> Result<tauri::ipc::Response, String> 
 
 /// Open a link in her browser (or the app Android picks for it).
 #[tauri::command]
-pub fn open_url(app: tauri::AppHandle, url: String) -> Result<(), String> {
+pub fn open_url(_app: tauri::AppHandle, url: String) -> Result<(), String> {
     let url = web_url(&url)?;
-    app.opener()
-        .open_url(url.as_str(), None::<&str>)
-        .map_err(|e| format!("{e}"))
+    #[cfg(target_os = "android")]
+    {
+        crate::board_files::android::open_web_link(&_app, url.as_str())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        open::that_detached(url.as_str()).map_err(|e| e.to_string())
+    }
 }
 
 #[cfg(test)]

@@ -5,7 +5,6 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { check } from "@tauri-apps/plugin-updater";
 import { readTextFile } from "@tauri-apps/plugin-fs";
 import { isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
@@ -343,12 +342,10 @@ export class TauriPlatform implements Platform {
   setAutostart(on: boolean) {
     return invoke<void>("set_autostart", { on });
   }
-  async notify(title: string, body: string) {
-    if (this.mobile) return;
+  async notifyUpdate(version: string) {
+    if (this.mobile || this.linux) return;
     try {
-      let granted = await isPermissionGranted();
-      if (!granted) granted = (await requestPermission()) === "granted";
-      if (granted) sendNotification({ title, body });
+      await invoke<void>("notify_update", { version });
     } catch (err) {
       console.warn("notification not shown", err);
     }

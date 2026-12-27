@@ -141,6 +141,10 @@ window.trial = {
     await tick();
     return { ...metrics, completeTitles: labels.length };
   },
+  async forwardedPaper() {
+    await wait(() => !app.switching && app.tabs.tabs.length === 2 && editor.items.length === 48, "second launch board");
+    return board(48);
+  },
   async paper() {
     const name = "Whitey-Paper-Flight.whitey", path = boards + "/" + name;
     check(await app.openBoardJson({ name, path }, await platform.readBoardFile(path)), "open Paper Flight");

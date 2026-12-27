@@ -5,6 +5,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 ## 0.2.24
 
 - Whitey now uses a patched reader for saved boards, preferences and backups. Your existing boards still open as before.
+- On Linux, opening a second board uses a patched system messaging library to pass the file to your existing Whitey window.
 - On Android, Whitey checks each update against the release checksum before opening the installer, even when you retry a download.
 - Android keeps your boards out of automatic cloud backups and device transfers. Before changing phones, save a copy of each board you want to keep.
 - On a phone, swiping between selection tools now settles on the next set of buttons.

@@ -26,7 +26,6 @@ time = { version = "0.3", features = ["local-offset"] }
 # and open links in her browser.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "gzip"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
-tauri-plugin-opener = "2"
 # Back up all boards: one ZIP with the boards and their pictures, and the hash check on the way back.
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 flate2 = "1" # turns on the pure Rust compressor that zip uses
@@ -34,10 +33,18 @@ ring = "0.17"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-autostart = "2"
-tauri-plugin-notification = "2"
-tauri-plugin-single-instance = "2"
+# Local until the stable Tauri plugin supports patched zbus. See vendor/tauri-plugin-single-instance.
+tauri-plugin-single-instance = { path = "vendor/tauri-plugin-single-instance" }
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+open = { version = "5.4.5", features = ["shellexecute-on-windows"] }
+
+# Only installations with desktop update notifications need the native toast backend.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+notify-rust = { version = "4.19.1", default-features = false }
+semver = { version = "1", features = ["serde"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.19"

@@ -2841,7 +2841,7 @@ export class WhiteyApp implements AppActions {
     if (this.announced.has(upd.version)) return;
     this.announced.add(upd.version);
     if (!this.windowFocused || document.visibilityState === "hidden") {
-      void this.platform.notify(`Whitey ${upd.version} is ready`, "Open Whitey to see what's new. Update now or later, it's up to you.");
+      void this.platform.notifyUpdate(upd.version);
     }
     const tryShow = () => {
       if (this.pendingUpdate !== upd) return;
@@ -2863,7 +2863,8 @@ export class WhiteyApp implements AppActions {
     // there); on Windows the updater installs it and Whitey restarts itself.
     const android = this.platform.mobile;
     this.ui.openDialog((root, close) => {
-      root.innerHTML = `<h2>${ICONS.update} Whitey ${upd.version} is ready</h2><p></p>`;
+      root.innerHTML = `<h2>${ICONS.update}</h2><p></p>`;
+      root.querySelector("h2")!.append(` Whitey ${upd.version} is ready`);
       root.querySelector("p")!.textContent = `You have version ${upd.currentVersion}. Here's what's new:`;
       const notes = releaseNotes(upd.notes);
       const safe = document.createElement("p");

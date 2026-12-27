@@ -5,6 +5,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WebViewPolicyTest {
+  @Test fun onlyWebLinksWithHostsCanLeaveTheBoard() {
+    assertTrue(isWebLink("https", "example.org"))
+    assertTrue(isWebLink("http", "example.org"))
+    for (scheme in listOf(null, "file", "content", "intent", "javascript", "data")) {
+      assertFalse(isWebLink(scheme, "example.org"))
+    }
+    for (host in listOf(null, "", "   ")) assertFalse(isWebLink("https", host))
+  }
+
   @Test fun onlyTheSeparateTestAppMayBeInspected() {
     val production = "io.github.joshuasayo.whitey"
     assertFalse(allowWebViewInspection(false, production))
