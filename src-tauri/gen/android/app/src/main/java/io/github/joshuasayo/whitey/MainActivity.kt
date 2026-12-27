@@ -100,8 +100,8 @@ class MainActivity : TauriActivity() {
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
-    // Only "Whitey Test" can be inspected over USB.
-    if (BuildConfig.TEST_APP) WebView.setWebContentsDebuggingEnabled(true)
+    // Set this explicitly for the whole process. A build flag alone is insufficient.
+    WebView.setWebContentsDebuggingEnabled(allowWebViewInspection(BuildConfig.TEST_APP, packageName))
     // window.WhiteyAndroid: checks for a new version, downloads it and opens
     // Android's installer (UpdateBridge.kt, used by src/platform/android-update.ts).
     webView.addJavascriptInterface(UpdateBridge(this), "WhiteyAndroid")

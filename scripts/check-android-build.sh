@@ -20,10 +20,12 @@ import pathlib, re, sys
 import xml.etree.ElementTree as ET
 
 results = pathlib.Path("src-tauri/gen/android/app/build/test-results/testArm64DebugUnitTest")
-suite = ET.parse(results / "TEST-io.github.joshuasayo.whitey.ApkUpdateTest.xml").getroot()
-if len(suite.findall("testcase")) < 6 or suite.findall(".//skipped"):
-    sys.exit("Android updater checks did not all run")
-print("Android updater tests:", len(suite.findall("testcase")))
+for name, minimum in [("ApkUpdateTest", 6), ("WebViewPolicyTest", 1)]:
+    suite = ET.parse(results / f"TEST-io.github.joshuasayo.whitey.{name}.xml").getroot()
+    count = len(suite.findall("testcase"))
+    if count < minimum or suite.findall(".//skipped"):
+        sys.exit(f"{name} checks did not all run")
+    print(name, count)
 
 text = pathlib.Path(sys.argv[1]).read_text()
 for abi in ["arm", "arm64"]:

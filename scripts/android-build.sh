@@ -37,6 +37,11 @@ startup_classes=(
   com.google.mlkit.vision.digitalink.recognition.internal.DigitalInkRecognitionRegistrar
 )
 for apk in "$out/Whitey_${version}_android.apk" "$out/Whitey_${version}_android-32bit.apk"; do
+  if [[ $("$analyzer" manifest application-id "$apk") != io.github.joshuasayo.whitey ||
+        $("$analyzer" manifest debuggable "$apk") != false ]]; then
+    echo "::error::$apk must be the production package with debugging disabled"
+    exit 1
+  fi
   manifest=$("$analyzer" manifest print "$apk")
   grep -q 'android:allowBackup="false"' <<< "$manifest"
   grep -q 'android:dataExtractionRules=' <<< "$manifest"
