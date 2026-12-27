@@ -6,16 +6,7 @@
     <title>Whitey — Free infinite whiteboard for Windows, Android and Linux</title>
     <meta name="description" content="Sketch flowcharts, organize sticky notes, and turn handwriting into text or mind maps on Whitey’s offline whiteboard. Try the drawing tools, preview templates, and download for free." />
     <meta name="theme-color" content="#fffefa" />
-    <script>
-      (() => {
-        const page = document.documentElement;
-        let theme;
-        try { theme = localStorage.getItem("whitey.theme"); } catch {}
-        if (theme === "day" || theme === "night") page.dataset.skyChoice = "manual";
-        else theme = matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day";
-        page.dataset.theme = theme;
-      })();
-    </script>
+    <script src="/theme.js"></script>
     <link rel="icon" href="/img/icon.svg?v=8ee3bfe6e020" type="image/svg+xml" />
     <link rel="canonical" href="https://whitey-app.vercel.app/" />
     <meta property="og:type" content="website" />
@@ -26,7 +17,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href="/fonts/caveat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/styles.css?v=020" />
+    <link rel="stylesheet" href="/styles.css?v=024" />
     <link rel="stylesheet" href="/sketchbook.css" />
     <link rel="stylesheet" href="/journey.css" />
     <link rel="stylesheet" href="/night.css" />
@@ -52,7 +43,7 @@
         "codeRepository": "https://github.com/JoshuaSayo/whitey"
       }
     </script>
-    <script defer src="/main.js?v=021"></script>
+    <script defer src="/main.js?v=024"></script>
     <script defer src="/playground.js"></script>
     <script defer src="/journey.js?v=023"></script>
     <script defer src="/focus.js"></script>
@@ -1704,8 +1695,8 @@
       <section class="section shell" id="download" tabindex="-1">
         <h2>Get Whitey<span>.</span></h2>
         <p class="intro">Free under the MIT license. No sign-up, ads, or subscription.</p>
-          <p id="stable-note" data-version="0.2.2" hidden><b>New in v0.2.2</b> In Layers, choose Select multiple and tap each row you want. Menu now fits on small phones. Resize a tilted shape or group without changing its angle. Windows updates keep your startup choice, and uninstall removes Whitey’s startup entry for your account. <a href="#organize">See how to organize a board</a></p>
-          <p id="release-note" data-version="0.2.23" hidden><b>New in v0.2.23</b> Dark mode for the menus and Night paper for your boards. Your drawings keep their exact colors, and Whitey tells you before anything gets hard to see. <a href="#draw">See dark mode</a></p>
+          <p id="stable-note" data-version="0.2.23" hidden><b>New in v0.2.23</b> Dark mode for the menus and Night paper for your boards. Your drawings keep their exact colors, and Whitey tells you before anything gets hard to see. <a href="#draw">See dark mode</a></p>
+          <p id="release-note" data-version="0.2.24" hidden><b>New in v0.2.24</b> Whitey reads your saved boards with an updated parser. On Android, it checks the download before you install an update. <a href="#android">How Android updates work</a></p>
         <div class="downloads platforms">
           <article>
             <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows</h3>
@@ -1722,8 +1713,12 @@
             <p>Draw with a finger or stylus. Pinch to zoom and keep favorite tools in the phone dock.</p>
             <a class="btn primary" href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download for Android</a>
             <small>Android 7 or newer · ARM64 <span data-meta="apk"></span></small>
-            <details><summary>Installing the APK and older phones</summary>
+            <details><summary>Install, verify or change phones</summary>
               <p>Whitey is distributed on GitHub. Open the downloaded APK on your Android device and follow the system installer. For older ARM devices, use the <a href="https://github.com/JoshuaSayo/whitey/releases/latest" data-apk32>32-bit APK</a>.</p>
+              <p>Starting with v0.2.24, Whitey checks updates against the release checksum before opening the Android installer. You still decide when to install.</p>
+              <p>Moving phones? Save a copy of each board first. Whitey opts out of Android’s automatic backup and device transfer.</p>
+              <p data-apk-sum hidden>Android 64-bit SHA-256 <code></code></p>
+              <p data-apk32-sum hidden>Android 32-bit SHA-256 <code></code></p>
               <a href="/media/phone.jpg" data-title="Whitey on Android">See Whitey on a phone <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
             </details>
           </article>

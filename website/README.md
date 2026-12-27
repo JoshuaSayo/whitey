@@ -9,7 +9,7 @@ The [public website](https://whitey-app.vercel.app/) is a static page with one s
 Install the repository dependencies with `npm ci` if needed, and the suggestion form's one package with `npm ci --prefix website`. From the repository root, serve the site with byte ranges so that chapter jumps work.
 
 ```sh
-node node_modules/vite/bin/vite.js preview --outDir website --host 127.0.0.1 --port 8080 --strictPort
+node website/capture/serve.mjs
 ```
 
 Open http://127.0.0.1:8080/. With the repository's npm dependencies and Playwright Chromium installed, run these in a second terminal.
@@ -208,3 +208,7 @@ Run `node website/capture/library.cjs` after the app build. It opens the Boards 
 ## Device handoff
 
 After `npm run build`, run `node website/capture/handoff.cjs`. It saves the sample mood board, reads that download through the incoming picker, compares both codes, captures `media/handoff.jpg` and checks the controls at phone widths. In the Save section, check the handoff, backup and export previews in sequence.
+
+## Download and browser policy checks
+
+The local preview reads the global response headers from `vercel.json`. Verify each file points directly to the expected GitHub release, with distinct Android hashes. If any metadata is unavailable, keep the static release links. For each release, move the previous note to `#stable-note` and refresh its fixture in `capture/check.cjs`. Try policy changes in report-only mode locally first. The suggestion tests simulate the challenge and delivery without sending real feedback.

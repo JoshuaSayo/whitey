@@ -47,6 +47,7 @@
   },
   "plugins": {
     "updater": {
+      "requireSignedVersion": true,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDI2MkY3MjJBQTFCQTY0NTcKUldSWFpMcWhLbkl2Sml6ZFdWdlNpSTdCQ0RoMWVKUW1zNjhwbDJTeFIvR2NUSk55aGM1UHZNdUgK",
       "endpoints": ["https://github.com/JoshuaSayo/whitey/releases/latest/download/latest.json"],
       "windows": { "installMode": "passive" }

@@ -18,11 +18,11 @@ async function checkFunction() {
   const checked = [];
   globalThis.fetch = async (url, options) => {
     const body = JSON.parse(options.body);
-    if (url.includes("siteverify")) {
+    if (url === "https://challenges.cloudflare.com/turnstile/v0/siteverify") {
       checked.push(body);
       return person();
     }
-    if (url.includes("api.cloudflare.com")) {
+    if (new URL(url).origin === "https://api.cloudflare.com") {
       screened.push({ url, ...options, body });
       return screening();
     }

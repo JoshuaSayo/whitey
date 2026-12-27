@@ -14,16 +14,10 @@ import type { InstallOutcome, UpdateInfo } from "./platform";
 export interface AndroidBridge {
   /** Start reading a text file from the releases page. Returns a job id. */
   fetchText(url: string): string;
-  /** Start downloading an APK from the releases page into the app's cache. Returns a job id. */
-  downloadApk(url: string, name: string): string;
+  /** Verify a release and ask Android to install it. The job returns installer or permission. */
+  startUpdate(url: string, name: string): string;
   /** A job as JSON: {"state": "running" | "done" | "error", "got", "total", "text"?, "error"?}. */
   job(id: string): string;
-  /**
-   * Open Android's installer for a downloaded APK. Returns "installer", or
-   * "permission" after opening the "Install unknown apps" switch for Whitey, or
-   * "error: <reason>".
-   */
-  installApk(name: string): string;
   /** The CPU types this phone runs, best first, comma-separated (Build.SUPPORTED_ABIS). Since 0.1.11. */
   abis?(): string;
 }
@@ -98,12 +92,12 @@ export async function checkAndroidUpdate(bridge: AndroidBridge, currentVersion: 
     async install(onProgress): Promise<InstallOutcome> {
       const kind = apkKindFor(bridge);
       const name = androidApkName(version, kind);
+      let r: string;
       try {
-        await waitFor(bridge, bridge.downloadApk(androidApkUrl(version, kind), name), onProgress);
+        r = await waitFor(bridge, bridge.startUpdate(androidApkUrl(version, kind), name), onProgress);
       } catch (e) {
         throw downloadError(e);
       }
-      const r = bridge.installApk(name);
       if (r === "installer") return "installer-open";
       if (r === "permission") return "needs-permission";
       throw new Error(r.replace(/^error:\s*/, "") || "Android's installer did not open");

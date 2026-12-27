@@ -73,7 +73,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 
 const releases = "https://github.com/JoshuaSayo/whitey/releases";
-const tracker = "https://download-tracker-sooty.vercel.app/dl/whitey";
 const releaseApi = "https://api.github.com/repos/JoshuaSayo/whitey/releases";
 
 if (/Linux (?:x86_64|amd64)/i.test(navigator.userAgent) && !/Android|CrOS/i.test(navigator.userAgent)) {
@@ -92,8 +91,7 @@ function download(release, type, suffix) {
   const file = release.assets.find(asset => asset?.name === name);
   if (file?.browser_download_url !== url || !Number.isSafeInteger(file.size) || file.size <= 0 ||
       !/^sha256:[a-f0-9]{64}$/.test(file.digest)) return false;
-  // The tracker counts the visitor's country, then redirects to this same GitHub file.
-  for (const link of all("[data-" + type + "]")) link.href = tracker + "/" + tag + "/" + name;
+  for (const link of all("[data-" + type + "]")) link.href = url;
   const meta = $('[data-meta="' + type + '"]');
   if (meta) meta.textContent = "· " + tag + " · " + Math.max(1, Math.round(file.size / 1e6)) + " MB";
   const hash = file.digest.slice(7);
@@ -101,6 +99,11 @@ function download(release, type, suffix) {
     $("#digest code").textContent = hash;
     $("#digest a").href = "https://www.virustotal.com/gui/file/" + hash;
     $("#digest").hidden = false;
+  }
+  if (type === "apk" || type === "apk32") {
+    const digest = $("[data-" + type + "-sum]");
+    digest.querySelector("code").textContent = hash;
+    digest.hidden = false;
   }
   if (type === "flatpak") {
     $("[data-linux-digest]").textContent = hash;

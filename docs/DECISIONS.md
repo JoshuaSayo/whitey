@@ -1107,3 +1107,12 @@ Josh asked for a true dark mode, after a look at how other drawing apps and whit
 - **No white flash:** `public/theme.js` sets the theme before anything is drawn, and Android's start screen begins dark. On Windows, a color set on an open window came too late, and it stayed white for up to 0.9 s. So `open_window` in `lib.rs` makes the window itself, with its theme and color (`"create": false` in `tauri.conf.json`). The board starts on Night paper until the saved one is read.
 - **Saved format 29,** because older versions would show a Night board on cream paper with its light ink lost.
 - **Not included:** dark sticky notes, a paper color of her own, dark versions of pictures, and switching the paper of all boards at once.
+
+## D139. Verify downloads before installation (2026-12-27)
+
+- Keep the board format at 29. Patch the JSON parser. Use the existing time library for local backup names, falling back to UTC when the device cannot supply its offset. A failed time-zone lookup must never block recovery.
+- On Android, bind verification to the exact release and ABI. A single background operation checks the checksum file and the downloaded bytes, including retries, before asking Android to install. Leave signature enforcement and consent with Android. Opt out of automatic backup and transfer, and keep manual exports available.
+- Display startup errors as text. Build equation graphics with SVG elements and serialize the same elements on export. Preserve the existing equation engine for this patch. Migrate MathJax separately with font, currency, clipping, error, offline startup and export comparisons.
+- Keep normal swipe inertia. If the phone tools settle between pages, align them after scrolling ends. A second touch cancels pending alignment.
+- Pull requests use test keys. Keep the stable Windows and Android keys in separate jobs with no app build. Pin third-party actions. Check the hosted build provenance of all four packages and verify uploaded digests before approving a draft.
+- Direct GitHub download links supersede the country-counting redirect. Serve a restrictive script and frame policy. Local inline styles remain necessary for the drawing demos. See [Security](../SECURITY.md).

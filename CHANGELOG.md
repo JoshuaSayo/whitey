@@ -2,6 +2,14 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.24
+
+- Whitey now uses a patched reader for saved boards, preferences and backups. Your existing boards still open as before.
+- On Android, Whitey checks each update against the release checksum before opening the installer, even when you retry a download.
+- Android keeps your boards out of automatic cloud backups and device transfers. Before changing phones, save a copy of each board you want to keep.
+- On a phone, swiping between selection tools now settles on the next set of buttons.
+- The website now sends you straight to GitHub for downloads. You can check the file against its SHA-256 checksum.
+
 ## 0.2.23
 
 - New: dark mode. Open Preferences > General and pick Light, Dark or Same as device. The toolbar, menus and windows all change, and Whitey opens dark without a white flash.

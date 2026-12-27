@@ -1,11 +1,17 @@
 # Releasing Whitey
 
+## Before tagging
+
+Review [security checks](../.github/workflows/security.yml), CodeQL and the resolved Android dependency report in CI. Keep every external action pinned to a reviewed commit. The Node setup action checks the exact version. Only the Linux handoff fixture uses the older patched Node 24 line because its TypeScript loader needs the transform flag. Review updates to the Gradle wrapper JAR and distribution against [Gradle’s published hashes](https://gradle.org/release-checksums/) and update the release policy test together.
+
+Use the advanced CodeQL workflows in the repository. The Android build captures Kotlin explicitly because automatic build detection cannot find the nested project. Before the next version, move both upgrade baselines to the last published version with the hashes of its Windows installer and Linux Flatpak.
+
 ## How it works
 
-1. A stable tag such as `v0.2.0` starts [Release](../.github/workflows/release.yml). The Windows job signs the update and creates a **draft** with the installer, its `.sig` and `latest.json`. Android signs and adds both APKs. See [Android signing](ANDROID.md#signing).
+1. A stable tag matching the app version starts [Release](../.github/workflows/release.yml). Windows and Android build without release keys. Separate jobs sign the exact tested installer and both APKs. The Android signer checks the production certificate. See [Android signing](ANDROID.md#signing).
 2. The [Linux workflow](../.github/workflows/linux.yml) builds one x86-64 Flatpak. Ubuntu installs a public predecessor, edits a board offline and closes the app. After upgrading it checks the saved bytes before launch, the restored edit, portal access, recovery and a Windows handoff. Fedora, Debian and Arch guests exercise the same bundle. The release job matches its SHA-256 with the build output, attests the file and uploads it to the draft.
-3. The last job creates `SHA256SUMS.txt` and the verification table. A complete draft has seven files. Finish the checks below before publishing.
-4. Windows checks [the stable feed](https://github.com/JoshuaSayo/whitey/releases/latest/download/latest.json) 20 seconds after startup and every six hours when online. Accepting an update saves and backs up the board, checks the installer signature and reopens Whitey. Android reads the same version and notes, then offers the APK for the phone. On Linux, publishing starts [Linux update source](../.github/workflows/linux-source.yml). It checks the attestation of the released Flatpak, signs it and puts it on GitHub Pages for `flatpak update`. The page holds only the latest version, about 14 MB.
+3. The last job requires a hosted build attestation for each of the four downloads at the exact source commit and tag. It writes the checksum table and stages a **draft**. The Windows feed uses the uploaded installer’s asset ID. The job verifies the signature, signed version and all seven uploaded digests. Only publish after an independent download and the checks below.
+4. Windows checks [the stable feed](https://github.com/JoshuaSayo/whitey/releases/latest/download/latest.json) 20 seconds after startup and every six hours when online. Accepting an update saves and backs up the board, checks the installer signature and signed version and reopens Whitey. Android reads the same version and notes, then verifies the APK against the tag’s checksum file before opening the Android installer. On Linux, publishing starts [Linux update source](../.github/workflows/linux-source.yml). It checks the attestation of the released Flatpak, signs it and puts it on GitHub Pages for `flatpak update`. The page holds only the latest version, about 14 MB.
 
 Her board (`Documents\Whitey`) and settings (`%APPDATA%\io.github.joshuasayo.whitey`) are outside the install folder, so updating never touches them.
 

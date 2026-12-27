@@ -37,6 +37,11 @@ startup_classes=(
   com.google.mlkit.vision.digitalink.recognition.internal.DigitalInkRecognitionRegistrar
 )
 for apk in "$out/Whitey_${version}_android.apk" "$out/Whitey_${version}_android-32bit.apk"; do
+  manifest=$("$analyzer" manifest print "$apk")
+  grep -q 'android:allowBackup="false"' <<< "$manifest"
+  grep -q 'android:dataExtractionRules=' <<< "$manifest"
+  grep -q 'android:fullBackupContent=' <<< "$manifest"
+  grep -q 'android:usesCleartextTraffic="false"' <<< "$manifest"
   for class in "${startup_classes[@]}"; do
     code=$("$analyzer" dex code --class "$class" "$apk")
     if ! grep -Eq '^[[:space:]]*\.method public (constructor )?<init>\(\)V' <<< "$code"; then

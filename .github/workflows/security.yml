@@ -1,0 +1,35 @@
+name: Dependency checks
+
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: RustSec, npm and release policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node
+      - run: python3 scripts/test-release-policy.py
+      - name: Check both JavaScript lockfiles
+        run: |
+          npm audit --audit-level=low
+          npm audit --prefix website --audit-level=low
+      - name: Check Cargo.lock against RustSec
+        shell: bash
+        run: |
+          set -euo pipefail
+          tool=cargo-audit-x86_64-unknown-linux-gnu-v0.23.0
+          curl --proto '=https' -fsSL --retry 3 "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/$tool.tgz" -o "$RUNNER_TEMP/audit.tgz"
+          echo "b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59  $RUNNER_TEMP/audit.tgz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/audit.tgz" -C "$RUNNER_TEMP" "$tool/cargo-audit"
+          "$RUNNER_TEMP/$tool/cargo-audit" audit --file src-tauri/Cargo.lock

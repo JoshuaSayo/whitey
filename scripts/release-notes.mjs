@@ -1,5 +1,4 @@
-// Prints `body<<EOF ... EOF` (GitHub Actions output syntax) with the CHANGELOG.md
-// section for the version, and fails if the tag does not match package.json.
+// Print plain release notes for both the updater and the GitHub draft.
 // Usage: node scripts/release-notes.mjs v0.2.0
 import { readFileSync } from "node:fs";
 
@@ -11,8 +10,8 @@ if (tag && tag !== "main" && version !== pkg.version) {
   process.exit(1);
 }
 const changelog = readFileSync(new URL("../CHANGELOG.md", import.meta.url), "utf8");
-const re = new RegExp(`^## \\[?v?${pkg.version.replace(/\./g, "\\.")}\\]?(?=\\s|$)[^\\n]*\\n([\\s\\S]*?)(?=^## |$(?![\\s\\S]))`, "m");
-const m = changelog.match(re);
-const body = (m ? m[1] : "").trim() || `Whitey ${pkg.version}`;
-const delim = `EOF_${Date.now()}`;
-process.stdout.write(`body<<${delim}\n${body}\n${delim}\n`);
+const sections = changelog.replaceAll("\r\n", "\n").split(/^## /m);
+const notes = sections.find((section) => section.startsWith(pkg.version + "\n"));
+const body = notes?.slice(pkg.version.length).trim();
+if (!body) throw new Error("Missing changelog entry for " + pkg.version);
+process.stdout.write(body + "\n");

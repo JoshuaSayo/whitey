@@ -9,6 +9,7 @@ import android.webkit.JavascriptInterface
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -43,56 +44,48 @@ class UpdateBridge(private val activity: Activity) {
   private val dir: File
     get() = File(activity.cacheDir, "updates")
 
+  private val updateLock = Any()
+
   init {
-    thread(name = "whitey-update-cleanup", isDaemon = true) { cleanUp() }
+    thread(name = "whitey-update-cleanup", isDaemon = true) { synchronized(updateLock) { cleanUp() } }
   }
 
-  /** Start reading a small text file (the release feed). Returns a job id. */
   @JavascriptInterface
   fun fetchText(url: String): String = start { job ->
-    val conn = open(url)
-    try {
-      job.text = conn.inputStream.bufferedReader().use { it.readText() }
-    } finally {
-      conn.disconnect()
-    }
+    if (url != RELEASES + "latest/download/latest.json") throw IOException("not the update feed")
+    job.text = readText(url, 256L * 1024)
   }
 
-  /** Start downloading an APK into the app's cache. Returns a job id. */
-  @JavascriptInterface
-  fun downloadApk(url: String, name: String): String = start { job ->
-    if (!APK_NAME.matches(name)) throw IOException("not an update file")
-    dir.mkdirs()
-    val apk = File(dir, name)
-    // Already downloaded (she went back to the installer, or allowed installs first).
-    if (apk.isFile && apk.length() > 0) {
-      job.total = apk.length()
-      job.got = apk.length()
-      return@start
+  private fun readText(url: String, limit: Long): String {
+    val out = ByteArrayOutputStream()
+    transfer(url) { conn ->
+      conn.inputStream.use { copyLimited(it, out, conn.contentLengthLong, limit) {} }
     }
-    val part = File(dir, "$name.part")
-    val conn = open(url)
-    try {
-      job.total = conn.contentLengthLong
-      conn.inputStream.use { input ->
-        part.outputStream().use { out ->
-          val buf = ByteArray(64 * 1024)
-          while (true) {
-            val n = input.read(buf)
-            if (n < 0) break
-            out.write(buf, 0, n)
-            job.got += n
+    return out.toString("UTF-8")
+  }
+
+  /** One background job from checksum lookup through installer handoff.
+   * There is no JavaScript method to install a cache file by itself. */
+  @JavascriptInterface
+  fun startUpdate(url: String, name: String): String = start { job ->
+    val update = ApkUpdate(url, name)
+    synchronized(updateLock) {
+      val sums = readText(update.checksums, 16L * 1024)
+      dir.mkdirs()
+      val apk = update.prepare(dir, sums) { part ->
+        transfer(url) { conn ->
+          job.total = conn.contentLengthLong
+          conn.inputStream.use { input ->
+            part.outputStream().use { out ->
+              copyLimited(input, out, job.total, APK_LIMIT) { job.got = it }
+            }
           }
         }
       }
-    } finally {
-      conn.disconnect()
+      job.total = apk.length()
+      job.got = job.total
+      job.text = installApk(apk)
     }
-    if (job.total > 0 && part.length() != job.total) {
-      part.delete()
-      throw IOException("the download was cut off")
-    }
-    if (!part.renameTo(apk)) throw IOException("could not save the download")
   }
 
   /**
@@ -118,11 +111,7 @@ class UpdateBridge(private val activity: Activity) {
    * Hand a downloaded APK to Android's installer. Returns "installer", or "permission"
    * after opening the "Install unknown apps" switch for Whitey, or "error: <reason>".
    */
-  @JavascriptInterface
-  fun installApk(name: String): String {
-    if (!APK_NAME.matches(name)) return "error: not an update file"
-    val apk = File(dir, name)
-    if (!apk.isFile) return "error: the download is missing, please try again"
+  private fun installApk(apk: File): String {
     val pm = activity.packageManager
     // Check it really is a newer Whitey before showing it to her.
     val info = pm.getPackageArchiveInfo(apk.path, 0)
@@ -179,20 +168,30 @@ class UpdateBridge(private val activity: Activity) {
     return id
   }
 
-  private fun open(url: String): HttpURLConnection {
-    if (!url.startsWith(RELEASES)) throw IOException("not Whitey's releases page")
-    val conn = URL(url).openConnection() as HttpURLConnection
-    conn.connectTimeout = 15_000
-    conn.readTimeout = 30_000
-    // GitHub sends release files from another https address.
-    conn.instanceFollowRedirects = true
-    conn.setRequestProperty("User-Agent", "Whitey-Android")
-    val code = conn.responseCode
-    if (code !in 200..299) {
-      conn.disconnect()
-      throw IOException("HTTP $code")
+  private fun transfer(url: String, read: (HttpURLConnection) -> Unit) {
+    var target = URL(url)
+    repeat(5) {
+      if (!trustedDownload(target)) throw IOException("unexpected release address")
+      val conn = target.openConnection() as HttpURLConnection
+      try {
+        conn.connectTimeout = 15_000
+        conn.readTimeout = 30_000
+        conn.instanceFollowRedirects = false
+        conn.setRequestProperty("User-Agent", "Whitey-Android")
+        conn.setRequestProperty("Accept-Encoding", "identity")
+        when (val code = conn.responseCode) {
+          200 -> return read(conn)
+          301, 302, 303, 307, 308 -> {
+            val location = conn.getHeaderField("Location") ?: throw IOException("missing release address")
+            target = URL(target, location)
+          }
+          else -> throw IOException("HTTP $code")
+        }
+      } finally {
+        conn.disconnect()
+      }
     }
-    return conn
+    throw IOException("too many release redirects")
   }
 
   /** Remove unfinished downloads and APKs of versions that are already installed. */
@@ -212,11 +211,5 @@ class UpdateBridge(private val activity: Activity) {
     } catch (e: Exception) {
       // Only tidying up; never matters for the board.
     }
-  }
-
-  companion object {
-    private const val RELEASES = "https://github.com/JoshuaSayo/whitey/releases/"
-    // Whitey_<version>_android.apk (64-bit phones) or Whitey_<version>_android-32bit.apk.
-    private val APK_NAME = Regex("^Whitey_[0-9]+\\.[0-9]+\\.[0-9]+_android(-32bit)?\\.apk$")
   }
 }

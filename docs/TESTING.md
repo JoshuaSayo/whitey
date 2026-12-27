@@ -1,5 +1,14 @@
 # Testing
 
+## Whitey 0.2.24 · Updates and local data · 2026-12-27
+
+- On Windows with Node 26.15.1, type checking, 1,014 unit tests and 644 Chromium tests passed. A first run exposed a difference in how a native text area wraps trailing spaces. The repeat includes narrow-screen dock swipes, equation rendering and safe display of startup errors. The swipe test also passed five times in a row.
+- Rust formatting, Clippy with warnings denied, 34 tests and the separate live registry test passed. The saved format is still 29. RustSec reported no known vulnerabilities in 538 packages and four maintenance warnings (see KNOWN_ISSUES). Both npm audits reported zero vulnerabilities.
+- The Android updater passed five JVM tests. A separate check downloaded both published 0.2.23 APKs with the new verifier, checked their sizes and hashes and rechecked the cached files. These checks do not exercise Android's package installer. Run the full Gradle build and verify both signing certificates on the release artifacts.
+- The Windows updater tools reproduced the prior signed feed, rejected a mismatched installer and refused to modify an already published release. Run the Windows upgrade test in the release workflow.
+- All seven website browser checks passed with the content security policy enforced locally. The four download destinations and Android checksums were checked on light and dark pages at 320, 390 and 1280 px. The feedback test uses a mock and sends no feedback.
+- Recheck on each release with `python scripts/test-release-policy.py`, the CI dependency checks, the platform tests and the signed artifact checks in RELEASING. A phone layout in Chromium does not cover a physical phone or pen.
+
 ## Whitey 0.2.23 · Dark mode and Night paper · 2026-12-27
 
 - `src/model/night.test.ts` and `src/editor/editor-colors.test.ts` cover which colors change on Night, ink over notes, pictures and painted shapes, and the single undo step. `src/ui/dark-css.test.ts` covers the dark styles made by the build. `e2e/dark-mode.spec.ts` covers the rest in the app: the setting after a restart and before the app has loaded, following the device, the three answers of the warning in both directions, pasted dark ink, new boards and all templates, the highlighter, SVG exports on white, paper and see-through, and a phone size.

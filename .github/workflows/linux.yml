@@ -23,15 +23,13 @@ jobs:
       sha256: ${{ steps.package.outputs.sha256 }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: ./.github/actions/node
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: github.ref_type != 'tag'
         with:
           workspaces: src-tauri
       - name: Install build dependencies
@@ -47,7 +45,7 @@ jobs:
           bash scripts/linux/package.sh "$RUNNER_TEMP/bundle"
           sha256sum src-tauri/target/release/whitey
           echo "sha256=$(sha256sum "$RUNNER_TEMP"/bundle/*.flatpak | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: whitey-linux
           path: ${{ runner.temp }}/bundle/Whitey_*_x86_64.flatpak
@@ -61,17 +59,18 @@ jobs:
     timeout-minutes: 25
     env:
       # Pin the public predecessor until the next stable release.
-      PREVIOUS: 0.2.22
-      PREVIOUS_SHA256: c4a9709a30f6d74f4de2de85f6d5db2477b908c4b75c9bd3bff4e1a2b5227e0a
+      PREVIOUS: 0.2.23
+      PREVIOUS_SHA256: fcf3c265423b5902ebfbef4d448d7298fb3161c8d8343cb9600a83fdf48a6bf7
       BUNDLE_SHA256: ${{ needs.build.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      # The fixture generator needs --experimental-transform-types (removed in Node 26).
+      - uses: ./.github/actions/node
         with:
-          node-version: 24
-      - uses: actions/download-artifact@v4
+          version: "24.22.3"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: whitey-linux
           path: ${{ runner.temp }}/package-test
@@ -117,7 +116,7 @@ jobs:
           offline --after "$(node -p "require('./package.json').version")"
       - name: Update through a signed source with a throwaway key
         run: bash scripts/linux/test-source.sh "$RUNNER_TEMP/package-test/previous.flatpak" "$RUNNER_TEMP"/package-test/Whitey_*_x86_64.flatpak
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: flatpak-results
@@ -134,16 +133,16 @@ jobs:
       matrix:
         distro: [fedora, debian, arch]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: whitey-linux
           path: ${{ runner.temp }}/package-test
       - name: Install the same bundle inside a disposable cloud image
         run: bash scripts/linux/guest.sh "${{ matrix.distro }}" "$RUNNER_TEMP"/package-test/Whitey_*_x86_64.flatpak
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: guest-${{ matrix.distro }}

@@ -14,9 +14,8 @@ val tauriProperties = Properties().apply {
     }
 }
 
-// Release signing. CI writes keystore.properties (git-ignored) from repository
-// secrets; see docs/ANDROID.md. Without it, release builds are signed with the
-// debug key: fine for testing, but such an APK can't update a properly signed one.
+// Optional local development signing. The stable CI keys never enter Gradle.
+// See docs/ANDROID.md before replacing an installed copy.
 val keystoreProperties = Properties().apply {
     val propFile = rootProject.file("keystore.properties")
     if (propFile.exists()) {
@@ -66,7 +65,9 @@ android {
             }
         }
         getByName("release") {
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // The release runner signs in a separate job with no Gradle process.
+            signingConfig = if (System.getenv("WHITEY_UNSIGNED") == "1") null
+                else signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             optimization {
                enable = true
             }

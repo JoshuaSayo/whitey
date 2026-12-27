@@ -256,7 +256,7 @@ details a { color: #5633bf; text-decoration: underline; text-underline-offset: .
 details .icon { display: inline; width: 16px; height: 16px; vertical-align: middle }
 .downloads details { font-size: 14px }
 .downloads summary { padding-bottom: 0 }
-#digest code, #linux code { display: block; overflow-wrap: anywhere; margin-block: 6px }
+#digest code, #linux code, #android code { display: block; overflow-wrap: anywhere; margin-block: 6px }
 #linux { grid-column: 1 / -1; min-width: 0; scroll-margin-top: 92px }
 #linux h3 span { color: var(--plum); font: 600 22px "Caveat", cursive; transform: rotate(-5deg) }
 #linux code { padding: 12px 15px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); user-select: all }

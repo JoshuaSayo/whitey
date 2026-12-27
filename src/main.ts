@@ -13,8 +13,9 @@ async function boot() {
 
 boot().catch((err) => {
   console.error(err);
-  document.body.insertAdjacentHTML(
-    "beforeend",
-    `<div style="position:fixed;inset:auto 12px 12px 12px;padding:12px;background:#fde8eb;border-radius:12px;font-family:system-ui">Whitey failed to start: ${String(err)}</div>`,
-  );
+  const notice = document.createElement("div");
+  notice.setAttribute("role", "alert");
+  notice.className = "startup-error";
+  notice.textContent = "Whitey failed to start: " + String(err);
+  document.body.append(notice);
 });

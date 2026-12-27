@@ -61,7 +61,29 @@ export function selectionDock(
     // An instant page change is visible before the browser sends scroll.
     update();
   };
-  row.onscroll = update;
+  // Some WebViews stop between snap points after a fling and never send
+  // scrollend. Give native momentum priority, then finish only an idle swipe.
+  let settling: number | undefined;
+  function settle() {
+    window.clearTimeout(settling);
+    settling = window.setTimeout(() => {
+      settling = undefined;
+      if (!row.isConnected || !row.clientWidth) return;
+      const left = index() * row.clientWidth;
+      if (Math.abs(left - row.scrollLeft) > 1) row.scrollTo({ left, behavior: "instant" });
+    }, 140);
+  }
+  row.addEventListener("touchstart", () => {
+    window.clearTimeout(settling);
+    settling = undefined;
+  }, { passive: true });
+  row.addEventListener("touchend", e => {
+    if (e.touches.length === 0) settle();
+  }, { passive: true });
+  row.onscroll = () => {
+    update();
+    if (settling !== undefined) settle();
+  };
   function reveal(el: Element) {
     const set = el.closest<HTMLElement>(".dock-set");
     if (set) row.scrollLeft = set.offsetLeft;
