@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDocument, migrate, parseDocument, serializeDocument } from "./document";
-import { CHALK, inkFor, inkPoint, isLost, NIGHT, PAPER_VALUES, penColor, readableOn, under, VISIBLE } from "./night";
+import { CHALK, inkFor, inkPoint, isLost, NIGHT, PAPER_VALUES, penColor, readableOn, under, VISIBLE, visibleOn } from "./night";
 import { contrast } from "./color";
 import { DEFAULT_INK, STARTER_THEMES, WHITEY_COLORS } from "./palettes";
 import { buildTemplate, TEMPLATES } from "./templates";
@@ -102,5 +102,14 @@ describe("format 29", () => {
   it("keeps Night paper through a save", () => {
     const doc = { ...createDocument(), look: { pattern: "dots" as const, paper: "night" as const } };
     expect(parseDocument(serializeDocument(doc)).doc.look).toEqual(doc.look);
+  });
+});
+
+describe("words on a painted shape or in a balloon", () => {
+  it("leave Chalk behind, and keep what can be read", () => {
+    expect(visibleOn(CHALK, "#ffffff")).toBe("#26262e");
+    expect(visibleOn(CHALK, "#d9a514")).toBe("#26262e");
+    expect(visibleOn(CHALK, "#26262e")).toBe(CHALK);
+    expect(visibleOn("#d9435a", "#ffffff")).toBe("#d9435a");
   });
 });

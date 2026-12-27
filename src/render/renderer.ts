@@ -2,7 +2,7 @@ import { drawBrush, drawKept, forgetBrushPictures, paintBlend, paintOrder, setBr
 import { cutBox } from "../model/cut";
 import { shapeVertices } from "../model/geometry";
 import { inkedBBox, handDrawn, type HandDrawn } from "../model/hand-drawn";
-import { labelFont, measuredLabel, resetShapeLabels } from "./shape-label";
+import { labelColor, labelFont, measuredLabel, resetShapeLabels } from "./shape-label";
 import { columnName } from "../model/formula";
 import { cellBox, type CellAt } from "../model/table";
 import { drawTable, fitTable, refitTable, resetTableLayout } from "./table";
@@ -1768,7 +1768,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   ctx.save();
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = s.color;
+  ctx.fillStyle = labelColor(s);
   ctx.font = labelFont(s, l.size);
   l.lines.forEach((line, i) => ctx.fillText(line, l.x, l.top + i * l.step, l.width));
   ctx.restore();

@@ -40,12 +40,16 @@ export function readableOn(color: string, paper: string): string {
 /** Can `color` hardly be seen on `paper`? Light paper is only strict about chalk: pale colors there are a choice. */
 export const isLost = (color: string, paper: string): boolean => contrast(color, paper) < (isDark(paper) ? VISIBLE : 1.25);
 
+/** `color`, or a readable shade of it when it can hardly be seen on `paper`. Chalk is for dark paper only. */
+export const visibleOn = (color: string, paper: string): string => 
+  (isLost(color, paper) || (color === CHALK && !isDark(paper)) ? readableOn(color, paper) : color);
+
 /**
  * The color a pen draws with on `paper` when `color` is picked from a palette. Only dark paper
  * changes it, and only if it couldn't be seen there. Chalk is Ink again on light paper.
  */
 export function penColor(color: string, paper: string): string {
-  if (isDark(paper)) return isLost(color, paper) ? readableOn(color, paper) : color;
+  if (isDark(paper)) return visibleOn(color, paper);
   return color === CHALK ? DEFAULT_INK : color;
 }
 
@@ -86,7 +90,7 @@ export const inkPoint = (it: Item): Vec => {
 
 /** `it` with every color that is lost on `paper` made readable, or `it` itself when all can be seen. */
 function readable(it: Item, paper: string): Item {
-  const fix = (c: string) => (isLost(c, paper) ? readableOn(c, paper) : c);
+  const fix = (c: string) => visibleOn(c, paper);
   // These bring their own paper.
   if (cover(it) !== null) return it;
   if (it.type === "text") {

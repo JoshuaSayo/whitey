@@ -213,7 +213,7 @@ export function openComics(d: StudioDeps, board: string, page: Page, showFolder 
       });
       b.insertAdjacentHTML(
         "afterbegin",
-        `<svg viewBox="0 0 38 26" aria-hidden="true"><path d="${paths[key]}" ${key === "whisper" ? 'stroke-dasharray="2 3"' : key === "system" || key === "dark" ? `style="fill:${paper};stroke:${edge}"` : ""}/></svg>`,
+        `<svg viewBox="0 0 38 26" aria-hidden="true"><path d="${paths[key]}" ${key === "whisper" ? 'stroke-dasharray="2 3"' : key === "system" || key === "dark" ? `style="fill:${paper};stroke:${key === "dark" ? `light-dark(${edge}, #b794e6)` : edge}"` : ""}/></svg>`,
       );
       picks.append(b);
     }

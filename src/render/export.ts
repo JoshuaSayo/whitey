@@ -2,7 +2,7 @@ import { canvasBlob } from "./canvas-blob";
 import { builtinBrush } from "../model/brushes";
 import { writingOnTop } from "../model/paint-order";
 import { drawOn, labelInk, labelPaper, onNight } from "./on-paper";
-import { labelFont, measuredLabel } from "./shape-label";
+import { labelColor, labelFont, measuredLabel } from "./shape-label";
 import { handDrawn, inkedBBox } from "../model/hand-drawn";
 import { visibleText } from "./text-layer";
 import {forOutput} from "../model/types";
@@ -260,7 +260,7 @@ function shapeSvg(s: ShapeItem): string {
     ctx.font = labelFont(s, layout.size);
     label = layout.lines.map((text,i)=>{
       const length = Math.min(layout.width,ctx.measureText(text).width);
-      return text ? `<text x="${num(layout.x)}" y="${num(layout.top+i*layout.step)}" text-anchor="middle" dominant-baseline="central" ${labelAttrs(s, layout.size)} fill="${esc(s.color)}" textLength="${num(length)}" lengthAdjust="spacingAndGlyphs"${see}>${esc(text)}</text>` : "";
+      return text ? `<text x="${num(layout.x)}" y="${num(layout.top+i*layout.step)}" text-anchor="middle" dominant-baseline="central" ${labelAttrs(s, layout.size)} fill="${esc(labelColor(s))}" textLength="${num(length)}" lengthAdjust="spacingAndGlyphs"${see}>${esc(text)}</text>` : "";
     }).join("");
   }
   if (s.sketch) return sketchSvg(s, dash, see) + label;

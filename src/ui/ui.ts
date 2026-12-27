@@ -54,6 +54,7 @@ import { PAPER_VALUES, inkFor, inkPoint, isDark } from "../model/night";
 import type { PaperColor, PoseItem, ImageItem, Item, LinkItem, NoteItem, ShapeItem, ShapeKind, TextAlign, TextItem, Vec, View } from "../model/types";
 import { canFlip } from "../model/geometry";
 import { typedUrl } from "../model/links";
+import { theme } from "./theme";
 import type { Renderer } from "../render/renderer";
 import { lineHandles, NOTE_FONT, notePadding, rotateHandle, TEXT_LINE } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
@@ -197,7 +198,7 @@ export function presetName(p: PenPreset, brush = p.brush ? brushName(p.brush).to
 function presetSample(p: PenPreset): string {
   const back = tileBehind(p.color);
   const w = p.tool === "highlighter" ? [7, 10, 13][p.widthIndex] : [1.6, 2.8, 4.6][p.widthIndex];
-  const op = p.tool === "highlighter" ? 0.45 : (p.opacity ?? 1);
+  const op = p.tool === "highlighter" ? (theme.dark ? 0.75 : 0.45) : (p.opacity ?? 1);
   const dash = p.tool === "pen" && p.dash ? ` stroke-dasharray="${w * 2 + 2} ${w * 2 + 3}"` : "";
   return `<svg class="pen-sample" viewBox="0 0 44 20" width="44" height="20" aria-hidden="true"${back ? ` style="background:${back};border-radius:6px"` : ""}><path d="M4 13c6-7 10-7 14-3s9 5 13 0 7-5 9-3" fill="none" stroke="${p.color}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round"${dash}/></svg>`;
 }

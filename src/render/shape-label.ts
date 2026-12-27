@@ -1,4 +1,5 @@
 import { HAND_FONT } from "../model/sketch";
+import { visibleOn } from "../model/night";
 import { labelLayout } from "../model/shape-label";
 import type { ShapeItem } from "../model/types";
 import { textFamily } from "./renderer";
@@ -13,6 +14,9 @@ export function resetShapeLabels() {
 export function labelFont(s: ShapeItem, size: number): string {
   return s.sketch ? "700 " + size * 1.25 + "px " + textFamily({ font: HAND_FONT }) : "600 " + size + "px sans-serif";
 }
+
+/** A label is in the line's color, unless the shape was painted in one that hides it. */
+export const labelColor = (s: ShapeItem): string => (s.paint && !s.fill ? visibleOn(s.color, s.paint) : s.color);
 
 /** Use the same line breaks for canvas, image previews, PDF and SVG. */
 export function measuredLabel(ctx:CanvasRenderingContext2D, s:ShapeItem) {

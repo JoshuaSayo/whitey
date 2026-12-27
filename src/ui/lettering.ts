@@ -3,6 +3,7 @@ import { carryLook } from "../model/hand-look";
 import { BUILTIN_FONTS, CLASSIC } from "../model/fonts";
 import { bboxIntersects, inflate, itemBBox } from "../model/geometry";
 import { newId } from "../model/ids";
+import { visibleOn } from "../model/night";
 import {
   areaFactor,
   hasTail,
@@ -145,7 +146,10 @@ export function editLetter(d: StudioDeps, kind: LetterKind, original?: TextItem)
   const p = original ? { x: original.x + original.w / 2, y: original.y + original.h / 2 } : destination(d);
   const seed = makeLetter(d, kind, p, "");
   let t: Balloon = original
-    ? { ...original, marks: undefined, letter: original.letter ?? seed.letter, align: original.letter ? original.align : "center" }
+    ? original.letter
+      ? { ...original, marks: undefined, letter: original.letter }
+      // Light words from Night paper would vanish in a white balloon.
+      : { ...original, marks: undefined, letter: seed.letter, align: "center", color: kind === "effect" ? original.color : visibleOn(original.color, seed.letter.paper) }
     : seed;
   const source = ed.items;
   ui.openDialog((root, close) => {
