@@ -1087,7 +1087,7 @@ Josh asked for a true dark mode, after a look at how other drawing apps and whit
 
 | App | How | What people say |
 |---|---|---|
-| Excalidraw | inverts the whole drawing in dark mode | colors and pictures come out wrong (issues [6669](https://github.com/excalidraw/excalidraw/issues/6669), [10127](https://github.com/excalidraw/excalidraw/issues/10127), [6516](https://github.com/excalidraw/excalidraw/issues/6516)) |
+| Excalidraw | inverts the whole drawing in dark mode | colors and pictures come out wrong (issues [3531](https://github.com/excalidraw/excalidraw/issues/3531), [6669](https://github.com/excalidraw/excalidraw/issues/6669), [10127](https://github.com/excalidraw/excalidraw/issues/10127), [6516](https://github.com/excalidraw/excalidraw/issues/6516)) |
 | [tldraw](https://tldraw.dev/sdk-features/themes) | named colors, each with a light and a dark version | works, but only without free colors |
 | [OneNote](https://techcommunity.microsoft.com/blog/microsoft_365blog/go-dark-mode-and-more-on-onenote/653056) | shows ink in another color than it was drawn in | |
 | GoodNotes | only the menus are dark | [a request for a true dark mode](https://feedback.goodnotes.com/forums/191274-customer-suggestions-for-goodnotes/suggestions/46042741-true-dark-mode) has over 1,100 votes; black ink vanishes on dark paper, and dark notes print badly |

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import type { Editor } from "../src/editor/editor";
 import { contrast } from "../src/model/color";
 import { CHALK, NIGHT, isDark } from "../src/model/night";
+import { STARTER_THEMES, WHITEY_PALETTE } from "../src/model/palettes";
 import { DOC_VERSION } from "../src/model/types";
 
 declare const window: Window & { whitey: { editor: Editor; ui: any } };
@@ -242,6 +243,47 @@ test("exports of a Night board are readable on white, on its paper and see-throu
   expect(clear).not.toContain(NIGHT);
   // The board itself never changed.
   expect((await colorsOf(page)).chalk).toBe(CHALK);
+});
+
+for (const [theme, paper] of [["dark", "night"], ["light", "cream"]]) test(`colors keep their hex code on ${paper} paper, on the screen and in a PNG`, async ({ page }) => {
+  // Excalidraw's dark mode shows hex codes as other colors (its issue 3531). #3ad0e6 is an example from there.
+  const levels = ["00", "33", "66", "99", "cc", "ff"];
+  const all = [...WHITEY_PALETTE.colors, ...STARTER_THEMES.flatMap((t) => t.colors), "#3ad0e6",
+    ...levels.flatMap((r) => levels.flatMap((g) => levels.map((b) => `#${r}${g}${b}`)))];
+  const at = (i: number): P => [150 + (i % 24) * 40, 170 + Math.floor(i / 24) * 40];
+  const board = all.map((color, i) => {
+    const [x, y] = at(i), box = { type: "shape", kind: "rect", x1: x - 14, y1: y - 14, x2: x + 14, y2: y + 14 };
+    // In turn a pen line and a color inside a shape.
+    if (i % 2) return stroke(`c${i}`, x - 14, y, { color, width: 24, points: [x - 14, y, 0.5, x, y, 0.5, x + 14, y, 0.5] });
+    return { id: `c${i}`, ...box, width: 2, color: INK, paint: color, fill: false };
+  });
+  const spots = all.map((_, i) => at(i));
+  const onScreen = () => page.evaluate((spots) => {
+    const board = document.querySelector<HTMLCanvasElement>("#board")!, ctx = board.getContext("2d")!, k = devicePixelRatio;
+    return spots.map(([x, y]) => "#" + [...ctx.getImageData(x * k, y * k, 1, 1).data.slice(0, 3)].map((v) => v.toString(16).padStart(2, "0")).join(""));
+  }, spots);
+  await open(page, board, { theme, paper });
+  expect(await isNight(page)).toBe(theme === "dark");
+  await expect.poll(onScreen).toEqual(all);
+
+  await page.evaluate(() => (window.whitey as any).exportBoard());
+  await page.getByRole("radio", { name: "PNG" }).click();
+  await page.getByRole("radio", { name: "Paper", exact: true }).click();
+  const wait = page.waitForEvent("download");
+  await page.locator("dialog .actions .primary").click();
+  const png = readFileSync((await (await wait).path())!).toString("base64");
+  const exported = await page.evaluate(async (png) => {
+    const pic = new Image();
+    pic.src = `data:image/png;base64,${png}`;
+    await pic.decode();
+    const c = document.createElement("canvas"), ctx = c.getContext("2d")!;
+    [c.width, c.height] = [pic.width, pic.height];
+    ctx.drawImage(pic, 0, 0);
+    const found = new Set<string>(), d = ctx.getImageData(0, 0, c.width, c.height).data;
+    for (let i = 0; i < d.length; i += 4) found.add("#" + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, "0")).join(""));
+    return [...found];
+  }, png);
+  expect(all.filter((c) => !exported.includes(c))).toEqual([]);
 });
 
 test("on a phone, the bars, the sheets and the paper are all dark", async ({ page }) => {
