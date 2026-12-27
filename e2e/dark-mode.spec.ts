@@ -51,6 +51,8 @@ async function pickPaper(page: Page, name: string) {
 
 test("no light board shows while a dark board loads", async ({ page }) => {
   await page.addInitScript(() => {
+    // As left by the last start.
+    localStorage.setItem("whitey.theme", "dark");
     const seen: string[] = ((window as any).papers = []), fill = CanvasRenderingContext2D.prototype.fillRect;
     CanvasRenderingContext2D.prototype.fillRect = function (...box) {
       if (this.canvas.id === "board") seen.push(String(this.fillStyle));
