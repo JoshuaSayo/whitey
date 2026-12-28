@@ -44,4 +44,8 @@ jobs:
           }
           $url = "https://github.com/JoshuaSayo/whitey/releases/download/v$v/Whitey_${v}_x64-setup.exe"
           Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          $signature = Get-AuthenticodeSignature .\wingetcreate.exe
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|, )O=Microsoft Corporation(,|$)') {
+            throw "wingetcreate.exe is not signed by Microsoft: $($signature.Status)"
+          }
           .\wingetcreate.exe update JoshuaSayo.Whitey --version $v --urls $url --release-notes-url "https://github.com/JoshuaSayo/whitey/releases/tag/v$v" --submit --token $env:WINGET_TOKEN

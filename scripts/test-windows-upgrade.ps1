@@ -1,13 +1,16 @@
 # Exercise the same current-user install and passive upgrade as the desktop updater.
 # Never run an installer against a contributor's Windows profile.
-param([Parameter(Mandatory)] [string]$BundleDirectory)
+param(
+    [Parameter(Mandatory)] [string]$BundleDirectory,
+    # The public version to update from. Pin the latest one until the next release.
+    [string]$Previous = '0.2.27',
+    [string]$PreviousHash = '29d6214353a8008ec31b764ca9be6f03ff640f3221474f5df537933cdb552367'
+)
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
     throw 'Requires a disposable GitHub-hosted Windows runner.'
 }
 
-$previous = '0.2.26'
-$previousHash = '1a1717b7a32022956c19ad2c15ade4c3230f859eea318ce6ef225930e5ead7a2'
 $current = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
 $exe = Join-Path $env:LOCALAPPDATA 'Whitey\whitey.exe'
 $config = Join-Path $env:APPDATA 'io.github.joshuasayo.whitey'
