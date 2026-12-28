@@ -57,7 +57,7 @@ rten-tensor = "0.28"
 auto-launch = "0.6.1"
 windows-registry = "0.6"
 windows = { version = "0.62", features = ["Foundation", "Foundation_Collections", "UI_Input_Inking"] }
-windows-collections = "0.3"
+windows-collections = "0.101"
 
 # Android: board files picked in the system file picker are content:// URIs,
 # which only the fs plugin can read and write.
