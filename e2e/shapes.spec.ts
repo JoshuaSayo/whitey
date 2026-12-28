@@ -151,6 +151,17 @@ test("an SVG shows holes, corners and shadows like the board", async ({ page }) 
   expect(off).toBeLessThan(0.004);
 });
 
+test("a shape's buttons keep to one row, wherever they were before", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await start(page, [shape("left", "rect", 200, 300, 400, 450), shape("right", "rect", 1100, 300, 1300, 450)]);
+  const rows = () => page.locator("#contextbar > *").evaluateAll((all) =>
+    new Set(all.filter((x) => x.checkVisibility()).map((x) => { const b = x.getBoundingClientRect(); return Math.round((b.top + b.bottom) / 20); })).size);
+  for (const id of ["left", "right", "left"]) {
+    await select(page, [id]);
+    await expect.poll(rows).toBe(1);
+  }
+});
+
 test("on a phone, Combine and Corners fit and work", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   await start(page, [shape("a", "rect", 60, 250, 200, 380), shape("b", "ellipse", 150, 320, 280, 440)]);

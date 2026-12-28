@@ -3,7 +3,7 @@ import { builtinBrush } from "../model/brushes";
 import { writingOnTop } from "../model/paint-order";
 import { drawOn, labelInk, labelPaper, onNight } from "./on-paper";
 import { labelColor, labelFont, measuredLabel } from "./shape-label";
-import { handDrawn, inkedBBox } from "../model/hand-drawn";
+import { handDrawn, inkedBBox, shadowEdge } from "../model/hand-drawn";
 import { visibleText } from "./text-layer";
 import {forOutput} from "../model/types";
 import { checkedSurface } from "./capacity";
@@ -28,7 +28,7 @@ import { photoHeight } from "../model/edge";
 import { notePadding } from "./renderer";
 import { HIGHLIGHT_ALPHA, NOTE_FONT, PAPER, TEXT_FONT, TEXT_LINE, clampLines, handText, highlights, lineLeft, textPieces, noteFill, noteLayout, shadowColor, shadowOffset, shapeDash, strokeOutlines, textFamily, textLines, type Renderer } from "./renderer";
 import { itemBBox, itemRotation, localBox, unionBBox } from "../model/geometry";
-import { closedPath, cornerRadius, shadowDepth, shapeLoops } from "../model/outline-shape";
+import { cornerRadius, shadowDepth, shapeLoops } from "../model/outline-shape";
 import { CARD_TEXT_H, CARD_W, siteName } from "../model/links";
 
 /** Fonts can change the line count after a board opens. Grow the export bounds
@@ -287,12 +287,12 @@ function shadowSvg(s: ShapeItem, see: string): string {
   const depth = shadowDepth(s);
   if (!depth) return "";
   const { cx, cy, w, h } = localBox(s), pad = depth * 3.5;
-  const x = num(cx - w / 2 - pad), y = num(cy - h / 2 - pad), wide = num(w + pad * 2), tall = num(h + pad * 2);
-  const edge = closedPath(s), by = shadowOffset(s, depth), id = esc(s.id);
+  const x = num(-pad), y = x, wide = num(w + pad * 2), tall = num(h + pad * 2);
+  const edge = shadowEdge(s), by = shadowOffset(s, depth), id = esc(s.id);
   const [, rgb, alpha] = /^rgba\((.*), ([\d.]+)\)$/.exec(shadowColor())!;
-  return `<clipPath id="shadow-clip-${id}"><path clip-rule="evenodd" d="M${x} ${y}h${wide}v${tall}h-${wide}Z${edge}"/></clipPath>` +
+  return `<g transform="translate(${num(cx - w / 2)} ${num(cy - h / 2)})"><clipPath id="shadow-clip-${id}"><path clip-rule="evenodd" d="M${x} ${y}h${wide}v${tall}h-${wide}Z${edge}"/></clipPath>` +
     `<filter id="shadow-blur-${id}" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${wide}" height="${tall}"><feGaussianBlur stdDeviation="${num(depth)}"/></filter>` +
-    `<g clip-path="url(#shadow-clip-${id})"${see}><g filter="url(#shadow-blur-${id})"><path transform="translate(${num(by.x)} ${num(by.y)})" d="${edge}" fill="rgb(${rgb})" fill-opacity="${alpha}"/></g></g>`;
+    `<g clip-path="url(#shadow-clip-${id})"${see}><g filter="url(#shadow-blur-${id})"><path transform="translate(${num(by.x)} ${num(by.y)})" d="${edge}" fill="rgb(${rgb})" fill-opacity="${alpha}"/></g></g></g>`;
 }
 
 /** The same paths the canvas draws, so an SVG wobbles exactly like the board. */

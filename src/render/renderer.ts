@@ -1,7 +1,7 @@
 import { drawBrush, drawKept, forgetBrushPictures, paintBlend, paintOrder, setBrushTips } from "./brush";
 import { cutBox } from "../model/cut";
-import { closedPath, cornerRadius, shadowDepth, shapeLoops } from "../model/outline-shape";
-import { inkedBBox, handDrawn, outlineKey, type HandDrawn } from "../model/hand-drawn";
+import { cornerRadius, shadowDepth, shapeLoops } from "../model/outline-shape";
+import { inkedBBox, handDrawn, outlineKey, shadowEdge, type HandDrawn } from "../model/hand-drawn";
 import { labelColor, labelFont, measuredLabel, resetShapeLabels } from "./shape-label";
 import { columnName } from "../model/formula";
 import { cellBox, type CellAt } from "../model/table";
@@ -1884,7 +1884,7 @@ function drawShadow(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   const color = shadowColor();
   let look = shadowLooks.get(s);
   if (!look) {
-    look = `shadow|${s.kind}|${[s.x2 - s.x1, s.y2 - s.y1, cornerRadius(s), depth, s.rot ?? 0].map((v) => v.toPrecision(7)).join()}|${outlineKey(s.outline)}|`;
+    look = `shadow|${s.kind}|${[s.x2 - s.x1, s.y2 - s.y1, cornerRadius(s), depth, s.rot ?? 0].map((v) => v.toPrecision(7)).join()}|${s.kind === "ellipse" && s.sketch ? handDrawn(s).look : outlineKey(s.outline)}|`;
     shadowLooks.set(s, look);
   }
   const key = look + color;
@@ -1892,7 +1892,7 @@ function drawShadow(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   ctx.translate(x, y);
   // Blurring is slow, so the screen keeps a picture of it.
   drawKept(ctx, key, area, (to) => {
-    const edge = closedPath({ ...s, x1: s.x1 - x, x2: s.x2 - x, y1: s.y1 - y, y2: s.y2 - y });
+    const edge = shadowEdge(s);
     const size = { w: area.maxX - area.minX, h: area.maxY - area.minY };
     to.save();
     to.clip(new Path2D(`M${area.minX} ${area.minY}h${size.w}v${size.h}h${-size.w}Z${edge}`), "evenodd");

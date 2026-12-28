@@ -46,6 +46,43 @@ test("double-tap an empty spot to type there, as one undo step", async ({ page }
   expect(await page.evaluate(() => window.whitey.editor.canUndo)).toBe(false);
 });
 
+test("words stay where they are when you start typing, also zoomed in", async ({ page }) => {
+  const more = { w: 260, h: 70, text: "Hxgp one\nsecond line", color: "#000000" };
+  await open(page, [words("plain", 300, more), words("lora", 300, { ...more, font: "lora" }), words("right", 300, { ...more, align: "right" })]);
+  await page.addStyleTag({ content: "#text-editor { outline: 0 !important; caret-color: transparent !important; } #contextbar, .toast { visibility: hidden !important; }" });
+  /** The left, top, right and bottom of the dark pixels. */
+  const inked = async () => {
+    const shot = (await page.screenshot({ clip: { x: 200, y: 150, width: 1000, height: 500 } })).toString("base64");
+    return page.evaluate(async (shot) => {
+      const picture = await createImageBitmap(await (await fetch("data:image/png;base64," + shot)).blob());
+      const c = document.createElement("canvas");
+      [c.width, c.height] = [picture.width, picture.height];
+      const g = c.getContext("2d")!;
+      g.drawImage(picture, 0, 0);
+      const { data } = g.getImageData(0, 0, c.width, c.height), xs: number[] = [], ys: number[] = [];
+      for (let i = 0; i < data.length; i += 4) if (data[i] < 110 && data[i + 2] < 110) xs.push((i / 4) % c.width), ys.push(Math.floor(i / 4 / c.width));
+      const ends = (all: number[]) => [all.reduce((a, b) => Math.min(a, b)), all.reduce((a, b) => Math.max(a, b))];
+      const [left, right] = ends(xs), [top, bottom] = ends(ys);
+      return [left, top, right, bottom];
+    }, shot);
+  };
+  for (const id of ["plain", "lora", "right"]) {
+    await page.evaluate((id) => {
+      const e = window.whitey.editor as any;
+      e.commit(e.items.map((t: any) => ({ ...t, hidden: t.id !== id })), "show one", []);
+      e.setView({ x: 200, y: 230, zoom: 3 });
+    }, id);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(150);
+    const before = await inked();
+    await page.evaluate((id) => (window as any).whitey.ui.editNote(id), id);
+    await expect(editor(page)).toBeFocused();
+    const typing = await inked();
+    before.forEach((v, i) => expect(Math.abs(typing[i] - v), `${id}: ${before} became ${typing}`).toBeLessThanOrEqual(1));
+    await page.keyboard.press("Escape");
+  }
+});
+
 test("Undo in a sticky note never brings back words from another one", async ({ page }) => {
   const note = (id: string, x: number, text: string) => ({ id, type: "note", x, y: 300, w: 220, h: 160, text, color: "#ffe45c", fontSize: 20 });
   await open(page, [note("a", 100, "Alpha"), note("b", 500, "Beta")]);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseDocument, sanitizeItem } from "./document";
 import { itemBBox, translateItem } from "./geometry";
 import { canSketch, newSketch, withSketch } from "./sketch";
-import { handDrawn, handOf, inkedBBox } from "./hand-drawn";
+import { handDrawn, handOf, inkedBBox, shadowEdge } from "./hand-drawn";
 import { duplicateItems } from "./operations";
 import { withNewIds } from "./paste";
 import type { ShapeItem } from "./types";
@@ -16,6 +16,17 @@ describe("hand-drawn shapes", () => {
     const moved = translateItem(box, 137.25, -44.5) as ShapeItem;
     expect(looks(moved)).toBe(looks(box));
     expect(handDrawn(moved)).toMatchObject({ x: 147.25, y: -24.5 });
+  });
+
+  it("starts an ellipse's shadow at its line, or at its color", () => {
+    const oval: ShapeItem = { ...box, kind: "ellipse", fill: false, shadow: true };
+    const lowest = (path: string) => Math.max(...[...path.matchAll(/-?[\d.]+[ ,](-?[\d.]+)/g)].map((m) => +m[1]));
+    for (const sketch of [77, 4711, 90210]) {
+      const line = handDrawn({ ...oval, sketch }).line;
+      expect(line).toContain(shadowEdge({ ...oval, sketch }).slice(1, -1));
+      expect(lowest(shadowEdge({ ...oval, sketch }))).toBeGreaterThan(80);
+    }
+    expect(shadowEdge({ ...oval, sketch: undefined })).toBe(shadowEdge({ ...oval, sketch: 77, paint: "#ffec99" }));
   });
 
   it("draws identical shapes differently, in more than one way", () => {

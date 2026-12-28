@@ -1,7 +1,7 @@
 import rough from "roughjs";
 import { connectorPath } from "./connector-path";
 import { itemBBox, inflate, unionBBox } from "./geometry";
-import { cornerPath, outlineCorners, shadowDepth, shapeLoops } from "./outline-shape";
+import { closedPath, cornerPath, outlineCorners, shadowDepth, shapeLoops } from "./outline-shape";
 import { tableLines } from "./table";
 import type { BBox, Item, Outline, ShapeItem, Vec } from "./types";
 
@@ -282,6 +282,16 @@ class Ink {
     const b = this.box;
     return Math.max(0, clean.minX - b.minX, clean.minY - b.minY, b.maxX - clean.maxX, b.maxY - clean.maxY) + width / 2;
   }
+}
+
+/**
+ * Where a shape's shadow starts, as path data measured from its top left corner. A hand-drawn ellipse can be
+ * a good deal smaller than the exact one, so without a fill color its shadow follows the line.
+ */
+export function shadowEdge(s: ShapeItem): string {
+  if (s.sketch && s.kind === "ellipse" && s.width && !handDrawn(s).body) return `M${handDrawn(s).line.split("M")[1]}Z`;
+  const x = Math.min(s.x1, s.x2), y = Math.min(s.y1, s.y2);
+  return closedPath({ ...s, x1: s.x1 - x, x2: s.x2 - x, y1: s.y1 - y, y2: s.y2 - y });
 }
 
 /** What an item really covers when drawn. Selection and layout keep using the clean box. */

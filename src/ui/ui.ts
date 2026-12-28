@@ -60,7 +60,7 @@ import { canFlip } from "../model/geometry";
 import { typedUrl } from "../model/links";
 import { theme } from "./theme";
 import type { Renderer } from "../render/renderer";
-import { lineHandles, NOTE_FONT, notePadding, rotateHandle, TEXT_LINE } from "../render/renderer";
+import { lineHandles, NOTE_FONT, notePadding, rotateHandle, TEXT_LINE, textFont } from "../render/renderer";
 import { ICONS, LOGO, type IconName } from "./icons";
 import { actionForCombo, comboFromEvent, isFunctionKey } from "../model/keybinds";
 import { keymap } from "./keymap";
@@ -2643,7 +2643,9 @@ export class WhiteyUI {
     bar.hidden = false;
     restoreFocus();
     const { top: minTop, bottom: bottomRoom, left: minLeft, right: rightRoom } = this.chromeInsets();
-    if (!asDock) bar.style.maxWidth = (window.innerWidth - minLeft - rightRoom) + "px";
+    bar.style.maxWidth = (window.innerWidth - minLeft - rightRoom) + "px";
+    // Measured from the left edge: where it was last, far to the right, it would wrap for lack of room.
+    bar.style.left = `${minLeft}px`;
     const bw = bar.offsetWidth;
     const bh = bar.offsetHeight;
     if (topic) {
@@ -3321,6 +3323,16 @@ export class WhiteyUI {
       ta.style.fontWeight = note.bold ? "700" : "400";
       ta.style.fontStyle = note.italic ? "italic" : "normal";
       ta.style.textAlign = note.align ?? "left";
+      if (!note.letter) {
+        // The board places words by the middle of a line and the browser by the font's own height, so they differ by a few pixels.
+        const size = note.fontSize * v.zoom, line = size * TEXT_LINE;
+        const down = (line - size) / 2 + this.tables.lift(textFont(size, note), line, "top");
+        // The box is a pixel wider than its words.
+        const aside = note.align === "right" ? -1 : note.align === "center" ? -0.5 : 0;
+        ta.style.left = `${tl.x + aside}px`;
+        ta.style.top = `${tl.y + down}px`;
+        ta.style.transformOrigin = `${(note.w * v.zoom) / 2 - aside}px ${(note.h * v.zoom) / 2 - down}px`;
+      }
     } else {
       ta.style.width = `${note.w * v.zoom}px`;
       ta.style.height = `${note.h * v.zoom}px`;

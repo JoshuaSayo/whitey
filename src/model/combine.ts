@@ -55,6 +55,7 @@ function robustly<T>(run: (grid: number) => T): T | undefined {
 
 const ringArea = (r: readonly [number, number][]) =>
   Math.abs(r.reduce((sum, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]; return sum + x * b - a * y; }, 0) / 2);
+const ringLength = (r: readonly [number, number][]) => r.reduce((sum, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]; return sum + Math.hypot(a - x, b - y); }, 0);
 const areaOf = (m: MultiPolygon) => m.reduce((sum, p) => sum + p.reduce((n, r, i) => n + (i ? -1 : 1) * ringArea(r), 0), 0);
 
 function frameOf(base: ShapeItem, parts: readonly ShapeItem[]): Frame {
@@ -103,8 +104,11 @@ function shapesFrom(how: CombineHow, base: ShapeItem, parts: readonly ShapeItem[
     return { grid, result, changed: Math.abs(areaOf(own) - areaOf(result)) > 1e-6 * grid * grid };
   });
   if (!done || (how === "cut" && !done.changed)) return null;
+  // Cutting along an edge can leave crumbs thinner than their own line. Nobody wants those as shapes of their own.
+  const crumb = (Math.max(base.width / 2, f.size * 2e-3) / f.size) * done.grid;
   return done.result
     .sort((a, b) => areaOf([b]) - areaOf([a]))
+    .filter((p, i) => !i || (2 * areaOf([p])) / ringLength(p[0]) > crumb)
     .map((p) => pieceOf(p, done.grid, f, base, even ? (radii[0] ?? 0) : 0))
     .filter((s) => !!s)
     .map((s, i) => (i ? redrawn({ ...s, id: newId("h") }) : s));
