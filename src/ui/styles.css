@@ -60,8 +60,8 @@ html { touch-action: none; }
 body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: pan-x pan-y; }
 
 #app, #stage { position: fixed; inset: 0; }
-#board, #overlay { position: absolute; inset: 0; touch-action: none; }
-#overlay { pointer-events: none; }
+#board, #overlay, #gif-parts { position: absolute; inset: 0; touch-action: none; }
+#overlay, #gif-parts { pointer-events: none; }
 
 #stage[data-tool="pen"] { cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><circle cx='8' cy='8' r='2.2' fill='%2326262e' stroke='white' stroke-width='1.2'/></svg>") 8 8, crosshair; }
 #stage:is([data-tool="eraser"], [data-tool="smudge"]) { cursor: none; }

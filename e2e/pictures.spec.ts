@@ -275,35 +275,35 @@ test("the part painted for a GIF looks like the whole board painted at once", as
       { id: "words", type: "text", x: x + 20, y: y + h - 40, w: 160, h: 30, text: "Words", color: "#333333", fontSize: 24 }], "mix", []);
     e.setView({ ...e.view, zoom: 1.3 });
   });
+  const layer = page.locator("#gif-parts");
+  await expect(layer).toBeVisible();
+  // A window that counts as minimized holds the GIF still.
+  await page.evaluate(() => ((window as any).whitey.minimized = true));
+  await page.waitForTimeout(200);
+  const parts = await page.screenshot();
+  await page.evaluate(() => { const r = (window as any).whitey.renderer; r.mainDirty = true; r.schedule(); });
+  await expect(layer).toBeHidden();
+  const whole = await page.screenshot();
   // Cutting out the part moves the smooth edges of lines by a hair, so only clear differences count.
-  const apart = () => page.evaluate(async () => {
-    const r = (window as any).whitey.renderer, ctx = r.mainCtx as CanvasRenderingContext2D;
-    const all = () => ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data;
-    const draw = r.renderGifs.bind(r);
-    return new Promise<{ used: boolean; off: number }>((done) => {
-      r.renderGifs = () => {
-        draw();
-        delete r.renderGifs;
-        const part = all();
-        r.renderMain();
-        const whole = all();
-        let off = 0;
-        for (let i = 0; i < part.length; i++) if (Math.abs(part[i] - whole[i]) > 40) off++;
-        done({ used: !!r.gifCtx, off });
-      };
-    });
-  });
-  const seen = await apart();
-  expect(seen.used).toBe(true);
-  expect(seen.off).toBeLessThan(200);
-  // Shadows and brushes keep their pictures for the screen.
+  const off = await page.evaluate(async (shots) => {
+    const [a, b] = await Promise.all(shots.map(async (shot) => {
+      const picture = await createImageBitmap(await (await fetch("data:image/png;base64," + shot)).blob());
+      const c = new OffscreenCanvas(picture.width, picture.height).getContext("2d")!;
+      c.drawImage(picture, 0, 0);
+      return c.getImageData(0, 0, picture.width, picture.height).data;
+    }));
+    return a.reduce((n, v, k) => n + Number(Math.abs(v - b[k]) > 40), 0);
+  }, [parts.toString("base64"), whole.toString("base64")]);
+  expect(off).toBeLessThan(200);
+
+  // Shadows and brushes keep their pictures on the graphics chip, so there the main canvas is painted.
   await page.evaluate(() => {
     const w = (window as any).whitey;
+    w.minimized = false;
     w.editor.commit(w.editor.items.map((it: any) => (it.id === "under" ? { ...it, shadow: true } : it)), "shadow", []);
-    w.renderer.gifCtx = undefined;
   });
-  await page.waitForTimeout(300);
-  expect((await apart()).used).toBe(false);
+  await expect.poll(() => pixel(page, 550, 560), { intervals: [30] }).not.toBe(await pixel(page, 550, 560));
+  await expect(layer).toBeHidden();
 });
 
 test("a GIF holds still when the device asks for less motion, until she taps Play", async ({ page }) => {

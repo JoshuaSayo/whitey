@@ -4,8 +4,6 @@
 
 interface Film {
   picture?: HTMLCanvasElement;
-  /** The same picture in ordinary memory, on Windows. */
-  apart?: HTMLCanvasElement;
   decoder?: ImageDecoder;
   /** It has more than one picture. */
   moves?: boolean;
@@ -19,8 +17,8 @@ const TOGETHER_MS = 50;
 /** How often to look whether a paused GIF may go on. */
 const LOOK_MS = 100;
 
-/** Windows' web view keeps gigabytes of graphics memory when lines are painted again for every picture (D141).
- * There the part around a GIF is painted in ordinary memory first. */
+/** Windows' web view keeps up to gigabytes of what is painted on an accelerated canvas again and again (D141).
+ * There GIFs and what is around them are painted in ordinary memory. */
 export const PAINT_APART = /Windows/.test(navigator.userAgent);
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -44,9 +42,8 @@ export class GifPlayer {
   ) {}
 
   /** The picture a GIF is at, or null for its first one. */
-  picture(name: string, apart = false): HTMLCanvasElement | null {
-    const film = this.films.get(name);
-    return (apart ? film?.apart : film?.picture) ?? null;
+  picture(name: string): HTMLCanvasElement | null {
+    return this.films.get(name)?.picture ?? null;
   }
 
   moves(name: string): boolean {
@@ -75,7 +72,7 @@ export class GifPlayer {
 
   private stop(name: string, film: Film): void {
     film.stopped = true;
-    for (const c of [film.picture, film.apart]) if (c) c.width = c.height = 0; // Gives back its memory at once.
+    if (film.picture) film.picture.width = film.picture.height = 0; // Gives back its memory at once.
     film.decoder?.close();
     this.films.delete(name);
   }
@@ -96,7 +93,6 @@ export class GifPlayer {
       // Always the same canvas and pixels: Windows' web view keeps each picture drawn in any
       // other way, up to 800 MB (D141).
       const canvas = document.createElement("canvas");
-      const apart = PAINT_APART ? document.createElement("canvas") : undefined;
       let pixels: ImageData | undefined;
       let due = performance.now();
       for (let i = 0; ; i = (i + 1) % count) {
@@ -112,16 +108,8 @@ export class GifPlayer {
         await sleep(Math.ceil(due / TOGETHER_MS) * TOGETHER_MS - performance.now());
         while (!film.stopped && (this.busy() || document.hidden || !this.allowed(name))) await sleep(LOOK_MS);
         if (film.stopped) return;
-        canvas.getContext("2d")!.putImageData(pixels, 0, 0);
+        canvas.getContext("2d", { willReadFrequently: PAINT_APART })!.putImageData(pixels, 0, 0);
         film.picture = canvas;
-        if (apart) {
-          if (apart.width !== canvas.width || apart.height !== canvas.height) {
-            apart.width = canvas.width;
-            apart.height = canvas.height;
-          }
-          apart.getContext("2d", { willReadFrequently: true })!.putImageData(pixels, 0, 0);
-          film.apart = apart;
-        }
         this.turned(name);
         // Its own speed is kept, unless it had to wait.
         due = Math.max(due, performance.now() - 2 * TOGETHER_MS) + (ms > 10 ? ms : DEFAULT_MS);

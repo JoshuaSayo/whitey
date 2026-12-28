@@ -355,6 +355,8 @@ export function noteFill(n: NoteItem): string {
 
 const COVER = "#f4c95d", COVER_EDGE = "#b98320";
 
+type Part = [x: number, y: number, w: number, h: number];
+
 export class Renderer {
   private mainCtx: CanvasRenderingContext2D;
   private overlayCtx: CanvasRenderingContext2D;
@@ -485,21 +487,24 @@ export class Renderer {
     const e = this.editor, v = e.view, k = v.zoom * this.dpr;
     const all = paintOrder(this.screenItems(e.items));
     const touched = new Set<Item>();
-    const parts: [x: number, y: number, w: number, h: number][] = [];
+    const parts: Part[] = [];
+    let apart = PAINT_APART;
     for (const im of this.viewport.visible(all, visibleWorldRect(v, e.viewportW, e.viewportH))) {
-      if (im.type !== "image" || im.still || !this.turned.has(im.src)) continue;
+      if (im.type !== "image" || im.still || !isGif(im.src)) continue;
       const b = inkedBBox(im);
       // Whole pixels, so the edges of the part don't show.
       const x = Math.floor((b.minX - v.x) * k) - 1, y = Math.floor((b.minY - v.y) * k) - 1;
       const x2 = Math.ceil((b.maxX - v.x) * k) + 1, y2 = Math.ceil((b.maxY - v.y) * k) + 1;
-      parts.push([x, y, x2 - x, y2 - y]);
       // Link buttons stick out of their items a little.
       const near = inflate({ minX: v.x + x / k, minY: v.y + y / k, maxX: v.x + x2 / k, maxY: v.y + y2 / k }, (2 * LINK_BADGE_PX) / v.zoom);
-      for (const it of this.viewport.visible(all, near)) touched.add(it);
+      const around = this.viewport.visible(all, near);
+      // Brushes and shadows are drawn from pictures on the graphics chip, slow to read back for every turn.
+      if (around.some((it) => (it.type === "stroke" && it.brush) || (it.type === "shape" && it.shadow))) apart = false;
+      if (!this.turned.has(im.src)) continue;
+      parts.push([x, y, x2 - x, y2 - y]);
+      for (const it of around) touched.add(it);
     }
     if (!touched.size) return;
-    // Brushes and shadows are drawn from pictures that only the screen has.
-    const apart = PAINT_APART && ![...touched].some((it) => (it.type === "stroke" && it.brush) || (it.type === "shape" && it.shadow));
     const ctx = apart ? this.gifSurface() : this.mainCtx;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -509,28 +514,41 @@ export class Renderer {
     this.renderMain(ctx, (it) => touched.has(it));
     ctx.restore();
     if (!apart) return;
-    const { width, height } = this.main;
-    for (const [px, py, w, h] of parts) {
-      const x = Math.max(0, px), y = Math.max(0, py), x2 = Math.min(width, px + w), y2 = Math.min(height, py + h);
-      if (x2 > x && y2 > y) this.mainCtx.putImageData(ctx.getImageData(x, y, x2 - x, y2 - y), x, y);
+    for (const part of parts) this.gifParts.set(part.join(), part);
+    const cut = [...this.gifParts.values()].map(([x, y, w, h]) => `M${x / this.dpr} ${y / this.dpr}h${w / this.dpr}v${h / this.dpr}h${-w / this.dpr}Z`).join("");
+    if (ctx.canvas.style.clipPath !== `path("${cut}")`) ctx.canvas.style.clipPath = `path("${cut}")`;
+    ctx.canvas.hidden = false;
+  }
+
+  /** Lies over the main canvas and shows only the parts in `gifParts`, until the whole board is painted again. */
+  private gifCtx?: CanvasRenderingContext2D;
+  /** Where GIFs moved on since then, in device pixels. */
+  private readonly gifParts = new Map<string, Part>();
+
+  /** A canvas like the main one, in ordinary memory. */
+  private gifSurface(): CanvasRenderingContext2D {
+    const { width, height, style } = this.main;
+    if (!this.gifCtx) {
+      const canvas = document.createElement("canvas");
+      canvas.id = "gif-parts";
+      canvas.setAttribute("aria-hidden", "true");
+      canvas.hidden = true;
+      this.main.after(canvas);
+      this.gifCtx = canvas.getContext("2d", { alpha: false, willReadFrequently: true })!;
     }
+    const canvas = this.gifCtx.canvas;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    canvas.style.width = style.width;
+    canvas.style.height = style.height;
+    return this.gifCtx;
   }
 
   /** False for exports and previews. */
   private onScreen(ctx: CanvasRenderingContext2D): boolean {
     return ctx === this.mainCtx || ctx === this.gifCtx;
-  }
-
-  private gifCtx?: CanvasRenderingContext2D;
-  /** A canvas like the screen's, in ordinary memory. */
-  private gifSurface(): CanvasRenderingContext2D {
-    const ctx = (this.gifCtx ??= document.createElement("canvas").getContext("2d", { alpha: false, willReadFrequently: true })!);
-    const { width, height } = this.main;
-    if (ctx.canvas.width !== width || ctx.canvas.height !== height) {
-      ctx.canvas.width = width;
-      ctx.canvas.height = height;
-    }
-    return ctx;
   }
 
   /** Open a study cover, or close it again. */
@@ -608,6 +626,8 @@ export class Renderer {
     const used = new Set(referencedAssets(onscreen));
     if (typeof e.brush === "object") for (const name of [e.brush.tip, e.brush.grain]) if (name) used.add(name);
     if (!show) {
+      if (this.gifCtx) this.gifCtx.canvas.hidden = true;
+      this.gifParts.clear();
       this.assets.trim(used);
       this.gifs.watch(new Set(onscreen.flatMap((it) => (it.type === "image" && !it.still && isGif(it.src) ? [it.src] : []))));
     }
@@ -790,8 +810,7 @@ export class Renderer {
 
   private drawImage(ctx: CanvasRenderingContext2D, im: ImageItem): void {
     const side = Math.max(im.w / (im.crop?.w ?? 1), im.h / (im.crop?.h ?? 1));
-    const onScreen = this.onScreen(ctx);
-    const bmp = this.wet.get(im.id) ?? (onScreen && !im.still ? this.gifs.picture(im.src, ctx === this.gifCtx) : null) ?? this.assets.bitmap(im.src, onScreen ? side * this.editor.view.zoom * this.dpr : 0);
+    const bmp = this.wet.get(im.id) ?? (this.onScreen(ctx) && !im.still ? this.gifs.picture(im.src) : null) ?? this.assets.bitmap(im.src, this.onScreen(ctx) ? side * this.editor.view.zoom * this.dpr : 0);
     if (bmp) {
       ctx.save();
       ctx.imageSmoothingEnabled = true;
@@ -1061,7 +1080,9 @@ export class Renderer {
   /** The color of the board's pixel at a screen point (the eyedropper on pictures), or null. */
   pixelAt(sx: number, sy: number): string | null {
     try {
-      const d = this.mainCtx.getImageData(Math.round(sx * this.dpr), Math.round(sy * this.dpr), 1, 1).data;
+      const px = Math.round(sx * this.dpr), py = Math.round(sy * this.dpr);
+      const inGif = [...this.gifParts.values()].some(([x, y, w, h]) => px >= x && px < x + w && py >= y && py < y + h);
+      const d = (inGif ? this.gifCtx! : this.mainCtx).getImageData(px, py, 1, 1).data;
       if (d[3] === 0) return null;
       const h = (v: number) => v.toString(16).padStart(2, "0");
       return `#${h(d[0])}${h(d[1])}${h(d[2])}`;
