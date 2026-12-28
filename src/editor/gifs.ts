@@ -3,7 +3,7 @@
 // missing in some Linux versions), GIFs show their first picture, as they always did.
 
 interface Film {
-  picture?: ImageBitmap;
+  picture?: HTMLCanvasElement;
   decoder?: ImageDecoder;
   /** It has more than one picture. */
   moves?: boolean;
@@ -36,7 +36,7 @@ export class GifPlayer {
   ) {}
 
   /** The picture a GIF is at, or null for its first one. */
-  picture(name: string): ImageBitmap | null {
+  picture(name: string): HTMLCanvasElement | null {
     return this.films.get(name)?.picture ?? null;
   }
 
@@ -66,7 +66,7 @@ export class GifPlayer {
 
   private stop(name: string, film: Film): void {
     film.stopped = true;
-    film.picture?.close();
+    if (film.picture) film.picture.width = film.picture.height = 0; // Gives back its memory at once.
     film.decoder?.close();
     this.films.delete(name);
   }
@@ -84,17 +84,26 @@ export class GifPlayer {
       if (count < 2) throw Error("one picture");
       film.moves = true;
       this.found();
+      // Always the same canvas and pixels: Windows' web view keeps each picture drawn in any
+      // other way, up to 800 MB (D141).
+      const canvas = document.createElement("canvas");
+      let pixels: ImageData | undefined;
       let due = performance.now();
       for (let i = 0; ; i = (i + 1) % count) {
         const { image } = await decoder.decode({ frameIndex: i });
         const ms = (image.duration ?? 0) / 1000;
-        const picture = await createImageBitmap(image);
+        if (!pixels) {
+          canvas.width = image.displayWidth;
+          canvas.height = image.displayHeight;
+          pixels = new ImageData(canvas.width, canvas.height);
+        }
+        await image.copyTo(pixels.data, { format: "RGBA" });
         image.close();
         await sleep(due - performance.now());
         while (!film.stopped && (this.busy() || document.hidden || !this.allowed(name))) await sleep(LOOK_MS);
-        if (film.stopped) return picture.close();
-        film.picture?.close();
-        film.picture = picture;
+        if (film.stopped) return;
+        canvas.getContext("2d")!.putImageData(pixels, 0, 0);
+        film.picture = canvas;
         this.turned(name);
         due = Math.max(due, performance.now()) + (ms > 10 ? ms : DEFAULT_MS);
       }
