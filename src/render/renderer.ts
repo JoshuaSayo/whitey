@@ -1784,6 +1784,8 @@ export const shadowColor = (): string => (onNight() ? "rgba(0, 0, 0, 0.6)" : "rg
 /** The way down on the board, for something drawn inside the shape's own turn. */
 export const shadowOffset = (s: ShapeItem, depth: number): Vec => ({ x: depth * Math.sin(s.rot ?? 0), y: depth * Math.cos(s.rot ?? 0) });
 
+const shadowLooks = new WeakMap<ShapeItem, string>();
+
 /** A soft shadow around a closed shape. The inside stays clear, so an empty shape shows what is behind it. */
 function drawShadow(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   const depth = shadowDepth(s);
@@ -1791,7 +1793,12 @@ function drawShadow(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   const x = Math.min(s.x1, s.x2), y = Math.min(s.y1, s.y2), w = Math.abs(s.x2 - s.x1), h = Math.abs(s.y2 - s.y1);
   const area = inflate({ minX: 0, minY: 0, maxX: w, maxY: h }, depth * 3.5);
   const color = shadowColor();
-  const key = `shadow|${s.kind}|${[s.x2 - s.x1, s.y2 - s.y1, cornerRadius(s), depth, s.rot ?? 0].map((v) => v.toPrecision(7)).join()}|${outlineKey(s.outline)}|${color}`;
+  let look = shadowLooks.get(s);
+  if (!look) {
+    look = `shadow|${s.kind}|${[s.x2 - s.x1, s.y2 - s.y1, cornerRadius(s), depth, s.rot ?? 0].map((v) => v.toPrecision(7)).join()}|${outlineKey(s.outline)}|`;
+    shadowLooks.set(s, look);
+  }
+  const key = look + color;
   ctx.save();
   ctx.translate(x, y);
   // Blurring is slow, so the screen keeps a picture of it.
@@ -1812,7 +1819,8 @@ function drawShadow(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
     to.translate(-away, 0);
     to.fill(new Path2D(edge));
     to.restore();
-  });
+    // Sharp enough for the inner edge to stay under the shape's line.
+  }, Math.max(1.8 / s.width, 3 / depth));
   ctx.restore();
 }
 

@@ -674,7 +674,7 @@ function offSurface(w: number, h: number): { canvas: HTMLCanvasElement | Offscre
  * A picture of `b` for `scale`, null to paint it directly, or "wait" when this frame has done enough.
  * `key` is the same for everything that looks the same. A picture more than MOST times too big is made again.
  */
-function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => Steps<boolean>, first = FIRST_MS): Kept | null | "wait" {
+function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElement, draw: (ctx: CanvasRenderingContext2D) => Steps<boolean>, first = FIRST_MS, sharp = Infinity): Kept | null | "wait" {
   const now = performance.now();
   const had = kept.get(key);
   const onScreen = canvas.isConnected;
@@ -685,6 +685,7 @@ function keptPicture(key: string, b: BBox, scale: number, canvas: HTMLCanvasElem
     return k;
   };
   const still = !onScreen || settled(canvas, scale, now);
+  scale = Math.min(scale, sharp);
   // Zooming out reuses the bigger one. Only the canvas that made it asks for a smaller one, or
   // the board and its mini-map would take turns.
   if (had && had.scale >= scale * 0.999) {
@@ -773,21 +774,25 @@ const asked = new Set<string>();
 /**
  * Something detailed on the board that rarely changes, drawn from a kept picture. It is painted
  * directly in exports, the first time, and whenever a picture has to wait.
+ *
+ * Something soft says how `sharp` its picture must be at most. Such a small picture is quicker to
+ * make than painting directly, so it gets one at once, and stays away for a moment if that has to wait.
  */
-export function drawKept(ctx: CanvasRenderingContext2D, key: string, b: BBox, draw: (ctx: CanvasRenderingContext2D) => void): void {
+export function drawKept(ctx: CanvasRenderingContext2D, key: string, b: BBox, draw: (ctx: CanvasRenderingContext2D) => void, sharp = Infinity): void {
+  const soft = sharp < Infinity;
   // Something she is still resizing looks new every frame. Only what stays the same gets a picture.
-  const again = asked.has(key);
+  const again = soft || asked.has(key);
   if (!again) {
     if (asked.size >= 5000) asked.clear();
     asked.add(key);
   }
   const m = ctx.getTransform();
   const picture = again && ctx.canvas.isConnected
-    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, function* (to) { draw(to); return true; }, SHARPEN_MS)
+    ? keptPicture(key, b, Math.hypot(m.a, m.b), ctx.canvas, function* (to) { draw(to); return true; }, SHARPEN_MS, sharp)
     : null;
   if (picture && picture !== "wait")
     ctx.drawImage(picture.canvas, b.minX, b.minY, picture.canvas.width / picture.scale, picture.canvas.height / picture.scale);
-  else draw(ctx);
+  else if (!(soft && picture === "wait")) draw(ctx);
 }
 
 type Surface = Pick<ReturnType<typeof surface>, "canvas" | "ctx">;
