@@ -88,12 +88,12 @@
     grid-template-columns: 24px 54px minmax(0, 1fr) 34px 34px 34px;
     padding-left: 5px;
   }
-  #find-bar input { grid-column: 2 / 6; }
+  #find-bar input { grid-column: 2 / 4; }
   #find-bar .find-close { grid-row: 1; grid-column: 6; }
-  .find-lists { display: flex; gap: 3px; grid-column: 1 / 4; grid-row: 2; }
+  .find-lists { display: flex; gap: 3px; grid-column: 1 / 5; grid-row: 2; }
   #find-bar .find-unchecked { flex: 1 1 auto; min-width: 0; padding: 0 4px; font-size: 12px; }
   #find-bar .find-boards { flex: 0 0 auto; width: min-content; white-space: normal; line-height: 1.05; }
-  #find-bar .find-count { grid-row: 2; grid-column: 4; font-size: 11px; text-align: center; padding: 0; overflow: hidden; text-overflow: ellipsis; }
+  #find-bar .find-count { grid-row: 1; grid-column: 4 / 6; font-size: 11px; text-align: center; padding: 0; overflow: hidden; text-overflow: ellipsis; }
   .find-tasks header { font-size: 12px; }
   .find-date .find-date-line { flex-direction: column; align-items: stretch; gap: 1px; }
   .find-date .find-date-line small { margin-left: 0; font-size: 12px; }
