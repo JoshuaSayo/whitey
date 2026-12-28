@@ -119,17 +119,17 @@ function nearestInk(c: Cells): Int32Array {
 /**
  * Every area that lines close all around, the largest first: as they are, then with openings
  * of up to each of `gaps` closed. An area that reaches BEYOND or the edge isn't one, and neither
- * is the space between drawings that are closed themselves and stand close together.
+ * is the space between drawings that have a closed area of their own and stand close together.
  */
 export function closedSpots(c: Cells, gaps: readonly number[], dist: Float32Array, smallest: number): Spot[] {
   const { at, w } = c, taken = new Uint8Array(at.length), queue = new Int32Array(at.length);
-  const out: Spot[] = [];
+  const out: (Spot & { sides?: number[] })[] = [];
   let ink: Int32Array | undefined;
   const closers: number[] = [];
-  /** The lines that close an area without help. */
+  /** The lines that close an area, on their own or as most of its edge. */
   const drawings = new Set<number>();
-  /** The area in `queue`: mostly between lines that each close something else already? */
-  const between = (end: number, roomy: (i: number) => boolean) => {
+  /** The lines around the area in `queue`. Nothing when one of them makes up most of its edge. */
+  const sidesOf = (end: number, roomy: (i: number) => boolean) => {
     const sides = new Map<number, number>();
     let all = 0;
     for (let k = 0; k < end; k++) {
@@ -138,7 +138,10 @@ export function closedSpots(c: Cells, gaps: readonly number[], dist: Float32Arra
       sides.set(line, (sides.get(line) ?? 0) + 1);
       all++;
     }
-    return [...sides.keys()].every((line) => drawings.has(line)) && Math.max(...sides.values()) < all * 0.6;
+    const [line, most] = [...sides].reduce((a, b) => (b[1] > a[1] ? b : a));
+    if (most < all * 0.6) return [...sides.keys()];
+    drawings.add(line);
+    return undefined;
   };
   for (const gap of [0, ...gaps]) {
     const seen = taken.slice();
@@ -170,11 +173,11 @@ export function closedSpots(c: Cells, gaps: readonly number[], dist: Float32Arra
       if (!closed || end < smallest || (gap && dist[best] < gap)) continue;
       for (let k = 0; k < end; k++) taken[queue[k]] = 1;
       if (!gap) closers.push(left - 1);
-      else if (between(end, roomy)) continue;
-      out.push({ at: best, ...box, size: end, gap });
+      out.push({ at: best, ...box, size: end, gap, sides: gap ? sidesOf(end, roomy) : undefined });
     }
   }
-  return out.sort((a, b) => b.size - a.size);
+  // Only now are all drawings known.
+  return out.filter(({ sides }) => !sides?.every((line) => drawings.has(line))).sort((a, b) => b.size - a.size);
 }
 
 /** The free cell nearest to a tap that landed on a line, or -1. */

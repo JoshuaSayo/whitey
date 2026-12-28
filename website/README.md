@@ -155,7 +155,7 @@ To regenerate the original recorded clips, install ffmpeg and run `npm i --no-sa
 
 ## Deploy on Vercel
 
-The project uses `JoshuaSayo/whitey`, Root Directory `website`, Framework Preset **Other**, and an empty build command. The production branch is `main`. Vercel previews pull requests. `vercel.json` configures clean URLs, media caching, response headers and the site-specific ignore command.
+The project uses `JoshuaSayo/whitey`, Root Directory `website`, Framework Preset **Other**, and an empty build command. The production branch is `main`. Vercel previews pull requests. `vercel.json` configures clean URLs, media caching, response headers and the site-specific ignore command. That command skips a build when `website/` did not change since the previous deployment. When Vercel does not know that deployment, only the last commit counts, so end a release with a commit that changes `website/`.
 
 ## Suggestion form
 

@@ -302,6 +302,15 @@ for (const zoom of [0.5, 1, 2]) test(`color stops at an opening, also with an ar
   }
 });
 
+for (const [apart, gap] of [[19, 8], [12, 13]]) test(`a loop leaves the paper between open circles ${apart} apart empty`, async ({ page }) => {
+  const step = 80 + apart;
+  await open(page, Array.from({ length: 9 }, (_, i) => circle("c" + i, 300 + (i % 3) * step, 220 + Math.floor(i / 3) * step, 40, gap, { width: 3 })));
+  await around(page, 235, 155, 2 * step + 130, 2 * step + 130);
+  expect(await items(page)).toHaveLength(18);
+  expect(await pixel(page, 300, 220)).toBe(RED);
+  expect(await pixel(page, 300 + step / 2, 220 + step / 2)).toBe("#ffffff");
+});
+
 test("a loop around 40 parts is quick", async ({ page }) => {
   await open(page, Array.from({ length: 40 }, (_, i) => circle("c" + i, 200 + (i % 8) * 100, 200 + Math.floor(i / 8) * 100, 32)));
   await page.evaluate(() => addEventListener("pointerup", () => {

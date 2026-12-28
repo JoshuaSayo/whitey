@@ -132,6 +132,8 @@ describe("the fill bucket's area", () => {
     // Four circles 4 cells apart.
     const four = [[25, 25], [73, 25], [25, 73], [73, 73]].map(([x, y]) => ring(x, y, 22, 2));
     expect(spots(draw((x, y) => four.some((f) => f(x, y))))).toEqual([0, 0, 0, 0]);
+    // The same with an opening of 5 cells in each: still only the four.
+    expect(spots(draw((x, y) => four.some((f, i) => f(x, y) && !(x > [25, 73, 25, 73][i] && Math.abs(y - [25, 25, 73, 73][i]) < 3))))).toHaveLength(4);
     // A body with an opening. It holds a closed button, and a closed head touches it.
     const body = ring(60, 75, 30, 3), head = ring(60, 32, 14, 3), button = ring(60, 75, 6, 2);
     expect(spots(draw((x, y) => (body(x, y) && !(x > 60 && Math.abs(y - 75) < 3)) || head(x, y) || button(x, y))).filter((gap) => gap)).toHaveLength(1);
