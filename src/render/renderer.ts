@@ -480,31 +480,29 @@ export class Renderer {
     }
   }
 
-  /**
-   * Paint only where a GIF moved on: a full board would be slow to draw again for every picture.
-   * One plain rectangle at a time, because other shapes to clip to need extra graphics memory for each line.
-   */
+  /** Paint only where a GIF moved on: a full board would be slow to draw again for every picture. */
   private renderGifs(): void {
     const e = this.editor, v = e.view, k = v.zoom * this.dpr;
     const all = paintOrder(this.screenItems(e.items));
     const ctx = this.mainCtx;
+    const touched = new Set<Item>();
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.beginPath();
     for (const im of this.viewport.visible(all, visibleWorldRect(v, e.viewportW, e.viewportH))) {
       if (im.type !== "image" || im.still || !this.turned.has(im.src)) continue;
       const b = inkedBBox(im);
       // Whole pixels, so the edges of the part don't show.
       const x = Math.floor((b.minX - v.x) * k) - 1, y = Math.floor((b.minY - v.y) * k) - 1;
       const x2 = Math.ceil((b.maxX - v.x) * k) + 1, y2 = Math.ceil((b.maxY - v.y) * k) + 1;
+      ctx.rect(x, y, x2 - x, y2 - y);
       // Link buttons stick out of their items a little.
       const near = inflate({ minX: v.x + x / k, minY: v.y + y / k, maxX: v.x + x2 / k, maxY: v.y + y2 / k }, (2 * LINK_BADGE_PX) / v.zoom);
-      const touched = new Set(this.viewport.visible(all, near));
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.beginPath();
-      ctx.rect(x, y, x2 - x, y2 - y);
-      ctx.clip();
-      this.renderMain(ctx, (it) => touched.has(it));
-      ctx.restore();
+      for (const it of this.viewport.visible(all, near)) touched.add(it);
     }
+    ctx.clip();
+    if (touched.size) this.renderMain(ctx, (it) => touched.has(it));
+    ctx.restore();
   }
 
   /** Open a study cover, or close it again. */

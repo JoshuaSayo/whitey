@@ -1191,6 +1191,7 @@ Three ideas left in the plan, all about pictures. What others do:
 - **Stop is saved with the board** and shows the first picture. If the device asks for less motion, GIFs wait for Play.
 - **The browser reads them** (ImageDecoder), away from the drawing. Where that is missing, they stay still as before. A reader of our own would work everywhere, but would hold up the pen with large GIFs.
 - **Each GIF keeps one canvas and copies the pixels of the next picture into it.** On a Windows PC, four GIFs of 480 × 270 then took 13 to 20 MB of graphics memory. A new ImageBitmap for each picture, drawing the decoded pictures directly or drawing them into a canvas took 800 to 860 MB, because the web view keeps each picture it has drawn.
+- **GIFs change at shared moments, 20 times a second.** Each keeps its own speed. Four GIFs then had the board painted 20 times a second instead of 43.
 - **They also wait in a minimized window.** On Windows only the window's own size (0 by 0) tells, because the page still counts as visible.
 - **Only the area of the GIF is painted again.**
 - Previews, exports, recordings and pinned references show the first picture.

@@ -12,6 +12,8 @@ interface Film {
 
 /** Browsers show pictures without a real duration for this long. */
 const DEFAULT_MS = 100;
+/** GIFs change at shared moments, so several of them don't each have the board painted again. */
+const TOGETHER_MS = 50;
 /** How often to look whether a paused GIF may go on. */
 const LOOK_MS = 100;
 
@@ -99,13 +101,14 @@ export class GifPlayer {
         }
         await image.copyTo(pixels.data, { format: "RGBA" });
         image.close();
-        await sleep(due - performance.now());
+        await sleep(Math.ceil(due / TOGETHER_MS) * TOGETHER_MS - performance.now());
         while (!film.stopped && (this.busy() || document.hidden || !this.allowed(name))) await sleep(LOOK_MS);
         if (film.stopped) return;
         canvas.getContext("2d")!.putImageData(pixels, 0, 0);
         film.picture = canvas;
         this.turned(name);
-        due = Math.max(due, performance.now()) + (ms > 10 ? ms : DEFAULT_MS);
+        // Its own speed is kept, unless it had to wait.
+        due = Math.max(due, performance.now() - 2 * TOGETHER_MS) + (ms > 10 ? ms : DEFAULT_MS);
       }
     } catch {
       if (film.stopped) return;
