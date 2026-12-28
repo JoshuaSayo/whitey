@@ -26,7 +26,7 @@ import { handKey, keptHandLines, paintHandLine, resetHandLines, type HandLine } 
 import { isTextProbe } from "./text-probe";
 import { equationOf, paintEquation } from "./equation";
 import type { AssetStore } from "../editor/assets";
-import { GifPlayer, isGif } from "../editor/gifs";
+import { GifPlayer, isGif, PAINT_APART } from "../editor/gifs";
 import { coverKey } from "../model/covers";
 import type { Editor } from "../editor/editor";
 import { drawOn, labelInk, labelPaper, onNight } from "./on-paper";
@@ -484,25 +484,53 @@ export class Renderer {
   private renderGifs(): void {
     const e = this.editor, v = e.view, k = v.zoom * this.dpr;
     const all = paintOrder(this.screenItems(e.items));
-    const ctx = this.mainCtx;
     const touched = new Set<Item>();
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.beginPath();
+    const parts: [x: number, y: number, w: number, h: number][] = [];
     for (const im of this.viewport.visible(all, visibleWorldRect(v, e.viewportW, e.viewportH))) {
       if (im.type !== "image" || im.still || !this.turned.has(im.src)) continue;
       const b = inkedBBox(im);
       // Whole pixels, so the edges of the part don't show.
       const x = Math.floor((b.minX - v.x) * k) - 1, y = Math.floor((b.minY - v.y) * k) - 1;
       const x2 = Math.ceil((b.maxX - v.x) * k) + 1, y2 = Math.ceil((b.maxY - v.y) * k) + 1;
-      ctx.rect(x, y, x2 - x, y2 - y);
+      parts.push([x, y, x2 - x, y2 - y]);
       // Link buttons stick out of their items a little.
       const near = inflate({ minX: v.x + x / k, minY: v.y + y / k, maxX: v.x + x2 / k, maxY: v.y + y2 / k }, (2 * LINK_BADGE_PX) / v.zoom);
       for (const it of this.viewport.visible(all, near)) touched.add(it);
     }
+    if (!touched.size) return;
+    // Brushes and shadows are drawn from pictures that only the screen has.
+    const apart = PAINT_APART && ![...touched].some((it) => (it.type === "stroke" && it.brush) || (it.type === "shape" && it.shadow));
+    const ctx = apart ? this.gifSurface() : this.mainCtx;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.beginPath();
+    for (const part of parts) ctx.rect(...part);
     ctx.clip();
-    if (touched.size) this.renderMain(ctx, (it) => touched.has(it));
+    this.renderMain(ctx, (it) => touched.has(it));
     ctx.restore();
+    if (!apart) return;
+    const { width, height } = this.main;
+    for (const [px, py, w, h] of parts) {
+      const x = Math.max(0, px), y = Math.max(0, py), x2 = Math.min(width, px + w), y2 = Math.min(height, py + h);
+      if (x2 > x && y2 > y) this.mainCtx.putImageData(ctx.getImageData(x, y, x2 - x, y2 - y), x, y);
+    }
+  }
+
+  /** False for exports and previews. */
+  private onScreen(ctx: CanvasRenderingContext2D): boolean {
+    return ctx === this.mainCtx || ctx === this.gifCtx;
+  }
+
+  private gifCtx?: CanvasRenderingContext2D;
+  /** A canvas like the screen's, in ordinary memory. */
+  private gifSurface(): CanvasRenderingContext2D {
+    const ctx = (this.gifCtx ??= document.createElement("canvas").getContext("2d", { alpha: false, willReadFrequently: true })!);
+    const { width, height } = this.main;
+    if (ctx.canvas.width !== width || ctx.canvas.height !== height) {
+      ctx.canvas.width = width;
+      ctx.canvas.height = height;
+    }
+    return ctx;
   }
 
   /** Open a study cover, or close it again. */
@@ -762,7 +790,8 @@ export class Renderer {
 
   private drawImage(ctx: CanvasRenderingContext2D, im: ImageItem): void {
     const side = Math.max(im.w / (im.crop?.w ?? 1), im.h / (im.crop?.h ?? 1));
-    const bmp = this.wet.get(im.id) ?? (ctx === this.mainCtx && !im.still ? this.gifs.picture(im.src) : null) ?? this.assets.bitmap(im.src, ctx === this.mainCtx ? side * this.editor.view.zoom * this.dpr : 0);
+    const onScreen = this.onScreen(ctx);
+    const bmp = this.wet.get(im.id) ?? (onScreen && !im.still ? this.gifs.picture(im.src, ctx === this.gifCtx) : null) ?? this.assets.bitmap(im.src, onScreen ? side * this.editor.view.zoom * this.dpr : 0);
     if (bmp) {
       ctx.save();
       ctx.imageSmoothingEnabled = true;
@@ -820,7 +849,7 @@ export class Renderer {
       const open = this.openCovers.has(coverKey(im.id, i));
       if (!open) ctx.fillRect(...box);
       // An open one keeps an outline on the board, to tap it again. Exports leave it out.
-      else if (ctx !== this.mainCtx) return;
+      else if (!this.onScreen(ctx)) return;
       ctx.setLineDash(open ? [ctx.lineWidth * 3, ctx.lineWidth * 3] : []);
       ctx.strokeRect(...box);
     });
@@ -1177,7 +1206,7 @@ export class Renderer {
     ctx.fillRect(n.x, n.y, n.w, Math.min(n.topic ? 5 : 10, n.h * 0.12));
     if (n.photo) {
       const pad = notePadding(n), h = photoHeight(n,pad), w = n.w - 2*pad;
-      const bmp = this.assets.bitmap(n.photo, ctx === this.mainCtx ? n.w * this.editor.view.zoom * this.dpr : 0);
+      const bmp = this.assets.bitmap(n.photo, this.onScreen(ctx) ? n.w * this.editor.view.zoom * this.dpr : 0);
       if (bmp && w > 0 && h > 0) {
         const k = Math.min(w / bmp.width, h / bmp.height);
         ctx.drawImage(bmp, n.x + (n.w - k*bmp.width)/2, n.y + pad + (h-k*bmp.height)/2, k*bmp.width, k*bmp.height);

@@ -262,6 +262,50 @@ test("a GIF plays, stops for good, and waits while something is drawn", async ({
   await expect.poll(() => page.evaluate(() => (window as any).whitey.renderer.gifs.films.size)).toBe(0);
 });
 
+test("the part painted for a GIF looks like the whole board painted at once", async ({ page }) => {
+  await start(page);
+  await add(page, "blink.gif", "image/gif", gif([RED, BLUE], 12));
+  await place(page);
+  await page.evaluate(() => {
+    const e = (window as any).whitey.editor, pic = e.items[0], { x, y, w, h } = pic;
+    const line = (id: string, more = {}) => ({ id, type: "stroke", color: "#26262e", width: 5, pressure: true, points: [x - 60, y + 20, 0.4, x + w / 2, y + h / 2, 0.8, x + w + 60, y + 30, 0.5], ...more });
+    const shape = (id: string, more = {}) => ({ id, type: "shape", kind: "rect", x1: x - 40, y1: y - 40, x2: x + 60, y2: y + 60, color: "#2e7bd6", width: 3, fill: false, ...more });
+    e.commit([shape("under", { paint: "#a5d8ff" }), { ...pic, rot: 0.2, opacity: 0.8 }, line("pen"), line("marker", { highlight: true, color: "#ffd54a", width: 24 }), shape("sketch", { sketch: 77, link: "https://example.com/" }),
+      { id: "note", type: "note", x: x + w - 50, y: y + h - 50, w: 120, h: 90, text: "On top", color: "#ffe45c", fontSize: 18 },
+      { id: "words", type: "text", x: x + 20, y: y + h - 40, w: 160, h: 30, text: "Words", color: "#333333", fontSize: 24 }], "mix", []);
+    e.setView({ ...e.view, zoom: 1.3 });
+  });
+  // Cutting out the part moves the smooth edges of lines by a hair, so only clear differences count.
+  const apart = () => page.evaluate(async () => {
+    const r = (window as any).whitey.renderer, ctx = r.mainCtx as CanvasRenderingContext2D;
+    const all = () => ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data;
+    const draw = r.renderGifs.bind(r);
+    return new Promise<{ used: boolean; off: number }>((done) => {
+      r.renderGifs = () => {
+        draw();
+        delete r.renderGifs;
+        const part = all();
+        r.renderMain();
+        const whole = all();
+        let off = 0;
+        for (let i = 0; i < part.length; i++) if (Math.abs(part[i] - whole[i]) > 40) off++;
+        done({ used: !!r.gifCtx, off });
+      };
+    });
+  });
+  const seen = await apart();
+  expect(seen.used).toBe(true);
+  expect(seen.off).toBeLessThan(200);
+  // Shadows and brushes keep their pictures for the screen.
+  await page.evaluate(() => {
+    const w = (window as any).whitey;
+    w.editor.commit(w.editor.items.map((it: any) => (it.id === "under" ? { ...it, shadow: true } : it)), "shadow", []);
+    w.renderer.gifCtx = undefined;
+  });
+  await page.waitForTimeout(300);
+  expect((await apart()).used).toBe(false);
+});
+
 test("a GIF holds still when the device asks for less motion, until she taps Play", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await start(page);
