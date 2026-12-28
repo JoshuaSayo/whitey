@@ -1,6 +1,6 @@
 # Testing
 
-## Whitey 0.2.25 (draft) · Combining shapes, corners, shadows and placed labels · 2026-12-27
+## Whitey 0.2.25 · Combining shapes, corners, shadows and placed labels · 2026-12-27
 
 - `src/model/shapes.test.ts` covers joining, holes, pieces, turned shapes, arrows and labels of combined shapes, corners, shadows, copying them as a style, and sliding a label on all three kinds of line. It also joins and cuts 150 random sets of five shapes, many with shared corners, and checks 40 points in each. `src/model/compatibility.test.ts` has the new fields in format 30.
 - `e2e/shapes.spec.ts` does the same in the app at a desktop and a phone size, with undo and the message when shapes don't touch. It compares an SVG with a ring, a turned pill and a hand-drawn ellipse, all with shadows, to the board pixel by pixel.

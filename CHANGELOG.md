@@ -2,6 +2,16 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.25
+
+- New: join shapes. Select two or more closed shapes, tap Combine and pick Join to make them one, or Cut out to cut the top ones out of the one below. One Undo brings them back.
+- New: choose how round corners are. Tap Corners and slide from sharp to round. It works on boxes, diamonds, triangles and shapes you joined.
+- New: a soft shadow for shapes, also under Corners. Copy style takes corners and shadow along.
+- Drag the label of an arrow or connector to slide it along the line. Near the middle it snaps back to its usual place.
+- Arrows now end at the edge of joined and imported shapes instead of at the box around them.
+- Whitey checks colors and preview pictures in opened files more strictly, and its window only shows Whitey itself. Links still open in your browser.
+- Boards you save with this version need this version or later. Update your other devices before moving boards to them.
+
 ## 0.2.24
 
 - Whitey now uses a patched reader for saved boards, preferences and backups. Your existing boards still open as before.
