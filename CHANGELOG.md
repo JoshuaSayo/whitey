@@ -6,6 +6,8 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 
 The stable version. It has fixes and checks only, no new features.
 
+- On Windows, reading handwriting can no longer close Whitey on a large board.
+- On Windows, GIFs on a full board use far less memory.
 - Words in a text box stay where they are when you start typing, also when you're zoomed in.
 - The shadow of a hand-drawn oval meets its line, without a pale gap.
 - Cut out no longer leaves tiny crumbs behind.

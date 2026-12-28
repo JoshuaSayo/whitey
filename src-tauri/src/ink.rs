@@ -115,6 +115,37 @@ pub fn combine_word_candidates(words: &[Vec<String>], max: usize) -> Vec<String>
     out
 }
 
+/// Read every line with `read`, which gets the lines that are left and adds the guesses for as many as it can.
+/// When it stops early, it goes on from there. A line that stops it twice has no guesses.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn read_all(
+    groups: &[Vec<Vec<f32>>],
+    mut read: impl FnMut(&[Vec<Vec<f32>>], &mut Vec<Vec<String>>) -> Result<(), String>,
+) -> Result<Vec<Vec<String>>, String> {
+    let mut done = Vec::new();
+    let mut again = false;
+    while done.len() < groups.len() {
+        let before = done.len();
+        read(&groups[before..], &mut done)?;
+        let stuck = done.len() == before;
+        if stuck && again {
+            done.push(Vec::new());
+        }
+        again = stuck && !again;
+    }
+    Ok(done)
+}
+
+/// True in the process that only reads handwriting for the app, once it has finished.
+#[cfg(windows)]
+pub fn is_reader() -> bool {
+    let reader = std::env::args_os().nth(1).is_some_and(|a| a == win::READER);
+    if reader {
+        win::read_for_app();
+    }
+    reader
+}
+
 #[cfg(target_os = "android")]
 mod android {
     use tauri::plugin::{Builder, PluginHandle, TauriPlugin};
@@ -267,6 +298,26 @@ mod tests {
         assert_eq!(got, vec!["a x", "b x", "a y"]);
         assert!(combine_word_candidates(&words(&[&[" "]]), 5).is_empty());
         assert!(combine_word_candidates(&[], 5).is_empty());
+    }
+
+    #[test]
+    fn a_reader_that_stops_goes_on_with_the_lines_that_are_left() {
+        let groups: InkGroups = (0..5).map(|i| vec![vec![i as f32, 0.0]]).collect();
+        let mut starts = Vec::new();
+        // Stops after two lines each time, and always at line 3.
+        let got = read_all(&groups, |left, done| {
+            starts.push(left.len());
+            for g in left.iter().take(2) {
+                if g[0][0] == 3.0 {
+                    break;
+                }
+                done.push(vec![g[0][0].to_string()]);
+            }
+            Ok(())
+        });
+        assert_eq!(got.unwrap(), words(&[&["0"], &["1"], &["2"], &[], &["4"]]));
+        assert_eq!(starts, [5, 3, 2, 2, 1]);
+        assert!(read_all(&groups, |_, _| Err("can't start".into())).is_err());
     }
 
     #[test]
