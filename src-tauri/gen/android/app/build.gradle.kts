@@ -104,7 +104,7 @@ dependencies {
     implementation(platform("com.fasterxml.jackson:jackson-bom:2.18.11"))
     constraints {
         implementation("com.squareup.okhttp3:okhttp:4.12.0")
-        implementation("com.squareup.okio:okio:3.6.0")
+        implementation("com.squareup.okio:okio:3.19.0")
     }
     implementation("androidx.webkit:webkit:1.14.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
