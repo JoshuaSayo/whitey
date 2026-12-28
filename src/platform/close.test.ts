@@ -3,7 +3,8 @@ import { TauriPlatform } from "./tauri";
 
 type Request = (event: { preventDefault(): void }) => Promise<void>;
 const listen = vi.hoisted(() => vi.fn<(callback: Request) => Promise<void>>());
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ onCloseRequested: listen }) }));
+const resized = vi.hoisted(() => vi.fn<(callback: (event: { payload: { width: number; height: number } }) => void) => Promise<void>>());
+vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ onCloseRequested: listen, onResized: resized }) }));
 
 function register(flush: () => Promise<boolean>) {
   listen.mockClear();
@@ -43,4 +44,14 @@ it("Linux leaves updates to its package and hides the Windows startup option", (
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+it("tells when the window is minimized, which Windows reports as a size of 0 by 0", () => {
+  resized.mockResolvedValue();
+  const seen: boolean[] = [];
+  new TauriPlatform().onMinimized((minimized) => seen.push(minimized));
+  const resize = resized.mock.calls[0][0];
+  resize({ payload: { width: 0, height: 0 } });
+  resize({ payload: { width: 1280, height: 800 } });
+  expect(seen).toEqual([true, false]);
 });

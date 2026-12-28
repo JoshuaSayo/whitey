@@ -230,6 +230,7 @@ export class WhiteyApp implements AppActions {
   /** Versions already announced with the pop-up in this session ("Update later" lasts until the next start). */
   private announced = new Set<string>();
   private windowFocused = document.hasFocus();
+  private minimized = false;
   private lastInputAt = 0;
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
   /** "Open Whitey when Windows starts", as Windows reports it. */
@@ -312,7 +313,8 @@ export class WhiteyApp implements AppActions {
     });
     this.ui.input = this.input;
     // The pen comes first: GIFs wait while something is drawn or moved.
-    this.renderer.gifs.busy = () => this.input.busy;
+    this.renderer.gifs.busy = () => this.input.busy || this.minimized;
+    this.platform.onMinimized?.((minimized) => (this.minimized = minimized));
     this.editor.onFocusBlocked = () => this.ui.toast("Tap Done to edit outside this frame.");
     this.tabStrip = new TabStrip(this.ui, {
       tabs: () => this.tabs,

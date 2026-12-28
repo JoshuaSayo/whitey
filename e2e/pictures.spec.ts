@@ -123,6 +123,12 @@ for (const mobile of [false, true]) {
     const [pic] = await board(page);
     expect(pic.covers).toHaveLength(2);
     expect(pic.covers[0].x).toBeCloseTo(0.1, 1);
+    // The hint makes room for the menu.
+    await expect(page.locator("#toast")).toContainText("Tap a cover");
+    await bar(page, "Study").click();
+    await expect(page.getByRole("button", { name: "Change covers" })).toBeVisible();
+    await expect(page.locator("#toast")).not.toContainText("Tap a cover");
+    await page.keyboard.press("Escape");
 
     // A phone moves the board to keep the selection in view.
     await page.evaluate(() => { const e = (window as any).whitey.editor; e.clearSelection(); e.setView({ x: 0, y: 0, zoom: 1 }); });
@@ -230,6 +236,12 @@ test("a GIF plays, stops for good, and waits while something is drawn", async ({
   await page.waitForTimeout(150);
   expect(await changes()).toBe(1);
   await page.mouse.up();
+  await expect.poll(changes).toBe(2);
+  // Windows says the page is still visible while its window is minimized.
+  await page.evaluate(() => ((window as any).whitey.minimized = true));
+  await page.waitForTimeout(150);
+  expect(await changes()).toBe(1);
+  await page.evaluate(() => ((window as any).whitey.minimized = false));
   await expect.poll(changes).toBe(2);
 
   await select(page, ["pic"]);

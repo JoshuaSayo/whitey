@@ -88,7 +88,7 @@ export async function editCovers({ editor: ed, assets, renderer, ui }: StudioDep
         renderer.setCovers(im, false);
         const { covers: _old, ...plain } = im;
         ed.commit(ed.items.map((i) => (i === im ? { ...plain, ...(covers.length ? { covers } : {}) } : i)), "Study covers");
-        if (covers.length && !im.covers) ui.toast("Tap a cover to see what's under it. Tap again to hide it.", 4500);
+        if (covers.length && !im.covers) ui.toast("Tap a cover to see what's under it. Tap again to hide it.", 4500).classList.add("covers-hint");
       }
       close();
     };

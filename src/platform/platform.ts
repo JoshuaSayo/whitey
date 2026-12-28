@@ -238,6 +238,8 @@ export interface Platform {
   openBoardFile(): Promise<(BoardFileRef & { json: string }) | null>;
   /** Desktop: files the system asked Whitey to open, at the start and while it runs. */
   onFilesToOpen?(handle: (files: FileToOpen[]) => void): void;
+  /** Windows: the page still counts as visible while its window is minimized. */
+  onMinimized?(handle: (minimized: boolean) => void): void;
   /** Ask for a destination and write the board there. Returns where it went, or null. */
   saveBoardFileAs(json: string, suggestedName?: string): Promise<(BoardFileRef & { downloadOnly?: boolean }) | null>;
   /** Read a board file again from a path it was opened from or saved to (Recent boards). */

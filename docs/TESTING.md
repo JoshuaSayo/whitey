@@ -7,7 +7,10 @@
 - **By eye in Chromium on Linux:** the covers window, a covered picture and open covers at 1280 × 800 and 390 × 800.
 - **Speed in Chromium on Linux,** without a graphics card, with four GIFs (480 × 270, 20 pictures a second) over 600 pen lines: painting the GIFs took 41 ms and the whole board 166 ms, and all pictures were shown in time.
 - In the Linux container: typecheck, 1034 unit tests and 660 browser tests passed. Two of the browser tests failed in the full run and passed after a change: the Study button had pushed See-through out of view on a narrow phone, and Help has one more topic. Nothing in Rust changed. Its checks run in CI.
-- **Not tested:** Windows, Android and the Linux app, including whether GIFs play in their web views, and a real pen or finger.
+- **Whitey Test on a Windows PC and a Xiaomi**, build 366e411, simulated input, web views of version 159. GIFs play on both. On both: Stop and Play, undo and redo, Stop kept after a restart, waiting during a stroke, stopping off screen, turned, cropped and flipped GIFs, and a transparent one without trails. SVG files with only a view box, a 24 pixel icon and text became sharp pictures. A broken one was refused, and in one with a script and outside addresses nothing ran and nothing was requested. Covers passed on turned, flipped, cropped and locked pictures, with Select, the Hand and in Present mode, in PNG, PDF and SVG exports, and after a restart. So did the phone sideways, Back and pinching over a cover, and six window sizes on the PC. All older boards were unchanged.
+- **Speed there, four GIFs and 300 lines,** frames per second while still, moving and zooming: 60, 48 and 47 to 50 on the phone, and 53 to 56, 32 to 37 and 40 to 44 on the PC. With the GIFs stopped: 59 to 60, 47 to 50 and 45 to 46, and 60, 32 to 35 and 45 to 59.
+- **Found there and fixed after that build:** GIFs kept playing in a minimized window on Windows, whose web view still calls the page visible. The first hint about covers lay over the Study menu on the phone. Both have a test in Chromium.
+- **Not tested:** the Linux app's GIFs, the devices' own setting for less motion (only imitated in the app), dropping from Explorer, and a real pen or finger.
 
 ## Whitey 0.2.25 · Combining shapes, corners, shadows and placed labels · 2026-12-27
 

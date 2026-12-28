@@ -1295,6 +1295,7 @@ export class WhiteyUI {
   private showStudyMenu(anchor: HTMLElement, pictures: readonly ImageItem[]): void {
     const covered = pictures.filter((i) => i.covers);
     if (!covered.length) return this.actions.studio("covers");
+    this.toastBox.querySelector(".covers-hint")?.remove(); // On a phone it would lie over the menu.
     const hidden = covered.some((i) => this.renderer.anyCovered(i));
     this.showMenu(anchor, [
       { icon: hidden ? "eye" : "eyeOff", label: hidden ? "Show all" : "Cover all", run: () => covered.forEach((i) => this.renderer.setCovers(i, hidden)) },

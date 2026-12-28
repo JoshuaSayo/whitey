@@ -140,6 +140,11 @@ export class TauriPlatform implements Platform {
     // Listening comes first, so a file that arrives in between isn't missed.
     void listen("files-to-open", () => void take()).then(take).catch((err) => console.warn("could not get the files to open", err));
   }
+  onMinimized(handle: (minimized: boolean) => void) {
+    if (this.mobile) return;
+    // Windows reports a minimized window as 0 by 0.
+    void getCurrentWindow().onResized(({ payload }) => handle(payload.width === 0)).catch((err) => console.warn("could not follow the window size", err));
+  }
   readBoardFile(path: string) {
     return this.mobile ? readTextFile(path) : invoke<string>("read_board_file", { path });
   }
