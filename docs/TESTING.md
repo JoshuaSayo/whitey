@@ -10,13 +10,15 @@
 - **Whitey Test on a Windows PC**, build 4aa4838, simulated input, 125% display scaling: 12 sets of shapes joined and cut, corners, shadows on both papers and themes, labels on all three kinds of line, copying the style, undo and redo, PNG, SVG and PDF, restarting, and six window sizes passed. Older boards were unchanged.
 - **Many shadows there:** moving over 300 different shapes ran at 35 to 47 frames per second with shadows and 52 to 59 without (hand-drawn 45 to 53, and 60). Adding all shadows at once froze it for up to 0.36 s. Shadows use smaller pictures since then.
 - **Build 3080f65 on the same PC,** with those pictures and the checks on opened files: starting, previews, a link opening in the browser, refusing to leave its own page, and shadow edges at 100, 400 and 1600% passed. Older boards were unchanged. Against the build before, in turns, twice each: 367 and 398 MB instead of 481 and 918, and the longest frame of the first move after adding shadows was 47 ms both times instead of 69 and 116. The frame rate while moving varied from 27 to 59 in both because the PC was busy, so no gain is shown there.
-- **Not tested yet:** Android, a real pen or finger, and the speed of shadows on a phone.
+- **Whitey Test on a Xiaomi**, build 3080f65, simulated touches: joining, cutting, corners, shadows, sliding labels, copying the style, undo and redo, PNG, SVG and PDF, restarting, swiping through the selection tools, Back, upright and sideways, previews, equations, and a link opening in the browser passed. All 243 older boards were unchanged.
+- **300 shapes there,** without and with shadows: moving around ran at 58 to 59 and 48 to 50 frames per second, zooming at 55 to 57 and 39 to 41. Hand-drawn: 57 to 59 and 28 to 47, zooming 48 to 50 and 36 to 38. Adding all shadows at once held it for at most 0.08 s, and memory stayed at 190 to 200 MB.
+- **Not tested:** a real pen or finger. Tiny specks under the top bar right after turning the phone sideways, gone in the next picture, aren't explained.
 
 ## Opened files and the window · 2026-12-28
 
 - On Linux with the installed Chromium, type checking, 1,016 unit tests and 645 browser tests passed. Rust formatting, Clippy with warnings denied and 42 tests passed.
 - A debug build of the Linux app started, reloaded and stayed on its own page under WebDriver.
-- Not tested: the installed Windows and Android apps.
+- The Windows and Android apps were tried in Whitey Test with the shapes update, above.
 
 ## Whitey 0.2.24 · Updates and local data · 2026-12-27
 
