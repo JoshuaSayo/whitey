@@ -283,7 +283,7 @@ export interface Platform {
   /** Whether update checks work here (the installed app on Windows or Android, or a test stand-in). */
   canAutoUpdate(): boolean;
   /** Show a system notification (Windows toast). Best effort: never throws. */
-  notify(title: string, body: string): Promise<void>;
+  notifyUpdate(version: string): Promise<void>;
   relaunch(): Promise<void>;
 
   /** Handwriting recognition for Find (Windows Ink on Windows, ML Kit on Android, a bundled reader on Linux). Never throws. */

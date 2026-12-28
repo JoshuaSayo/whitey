@@ -613,10 +613,6 @@ test("on Android brush lines are never shrunk smoothly while zooming out", async
   await open(page);
   const [smooth, drawn] = await page.evaluate(async () => {
     const { editor: ed } = (window as any).whitey;
-    ed.setView({ x: 0, y: 0, zoom: 2 });
-    ed.commit([{ id: "z", type: "stroke", color: "#26262e", width: 20, pressure: false, brush: "lace", points: [60, 100, 0.5, 260, 130, 0.5] }], "Test");
-    ed.selection = new Set();
-    await new Promise((r) => setTimeout(r, 400));
     const draw = CanvasRenderingContext2D.prototype.drawImage;
     let smooth = 0, drawn = 0;
     CanvasRenderingContext2D.prototype.drawImage = function (this: any, ...a: any[]) {
@@ -626,12 +622,25 @@ test("on Android brush lines are never shrunk smoothly while zooming out", async
       }
       return (draw as any).apply(this, a);
     };
-    for (let i = 1; i <= 40; i++) {
-      ed.setView({ x: 0, y: 0, zoom: 2 * 0.96 ** i });
-      await new Promise((r) => requestAnimationFrame(r));
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    try {
+      ed.setView({ x: 0, y: 0, zoom: 2 });
+      ed.commit([{ id: "z", type: "stroke", color: "#26262e", width: 20, pressure: false, brush: "lace", points: [60, 100, 0.5, 260, 130, 0.5] }], "Test");
+      ed.selection = new Set();
+      // Start measuring after the brush picture has actually reached the board.
+      while (!drawn) await frame();
+      smooth = drawn = 0;
+      for (let i = 1; i <= 40; i++) {
+        const before = drawn;
+        ed.setView({ x: 0, y: 0, zoom: 2 * 0.96 ** i });
+        await frame();
+        // The view change can schedule a draw for the next frame.
+        if (drawn === before) await frame();
+      }
+      return [smooth, drawn];
+    } finally {
+      CanvasRenderingContext2D.prototype.drawImage = draw;
     }
-    CanvasRenderingContext2D.prototype.drawImage = draw;
-    return [smooth, drawn];
   });
   expect(smooth).toBe(0);
   expect(drawn).toBeGreaterThan(20);

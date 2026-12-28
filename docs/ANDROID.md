@@ -35,7 +35,7 @@ UI tests (`e2e/android.spec.ts`) check seven screen sizes for on-screen, non-ove
 
 ## Building
 
-CI builds the two release APKs on every pull request, one for 64-bit phones (arm64-v8a) and one for 32-bit phones (armeabi-v7a), with `scripts/android-build.sh`: download `whitey-android-apk` from the run's artifacts. Intel (x86) builds are left out since 0.1.11 ([DECISIONS D24](DECISIONS.md)). CI also builds `whitey-test-android`: **Whitey Test**, a separate app (`WHITEY_TEST_APP=1`, id ending in `.test`) that installs beside the real one with its own boards and can be inspected over USB. Try changes there, never over an app with real boards. `whitey-test-windows` is the same idea for Windows: one program file that keeps its boards in `Documents\Whitey Test`. Locally you need Android Studio (SDK + NDK), JDK 17+ and the Rust Android targets, then:
+CI builds both APKs with a temporary debug key for app pull requests, one for 64-bit phones (arm64-v8a) and one for 32-bit phones (armeabi-v7a), with `scripts/android-build.sh`: download `whitey-android-apk` from the run's artifacts. Intel (x86) builds are left out since 0.1.11 ([DECISIONS D24](DECISIONS.md)). CI also builds `whitey-test-android`: **Whitey Test**, a separate app (`WHITEY_TEST_APP=1`, id ending in `.test`) that installs beside the real one with its own boards and can be inspected over USB. USB inspection requires both that build flag and the exact package ID `io.github.joshuasayo.whitey.test`. Both release APKs must have the production ID and a non-debuggable manifest. Try changes in Whitey Test, never over an app with real boards. `whitey-test-windows` is the same idea for Windows: one program file that keeps its boards in `Documents\Whitey Test`. Locally you need Android Studio (SDK + NDK), JDK 17+ and the Rust Android targets, then:
 
 ```bash
 export ANDROID_HOME=… NDK_HOME=$ANDROID_HOME/ndk/<version>
@@ -49,8 +49,9 @@ npx tauri android build --apk --split-per-abi --target aarch64 armv7   # or: scr
 Android only installs an update over an app signed with the **same key**, so the key must never change or be lost.
 
 - Keystore: `%USERPROFILE%\.tauri\whitey-android.jks` on Josh's PC (PKCS12, alias `whitey`, 4096-bit RSA, valid 100 years), password in `whitey-android-password.txt` next to it. **Back both up** (with the updater key). Certificate SHA-256: `BC:75:EA:DE:93:6C:81:0B:14:69:78:31:E9:2C:04:A8:43:A4:D1:85:01:94:64:DB:87:6C:3C:B7:AE:E0:42:D1`.
-- Repository secrets: `ANDROID_KEYSTORE_BASE64` (the .jks, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`whitey`). `scripts/android-keystore.sh` turns them into the git-ignored `src-tauri/gen/android/keystore.properties`, which `app/build.gradle.kts` reads.
-- Without the secrets (e.g. a fork), release builds fall back to a throwaway debug key: fine for trying out, but that APK can't be updated by a properly signed one (uninstall first, which deletes the board).
+- The release signing step reads the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`. It runs `scripts/sign-android.sh` on a fresh hosted runner. Keep production keys out of Gradle and CI test builds.
+- The signing job uses `apksigner verify --print-certs-pem` and checks the SHA-256 of the single DER certificate. Human-readable labels vary across SDK versions. Run the same reader on both CI APKs with a disposable key before tagging. Missing or extra certificates stop the job.
+- A release stops if the key is missing or the certificate differs. Local and PR builds use a development key by default. Use Whitey Test alongside the real app. Never uninstall a real copy to try a test APK.
 
 To recreate the secrets from the PC (PowerShell):
 
@@ -63,7 +64,7 @@ Get-Content "$d\whitey-android-password.txt" -Raw | gh secret set ANDROID_KEYSTO
 
 ## Releasing and installing
 
-The release workflow's `android` job builds the signed APKs after the Windows job has made the draft release and attaches them to it (see [RELEASING.md](RELEASING.md)): `Whitey_<version>_android.apk` for 64-bit phones and, since 0.1.11, `Whitey_<version>_android-32bit.apk` for older 32-bit ones. The version code comes from the version (0.1.6 → 1006) and is the same in both, so each release installs over the last.
+The release workflow’s `android` job builds both APKs with `WHITEY_UNSIGNED=1`. The isolated signing job checks alignment and signs each APK. Both files go into the same verified draft, `Whitey_<version>_android.apk` for ARM64 and `Whitey_<version>_android-32bit.apk` for 32-bit ARM.
 
 To install: open the APK on the phone (the 32-bit one if Android says the main one isn't compatible) (from the GitHub release page in the browser, or copied over), allow "Install unknown apps" for that browser or file manager when Android asks, and tap Install. For a new version, do the same and tap Update; the board stays.
 
@@ -75,9 +76,17 @@ From 0.1.9 the app updates itself ([DECISIONS D22](DECISIONS.md)):
 2. "Update now" saves and backs up the board, downloads `Whitey_<version>_android.apk` (or `_android-32bit.apk` on a 32-bit phone, picked from `Build.SUPPORTED_ABIS`) from that release into the app's cache (with a progress bar) and opens Android's installer, which asks "Do you want to update this app?". She taps Update; Android replaces the app and keeps its data.
 3. The first time, Android 8+ needs "Install unknown apps" allowed for Whitey: the app opens that switch and asks her to come back and tap Update now again.
 
-How it works: `src/platform/android-update.ts` (feed, version check, polling) talks to `UpdateBridge.kt` in `gen/android/app/src/main/java/io/github/joshuasayo/whitey/`, which MainActivity exposes as `window.WhiteyAndroid`. It downloads only from `https://github.com/JoshuaSayo/whitey/releases/`, checks the APK is a newer `io.github.joshuasayo.whitey` before opening the installer, hands it over through the app's FileProvider, and deletes old downloads on the next start. The manifest adds `REQUEST_INSTALL_PACKAGES`.
+The native bridge accepts only Whitey’s feed and the exact versioned APK address. It reads SHA256SUMS.txt over HTTPS from that tag, validates the exact filename and checks fresh and cached files. The limit is 128 MiB per APK, even without Content-Length. A broken cache is replaced. Missing checksums, partial downloads and unexpected redirects stop the update. Package name, increasing version and Android’s installer confirmation still apply.
 
-For this to keep working, every release needs both signed APKs attached under those exact names **before** it is published (the release workflow does this), and the signing key must never change.
+Only two fixed cache filenames are used, one per architecture. A matching version label alone never validates an APK.
+
+CI uploads the selected dependencies of both release variants and the two Gradle build classpaths as the `android-dependencies` artifact. The shared build constraints apply to AGP and buildSrc. The app separately aligns the Jackson modules used by Tauri and sets minimum OkHttp and Okio versions for ML Kit. Check the resolved report when updating these versions, then rerun the local updater tests and both APK startup checks.
+
+Every stable release needs both signed APKs and its checksum file before publication. The verification added in 0.2.24 takes effect for updates started from that version onward.
+
+## Backups and new phones
+
+Starting with 0.2.24, Whitey opts out of automatic Android cloud backup and device-to-device copying. The manifest and resource rules cover credential and device-protected storage. The rules cannot remove a backup a provider already holds. In-app recovery stays local. Save copies of your boards outside the app and verify them on the new phone before erasing the old one.
 
 Phones on 0.1.6 to 0.1.8 have no updater: install 0.1.9 from the releases page once (it installs as an update). The first in-app update is the release after 0.1.9.
 

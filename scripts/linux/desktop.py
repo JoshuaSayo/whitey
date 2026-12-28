@@ -239,7 +239,15 @@ def check(app, data, small):
     app.step("night")
     app.screenshot("night")
     handwriting(app)
-    app.step("paper")
+    # Launch a second process with a relative board path. It must exit after the
+    # first process accepts the file. Use a copy so the shipped example stays intact.
+    filename = "Second launch.whitey"
+    board = app.out / filename
+    board.write_bytes((BOARDS / "Whitey-Paper-Flight.whitey").read_bytes())
+    subprocess.run([BINARY, filename], cwd=app.out, timeout=20, check=True)
+    app.step("forwardedPaper")
+    assert board.read_bytes() == (BOARDS / "Whitey-Paper-Flight.whitey").read_bytes()
+    print("PASS second launch delivered Paper Flight to the original window")
     app.screenshot("paper")
     media_and_ink(app, data)
     app.step("capacity")

@@ -374,7 +374,7 @@ impl Storage {
         if !main.exists() {
             return Ok(None);
         }
-        let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
+        let stamp = file_stamp(local_now(), false);
         let base = if board == MAIN_BOARD {
             format!("workspace.corrupt-{stamp}")
         } else {
@@ -491,7 +491,7 @@ impl Storage {
         };
         let name = format!(
             "{}-{}{tag}.whitey",
-            chrono::Local::now().format("%Y%m%d-%H%M%S-%3f"),
+            file_stamp(local_now(), true),
             sanitize_reason(reason)
         );
         atomic_write(&dir.join(&name), json.as_bytes())?;
@@ -550,6 +550,24 @@ impl Storage {
     }
 }
 
+// Match existing filenames so backups still sort chronologically. A missing
+// system time zone must never prevent a recovery copy.
+fn local_now() -> time::OffsetDateTime {
+    time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc())
+}
+
+fn file_stamp(when: time::OffsetDateTime, include_millis: bool) -> String {
+    let (year, month, day) = when.to_calendar_date();
+    let (hour, minute, second, ms) = when.to_hms_milli();
+    let month = month as u8;
+    let stamp = format!("{year:04}{month:02}{day:02}-{hour:02}{minute:02}{second:02}");
+    if include_millis {
+        format!("{stamp}-{ms:03}")
+    } else {
+        stamp
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -558,6 +576,17 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let s = Storage::new(dir.path().join("Whitey"));
         (dir, s)
+    }
+
+    #[test]
+    fn backup_names_keep_local_date_order_and_millisecond_padding() {
+        let when = time::OffsetDateTime::from_unix_timestamp(0)
+            .unwrap()
+            .to_offset(time::UtcOffset::from_hms(8, 0, 0).unwrap())
+            .replace_millisecond(7)
+            .unwrap();
+        assert_eq!(file_stamp(when, false), "19700101-080000");
+        assert_eq!(file_stamp(when, true), "19700101-080000-007");
     }
 
     #[test]

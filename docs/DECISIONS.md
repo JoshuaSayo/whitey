@@ -1144,3 +1144,15 @@ Four ideas left in the plan. What others do:
 **Hand-drawn curves:** a curve in a combined shape is a row of short pieces, too short to wobble one by one. It is now drawn in one go. Imported forms with many corners get this too, so their wobble looks different than before.
 
 **Saved format 30,** because older versions would lose holes, corners and the place of labels when saving.
+
+## D139. Verify downloads before installation (2026-12-27)
+
+- Keep the board format at 29. Patch the JSON parser. Use the existing time library for local backup names, falling back to UTC when the device cannot supply its offset. A failed time-zone lookup must never block recovery.
+- On Android, bind verification to the exact release and ABI. A single background operation checks the checksum file and the downloaded bytes, including retries, before asking Android to install. Leave signature enforcement and consent with Android. Opt out of automatic backup and transfer, and keep manual exports available.
+- Only the separate Whitey Test package with the test flag can enable WebView inspection. Check the final application ID and debugging flag in both production APKs before signing.
+- The v0.2.24 release audit caught [RUSTSEC-2026-0724](https://github.com/RustSec/advisory-db/blob/main/crates/zbus/RUSTSEC-2026-0724.md) on both zbus 5 and 6. Require at least 6.9 and keep audit enforcement. The [temporary Tauri plugin](../src-tauri/vendor/tauri-plugin-single-instance/README.md) keeps the shipped Windows and macOS source and incorporates the Linux migration. Verify delivery to the first window with two processes.
+- Only validated web URLs need an external handler. Use the same desktop launcher with Windows ShellExecute and Android's system handler. Only the desktop updater needs a notification. Pass a semantic version to a native command that owns the text and remove the general notification permission. Flatpak handles Linux updates.
+- Display startup errors and update headings as text. Build equation graphics with SVG elements and serialize the same elements on export. Preserve the existing equation engine for this patch. Migrate MathJax separately with font, currency, clipping, error, offline startup and export comparisons.
+- Keep normal swipe inertia. If the phone tools settle between pages, align them after scrolling ends. A second touch cancels pending alignment.
+- Pull requests use test keys. Keep the stable Windows and Android keys in separate jobs with no app build. Check the actual Android certificate bytes and exercise the same reader on development builds. Pin third-party actions. Check the hosted build provenance of all four packages and verify uploaded digests before approving a draft.
+- Direct GitHub download links supersede the country-counting redirect. Serve a restrictive script and frame policy. Local inline styles remain necessary for the drawing demos. See [Security](../SECURITY.md).

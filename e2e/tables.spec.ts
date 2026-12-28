@@ -80,7 +80,9 @@ test("the mouse places the cursor and selects words while typing", async ({ page
     expect((await caret())[0]).toBeLessThan(2);
     await page.waitForTimeout(500);
     await page.mouse.dblclick(box.x + 25, line);
-    expect(await caret()).toEqual([0, 4]);
+    // Chromium on Windows selects the following space in a native textarea.
+    const selected = process.platform === "win32" && words.startsWith("Pack ") ? "Pack " : "Pack";
+    expect(await caret()).toEqual([0, selected.length]);
     await page.keyboard.press("Escape");
   }
 });

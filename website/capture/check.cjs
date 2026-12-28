@@ -3,7 +3,7 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const site = process.env.SITE_URL || "http://127.0.0.1:8080/";
 const repo = "https://github.com/JoshuaSayo/whitey/releases/";
-const tracker = "https://download-tracker-sooty.vercel.app/dl/whitey/";
+const direct = repo + "download/";
 const mockDownloads = require("./preview.cjs");
 
 (async () => {
@@ -12,6 +12,9 @@ const mockDownloads = require("./preview.cjs");
   async function open(options, tag = "", scenario = "published") {
     const page = await browser.newPage({ reducedMotion: "reduce", ...options });
     page.setDefaultTimeout(6000);
+    page.on("console", message => {
+      if (/violat(es|ed).*Content Security Policy/i.test(message.text())) errors.push(message.text());
+    });
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("response", (r) => {
       if (r.url().startsWith(site) && r.status() >= 400) errors.push(r.url());
@@ -223,11 +226,11 @@ const mockDownloads = require("./preview.cjs");
     }
     console.log("All 16 practice guides use the current artwork revision and decode successfully");
     const current = "v" + require("../../package.json").version;
-    const prior = await open({}, "v0.2.2");
+    const prior = await open({}, "v0.2.23");
     await prior.locator("#stable-note").waitFor();
     assert.equal(await prior.locator("#release-note").isVisible(), false);
-    assert.match(await prior.locator("[data-exe]").first().getAttribute("href"), /v0\.2\.2\/.*\.exe$/);
-    assert.match(await prior.locator("[data-flatpak]").getAttribute("href"), /v0\.2\.2\/.*\.flatpak$/);
+    assert.match(await prior.locator("[data-exe]").first().getAttribute("href"), /v0\.2\.23\/.*\.exe$/);
+    assert.match(await prior.locator("[data-flatpak]").getAttribute("href"), /v0\.2\.23\/.*\.flatpak$/);
     await prior.close();
 
     for (const scenario of ["draft", "preview", "different", "empty", "missing hash", "foreign", "offline"]) {
@@ -248,6 +251,12 @@ const mockDownloads = require("./preview.cjs");
     assert.ok((await summary.textContent()).includes(current));
     assert.ok(await summary.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     assert.equal(await published.locator("#stable-note").isVisible(), false);
+    const versionNumber = current.slice(1);
+    for (const [key, suffix] of Object.entries({ exe: "x64-setup.exe", apk: "android.apk", apk32: "android-32bit.apk", flatpak: "x86_64.flatpak" })) {
+      const links = await published.locator("[data-" + key + "]").evaluateAll(els => els.map(el => el.href));
+      assert.ok(links.length > 0);
+      for (const link of links) assert.equal(link, direct + current + "/Whitey_" + versionNumber + "_" + suffix);
+    }
     assert.ok((await published.locator("#linux h3").innerText()).trim() === "Linux");
     assert.equal(await published.locator("[data-guide]").isVisible(), false);
     assert.equal(await published.locator(".hero [data-linux]").isVisible(), true);
@@ -255,7 +264,7 @@ const mockDownloads = require("./preview.cjs");
     assert.equal(await published.locator(".hero [data-apk]").isVisible(), false);
     assert.equal(await published.locator(".hero .actions .primary:visible").count(), 1);
     const name = "Whitey_" + current.slice(1) + "_x86_64.flatpak";
-    assert.equal(await published.locator("[data-flatpak]").getAttribute("href"), tracker + current + "/" + name);
+    assert.equal(await published.locator("[data-flatpak]").getAttribute("href"), direct + current + "/" + name);
     const sample = published.locator('#linux a[href="/media/night-class-linux.png"]');
     await sample.click();
     const size = await published.locator("#preview[open] img").evaluate(async img => {
@@ -311,8 +320,10 @@ const mockDownloads = require("./preview.cjs");
     const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: "Android" }, "v1.0.0");
     await phone.locator("#digest:not([hidden])").waitFor({ state: "attached" });
     assert.equal(await phone.locator(".hero .primary").getAttribute("href"),
-      tracker + "v1.0.0/Whitey_1.0.0_android.apk");
-    assert.match(await phone.locator("[data-apk32]").getAttribute("href"), /32bit\.apk$/);
+      direct + "v1.0.0/Whitey_1.0.0_android.apk");
+    assert.equal(await phone.locator("[data-apk32]").getAttribute("href"), direct + "v1.0.0/Whitey_1.0.0_android-32bit.apk");
+    assert.equal(await phone.locator("[data-apk-sum] code").textContent(), "a".repeat(64));
+    assert.equal(await phone.locator("[data-apk32-sum] code").textContent(), "c".repeat(64));
     assert.equal(await phone.locator("#digest code").textContent(), "a".repeat(64));
     assert.equal(await phone.locator("#release-note").isVisible(), false, "mismatched release summary");
     await phone.locator(".menu").tap();

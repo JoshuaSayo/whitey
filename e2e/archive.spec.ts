@@ -299,7 +299,10 @@ test("My Stuff, scripts and preferences come along, and stay out of the way on a
   await pick(b, file);
   await expect(sheet(b).locator(".archive-extra")).toHaveText([/My Stuff\s*2 saved things · 2 not here yet/, /Preferences/]);
   await expect(sheet(b).locator(".archive-extra input:checked")).toHaveCount(2);
+  // Restoring preferences reloads Whitey. The same message can appear on both pages.
+  const reloaded = b.waitForEvent("load");
   await button(b, "Restore 3 boards").click();
+  await reloaded;
   await expect(b.getByText("Added 2 to My Stuff. Your preferences are back.")).toBeVisible();
   const main = (await tabs(b)).tabs[0].id;
   expect(await readStuff(b, main)).toEqual({ stuff: ["Art one", "Art two"], script: "MIA: Hello" });

@@ -17,6 +17,17 @@ pub mod android {
             .build()
     }
 
+    pub fn open_web_link(app: &tauri::AppHandle, url: &str) -> Result<(), String> {
+        app.state::<Files<tauri::Wry>>()
+            .0
+            .run_mobile_plugin::<serde_json::Value>(
+                "openWebLink",
+                serde_json::json!({ "url": url }),
+            )
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+
     #[derive(serde::Deserialize)]
     struct Opened {
         id: i32,

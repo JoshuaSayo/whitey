@@ -1,0 +1,21 @@
+name: Verified Node
+description: Install one exact Node runtime and check it before using npm.
+inputs:
+  version:
+    description: Patched Node version
+    default: "26.15.1"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ inputs.version }}
+        package-manager-cache: false
+    - name: Check Node
+      shell: bash
+      env:
+        EXPECTED_NODE: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        node --version
+        test "$(node --version)" = "v$EXPECTED_NODE"

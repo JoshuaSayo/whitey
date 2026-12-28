@@ -4,7 +4,7 @@ import { cleanTex, markdownTex } from "../model/equation";
 import { newId } from "../model/ids";
 import type { TextItem, Vec } from "../model/types";
 import { copyText } from "../platform/clipboard";
-import { equationSvg, loadEquations, readEquation } from "../render/equation";
+import { equationGroup, loadEquations, readEquation } from "../render/equation";
 import type { Renderer } from "../render/renderer";
 import { ICONS } from "./icons";
 import type { WhiteyUI } from "./ui";
@@ -91,9 +91,11 @@ export class Equations {
         preview.classList.toggle("old", !good && !!tex);
         if (!tex) preview.replaceChildren();
         if (!good) return;
-        const t = { x: 0, y: 0, fontSize: 1000, color: "currentColor" } as TextItem;
-        // At most this size, and smaller when it doesn't fit.
-        preview.innerHTML = `<svg viewBox="-20 -20 ${shape.w + 40} ${shape.h + 40}" width="${(shape.w + 40) * 0.03}">${equationSvg(t, shape)}</svg>`;
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", `-20 -20 ${shape.w + 40} ${shape.h + 40}`);
+        svg.setAttribute("width", String((shape.w + 40) * 0.03));
+        svg.append(equationGroup({ x: 0, y: 0, fontSize: 1000, color: "currentColor" }, shape));
+        preview.replaceChildren(svg);
       };
       const parts = root.querySelector<HTMLElement>(".equation-parts")!;
       for (const [label, name, tex] of PARTS) {

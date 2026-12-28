@@ -15,9 +15,25 @@ import app.tauri.plugin.Plugin
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Boards the user picked: lasting read access for Recent boards, and writing to a place just picked. */
+/** System handlers for picked boards and web links. A web link never gets a board URI grant. */
 @TauriPlugin
 class BoardFilesPlugin(private val host: Activity) : Plugin(host) {
+  @Command
+  fun openWebLink(invoke: Invoke) {
+    val uri = Uri.parse(invoke.getArgs().optString("url"))
+    if (!isWebLink(uri.scheme, uri.host)) {
+      invoke.reject("Only http and https links can be opened")
+      return
+    }
+    try {
+      val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      host.applicationContext.startActivity(intent)
+      invoke.resolve(JSObject())
+    } catch (e: Exception) {
+      invoke.reject(e.message ?: "No app could open this link")
+    }
+  }
+
   @Command
   fun pick(invoke: Invoke) {
     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {

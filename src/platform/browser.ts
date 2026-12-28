@@ -383,7 +383,9 @@ export class BrowserPlatform implements Platform {
   canAutoUpdate() {
     return localStorage.getItem(FAKE_UPDATE) !== null || (this.mobile && androidBridge() !== null);
   }
-  async notify(title: string, body: string) {
+  async notifyUpdate(version: string) {
+    const title = `Whitey ${version} is ready`;
+    const body = "Open Whitey to see what's new. Update now or later, it's up to you.";
     // Recorded for UI tests; a plain browser tab does not show system notifications here.
     const w = window as unknown as { whiteyNotifications?: { title: string; body: string }[] };
     (w.whiteyNotifications ??= []).push({ title, body });

@@ -4,8 +4,12 @@ buildscript {
         mavenCentral()
     }
     dependencies {
+        // AGP is resolved both here and in the separate buildSrc build.
+        constraints {
+            project.file("gradle/build-constraints.txt").readLines().forEach { add("classpath", it) }
+        }
         classpath("com.android.tools.build:gradle:9.5.2")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.10")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
     }
 }
 

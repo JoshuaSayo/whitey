@@ -9,7 +9,7 @@ function release(tag, scenario) {
     const linux = name.endsWith(".flatpak");
     const file = {
       name, size: 8356984, browser_download_url: root + tag + "/" + name,
-      digest: "sha256:" + (linux ? "b" : "a").repeat(64),
+      digest: "sha256:" + (linux ? "b" : name.endsWith("-32bit.apk") ? "c" : "a").repeat(64),
     };
     if (linux && scenario === "different") file.browser_download_url += ".other";
     if (linux && scenario === "empty") file.size = 0;

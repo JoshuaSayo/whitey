@@ -2417,3 +2417,15 @@ dialog:has(.writing) { width: min(540px, calc(100vw - 24px)); max-height: calc(1
 .table-menu .swatches { gap: 4px; padding: 2px 4px; }
 .table-menu .menu-item:disabled { opacity: 0.45; cursor: default; }
 .swatch.no-fill span { background: linear-gradient(to top right, #fff 46%, #d9435a 46% 54%, #fff 54%); }
+
+.startup-error {
+  position: fixed;
+  z-index: 10000;
+  inset: auto 12px 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fde8eb;
+  color: #521225;
+  font-family: system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}

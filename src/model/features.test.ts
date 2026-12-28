@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { findMatches, normalizeForFind, snippetAround, stepMatch } from "./find";
 import { addRecent, folderOf, RECENT_LIMIT, removeRecent, sanitizeRecent, timeAgo, type RecentFile } from "./recent";
@@ -178,7 +179,8 @@ describe("export", () => {
 
 describe("pdf", () => {
   it("writes a valid one-page PDF with the picture and a correct cross-reference table", () => {
-    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]);
+    // A real 1600 × 1200 JPEG with a single purple mark.
+    const jpeg = readFileSync(new URL("./fixtures/pdf-page.jpg", import.meta.url));
     const page = pdfPageSize(800, 600);
     expect(page).toEqual({ w: 600, h: 450 });
     const pdf = buildPdf({ jpeg, width: 1600, height: 1200 }, page, "Plan (draft) — ch.4");
@@ -188,6 +190,7 @@ describe("pdf", () => {
     expect(text).toContain("/MediaBox [0 0 600 450]");
     expect(text).toContain("/Width 1600 /Height 1200");
     expect(text).toContain(`/Length ${jpeg.length}`);
+    expect(Buffer.from(pdf).indexOf(jpeg)).toBeGreaterThan(0);
     expect(text).toContain("/Title (Plan \\(draft\\)  ch.4)");
     // Every xref offset points at the start of its object.
     const startxref = Number(text.match(/startxref\n(\d+)/)![1]);

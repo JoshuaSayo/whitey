@@ -9,6 +9,18 @@
 - In the Linux container: typecheck, 1,028 unit tests, 648 browser tests and the Rust format check passed. No Rust code changed, so clippy and the Rust tests were left to CI.
 - **Not tested yet:** Windows, Android, a real pen or finger, and the speed of shadows on a phone.
 
+## Whitey 0.2.24 · Updates and local data · 2026-12-27
+
+- On Windows with Node 26.15.1, type checking, 1,014 unit tests and the initial 644 Chromium tests passed. The additional update-label test passed alongside both existing update dialog checks. A first run exposed a difference in how a native text area wraps trailing spaces. The repeat includes narrow-screen dock swipes, equation rendering and safe display of startup errors. The swipe test also passed five times in a row.
+- Rust formatting, Clippy with warnings denied, 34 tests and the separate live registry test passed. The saved format is still 29. A fresh RustSec audit caught both zbus 5.19 and 6.6 before signing. The new policy check failed for both. After the change, all eight policy tests passed and RustSec reported no known vulnerabilities in 514 packages with one maintenance warning (see KNOWN_ISSUES). Both npm audits reported zero vulnerabilities.
+- On an isolated Linux desktop, the native job launches a second process with a relative path containing a space. It must exit successfully and the original window must load the second board with 48 items and all five pictures. The job also checks the example file stays unchanged.
+- Two JVM tests cover Android web links and WebView inspection in both packages, including a test flag paired with the production ID. The release build checks the compiled manifest on both architectures.
+- The Android updater passed six JVM tests, including switching versions in the two native cache slots. A separate check downloaded both published 0.2.23 APKs with the new verifier, checked their sizes and hashes and rechecked the cached files. These checks do not exercise Android's package installer. Run the full Gradle build and verify both signing certificates on the release artifacts.
+- Android Build Tools 37 reported a different signer label on both known-good 0.2.23 packages. The certificate check now reads the certificate bytes. Local tests accepted both production packages, rejected both development APKs, and rejected missing, duplicate or malformed certificate data.
+- The Windows updater tools reproduced the prior signed feed, rejected a mismatched installer and refused to modify an already published release. Run the Windows upgrade test in the release workflow.
+- All seven website browser checks passed with the content security policy enforced locally. The four download destinations and Android checksums were checked on light and dark pages at 320, 390 and 1280 px. The feedback test uses a mock and sends no feedback.
+- Recheck on each release with `python scripts/test-release-policy.py`, the CI dependency checks, the platform tests and the signed artifact checks in RELEASING. A phone layout in Chromium does not cover a physical phone or pen.
+
 ## Whitey 0.2.23 · Dark mode and Night paper · 2026-12-27
 
 - `src/model/night.test.ts` and `src/editor/editor-colors.test.ts` cover which colors change on Night, ink over notes, pictures and painted shapes, and the single undo step. `src/ui/dark-css.test.ts` covers the dark styles made by the build. `e2e/dark-mode.spec.ts` covers the rest in the app: the setting after a restart and before the app has loaded, following the device, the three answers of the warning in both directions, pasted dark ink, new boards and all templates, the highlighter, SVG exports on white, paper and see-through, and a phone size.

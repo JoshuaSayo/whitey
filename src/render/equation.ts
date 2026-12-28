@@ -135,25 +135,60 @@ export function paintEquation(ctx: CanvasRenderingContext2D, t: TextItem, shape:
 }
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000);
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const SVG = "http://www.w3.org/2000/svg";
 let clips = 0;
 
-/** The same outlines as SVG elements. */
-export function equationSvg(t: TextItem, shape: EquationShape): string {
-  const k = t.fontSize / 1000;
-  const body = shape.parts.map((p) => {
-    const at = ` transform="matrix(${p.m.map(n).join(" ")})"`;
-    const color = p.color ? ` fill="${esc(p.color)}"` : "";
-    let el: string;
+function element<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string>): SVGElementTagNameMap[K] {
+  const el = document.createElementNS(SVG, tag);
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+  return el;
+}
+
+// SVG fill and stroke accept references to external resources as well as colors.
+// Equations only use colors. Keep the same rule for the preview and the export.
+function paint(value: string): string {
+  return CSS.supports("color", value) && !/\b(?:var|url)\s*\(/i.test(value) ? value : "currentColor";
+}
+
+/** Build the preview and export with the same paths, without parsing text as markup. */
+export function equationGroup(t: Pick<TextItem, "x" | "y" | "color" | "fontSize">, shape: EquationShape): SVGGElement {
+  const group = element("g", {
+    fill: paint(t.color),
+    transform: `translate(${n(t.x)} ${n(t.y)}) scale(${t.fontSize / 1000})`,
+  });
+  for (const p of shape.parts) {
+    const transform = `matrix(${p.m.map(n).join(" ")})`;
+    let target = group;
+    if (p.clip) {
+      const id = `equation-clip-${clips++}`;
+      const clip = element("clipPath", { id });
+      clip.append(element("path", { d: p.clip.d, transform: `matrix(${p.clip.m.map(n).join(" ")})` }));
+      target = element("g", { "clip-path": `url(#${id})` });
+      group.append(clip, target);
+    }
     if (p.text) {
-      const style = `${p.font!.startsWith("italic") ? ` font-style="italic"` : ""}${/\b700 /.test(p.font!) ? ` font-weight="700"` : ""}`;
-      el = `<text${at}${color} font-size="1000" font-family="${esc(p.font!.replace(/^.*?1000px /, ""))}"${style} xml:space="preserve">${esc(p.text)}</text>`;
-    } else if (p.line) {
-      el = `<path d="${esc(p.d)}"${at} fill="none" stroke="${esc(p.color ?? t.color)}" stroke-width="${n(p.line)}"${p.dash ? ` stroke-dasharray="${DASH}"` : ""}/>`;
-    } else el = `<path d="${esc(p.d)}"${at}${color}/>`;
-    if (!p.clip) return el;
-    const id = `equation-clip-${clips++}`;
-    return `<clipPath id="${id}"><path d="${p.clip.d}" transform="matrix(${p.clip.m.map(n).join(" ")})"/></clipPath><g clip-path="url(#${id})">${el}</g>`;
-  }).join("");
-  return `<g fill="${esc(t.color)}" transform="translate(${n(t.x)} ${n(t.y)}) scale(${k})">${body}</g>`;
+      const font = p.font!;
+      const text = element("text", { transform, "font-size": "1000", "font-family": font.replace(/^.*?1000px /, "") });
+      if (p.color) text.setAttribute("fill", paint(p.color));
+      if (font.startsWith("italic")) text.setAttribute("font-style", "italic");
+      if (/\b700 /.test(font)) text.setAttribute("font-weight", "700");
+      text.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve");
+      text.textContent = p.text;
+      target.append(text);
+    } else {
+      const path = element("path", { d: p.d, transform });
+      if (p.line) {
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", paint(p.color ?? t.color));
+        path.setAttribute("stroke-width", n(p.line));
+        if (p.dash) path.setAttribute("stroke-dasharray", String(DASH));
+      } else if (p.color) path.setAttribute("fill", paint(p.color));
+      target.append(path);
+    }
+  }
+  return group;
+}
+
+export function equationSvg(t: TextItem, shape: EquationShape): string {
+  return new XMLSerializer().serializeToString(equationGroup(t, shape));
 }

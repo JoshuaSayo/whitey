@@ -917,6 +917,16 @@ test.describe("update pop-up", () => {
     expect(await page.evaluate(() => (window as any).whiteyNotifications ?? [])).toEqual([]);
   });
 
+  test("renders the update label as plain text in the dialog and status bar", async ({ page }) => {
+    const version = "9.9.9 <preview>";
+    await page.evaluate((label) => {
+      localStorage.setItem("whitey.e2e.update", JSON.stringify({ version: label, notes: "" }));
+      return (window as any).whitey.checkForUpdates(false);
+    }, version);
+    await expect(page.locator("#dialog h2")).toHaveText(`Whitey ${version} is ready`, { timeout: 6000 });
+    await expect(page.locator(".update-pill")).toHaveText(`Update ${version} ready`);
+  });
+
   test("sends a Windows notification when Whitey is in the background, and Update now installs", async ({ page }) => {
     await fakeUpdate(page);
     await page.evaluate(() => window.dispatchEvent(new Event("blur")));

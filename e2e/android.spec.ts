@@ -28,7 +28,7 @@ async function open(page: Page, settings: object = { tourDone: true }) {
     /**
      * A stand-in for the app's native update helper (window.WhiteyAndroid, see
      * UpdateBridge.kt). The release feed it serves is window.e2eFeed (no newer
-     * version unless a test sets one); installApk answers window.e2eInstallAnswer;
+     * version unless a test sets one); startUpdate answers window.e2eInstallAnswer;
      * abis reports window.e2eAbis (a 64-bit phone unless a test sets one).
      * Every call is recorded in window.e2eAndroidCalls.
      */
@@ -43,21 +43,21 @@ async function open(page: Page, settings: object = { tourDone: true }) {
           jobs[++n] = { state: "done", got: 0, total: -1, text: JSON.stringify(w.e2eFeed ?? { version: "0.0.1", notes: "" }) };
           return String(n);
         },
-        downloadApk(url: string, name: string) {
+        startUpdate(url: string, name: string) {
           calls.push(["download", url, name]);
           jobs[++n] = w.e2eDownloadError
             ? { state: "error", got: 0, total: -1, error: w.e2eDownloadError }
-            : { state: "running", got: 0, total: 3000 };
+            : { state: "running", got: 0, total: 3000, name };
           return String(n);
         },
         job(id: string) {
           const j = jobs[id];
-          if (j.state === "running" && (j.got += 1000) >= j.total) j.state = "done";
+          if (j.state === "running" && (j.got += 1000) >= j.total) {
+            j.state = "done";
+            calls.push(["install", j.name]);
+            j.text = w.e2eInstallAnswer ?? "installer";
+          }
           return JSON.stringify(j);
-        },
-        installApk(name: string) {
-          calls.push(["install", name]);
-          return w.e2eInstallAnswer ?? "installer";
         },
         abis() {
           return w.e2eAbis ?? "arm64-v8a,armeabi-v7a,armeabi";
@@ -251,10 +251,19 @@ test.describe("touch input", () => {
     // Chromium can coast past a tool group before snapping. Read the final
     // page once per gesture, even if it already crossed half a page on lift.
     async function swipe(from: Pt, to: Pt) {
-      const motion = await row.evaluateHandle(el => ({
-        end: new Promise<number>(resolve => el.addEventListener("scrollend",
-          () => resolve(el.scrollLeft / el.clientWidth), { once: true })),
-      }));
+      const motion = await row.evaluateHandle(el => {
+        const start = el.scrollLeft;
+        return { end: new Promise<number>(resolve => {
+          const settled = () => {
+            // Chromium on Windows can repeat the previous page's scrollend
+            // on the next touchstart. Only accept movement from this swipe.
+            if (el.scrollLeft === start) return;
+            el.removeEventListener("scrollend", settled);
+            resolve(el.scrollLeft / el.clientWidth);
+          };
+          el.addEventListener("scrollend", settled);
+        }) };
+      });
       await fingerDrag(cdp, from, to);
       const offset = await motion.evaluate(m => m.end);
       await motion.dispose();
@@ -433,6 +442,20 @@ test.describe("updates inside the app", () => {
     await expect(dlg.locator(".update-status")).toContainText("isn't on the releases page yet");
     await expect(dlg.locator(".update-status")).toContainText("your board is safe");
     expect((await calls(page)).some((c) => c[0] === "install")).toBe(false);
+  });
+
+  test("a failed release checksum leaves the board open and offers a retry", async ({ page }) => {
+    await open(page);
+    await newVersion(page);
+    await page.evaluate(() => ((window as any).e2eDownloadError = "the download didn't match the release checksum"));
+    await page.evaluate(() => (window as any).whitey.checkForUpdates(true));
+    const dlg = page.locator("#dialog");
+    const update = dlg.getByRole("button", { name: "Update now" });
+    await update.tap();
+    await expect(dlg.locator(".update-status")).toContainText("release checksum");
+    await expect(dlg.locator(".update-status")).toContainText("your board is safe");
+    expect((await calls(page)).some((c) => c[0] === "install")).toBe(false);
+    await expect(update).toBeEnabled();
   });
 
   test("a Linux prerelease is never offered to a stable Android installation", async ({ page }) => {

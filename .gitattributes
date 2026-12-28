@@ -1,1 +1,4 @@
+scripts/*.sh text eol=lf
 scripts/linux/*.sh text eol=lf
+src-tauri/gen/android/gradlew text eol=lf
+src-tauri/gen/android/gradlew.bat text eol=crlf
