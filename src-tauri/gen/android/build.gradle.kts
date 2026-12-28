@@ -9,7 +9,7 @@ buildscript {
             project.file("gradle/build-constraints.txt").readLines().forEach { add("classpath", it) }
         }
         classpath("com.android.tools.build:gradle:9.5.2")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
     }
 }
 
