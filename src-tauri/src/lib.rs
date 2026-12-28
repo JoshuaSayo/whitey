@@ -518,11 +518,22 @@ fn save_settings(cfg: State<Config>, json: String) -> Result<(), String> {
     atomic_write(&cfg.settings_path, json.as_bytes())
 }
 
+/// The window only ever shows Whitey itself. Links open in the browser (web.rs).
+fn own_page(url: &tauri::Url) -> bool {
+    match url.scheme() {
+        "tauri" => url.host_str() == Some("localhost"),
+        // Windows and Android serve the app from this address.
+        "http" | "https" => url.host_str() == Some("tauri.localhost") && url.port().is_none(),
+        _ => url.as_str() == "about:blank",
+    }
+}
+
 /// Open the window with its theme and background already set. Setting them on an open window is
 /// too late: on Windows it stays white until the page first paints.
 fn open_window(app: &tauri::App, settings_path: &Path) -> tauri::Result<()> {
     let config = &app.config().app.windows[0];
-    let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), config)?;
+    let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), config)?
+        .on_navigation(|url| tauri::is_dev() || own_page(url));
     #[cfg(mobile)]
     {
         let _ = settings_path;
@@ -746,6 +757,24 @@ mod tests {
         assert_eq!(start_theme(r#"{"theme":"device"}"#), None);
         for light in [r#"{"theme":"light"}"#, "{}", "", "not json"] {
             assert_eq!(start_theme(light), Some(Theme::Light));
+        }
+    }
+
+    #[test]
+    fn the_window_stays_on_its_own_page() {
+        let own = |url: &str| super::own_page(&url.parse().unwrap());
+        for url in ["tauri://localhost/", "http://tauri.localhost/index.html"] {
+            assert!(own(url), "{url}");
+        }
+        for url in [
+            "https://example.com/",
+            "http://tauri.localhost.example.com/",
+            "http://tauri.localhost:8080/",
+            "http://ipc.localhost/",
+            "file:///C:/page.html",
+            "data:text/html,hi",
+        ] {
+            assert!(!own(url), "{url}");
         }
     }
 

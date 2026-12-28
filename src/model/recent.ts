@@ -3,6 +3,8 @@
 // menu without scrolling on a laptop screen and cover a week of switching between
 // a few stories; older ones drop off the end.
 
+import { cleanThumb } from "./tabs";
+
 export const RECENT_LIMIT = 8;
 
 export interface RecentFile {
@@ -40,7 +42,8 @@ export function sanitizeRecent(raw: unknown): RecentFile[] {
     const { path, name, at, action, thumb } = r as Record<string, unknown>;
     if (typeof path !== "string" || !path || typeof name !== "string" || typeof at !== "number") continue;
     const entry: RecentFile = { path, name, at, action: action === "saved" ? "saved" : "opened" };
-    if (typeof thumb === "string" && thumb.startsWith("data:image/") && thumb.length < 40_000) entry.thumb = thumb;
+    const picture = cleanThumb(thumb);
+    if (picture) entry.thumb = picture;
     out.push(entry);
   }
   return out.slice(0, RECENT_LIMIT);

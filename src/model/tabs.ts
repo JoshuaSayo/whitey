@@ -64,8 +64,9 @@ export function cleanName(name: unknown): string {
   return Array.from(name.replace(/\s+/g, " ").trim()).slice(0, MAX_NAME).join("");
 }
 
-function cleanThumb(t: unknown): string | undefined {
-  return typeof t === "string" && t.startsWith("data:image/") && t.length < 40_000 ? t : undefined;
+/** A small preview picture from a file: only a complete base64 image address. */
+export function cleanThumb(t: unknown, limit = 40_000): string | undefined {
+  return typeof t === "string" && t.length < limit && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(t) ? t : undefined;
 }
 
 export function tabOf(raw: unknown): TabInfo | null {

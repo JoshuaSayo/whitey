@@ -1,5 +1,11 @@
 # Testing
 
+## Opened files and the window · 2026-12-28
+
+- On Linux with the installed Chromium, type checking, 1,016 unit tests and 645 browser tests passed. Rust formatting, Clippy with warnings denied and 42 tests passed.
+- A debug build of the Linux app started, reloaded and stayed on its own page under WebDriver.
+- Not tested: the installed Windows and Android apps.
+
 ## Whitey 0.2.24 · Updates and local data · 2026-12-27
 
 - On Windows with Node 26.15.1, type checking, 1,014 unit tests and the initial 644 Chromium tests passed. The additional update-label test passed alongside both existing update dialog checks. A first run exposed a difference in how a native text area wraps trailing spaces. The repeat includes narrow-screen dock swipes, equation rendering and safe display of startup errors. The swipe test also passed five times in a row.
