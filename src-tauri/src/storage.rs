@@ -489,12 +489,21 @@ impl Storage {
         } else {
             format!("~{board}")
         };
-        let name = format!(
-            "{}-{}{tag}.whitey",
-            file_stamp(local_now(), true),
-            sanitize_reason(reason)
-        );
+        let end = format!("-{}{tag}.whitey", sanitize_reason(reason));
+        let name = format!("{}{end}", file_stamp(local_now(), true));
+        // The last backup made for the same reason, if nothing changed since.
+        // It makes room, so opening an unedited board never pushes out older ones.
+        let same = self
+            .list()?
+            .into_iter()
+            .find(|b| b.name.ends_with(&end) && backup_board(&b.name) == board && b.name != name);
+        let same = same.filter(|b| {
+            b.size == json.len() as u64 && self.read_backup(&b.name).is_ok_and(|old| old == json)
+        });
         atomic_write(&dir.join(&name), json.as_bytes())?;
+        if let Some(old) = same {
+            let _ = fs::remove_file(dir.join(old.name));
+        }
         self.prune(MAX_BACKUPS, board)?;
         Ok(name)
     }
@@ -686,6 +695,23 @@ mod tests {
             std::thread::sleep(Duration::from_millis(2));
         }
         assert_eq!(s.list().unwrap().len(), MAX_BACKUPS);
+    }
+
+    #[test]
+    fn opening_an_unedited_board_again_keeps_its_older_backups() {
+        let (_d, s) = store();
+        let work = s.snapshot("older work", "periodic", "b1x2y3").unwrap();
+        for _ in 0..MAX_BACKUPS {
+            for reason in ["before-upgrade-from-v30", "session-start"] {
+                s.snapshot("unedited", reason, "b1x2y3").unwrap();
+                std::thread::sleep(Duration::from_millis(2));
+            }
+        }
+        assert_eq!(s.read_backup(&work).unwrap(), "older work");
+        assert_eq!(s.list().unwrap().len(), 3);
+        s.snapshot("edited", "session-start", "b1x2y3").unwrap();
+        s.snapshot("edited", "session-start", MAIN_BOARD).unwrap();
+        assert_eq!(s.list().unwrap().len(), 5);
     }
 
     #[test]
