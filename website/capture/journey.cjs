@@ -125,7 +125,7 @@ const evidence = process.env.REVIEW_DIR;
         await page.keyboard.press("Escape");
       }
       for (const [name,files] of [
-        ["Storyboard a webtoon",["webtoon"]], ["Plan a story",["story","timeline"]],
+        ["Get things done",["tasks"]], ["Storyboard a webtoon",["webtoon"]], ["Plan a story",["story","timeline"]],
         ["Write a fic",["fic"]], ["Design a character",["character"]], ["Make a mood board",["mood"]]
       ]) {
         await button(name,locate(".projects")).tap();
@@ -137,8 +137,8 @@ const evidence = process.env.REVIEW_DIR;
         assert.notEqual(await line.innerText(),first);
         assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
       }
-      await button("All six").tap();
-      assert.equal(await locate(".template:visible").count(),6);
+      await button("All seven").tap();
+      assert.equal(await locate(".template:visible").count(),7);
       assert.equal(await locate(".prompt").isVisible(),false);
       await pick("Infinite canvas");
       const before = await detail();

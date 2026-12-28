@@ -2,6 +2,16 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.27
+
+- New: a Task board template with To do, Doing and Done. Cards are ordinary sticky notes you drag across.
+- New: Brain dump, under + Add or Shapes. Write one thought per line, untick what you don't want, and the rest become cards in To do.
+- New: Dates in Find. See the dates written on your board, soonest first, and tap one to go there.
+- New: reminders. Tap the bell beside a date and pick a time. Whitey can only remind you while it's open. If it's closed then, you'll see the reminder next time.
+- New: Continue. Select three or more pieces in an even row, and Whitey adds the next one, with its number or color.
+- Duplicate now repeats your last step. Move a copy where you want it, and the next copy lands the same distance on.
+- The Menu shows up to three commands you use often. It learns this on your device only, and you can make it forget under Preferences.
+
 ## 0.2.26
 
 - New: study covers. Select a picture, tap Study and drag over the parts to hide. Then tap a cover to check yourself, and tap again to hide it.

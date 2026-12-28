@@ -45,7 +45,7 @@
     </script>
     <script defer src="/main.js?v=024"></script>
     <script defer src="/playground.js"></script>
-    <script defer src="/journey.js?v=023"></script>
+    <script defer src="/journey.js?v=027"></script>
     <script defer src="/focus.js"></script>
     <script defer src="/cinema.js"></script>
     <script defer src="/flowchart.js"></script>
@@ -1395,6 +1395,8 @@
             <p><b>Join shapes.</b> Select closed shapes and tap Combine. Join makes them one, and Cut out cuts the top ones out of the one below. Round the corners, add a soft shadow, and drag a label along its arrow.</p>
             <p><b>Tables.</b> Choose Table in Shapes and start typing. Tab goes to the next cell and rows grow with your words. Color a cell, a row or a column, drag a line to resize, or paste cells from Excel or a Markdown table. Choose Total, Average or Count for a row or column, or type your own math like =B2*3. Write numbers in cells with your pen, check what Whitey read and tap Put in table. It learns how you write them, on your device only.</p>
             <p><b>From Excalidraw.</b> Open an .excalidraw drawing, or one from Obsidian’s Excalidraw plugin, and it becomes a Whitey board you can edit. Add Excalidraw’s shape libraries to My Stuff and use them as stickers.</p>
+            <p><b>Task board.</b> Drag sticky notes from To do to Doing to Done. With Brain dump, write one thought per line, untick what you don’t want, and the rest become cards. In Find, Dates lists the dates on your board, soonest first. Set a reminder for one, and Whitey tells you while it’s open, or the next time you open it.</p>
+            <p><b>Continue a row.</b> Select three or more pieces with even gaps and tap Continue. Whitey adds the next one, with its number or color. It uses fixed rules on your device, not AI.</p>
             <p><b>Quick edits.</b> Double-tap an empty spot with the lasso to type there. To make things match, copy the style of one shape, line, text box, sticky note or table and paste it onto others.</p>
             <p><b>Insert step.</b> Pick an arrow attached at both ends. Add a box or sticky in the middle and preview Make Room if the gap is tight. Undo restores the whole connection.</p>
             <p><b>Board frames.</b> Name a section and move its contents together. Link a note to a frame or a saved Spot. Back takes you to your previous view.</p>
@@ -1406,6 +1408,7 @@
             <div class="screen">
               <a href="/media/plan-frames.jpg" class="still"><img src="/media/plan-frames.jpg" width="1152" height="720" loading="lazy" alt="Day trip flowchart and packing checklist in two named frames" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
               <a href="/media/plan-drawn.jpg" class="still"><img src="/media/plan-drawn.jpg" width="1152" height="720" loading="lazy" alt="The same day trip flowchart with hand-drawn shapes, pencil shading and handwritten labels" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
+              <a href="/media/task-board.jpg" class="still"><img src="/media/task-board.jpg" width="1152" height="720" loading="lazy" alt="A hand-drawn Task board in Whitey with cards under To do, Doing and Done, and a Dates list that shows Call Bea, Dentist and Finish chapter 3, soonest first" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
               <a href="/media/shapes.jpg" class="still"><img src="/media/shapes.jpg" width="1152" height="720" loading="lazy" alt="Four shapes joined into a cloud, a moon cut from a circle and a cat made of joined shapes, all with soft shadows, above three rounded boxes with a label placed near the start of an arrow" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
               <a href="/media/plan-table.jpg?v=0214" class="still"><img src="/media/plan-table.jpg?v=0214" width="1152" height="720" loading="lazy" alt="A three-day trip plan as a table with colored cells and the costs added up in a Total row, and a hand-drawn packing table below it" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
               <a href="/media/plan-pen.jpg" class="still"><img src="/media/plan-pen.jpg" width="1152" height="720" loading="lazy" alt="Three prices written with the pen in a table, and a small card offering to put 340, 150 and 280 in the table" /><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
@@ -1416,6 +1419,7 @@
             <div class="clips" role="group" aria-label="Planning previews" hidden>
               <button type="button" aria-pressed="true">Board frames</button>
               <button type="button" aria-pressed="false">Hand-drawn</button>
+              <button type="button" aria-pressed="false">Task board</button>
               <button type="button" aria-pressed="false">Join shapes</button>
               <button type="button" aria-pressed="false">Tables</button>
               <button type="button" aria-pressed="false">Pen numbers</button>
@@ -1616,9 +1620,10 @@
             </g>
           </svg>
           <h2 id="make">What will you <span>make?</span></h2>
-          <p class="intro"><span class="prompt-tip" hidden>Choose a project for a creative prompt. </span>Open any of these six editable templates from <b>New board</b> in Whitey.</p>
+          <p class="intro"><span class="prompt-tip" hidden>Choose a project for a creative prompt. </span>Open any of these seven editable templates from <b>New board</b> in Whitey.</p>
           <div class="projects" role="group" aria-label="Choose a project" hidden>
-            <button aria-pressed="true" data-project="all">All six</button>
+            <button aria-pressed="true" data-project="all">All seven</button>
+            <button aria-pressed="false" data-project="tasks">Get things done</button>
             <button aria-pressed="false" data-project="webtoon">Storyboard a webtoon</button>
             <button aria-pressed="false" data-project="story">Plan a story</button>
             <button aria-pressed="false" data-project="fic">Write a fic</button>
@@ -1639,6 +1644,11 @@
               </div>
               <button><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Another idea</button>
             </aside>
+            <a href="/media/template-tasks.jpg" class="template" data-project="tasks">
+              <img src="/media/template-tasks.jpg" loading="lazy" width="1440" height="900" alt="" />
+              <h3>Task board <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
+              <p>Drag sticky notes from To do to Doing to Done.</p>
+            </a>
             <a href="/media/template-webtoon.jpg" class="template" data-project="webtoon">
               <img src="/media/template-webtoon.jpg" loading="lazy" width="1440" height="900" alt="" />
               <h3>Webtoon episode <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></h3>
@@ -1701,8 +1711,8 @@
       <section class="section shell" id="download" tabindex="-1">
         <h2>Get Whitey<span>.</span></h2>
         <p class="intro">Free under the MIT license. No sign-up, ads, or subscription.</p>
-          <p id="stable-note" data-version="0.2.25" hidden><b>New in v0.2.25</b> Join shapes into one or cut one out of another. Round their corners, add a soft shadow and slide labels along arrows. <a href="#plan">See joined shapes</a></p>
-          <p id="release-note" data-version="0.2.26" hidden><b>New in v0.2.26</b> Hide the answers in a picture and tap to check yourself. Add SVG drawings, and watch GIFs play on your board. <a href="#collect">See study covers</a></p>
+          <p id="stable-note" data-version="0.2.26" hidden><b>New in v0.2.26</b> Hide the answers in a picture and tap to check yourself. Add SVG drawings, and watch GIFs play on your board. <a href="#collect">See study covers</a></p>
+          <p id="release-note" data-version="0.2.27" hidden><b>New in v0.2.27</b> Empty your head into a Task board, one thought per line. See the dates on your board in one list and set a reminder. <a href="#plan">See the Task board</a></p>
         <div class="downloads platforms">
           <article>
             <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows</h3>

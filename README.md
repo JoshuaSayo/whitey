@@ -103,6 +103,12 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <a href="https://whitey-app.vercel.app/#collect"><img src="website/media/study.jpg" width="720" alt="A drawing of a flower in Whitey with its names hidden by yellow covers. Two covers are open and show the words Petal and Leaf"></a>
 </p>
 
+**Task board and dates** · Write one thought per line and Brain dump turns them into cards under To do. Find lists the dates on your board, soonest first, and can remind you while Whitey is open.
+
+<p align="center">
+  <a href="https://whitey-app.vercel.app/#plan"><img src="website/media/task-board.jpg" width="720" alt="A hand-drawn Task board in Whitey with cards under To do, Doing and Done, and a Dates list that shows Call Bea, Dentist and Finish chapter 3, soonest first"></a>
+</p>
+
 **Style some words** · Select a few words in a text box and make just those bold, italic, colored or highlighted, even in your own handwriting font.
 
 <p align="center">

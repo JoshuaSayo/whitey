@@ -245,6 +245,7 @@
   updateBackup();
 
   const prompts = {
+    tasks: ["A list to empty", "Write down everything on your mind for three minutes. Which three belong in Doing this week?", "Plan a birthday. What has to be ready the day before, and what can wait until the morning?", "Pack for a trip nobody has told you about yet. What goes in To do first?"],
     webtoon: ["Three panels", "A train pulls in. The doors open. A cat in a conductor’s cap checks your ticket.", "Show the same platform in spring, in winter and a hundred years from now.", "A paper plane lands on the sill. Show who sent it without using a single word."],
     story: ["A story in three acts", "A letter arrives a year early. Who opens it, what changes, and what happens on the day it was due?", "Each night a different station vanishes. Who notices first? What happens when only one is left?", "A baker trades in memories. Plan the first sale, the one they regret and the one that puts it right."],
     fic: ["A scene to write", "Two rivals miss the last train. Write the moment one offers to share an umbrella.", "Retell the big reunion through the eyes of the only person who wanted it to go wrong.", "Give two characters a day off. Which one tries to turn it into an adventure?"],

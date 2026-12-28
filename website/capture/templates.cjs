@@ -5,7 +5,7 @@ const path = require("node:path");
 (async () => {
   const browser = await chromium.launch({ channel: process.env.PW_CHANNEL });
   try {
-    for (const id of ["story", "webtoon", "character", "mood", "timeline", "fic"]) {
+    for (const id of ["story", "webtoon", "character", "mood", "timeline", "tasks", "fic"]) {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
       await page.addInitScript(() => {
         localStorage.setItem("whitey.settings", JSON.stringify({ tourDone: true }));
