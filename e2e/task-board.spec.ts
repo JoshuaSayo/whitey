@@ -80,6 +80,21 @@ test("Brain dump on another board makes the columns beside what is there", async
   expect(await items(page)).toHaveLength(1);
 });
 
+test("after a long brain dump the first card can be read", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => (window as any).whitey.brainDump());
+  await dialog(page).getByRole("textbox").fill(Array.from({ length: 30 }, (_, i) => `Thought ${i + 1}`).join("\n"));
+  await dialog(page).getByRole("button", { name: "Choose cards" }).click();
+  await dialog(page).getByRole("button", { name: "Add 30 cards" }).click();
+  const gap = () => page.evaluate(() => {
+    const { items, view } = (window as any).whitey.editor;
+    const first = items.find((i: any) => i.text === "Thought 1");
+    return view.zoom < 0.5 ? -1 : (first.y - view.y) * view.zoom - document.querySelector("#contextbar")!.getBoundingClientRect().bottom;
+  });
+  await expect(page.locator("#contextbar")).toBeVisible();
+  await expect.poll(gap).toBeGreaterThanOrEqual(0);
+});
+
 test("Dates jumps to a line, sets a reminder, and shows it when it is due", async ({ page }) => {
   await start(page, { items: [note("a", "Exam Jan 5", 4000, 3000), note("b", "Party\nDec 28 3pm", 200, 300), note("c", "Paid Dec 20", 200, 500)] });
   await page.keyboard.press("Control+f");

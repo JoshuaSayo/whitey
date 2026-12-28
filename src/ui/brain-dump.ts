@@ -130,9 +130,9 @@ export function openBrainDump(ui: WhiteyUI, ed: Editor): void {
       const whole = fitView(all, w, h, 24, Math.max(ed.view.zoom, 1));
       let view = whole.zoom >= 0.5 ? whole : fitView(added, w, h, 24, Math.max(ed.view.zoom, 1));
       if (view.zoom < 0.5) {
-        // Too many to read at once: start at the first one.
+        // Too many to read at once: start at the first one, with room above it for the selection's bar.
         const z = Math.min(1, w / (added.maxX - added.minX + 48));
-        view = { zoom: z, x: (added.minX + added.maxX) / 2 - w / 2 / z, y: added.minY - 24 / z };
+        view = { zoom: z, x: (added.minX + added.maxX) / 2 - w / 2 / z, y: added.minY - 84 / z };
       }
       ed.glideTo({ ...view, x: view.x - pad.left / view.zoom, y: view.y - pad.top / view.zoom }, 300);
     };
