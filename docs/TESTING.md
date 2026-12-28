@@ -8,7 +8,8 @@
 - **Speed in Chromium on Linux,** without a graphics card: a frame while moving over 300 small shapes took 15 ms with shadows and 7 ms without.
 - In the Linux container: typecheck, unit tests, browser tests and the Rust format check passed. Clippy and the Rust tests ran in CI.
 - **Whitey Test on a Windows PC**, build 4aa4838, simulated input, 125% display scaling: 12 sets of shapes joined and cut, corners, shadows on both papers and themes, labels on all three kinds of line, copying the style, undo and redo, PNG, SVG and PDF, restarting, and six window sizes passed. Older boards were unchanged.
-- **Many shadows there:** moving over 300 different shapes ran at 35 to 47 frames per second with shadows and 52 to 59 without (hand-drawn 45 to 53, and 60). Adding all shadows at once froze it for up to 0.36 s. Shadows use smaller pictures since then, not measured there yet.
+- **Many shadows there:** moving over 300 different shapes ran at 35 to 47 frames per second with shadows and 52 to 59 without (hand-drawn 45 to 53, and 60). Adding all shadows at once froze it for up to 0.36 s. Shadows use smaller pictures since then.
+- **Build 3080f65 on the same PC,** with those pictures and the checks on opened files: starting, previews, a link opening in the browser, refusing to leave its own page, and shadow edges at 100, 400 and 1600% passed. Older boards were unchanged. Against the build before, in turns, twice each: 367 and 398 MB instead of 481 and 918, and the longest frame of the first move after adding shadows was 47 ms both times instead of 69 and 116. The frame rate while moving varied from 27 to 59 in both because the PC was busy, so no gain is shown there.
 - **Not tested yet:** Android, a real pen or finger, and the speed of shadows on a phone.
 
 ## Opened files and the window · 2026-12-28
