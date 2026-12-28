@@ -1,5 +1,5 @@
 import { bboxIntersects, hitTest, inflate, isEmptyBBox, itemBBox, itemRotation, localBox, unionBBox } from "../model/geometry";
-import { BEYOND, closedSpots, dropSpecks, findArea, FREE, freeCell, INK, lineDistance, looseDistance, outlineOf, SHUT, type Area, type Cells } from "../model/fill-area";
+import { BEYOND, closedSpots, dropSpecks, findArea, FREE, freeCell, INK, lineDistance, looseDistance, outlineOf, SHUT, withoutLeaks, type Area, type Cells } from "../model/fill-area";
 import { newId } from "../model/ids";
 import { captureInPanel, insidePanel, isPanel } from "../model/masks";
 import { MAX_CORNERS } from "../model/outline-shape";
@@ -168,7 +168,12 @@ function search(r: Renderer, g: Grid, scene: Scene, tap: Vec, zoom: number): { c
   }
   for (const gap of GAPS) {
     const area = findArea(cells, at, gap * px, dist);
-    if (area) return { closed: found(area), open: found(plain) };
+    if (!area) continue;
+    for (const wider of GAPS.filter((other) => other > gap).reverse()) {
+      const strict = findArea(cells, at, wider * px, dist);
+      if (strict) return { closed: found(withoutLeaks(cells, area, strict, (wider * px) ** 2)), open: found(plain) };
+    }
+    return { closed: found(area), open: found(plain) };
   }
   return { open: found(plain) };
 }

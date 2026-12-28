@@ -283,11 +283,23 @@ test("a loop leaves the space between close drawings empty, and closes openings 
   expect(await items(page)).toHaveLength(10);
 });
 
-test("color stops at an opening, also with another line close beside it", async ({ page }) => {
-  await open(page, [circle("body", 400, 300, 80, 20), stroke("arm", dense([[495, 220], [495, 380]]))]);
-  await page.mouse.click(400, 300);
-  expect(await pixel(page, 472, 300)).toBe(RED);
-  for (const y of [285, 300, 315]) expect(await pixel(page, 489, y)).toBe("#ffffff");
+for (const zoom of [0.5, 1, 2]) test(`color stops at an opening, also with an arm close beside it, at ${zoom * 100}%`, async ({ page }) => {
+  const at = (v: number) => v / zoom, line = (id: string, pts: [number, number][]) => stroke(id, dense(pts.map(([x, y]) => [at(x), at(y)])), { width: at(3) });
+  // Bodies of 110 x 140 screen pixels, open on the right by 8, 13 or 20, with an arm 6 or 11 away.
+  const bodies = [8, 13, 20].flatMap((gap, row) => [6, 11].map((far, col) => ({ gap, x: 100 + col * 260, y: 130 + row * 180, far })));
+  await open(page, bodies.flatMap(({ gap, x, y, far }, i) => [
+    line("body" + i, [[x + 110, y + 70 - gap / 2], [x + 110, y], [x, y], [x, y + 140], [x + 110, y + 140], [x + 110, y + 70 + gap / 2]]),
+    line("arm" + i, [[x + 110 + far, y + 28], [x + 150 + far, y + 28], [x + 150 + far, y + 112], [x + 110 + far, y + 112], [x + 110 + far, y + 28]]),
+  ]), { x: 0, y: 0, zoom });
+  for (const { x, y } of bodies) await page.mouse.click(x + 50, y + 70);
+  const made = (await items(page)).filter((i) => i.paint);
+  expect(made).toHaveLength(6);
+  for (const { gap, x, y, far } of bodies) {
+    const color = made.find((i) => Math.abs(i.y1 * zoom - y) < 5 && Math.abs(i.x1 * zoom - x) < 5);
+    // Up to the opening, and not into the lane.
+    expect(color.x2 * zoom, `${gap} open, arm ${far} away`).toBeGreaterThan(x + 107);
+    expect(color.x2 * zoom, `${gap} open, arm ${far} away`).toBeLessThan(x + 110 + Math.min(4.5, far - 1.5));
+  }
 });
 
 test("a loop around 40 parts is quick", async ({ page }) => {

@@ -255,28 +255,7 @@ export function findArea(c: Cells, tap: number, gap = 0, dist?: Float32Array, lo
 
   // Free cells first, then lines: each goes to whichever side gets there first. That fills the
   // corners, ends the color in the middle of a gap, and in the middle of a line.
-  const owner = new Uint8Array(at.length);
   let size = core.length;
-  const grow = (open: (i: number) => boolean, other: (i: number) => boolean) => {
-    const queue = new Int32Array(at.length);
-    let end = 0;
-    for (let i = 0; i < at.length; i++) {
-      if (cells[i]) owner[i] = 1;
-      else if (other(i)) owner[i] = 2;
-      else continue;
-      queue[end++] = i;
-    }
-    for (let k = 0; k < end; k++) {
-      const near = around(c, queue[k]), mine = owner[queue[k]];
-      for (let side = 0; side < 4; side++) {
-        const j = near[side];
-        if (j < 0 || owner[j] || !open(j)) continue;
-        owner[j] = mine;
-        if (mine === 1) { cells[j] = 1; if (at[j] === FREE) size++; }
-        queue[end++] = j;
-      }
-    }
-  };
   if (gap) {
     // Pockets hardly wider than the gap belong to what is around them, so thin tails and corners aren't cut off.
     const seen = cells.slice(), elsewhere = new Uint8Array(at.length);
@@ -305,11 +284,72 @@ export function findArea(c: Cells, tap: number, gap = 0, dist?: Float32Array, lo
         if (out && !cellsOfLane.includes(tap)) for (const k of cellsOfLane) outside[k] = 1;
       }
     }
-    grow((i) => at[i] === FREE && !outside[i], (i) => elsewhere[i] === 1 || at[i] === BEYOND);
+    size += share(c, cells, (i) => at[i] === FREE, (i) => elsewhere[i] === 1 || at[i] === BEYOND, outside);
     if (!cells[tap]) return null; // The tap is on the other side of the gap.
   }
-  grow((i) => at[i] === INK, (i) => at[i] !== INK);
+  shareLines(c, cells);
   return { cells, size, closed, cut };
+}
+
+/**
+ * Give the `open` cells to `cells` or to the `other` ones, whichever gets there first.
+ * `cells` can't have the `barred` ones. Returns how many they gained.
+ */
+function share(c: Cells, cells: Uint8Array, open: (i: number) => boolean, other: (i: number) => boolean, barred?: Uint8Array): number {
+  const owner = new Uint8Array(c.at.length), queue = new Int32Array(c.at.length);
+  let end = 0, gained = 0;
+  for (let i = 0; i < owner.length; i++) {
+    if (cells[i]) owner[i] = 1;
+    else if (other(i)) owner[i] = 2;
+    else continue;
+    queue[end++] = i;
+  }
+  for (let k = 0; k < end; k++) {
+    const near = around(c, queue[k]), mine = owner[queue[k]];
+    for (let side = 0; side < 4; side++) {
+      const j = near[side];
+      if (j < 0 || owner[j] || !open(j) || (mine === 1 && barred?.[j])) continue;
+      owner[j] = mine;
+      if (mine === 1) { cells[j] = 1; gained++; }
+      queue[end++] = j;
+    }
+  }
+  return gained;
+}
+
+const shareLines = (c: Cells, cells: Uint8Array) => share(c, cells, (i) => c.at[i] === INK, (i) => c.at[i] !== INK);
+
+/**
+ * `area` without what ran out through an opening and was stopped only by another line close by.
+ * `strict` is the same area with wider openings closed. What it leaves out ran out when the way on is
+ * open on two sides or more, as in the lane between a body and an arm. A corner with an open tip has one.
+ */
+export function withoutLeaks(c: Cells, area: Area, strict: Area, most: number): Area {
+  const { at, w } = c, extra = (i: number) => at[i] === FREE && area.cells[i] === 1 && !strict.cells[i];
+  const seen = new Uint8Array(at.length);
+  let cells: Uint8Array | undefined, size = area.size;
+  for (let i = 0; i < at.length; i++) {
+    if (seen[i] || !extra(i)) continue;
+    const exits = new Set<number>();
+    const piece = spread(c, [i], seen, extra, (k) => {
+      for (const j of around(c, k)) if (j >= 0 && at[j] === FREE && !area.cells[j]) exits.add(j);
+    });
+    if (piece.length > most) continue;
+    let ways = 0;
+    while (exits.size && ways < 2) {
+      ways++;
+      const way = [exits.values().next().value!];
+      exits.delete(way[0]);
+      for (const j of way) for (const up of [-w, 0, w]) for (const side of [-1, 0, 1]) if (exits.delete(j + up + side)) way.push(j + up + side);
+    }
+    if (ways < 2) continue;
+    cells ??= area.cells.map((on, k) => (on && at[k] === FREE ? 1 : 0));
+    for (const k of piece) cells[k] = 0;
+    size -= piece.length;
+  }
+  if (!cells) return area;
+  shareLines(c, cells);
+  return { ...area, cells, size };
 }
 
 /** The edges of a set of cells as closed loops in cell units: the outer one clockwise, holes the other way. */
