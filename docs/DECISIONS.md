@@ -1213,8 +1213,9 @@ Josh asked for the rest of the plan before the stable build: a task board, dates
 **Dates**
 
 - **Read again each time Dates opens,** never saved. The words on the board stay the only source.
-- **Words like tomorrow get the day written behind them** when typing ends, as in "tomorrow (Dec 29)". Otherwise the same note would mean another day each morning. It is part of the same undo step.
-- **A date without a year** counts as passed for 60 days, then as next year's. 3/4 follows the order of the device's language. Hours from 1:00 to 6:59 without am or pm mean the afternoon.
+- **Words like tomorrow get the day written behind them,** as in "tomorrow (Dec 29)". Otherwise the same note would mean another day each morning. Brain dump does it for each card. In notes and text boxes it happens when the offered reminder is taken, because "tomorrow" in a story isn't a date.
+- **A date without a year** counts as passed for 60 days, then as next year's. 3/4/2027 follows the order of the device's dates. On Windows that is its own date setting, because the web view only goes by the language. Hours from 1:00 to 6:59 without am or pm mean the afternoon.
+- **Handwriting:** the first of the reader's guesses with a date in it counts, because "Jan 5" is easily read as "Ian 5".
 - Ticked lines, hidden items and cards in Done are left out.
 
 **Reminders**

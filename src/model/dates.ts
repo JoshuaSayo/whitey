@@ -76,6 +76,12 @@ function timeIn(line: string): number | undefined {
   return (h >= 1 && h <= 6 && h24.length === 1 ? h + 12 : h) * 60 + Number(min24);
 }
 
+/** Does "dd/MM/yyyy" put the day before the month? With the year in front, 3/4/2027 is month first. */
+export function dayFirstIn(pattern: string): boolean {
+  const [first] = /[dmy]/i.exec(pattern) ?? [];
+  return first?.toLowerCase() === "d";
+}
+
 /** The dates in one line. `dayFirst`: 5/1/2027 is 5 January. */
 export function datesIn(line: string, today: Date, dayFirst = false): WrittenDate[] {
   const out: WrittenDate[] = [];
@@ -155,9 +161,10 @@ export function boardDates(items: readonly Item[], query: string, ink: readonly 
     }
   }
   const strokes = ink.length ? new Map(items.filter((it) => it.type === "stroke" && !isHidden(it) && !done(it)).map((it) => [it.id, it])) : null;
+  // "Jan 5" is easily read as "Ian 5", so a later reading counts when the first has no date.
   for (const line of ink) {
     const from = line.ids.flatMap((id) => strokes!.get(id) ?? []);
-    if (from.length && line.texts.length) add(`ink:${line.ids[0]}`, "ink", from, line.texts[0]);
+    if (from.length && line.texts.length) add(`ink:${line.ids[0]}`, "ink", from, line.texts.find((t) => datesIn(t, today, dayFirst).length) ?? line.texts[0]);
   }
   const at = (m: DateMatch) => m.day.getTime() + (m.minutes ?? 0) * 60_000;
   const passed = (m: DateMatch) => m.day < today;

@@ -45,7 +45,7 @@ import { nextInPattern } from "../model/continue-pattern";
 import { openRepeat } from "./repeat";
 import { copyStyle, hasStyle, pasteStyle, type StyleClip } from "../model/style";
 import { forgetUndo, TextEditor } from "./text-editor";
-import { sameMarks } from "../model/marks";
+import { insertWords, sameMarks } from "../model/marks";
 import { FONT_SIZES, nextAlign, nextFontSize, styleText, styleTextItem, textStyleOf, type TextStylePatch } from "../model/text";
 import { DEFAULT_MESSY, MESSY_MAX, carryLook, newLook } from "../model/hand-look";
 import { BUILTIN_FONTS, CLASSIC, isFontFile, type FontEntry } from "../model/fonts";
@@ -3195,6 +3195,23 @@ export class WhiteyUI {
     const written = this.editor.items.find((i) => i.id === id);
     this.finishNoteEdit(id);
     if (written?.type === "note" || written?.type === "text") this.actions.wrote(id, written.text);
+  }
+
+  /** Put `dated` in place of `line`, which it starts with, in a note or text box. */
+  extendLine(id: string, line: string, dated: string): void {
+    const ed = this.editor, item = ed.items.find((i) => i.id === id);
+    if (ed.readOnly || this.editingId || (item?.type !== "note" && item?.type !== "text")) return;
+    const lines = item.text.split("\n"), row = lines.indexOf(line);
+    if (row < 0) return;
+    const at = lines.slice(0, row + 1).join("\n").length, words = dated.slice(line.length);
+    if (item.type === "note") {
+      const text = item.text.slice(0, at) + words + item.text.slice(at);
+      if (isIdea(item)) return this.maps.finish(item, text);
+      ed.commit(ed.items.map((it) => (it === item ? this.renderer.fitList({ ...item, text }) : it)), "Edit note");
+    } else {
+      const typed = rewrite(item, insertWords(item, at, words));
+      ed.commit(ed.items.map((it) => (it === item ? this.renderer.fitText({ ...typed, w: this.textWidth(item, typed) }) : it)), "Edit text");
+    }
   }
 
   private finishNoteEdit(id: string): void {

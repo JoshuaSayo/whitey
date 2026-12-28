@@ -1,10 +1,17 @@
-import { addDays, daysBetween, startOfDay } from "../model/dates";
+import { addDays, dayFirstIn, daysBetween, startOfDay } from "../model/dates";
+
+let byDevice = (() => {
+  const parts = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date(2027, 0, 25));
+  return dayFirstIn(parts.map((p) => (p.type === "literal" ? "/" : p.type[0])).join(""));
+})();
 
 /** Does this device write 5/1/2027 for 5 January? */
-export const DAY_FIRST = (() => {
-  const parts = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date(2027, 0, 25));
-  return parts.findIndex((p) => p.type === "day") < parts.findIndex((p) => p.type === "month") && parts[0].type !== "year";
-})();
+export const dayFirst = (): boolean => byDevice;
+
+/** Windows has a date setting of its own, such as "dd/MM/yyyy", that the web view doesn't follow. */
+export function useShortDate(pattern: string | null | undefined): void {
+  if (pattern) byDevice = dayFirstIn(pattern);
+}
 
 const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

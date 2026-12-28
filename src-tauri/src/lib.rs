@@ -103,6 +103,18 @@ async fn notify_reminder(app: tauri::AppHandle) -> Result<(), String> {
     .await
 }
 
+/// How Windows writes dates, such as "dd/MM/yyyy". Its web view goes by the language alone.
+#[tauri::command]
+fn short_date() -> Option<String> {
+    #[cfg(windows)]
+    return windows_registry::CURRENT_USER
+        .open(r"Control Panel\International")
+        .and_then(|key| key.get_string("sShortDate"))
+        .ok();
+    #[cfg(not(windows))]
+    None
+}
+
 #[tauri::command]
 fn data_location(store: State<Storage>) -> String {
     store.root().display().to_string()
@@ -734,6 +746,7 @@ pub fn run() {
             #[cfg(target_os = "linux")]
             read_pasted_png,
             data_location,
+            short_date,
             review_files,
             load_workspace,
             save_workspace,

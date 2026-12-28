@@ -286,6 +286,8 @@ export interface Platform {
   canAutoUpdate(): boolean;
   /** Show a system notification (Windows toast). Best effort: never throws. */
   notifyUpdate(version: string): Promise<void>;
+  /** Windows: how dates are written there, such as "dd/MM/yyyy". Null elsewhere. */
+  shortDate?(): Promise<string | null>;
   /** The same for a reminder that is due. It says nothing about the board. */
   notifyReminder(): Promise<void>;
   relaunch(): Promise<void>;

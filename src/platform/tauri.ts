@@ -355,6 +355,9 @@ export class TauriPlatform implements Platform {
       console.warn("notification not shown", err);
     }
   }
+  async shortDate() {
+    return invoke<string | null>("short_date").catch(() => null);
+  }
   async notifyReminder() {
     if (this.mobile || this.linux) return;
     try {

@@ -55,6 +55,13 @@ export function withParts(t: TextItem, parts: readonly TextPart[]): TextItem {
 
 const sameStyle = (a: MarkStyle, b: MarkStyle) => a.bold === b.bold && a.italic === b.italic && a.color === b.color && a.back === b.back;
 
+/** Words added at `at`, in the style of the letter before them. */
+export function insertWords(t: TextItem, at: number, words: string): TextItem {
+  const n = words.length;
+  const parts = partsOf(t).map((p) => ({ ...p, from: p.from >= at ? p.from + n : p.from, to: p.to >= at ? p.to + n : p.to }));
+  return withParts({ ...t, text: t.text.slice(0, at) + words + t.text.slice(at) }, parts);
+}
+
 export function sameMarks(a: readonly TextMark[] = [], b: readonly TextMark[] = []): boolean {
   return a === b || (a.length === b.length && a.every((m, i) => m.from === b[i].from && m.to === b[i].to && sameStyle(m, b[i])));
 }

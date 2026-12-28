@@ -6,7 +6,10 @@
 - `e2e/task-board.spec.ts` does this in the app at a desktop and a phone size: the template with and without Hand-drawn, Brain dump from the list to the cards and Undo, Dates and its jump, setting and removing a reminder, one that came due while Whitey was closed, the offer and when it stops, Continue several times, and the commands used often.
 - **By eye in Chromium on Linux:** all windows at 1280 × 800 in light and dark, and at 390 × 780.
 - In the Linux container: typecheck, 1083 unit tests, Rust formatting, clippy and 42 Rust tests passed. Of 668 browser tests, 667 passed in the full run. The other counted the templates, still expected seven, and passed after that number was updated. The website checks passed.
-- **Not tested:** the installed app on Windows, Android and Linux, the Windows notice for a reminder (it isn't even compiled in the Linux container, CI does that), and a real pen or finger.
+- **Whitey Test on a Windows PC**, build 7970109, simulated input: the Task board clean and hand-drawn, Brain dump with 6 and 30 lines and on a board without columns, Dates, reminders with Whitey in front, minimized, closed and for another board, the offers, Continue, Duplicate, the often-used commands, light and dark, and three window sizes passed. Windows took the notice for a reminder without the note's words in it. All 618 older board files were unchanged.
+- **Speed there, 1000 notes with 300 dates:** Dates opened in 40 to 63 ms, and typing paused for 65 ms at most.
+- **Found there and changed since:** "tomorrow" in a note got no day and no offer. 3/4/2027 was read as March 4 although Windows writes the day first, because the web view doesn't follow that setting. A reminder was lost when its board couldn't open because 30 tabs were open. A handwritten "Jan 5" was missed when it was only the third guess. Dates opened filtered by the last search. After 30 new cards the view was too small to read.
+- **Not tested:** those changes on Windows, the installed app on Android and Linux, whether the notice also pops up on screen, and a real pen or finger.
 
 ## Whitey 0.2.26 · Study covers, SVG drawings and GIFs · 2026-12-28
 

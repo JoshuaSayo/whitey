@@ -118,8 +118,8 @@ import { PageReview } from "./ui/page-review";
 import { openExportDialog } from "./ui/export";
 import { FindBar } from "./ui/find";
 import { Reminders } from "./ui/reminders";
-import { DAY_FIRST } from "./ui/date-words";
-import { boardDates } from "./model/dates";
+import { dayFirst, dayName } from "./ui/date-words";
+import { boardDates, startOfDay, withDay } from "./model/dates";
 import { inDoneColumn } from "./model/task-board";
 import { hasHabits } from "./model/habits";
 import { habits } from "./platform/habits";
@@ -495,6 +495,7 @@ export class WhiteyApp implements AppActions {
     this.reminders = new Reminders(this.ui, {
       board: () => this.tabs.active,
       boardName: (id) => [...this.tabs.tabs, ...this.tabs.closed].find((t) => t.id === id)?.name ?? "a deleted board",
+      canVisit: (board) => !!tabById(this.tabs, board) || !this.tabs.closed.some((t) => t.id === board) || !this.tabsFull(),
       visit: (board, item) => void this.connected.goTo(board, item),
       idle: () => !this.switching && !this.input.busy && !this.ui.isEditingNote && !this.ui.dialog.open && !this.tour.active
         && !this.presenter.active && performance.now() - this.lastInputAt > UPDATE_POPUP_IDLE_MS,
@@ -1746,9 +1747,19 @@ export class WhiteyApp implements AppActions {
     const now = Date.now(), items = this.editor.items, item = items.find((it) => it.id === id);
     if (!item || inDoneColumn(items)(item)) return;
     const known = before.split("\n").map((l) => l.replace(/^☐ /, "").replace(/\s+/g, " ").trim());
-    const date = boardDates([item], "", [], new Date(now), DAY_FIRST)
+    const date = boardDates([item], "", [], new Date(now), dayFirst())
       .find((m) => m.day.getTime() + (m.minutes ?? 24 * 60) * 60_000 > now && !known.includes(m.snippet));
-    if (date) this.reminders.offer(date);
+    if (date) return this.reminders.offer(date);
+    if (item.type !== "note" && item.type !== "text") return;
+    // "Call Bea tomorrow": the day goes behind it once she wants the reminder, not into every story she writes.
+    const today = startOfDay(now), lines = item.text.split("\n");
+    for (const [i, line] of lines.entries()) {
+      const dated = withDay(line, today, dayName);
+      if (dated === line || before.split("\n").includes(line)) continue;
+      const soon = boardDates([{ ...item, text: lines.map((l, n) => (n === i ? dated : l)).join("\n") }], "", [], new Date(now), dayFirst())
+        .find((m) => m.id.startsWith(`${id}:${i}:`));
+      if (soon) return this.reminders.offer(soon, () => this.ui.extendLine(id, line, dated));
+    }
   }
 
   practiceCopy() {

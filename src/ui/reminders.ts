@@ -15,6 +15,8 @@ export interface ReminderHooks {
   /** The board on screen. */
   board(): string;
   boardName(id: string): string;
+  /** False when its board is closed and there is no room for another tab. She is told so. */
+  canVisit(board: string): boolean;
   /** Go to an item, on another board if need be. */
   visit(board: string, item: string): void;
   /** She is not drawing, typing or in a window. */
@@ -118,14 +120,15 @@ export class Reminders {
     });
   }
 
-  /** A date was just written: offer a reminder, unless she keeps passing on it. */
-  offer(m: DateMatch): void {
+  /** A date was just written: offer a reminder, unless she keeps passing on it. `taken` runs first when she wants it. */
+  offer(m: DateMatch, taken?: () => void): void {
     const board = this.board();
     if (!wantsOffer(habits.load()) || reminderFor(store.load(), board, m)) return;
     // Counted as passed until she takes it.
     habits.change((h) => ({ ...h, passed: h.passed + 1 }));
     this.ui.toast(`${whenIs(m.day, m.minutes)}. Want a reminder?`, 6000, { label: "Remind me", run: () => {
       habits.change((h) => ({ ...h, passed: 0 }));
+      taken?.();
       this.edit(m, board);
     } });
   }
@@ -168,7 +171,15 @@ export class Reminders {
         go.className = "secondary";
         go.textContent = "Show";
         go.setAttribute("aria-label", "Show " + r.text);
-        go.onclick = () => { close(); this.visit(r); };
+        go.onclick = () => {
+          if (this.hooks.canVisit(r.board)) {
+            close();
+            return this.visit(r);
+          }
+          later = Date.now() + HOUR;
+          close();
+          this.ui.toast("Whitey reminds you again in an hour.", 5000);
+        };
         const about = document.createElement("div");
         about.append(words, when);
         row.append(about, go);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, boardDates, datesIn, withDay } from "./dates";
+import { addDays, boardDates, datesIn, withDay, dayFirstIn } from "./dates";
 import { taskColumns } from "./task-board";
 import type { Item, NoteItem } from "./types";
 
@@ -73,11 +73,15 @@ describe("dates on the board", () => {
     expect(boardDates(items, "dec 3", [], today).map((m) => m.item)).toEqual(["two"]);
   });
 
-  it("reads tables by row and handwriting by its best reading", () => {
+  it("reads tables by row and handwriting by its first reading with a date", () => {
     const cells = [["Exam", "Jan 9"], ["", ""]].map((r) => r.map((text) => ({ text })));
     const table = { id: "t", type: "table", x: 0, y: 0, w: 200, h: 60, cols: [100, 100], rows: [30, 30], cells, color: "#000000", fontSize: 14, width: 1 } as unknown as Item;
     const stroke: Item = { id: "s", type: "stroke", color: "#000000", width: 2, pressure: false, points: [900, 0, 0.5, 950, 20, 0.5] };
-    const found = boardDates([table, stroke], "", [{ ids: ["s"], texts: ["Bea Jan 7", "Bea Jan 1"] } as any], today);
+    const found = boardDates([table, stroke], "", [{ ids: ["s"], texts: ["Bea Ian 7", "Bea Jan 7", "Bea Jan 1"] } as any], today);
     expect(found.map((m) => [m.kind, m.item, m.snippet])).toEqual([["ink", "s", "Bea Jan 7"], ["table", "t", "Exam · Jan 9"]]);
+  });
+
+  it("knows the order of the day and the month from how a device writes dates", () => {
+    expect(["dd/MM/yyyy", "d.M.yy", "M/d/yyyy", "yyyy-MM-dd", "ddd, d MMM yyyy"].map(dayFirstIn)).toEqual([true, true, false, false, true]);
   });
 });

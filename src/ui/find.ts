@@ -18,7 +18,7 @@ import { inflate } from "../model/geometry";
 import { normalizeForFind } from "../model/find";
 import { reminderFor, type Reminder } from "../model/reminders";
 import type { BBox, Item, View } from "../model/types";
-import { DAY_FIRST, momentName, whenIs } from "./date-words";
+import { dayFirst, momentName, whenIs } from "./date-words";
 import { ICONS } from "./icons";
 import type { Reminders } from "./reminders";
 
@@ -131,7 +131,11 @@ export class FindBar {
       return b;
     };
     this.filter = mkList("Unchecked", () => this.setList(this.listed === "unchecked" ? null : "unchecked"));
-    this.dateFilter = mkList("Dates", () => this.setList(this.listed === "dates" ? null : "dates"));
+    this.dateFilter = mkList("Dates", () => {
+      if (this.listed === "dates") return this.setList(null);
+      this.field.value = ""; // The words she looked for before rarely stand beside a date.
+      this.setList("dates");
+    });
     this.panel.className = "find-tasks";
     this.panel.hidden = true;
     const header = document.createElement("header");
@@ -481,7 +485,7 @@ export class FindBar {
     const q = this.field.value;
     const old = this.tasks?.find(m => m.id === this.current);
     this.tasks = this.listed !== "unchecked" ? null : uncheckedMatches(this.editor.items, q, n => noteLayout(this.measure, n));
-    this.dates = this.listed !== "dates" ? null : boardDates(this.editor.items, q, this.ink?.readings() ?? [], new Date(), DAY_FIRST);
+    this.dates = this.listed !== "dates" ? null : boardDates(this.editor.items, q, this.ink?.readings() ?? [], new Date(), dayFirst());
     this.matches = this.tasks ?? this.dates ?? findMatches(this.editor.items, q, this.ink?.readings() ?? []);
     if (old && this.tasks?.find(m => m.id === old.id)?.note.text !== old.note.text) this.current = null;
     if (this.current && !this.matches.some((m) => m.id === this.current)) this.current = null;

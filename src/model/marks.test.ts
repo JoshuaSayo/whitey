@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sanitizeItem } from "./document";
-import { partsOf } from "./marks";
+import { insertWords, partsOf } from "./marks";
 import { shiftItems } from "./shift";
 import { copyStyle, pasteStyle } from "./style";
 import { styleTextItem, textStyleOf } from "./text";
@@ -11,6 +11,12 @@ const red = { from: 4, to: 8, bold: true, color: "#d9435a" };
 const gold = { from: 9, to: 14, back: "#ffe45c" };
 
 describe("styles on part of a text box", () => {
+  it("adds words in the style of the letter before them, and moves the styles after them", () => {
+    const out = insertWords(text({ marks: [red, gold] }), 8, " (Dec 29)");
+    expect(out.text).toBe("The last (Dec 29) train");
+    expect(out.marks).toEqual([{ ...red, to: 17 }, { ...gold, from: 18, to: 23 }]);
+  });
+
   it("splits a line at the styles, also when they start or end outside it", () => {
     const parts = partsOf(text({ marks: [red, gold] }), 6, 12);
     expect(parts.map((p) => [p.from, p.to, p.bold, p.color, p.back])).toEqual([

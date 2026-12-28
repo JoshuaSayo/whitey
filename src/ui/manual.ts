@@ -825,8 +825,8 @@ const desktopTopics = (linux: boolean): Topic[] => [
     keywords: "date dates reminder remind deadline due calendar tomorrow today schedule event alarm notification bell",
     steps: [
       "Open Find and choose Dates. It lists the dates written on this board, soonest first. Tap one to go there.",
-      "Whitey notices dates like Jan 9, 9 January, 2027-01-09, 1/9 and tomorrow, in notes, text, tables, shape labels and handwriting it can read. Ticked lines and cards in Done are left out.",
-      "Tomorrow or Friday changes meaning the next day, so when you finish typing, Whitey adds the day behind it, like “tomorrow (Dec 29)”.",
+      "Whitey notices dates like Jan 9, 9 January, 2027-01-09 and 1/9/2027, in notes, text, tables, shape labels and handwriting it can read. Ticked lines and cards in Done are left out.",
+      "Words like tomorrow or Friday mean another day later, so Whitey writes the day behind them, like “tomorrow (Dec 29)”. It does that in Brain dump, and in a note or text box when you take the reminder it offers.",
       "Tap the bell beside a date to set a reminder. Whitey suggests a time and remembers which one you like.",
       "Whitey can only remind you while it's open. If it's closed then, you'll see the reminder the next time you open it. For something you can't miss, use your phone's alarm or calendar too.",
       "When you write a date, Whitey offers a reminder. Let it pass three times and it stops asking. The bell still works.",

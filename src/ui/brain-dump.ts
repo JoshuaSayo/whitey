@@ -6,7 +6,7 @@ import { itemBBox, unionBBox } from "../model/geometry";
 import { ideaLines, MAX_IDEAS } from "../model/ideas";
 import { addCards, todoColumn } from "../model/task-board";
 import { noteLayout } from "../render/renderer";
-import { DAY_FIRST, dayName } from "./date-words";
+import { dayFirst, dayName } from "./date-words";
 import { ICONS } from "./icons";
 import type { WhiteyUI } from "./ui";
 import "./ideas.css";
@@ -90,7 +90,7 @@ export function openBrainDump(ui: WhiteyUI, ed: Editor): void {
           paint();
         };
         label.append(box, words);
-        const [date] = datesIn(t.text, today, DAY_FIRST);
+        const [date] = datesIn(t.text, today, dayFirst());
         if (date) {
           const when = document.createElement("small");
           when.textContent = "In Dates: " + dayName(date.day);
@@ -128,7 +128,12 @@ export function openBrainDump(ui: WhiteyUI, ed: Editor): void {
       // Show the new cards, with the whole column when that stays readable.
       const all = unionBBox(itemBBox(made.column), added);
       const whole = fitView(all, w, h, 24, Math.max(ed.view.zoom, 1));
-      const view = whole.zoom >= 0.5 ? whole : fitView(added, w, h, 24, Math.max(ed.view.zoom, 1));
+      let view = whole.zoom >= 0.5 ? whole : fitView(added, w, h, 24, Math.max(ed.view.zoom, 1));
+      if (view.zoom < 0.5) {
+        // Too many to read at once: start at the first one.
+        const z = Math.min(1, w / (added.maxX - added.minX + 48));
+        view = { zoom: z, x: (added.minX + added.maxX) / 2 - w / 2 / z, y: added.minY - 24 / z };
+      }
       ed.glideTo({ ...view, x: view.x - pad.left / view.zoom, y: view.y - pad.top / view.zoom }, 300);
     };
     paint();

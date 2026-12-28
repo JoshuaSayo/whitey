@@ -168,6 +168,36 @@ test("writing a date offers a reminder, and stops after three that she lets pass
   await expect(offer).toHaveCount(0);
 });
 
+test("tomorrow in a text box gets its day when she takes the reminder, in the style of the word", async ({ page }) => {
+  const box = { id: "t", type: "text", x: 300, y: 300, w: 200, h: 30, text: "Notes", color: "#26262e", fontSize: 24 } as Item;
+  await start(page, { items: [box] });
+  const words = () => page.evaluate(() => (window as any).whitey.editor.items.find((i: any) => i.id === "t").text);
+  await page.evaluate(() => (window as any).whitey.ui.editNote("t"));
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("Call Bea tomorrow");
+  await page.evaluate(() => (window as any).whitey.ui.commitNoteEdit());
+  expect(await words()).toBe("Call Bea tomorrow");
+  await page.locator(".toast-msg", { hasText: "Want a reminder?" }).getByRole("button", { name: "Remind me" }).click();
+  expect(await words()).toBe("Call Bea tomorrow (Dec 29)");
+  await dialog(page).getByRole("button", { name: "Set reminder" }).click();
+  await page.locator(".find-btn").click();
+  await page.getByRole("button", { name: "Dates", exact: true }).click();
+  await expect(page.locator(".find-bell")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a reminder stays when its board can't open because all tabs are taken", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const app = (window as any).whitey;
+    app.tabs = { ...app.tabs, tabs: [...app.tabs.tabs, ...Array.from({ length: 30 - app.tabs.tabs.length }, (_, i) => ({ id: "x" + i, name: "X" }))], closed: [{ id: "far", name: "Far", closedAt: Date.now() }] };
+    localStorage.setItem("whitey.reminders", JSON.stringify([{ id: "r", board: "far", item: "n", text: "Far one", at: Date.now() - 1000 }]));
+    app.reminders.check();
+  });
+  await dialog(page).getByRole("button", { name: "Show Far one" }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect.poll(async () => (await stored(page, "whitey.reminders"))[0].at > (await page.evaluate(() => Date.now())) + 3_000_000).toBe(true);
+});
+
 test("Continue adds the next in a row, again and again", async ({ page }) => {
   await start(page, { items: [1, 2, 3].map((n) => note("n" + n, `Episode ${n}`, n * 200 - 100, 300)) });
   await page.evaluate(() => { const ed = (window as any).whitey.editor; ed.setTool("lasso"); ed.select(["n1", "n2", "n3"]); });
