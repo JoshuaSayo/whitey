@@ -63,7 +63,7 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <a href="https://whitey-app.vercel.app/#episode"><img src="website/media/balloons.jpg" width="720" alt="A comic strip in Whitey with a glowing game window, a dark balloon, two joined balloons and a cat in front of a pattern of hearts, with the balloon picker open"></a>
 </p>
 
-**Fill bucket and Smudge** · Tap inside a closed drawing to fill it with color. Then drag with Smudge where two colors meet to blend them. Lock your line art first and it stays sharp.
+**Fill bucket and Smudge** · Tap inside a closed drawing to fill it with color, or draw a loop around a character to fill every closed part at once. Then drag with Smudge where two colors meet to blend them. Lock your line art first and it stays sharp.
 
 <p align="center">
   <a href="https://whitey-app.vercel.app/#draw"><img src="website/media/smudge.jpg" width="720" alt="A white cat watching a sunset in Whitey, colored with the fill bucket, with the sky blended by the Smudge tool"></a>

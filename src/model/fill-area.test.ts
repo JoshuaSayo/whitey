@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BEYOND, dropSpecks, findArea, FREE, freeCell, INK, lineDistance, looseDistance, outlineOf, type Cells } from "./fill-area";
+import { BEYOND, closedSpots, dropSpecks, findArea, FREE, freeCell, INK, lineDistance, looseDistance, outlineOf, type Cells } from "./fill-area";
 import { eraseAt } from "./erase";
 import { pointInPolygon } from "./geometry";
 import type { ShapeItem } from "./types";
@@ -112,5 +112,18 @@ describe("the fill bucket's area", () => {
     const out = outlineOf(cells, SIZE, SIZE, 1000);
     expect(out.length).toBeGreaterThan(3);
     expect(out.length).toBeLessThanOrEqual(1000);
+  });
+
+  it("finds every closed area inside a loop, also with a small opening, and none that goes on outside", () => {
+    // A head with an eye, a second head with an opening of 5 cells, and a circle the loop cuts.
+    const open = ring(85, 35, 16, 3);
+    const c = draw((x, y) => ring(32, 35, 20, 3)(x, y) || ring(32, 35, 6, 3)(x, y) || (open(x, y) && !(x > 85 && Math.abs(y - 35) < 3)) || ring(60, 112, 20, 3)(x, y));
+    for (let i = 0; i < c.at.length; i++) if (Math.floor(i / SIZE) > 110 || i % SIZE < 3) c.at[i] = BEYOND;
+    const dist = lineDistance(c);
+    const places = (gaps: number[]) => closedSpots(c, gaps, dist, 4).map((s) => [Math.round((s.x0 + s.x1) / 2), Math.round((s.y0 + s.y1) / 2)]);
+    expect(places([])).toEqual([[32, 35], [32, 35]]);
+    const all = closedSpots(c, [4, 8], dist, 4);
+    expect(all).toHaveLength(3);
+    expect(all.some((s) => Math.hypot((s.at % SIZE) - 85, Math.floor(s.at / SIZE) - 35) < 4)).toBe(true);
   });
 });

@@ -487,7 +487,7 @@ export class WhiteyUI {
     });
     this.toolButtons.set("eraser", this.eraserBtn);
     put("eraser", this.eraserBtn);
-    toolBtn("fill", "bucket", "Fill bucket: tap inside a drawing to color it", "kb:fill");
+    toolBtn("fill", "bucket", "Fill bucket: tap inside a drawing to color it, or draw around it to fill every part", "kb:fill");
     toolBtn("smudge", "smudge", "Smudge: drag over lines and color to blend them", "kb:smudge");
     // Select: a freeform lasso or a rectangle; a second tap offers the other one.
     this.lassoBtn = button("lasso", "Lasso select", "kb:lasso", () => {

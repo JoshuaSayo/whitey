@@ -10,6 +10,7 @@
 - **Speed there, 1000 notes with 300 dates:** Dates opened in 40 to 63 ms, and typing paused for 65 ms at most.
 - **Found there and changed since:** "tomorrow" in a note got no day and no offer. 3/4/2027 was read as March 4 although Windows writes the day first, because the web view doesn't follow that setting. A reminder was lost when its board couldn't open because 30 tabs were open. A handwritten "Jan 5" was missed when it was only the third guess. Dates opened filtered by the last search. After 30 new cards the view was too small to read.
 - **Those changes in Whitey Test on the same PC**, build f92485b, simulated input: all passed. After 30 new cards the selection bar covered the first one's words, changed since.
+- **Loop with the fill bucket (D143):** `fill-area.test.ts` covers finding closed areas, with a small opening, and leaving out those that go on outside. `e2e/fill.spec.ts` covers a character with eyes, coloring it again, Undo, a loop with nothing closed inside, a comic panel, a note, locked lines and a finger on a phone. 40 parts took about 0.5 s in Chromium on Linux. All 676 browser tests, 1086 unit tests and 42 Rust tests passed with it. Not yet tried in an installed app.
 - **Not tested:** the installed app on Android and Linux, whether the notice also pops up on screen, and a real pen or finger.
 
 ## Whitey 0.2.26 · Study covers, SVG drawings and GIFs · 2026-12-28

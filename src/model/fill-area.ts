@@ -79,6 +79,53 @@ export function dropSpecks(c: Cells, tap: number, smallest: number): Cells {
   return { ...c, at };
 }
 
+export interface Spot {
+  /** The cell with the most room around it. */
+  at: number;
+  x0: number; y0: number; x1: number; y1: number;
+  /** Free cells. */
+  size: number;
+  /** The widest opening that had to be closed for it. */
+  gap: number;
+}
+
+/**
+ * Every area that lines close all around, the largest first: as they are, then with openings
+ * of up to each of `gaps` closed. An area that reaches BEYOND or the edge isn't one.
+ */
+export function closedSpots(c: Cells, gaps: readonly number[], dist: Float32Array, smallest: number): Spot[] {
+  const { at, w } = c, taken = new Uint8Array(at.length), queue = new Int32Array(at.length);
+  const out: Spot[] = [];
+  for (const gap of [0, ...gaps]) {
+    const seen = taken.slice();
+    const roomy = (i: number) => at[i] === FREE && dist[i] >= gap / 2;
+    for (let i = 0; i < at.length; i++) {
+      if (seen[i] || !roomy(i)) continue;
+      let end = 0, closed = true, best = i;
+      const box = { x0: w, y0: Infinity, x1: 0, y1: 0 };
+      queue[end++] = i;
+      seen[i] = 1;
+      for (let k = 0; k < end; k++) {
+        const j = queue[k], x = j % w, y = (j - x) / w;
+        if (dist[j] > dist[best]) best = j;
+        box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x);
+        box.y0 = Math.min(box.y0, y); box.y1 = Math.max(box.y1, y);
+        const near = around(c, j);
+        for (let side = 0; side < 4; side++) {
+          const n = near[side];
+          if (n < 0 || at[n] === BEYOND) closed = false;
+          else if (!seen[n] && roomy(n)) { seen[n] = 1; queue[end++] = n; }
+        }
+      }
+      // A pocket hardly wider than the opening is a corner of the area around it.
+      if (!closed || end < smallest || (gap && dist[best] < gap)) continue;
+      for (let k = 0; k < end; k++) taken[queue[k]] = 1;
+      out.push({ at: best, ...box, size: end, gap });
+    }
+  }
+  return out.sort((a, b) => b.size - a.size);
+}
+
 /** The free cell nearest to a tap that landed on a line, or -1. */
 export function freeCell(c: Cells, x: number, y: number, reach: number): number {
   let best = -1, bestD = Infinity;

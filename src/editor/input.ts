@@ -4,7 +4,7 @@ import { frameItems, frameMembers, isBoardFrame, makeFrame } from "../model/boar
 import { aidProjector, mirrorInk, type Ruler } from "../model/aids";
 import { bindPanel, captureInPanel, withContents } from "../model/masks";
 import { matchesFilter, penButton, pressure, type QuickAction } from "../model/pen-controls";
-import { fillAt } from "../render/fill";
+import { fillAt, fillInside } from "../render/fill";
 import { SmudgeDrag, SmudgeEraser } from "../render/smudge";
 import { panBy, pinchView, screenToWorld, visibleWorldRect, zoomAt } from "./camera";
 import type { Editor } from "./editor";
@@ -119,8 +119,18 @@ type Gesture =
   | { kind: "note"; start: Vec }
   | { kind: "text"; start: Vec }
   | { kind: "picture"; start: Vec }
-  | { kind: "fill"; start: Vec }
+  | { kind: "fill"; points: number[] }
   | SmudgeGesture;
+
+/** Wider and higher than a tap that slipped: she drew around something with the bucket. */
+function isLoop(points: readonly number[], zoom: number): boolean {
+  const size = (from: number) => {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = from; i < points.length; i += 2) { lo = Math.min(lo, points[i]); hi = Math.max(hi, points[i]); }
+    return (hi - lo) * zoom;
+  };
+  return points.length >= 6 && Math.min(size(0), size(1)) >= 16;
+}
 
 /** Eraser steps wait the same way. */
 type EraseGesture = { kind: "erase"; last: Vec; smudges?: SmudgeEraser; steps: { a: Vec; b: Vec }[]; radius: number };
@@ -535,7 +545,7 @@ export class InputController {
       case "picture":
         return { kind: "picture", start: p };
       case "fill":
-        return { kind: "fill", start: p };
+        return { kind: "fill", points: [p.x, p.y] };
       case "smudge": {
         const g: SmudgeGesture = { kind: "smudge", points: [{ p, strength: this.grip(e) }], last: p };
         this.smudge(g);
@@ -990,6 +1000,13 @@ export class InputController {
         this.smudge(g);
         break;
       }
+      case "fill": {
+        const p = this.world(e);
+        g.points.push(p.x, p.y);
+        // The line shows once it can't be a tap any more.
+        if (isLoop(g.points, ed.view.zoom)) ed.setLive({ lasso: g.points });
+        break;
+      }
       case "lasso": {
         const p = this.world(e);
         if (g.rect) {
@@ -1156,7 +1173,6 @@ export class InputController {
       case "note":
       case "text":
       case "picture":
-      case "fill":
       case "pinch":
         break;
     }
@@ -1524,8 +1540,11 @@ export class InputController {
         if (!cancelled) this.cb.placePicture(g.start);
         break;
       case "fill": {
+        ed.setLive({});
         if (cancelled) break;
-        const res = fillAt(this.renderer, ed.items, ed.interactionItems, ed.view, ed.viewportW, ed.viewportH, g.start, ed.color);
+        const res = isLoop(g.points, ed.view.zoom)
+          ? fillInside(this.renderer, ed.items, ed.interactionItems, ed.view.zoom, g.points, ed.color)
+          : fillAt(this.renderer, ed.items, ed.interactionItems, ed.view, ed.viewportW, ed.viewportH, { x: g.points[0], y: g.points[1] }, ed.color);
         if ("problem" in res) this.cb.toast?.(res.problem);
         else ed.commit(res.items, "Fill");
         break;

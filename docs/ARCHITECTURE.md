@@ -24,7 +24,7 @@ src/                      web layer (runs in WebView2)
     types.ts              Item = Stroke | Shape | Note | Image | Text | Link, View, WhiteyDocument
     geometry.ts           bounds, hit tests, lasso test, translate/scale/rotate (turned boxes keep `rot`), flip, pickable (not hidden or locked), link buttons
     erase.ts              precise (cut) and whole-stroke erasing
-    fill-area.ts          the fill bucket's search: from a tap to the outline of the area, on a grid (D134)
+    fill-area.ts          the fill bucket's search: from a tap to the outline of the area, or every closed area in a loop, on a grid (D134, D143)
     night.ts              Night paper: which colors can be read on a paper, what is under a point, making lost ink light or dark (D137)
     smudge.ts             the smudge tool: smearing pixels, what a drag takes along, cutting the smeared cells out (D135)
     covers.ts             study covers on pictures: reading them, which one is under a point (D141)

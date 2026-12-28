@@ -1,5 +1,5 @@
 import { bboxIntersects, hitTest, inflate, isEmptyBBox, itemBBox, itemRotation, localBox, unionBBox } from "../model/geometry";
-import { BEYOND, dropSpecks, findArea, FREE, freeCell, INK, lineDistance, looseDistance, outlineOf, SHUT, type Area, type Cells } from "../model/fill-area";
+import { BEYOND, closedSpots, dropSpecks, findArea, FREE, freeCell, INK, lineDistance, looseDistance, outlineOf, SHUT, type Area, type Cells } from "../model/fill-area";
 import { newId } from "../model/ids";
 import { captureInPanel, insidePanel, isPanel } from "../model/masks";
 import { MAX_CORNERS } from "../model/outline-shape";
@@ -26,6 +26,9 @@ const TAP_REACH = 8;
 const SPECK = 9;
 
 export type FillResult = { items: readonly Item[] } | { problem: string };
+/** More closed parts than this in one loop is a texture, not a drawing to color. */
+const MAX_PARTS = 150;
+const EMPTY_LOOP = "No closed part is all the way inside your loop. Draw it a little wider, or tap a part to fill it.";
 const OPEN = "This area is open. Close the line around it, then tap again. If it is larger than the screen, zoom out first.";
 const SMUDGED = "This part is smudged, so the bucket can’t change it. Rub it out with the eraser first, then fill it.";
 
@@ -205,8 +208,11 @@ function shapeFor(f: Found, color: string): ShapeItem | null {
   };
 }
 
-/** Color the closed area at `tap`. `reachable` are the items she can work on now (all, or one frame's). */
-export function fillAt(r: Renderer, items: readonly Item[], reachable: readonly Item[], view: View, vw: number, vh: number, tap: Vec, color: string): FillResult {
+/**
+ * Color the closed area at `tap`. `reachable` are the items she can work on now (all, or one frame's).
+ * `further`: also look past the view when the area goes on there.
+ */
+export function fillAt(r: Renderer, items: readonly Item[], reachable: readonly Item[], view: View, vw: number, vh: number, tap: Vec, color: string, further = true): FillResult {
   const seen = reachable.filter((it) => !isHidden(it));
   // New color would go under the smudge, where she couldn't see it.
   if (solidAt(r, seen.filter(isSmudged), tap, 2 / view.zoom)) return { problem: SMUDGED };
@@ -221,7 +227,7 @@ export function fillAt(r: Renderer, items: readonly Item[], reachable: readonly 
       lines: seen.slice(index + 1).filter(drawsLine), panel, others, base,
       overPanel: !!panel && seen.indexOf(panel) < index,
     };
-    const found = lookAround(r, scene, view, vw, vh, tap);
+    const found = lookAround(r, scene, view, vw, vh, tap, further);
     const area = found?.closed ?? found?.open;
     if (!area) continue;
     if (base && !isPainted(base) && !found!.closed) continue;
@@ -255,8 +261,53 @@ export function fillAt(r: Renderer, items: readonly Item[], reachable: readonly 
   return { problem: OPEN };
 }
 
+/** Color every closed area that is all the way inside `loop` (x, y, x, y, …), each as if it was tapped. */
+export function fillInside(r: Renderer, items: readonly Item[], reachable: readonly Item[], zoom: number, loop: readonly number[], color: string): FillResult {
+  const xs = loop.filter((_, i) => i % 2 === 0), ys = loop.filter((_, i) => i % 2 === 1);
+  const min = (v: readonly number[]) => v.reduce((a, b) => Math.min(a, b)), max = (v: readonly number[]) => v.reduce((a, b) => Math.max(a, b));
+  const box: BBox = { minX: min(xs), minY: min(ys), maxX: max(xs), maxY: max(ys) };
+  const g = gridFor(inflate(box, 2 / zoom), zoom), px = 1 / (zoom * g.cell);
+  const seen = reachable.filter((it) => !isHidden(it));
+  const lines = seen.filter((it) => drawsLine(it) && bboxIntersects(itemBBox(it), g.box));
+  const edges = seen.filter(isPanel).filter((p) => bboxIntersects(itemBBox(p), g.box));
+  const cells = cellsOf(r, g, { lines, others: [], overPanel: false });
+  const mark = (value: number, where: (i: number) => boolean) => { for (let i = 0; i < cells.at.length; i++) if (where(i)) cells.at[i] = value; };
+  if (edges.length) mark(INK, stamp(g, (ctx) => {
+    for (const p of edges) turned(ctx, p, () => { ctx.lineWidth = Math.max(p.width, g.cell * 1.5); ctx.stroke(panelPath(p)); });
+  }));
+  const inside = stamp(g, (ctx) => {
+    ctx.beginPath();
+    for (let i = 0; i < loop.length; i += 2) ctx.lineTo(loop[i], loop[i + 1]);
+    ctx.fill();
+  });
+  mark(BEYOND, (i) => !inside(i));
+
+  const spots = closedSpots(cells, GAPS.filter((gap) => gap <= DOORWAY).map((gap) => gap * px), lineDistance(cells), SPECK * px * px).slice(0, MAX_PARTS);
+  let now = items, work = reachable, problem = EMPTY_LOOP, filled = false;
+  for (const s of spots) {
+    const x = s.at % g.w, y = (s.at - x) / g.w;
+    // A window just around this part is enough to look at, and quick.
+    const margin = (s.gap ? 40 : 6) / zoom, w = (s.x1 - s.x0 + 1) * g.cell + 2 * margin, h = (s.y1 - s.y0 + 1) * g.cell + 2 * margin;
+    const view = { x: g.box.minX + s.x0 * g.cell - margin, y: g.box.minY + s.y0 * g.cell - margin, zoom };
+    const res = fillAt(r, now, work, view, w * zoom, h * zoom, { x: g.box.minX + (x + 0.5) * g.cell, y: g.box.minY + (y + 0.5) * g.cell }, color, false);
+    if ("problem" in res) {
+      if (res.problem !== OPEN) problem = res.problem;
+      continue;
+    }
+    const before = new Set(now), ids = new Set(now.map((it) => it.id));
+    const changed = res.items.filter((it) => !before.has(it));
+    // Part of something larger that goes on outside the loop.
+    if (changed.some((it) => { const b = itemBBox(it); return b.minX < g.box.minX || b.minY < g.box.minY || b.maxX > g.box.maxX || b.maxY > g.box.maxY; })) continue;
+    const mine = new Set(work.map((it) => it.id));
+    now = res.items;
+    work = now.filter((it) => mine.has(it.id) || !ids.has(it.id));
+    filled = true;
+  }
+  return filled ? { items: now } : { problem };
+}
+
 /** Search what is on the screen, then further out when the area goes on beyond it. */
-function lookAround(r: Renderer, scene: Scene, view: View, vw: number, vh: number, tap: Vec) {
+function lookAround(r: Renderer, scene: Scene, view: View, vw: number, vh: number, tap: Vec, further: boolean) {
   const screen = visibleWorldRect(view, vw, vh);
   const margin = 40 / view.zoom;
   // Nothing can close the area beyond the outermost lines.
@@ -267,7 +318,7 @@ function lookAround(r: Renderer, scene: Scene, view: View, vw: number, vh: numbe
   }
   content = inflate(content, margin);
   let best: ReturnType<typeof search> = null, last = "";
-  for (const out of [0, Math.max(vw, vh) / view.zoom]) {
+  for (const out of further ? [0, Math.max(vw, vh) / view.zoom] : [0]) {
     const s = inflate(screen, out);
     const box = {
       minX: Math.max(s.minX, content.minX), minY: Math.max(s.minY, content.minY),

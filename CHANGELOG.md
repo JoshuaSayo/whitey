@@ -9,6 +9,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 - New: Dates in Find. See the dates written on your board, soonest first, and tap one to go there.
 - New: reminders. Tap the bell beside a date and pick a time. Whitey can only remind you while it's open. If it's closed then, you'll see the reminder next time.
 - New: Continue. Select three or more pieces in an even row, and Whitey adds the next one, with its number or color.
+- New: draw a loop around a character with the fill bucket, and every closed part inside is filled at once. Then tap single parts to change their color.
 - Duplicate now repeats your last step. Move a copy where you want it, and the next copy lands the same distance on.
 - The Menu shows up to three commands you use often. It learns this on your device only, and you can make it forget under Preferences.
 

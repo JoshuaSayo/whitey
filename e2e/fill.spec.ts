@@ -215,6 +215,76 @@ test("never covers sticky notes, text or pictures, and fills a drawing made on a
   expect(await pixel(page, 330, 390)).toBe(paper);
 });
 
+/** Drag around a box with the bucket. */
+const around = async (page: Page, x: number, y: number, w: number, h: number) => {
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (const [u, v] of [[x + w, y], [x + w, y + h], [x, y + h], [x, y + 4]]) await page.mouse.move(u, v, { steps: 10 });
+  await page.mouse.up();
+};
+
+test("a loop around a character fills every closed part in it at once, and nothing around it", async ({ page }) => {
+  await open(page, [
+    circle("head", 600, 300, 90), circle("eye", 570, 290, 14), circle("eye2", 630, 290, 14), circle("body", 600, 480, 70, 8),
+    circle("cut", 850, 400, 80), circle("far", 250, 400, 60),
+  ]);
+  await around(page, 480, 190, 340, 390);
+  expect(await items(page)).toHaveLength(10);
+  for (const [x, y] of [[600, 350], [570, 290], [630, 290], [600, 480]]) expect(await pixel(page, x, y)).toBe(RED);
+  for (const [x, y] of [[500, 250], [800, 400], [850, 400], [250, 400], [700, 380]]) expect(await pixel(page, x, y)).toBe("#ffffff");
+  // Then one part in its own color, and all of it again.
+  await color(page, BLUE);
+  await page.mouse.click(570, 290);
+  expect(await pixel(page, 570, 290)).toBe(BLUE);
+  expect(await pixel(page, 630, 290)).toBe(RED);
+  await around(page, 480, 190, 340, 390);
+  expect(await items(page)).toHaveLength(10);
+  for (const [x, y] of [[600, 350], [630, 290], [600, 480]]) expect(await pixel(page, x, y)).toBe(BLUE);
+  await page.keyboard.press("Control+z");
+  expect(await pixel(page, 600, 350)).toBe(RED);
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  expect(await items(page)).toHaveLength(6);
+});
+
+test("a loop with nothing closed all the way inside changes nothing and says so", async ({ page }) => {
+  await open(page, [circle("a", 600, 400, 90)]);
+  await around(page, 560, 360, 80, 80);
+  await says(page, "No closed part");
+  expect(await items(page)).toHaveLength(1);
+});
+
+test("a loop fills shapes, a drawing on a note and in a panel, and colors under locked lines", async ({ page }) => {
+  await open(page, [
+    { id: "panel", type: "shape", kind: "rect", x1: 100, y1: 150, x2: 500, y2: 600, color: "#26262e", width: 3, fill: false, panel: true },
+    circle("inpanel", 250, 350, 60), rect("box", 560, 200, 120, 90), rect("lock", 560, 340, 120, 90, { locked: true }),
+    { id: "n", type: "note", x: 740, y: 200, w: 220, h: 200, text: "", color: "#fff1a6", fontSize: 18 }, circle("onnote", 850, 300, 40),
+  ]);
+  await around(page, 170, 270, 170, 160);
+  expect(await pixel(page, 250, 350)).toBe(RED);
+  expect(await pixel(page, 180, 500)).toBe("#ffffff");
+  await around(page, 530, 175, 460, 280);
+  expect(await pixel(page, 620, 245)).toBe(RED);
+  expect(await pixel(page, 850, 300)).toBe(RED);
+  expect(await pixel(page, 620, 385)).toBe(RED);
+  expect((await items(page)).find((i) => i.id === "lock").paint).toBeUndefined();
+  expect(await pixel(page, 760, 380)).toBe("#fff1a6");
+});
+
+test("a loop around 40 parts is quick", async ({ page }) => {
+  await open(page, Array.from({ length: 40 }, (_, i) => circle("c" + i, 200 + (i % 8) * 100, 200 + Math.floor(i / 8) * 100, 32)));
+  await page.evaluate(() => addEventListener("pointerup", () => {
+    const start = performance.now();
+    setTimeout(() => console.log(`loop took ${Math.round(performance.now() - start)} ms`));
+  }, true));
+  const took = page.waitForEvent("console", (m) => m.text().startsWith("loop took"));
+  await around(page, 140, 140, 830, 540);
+  const text = (await took).text();
+  console.log(text);
+  expect(await items(page)).toHaveLength(80);
+  expect(Number(text.match(/\d+/)![0])).toBeLessThan(5000);
+});
+
 test("an empty board frame is not an area", async ({ page }) => {
   await open(page, [{ ...rect("frame", 200, 200, 500, 350), frame: "Page 1", width: 2 }]);
   await page.mouse.click(450, 400);
@@ -315,5 +385,26 @@ test.describe("on a phone", () => {
     await page.touchscreen.tap(195, 400);
     await expect.poll(async () => (await items(page)).length).toBe(2);
     expect(await pixel(page, 195, 400)).toBe(RED);
+  });
+
+  test("a finger draws a loop to fill every part, and a second finger cancels it", async ({ page }) => {
+    await open(page, [circle("a", 195, 330, 60), circle("b", 195, 480, 60)], undefined, true);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", ...at: [number, number][]) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at.map(([x, y], id) => ({ x, y, id })) });
+    const loop = Array.from({ length: 31 }, (_, i): [number, number] => [195 + 120 * Math.sin(i / 5), 405 - 190 * Math.cos(i / 5)]);
+    await touch("touchStart", loop[0]);
+    for (const p of loop.slice(1, 12)) await touch("touchMove", p);
+    await touch("touchStart", loop[11], [100, 400]);
+    await touch("touchEnd");
+    expect(await items(page)).toHaveLength(2);
+    expect(await page.evaluate(() => window.whitey.editor.live.lasso)).toBeUndefined();
+
+    await page.evaluate(() => { window.whitey.editor.setView({ x: 0, y: 0, zoom: 1 }); });
+    await touch("touchStart", loop[0]);
+    for (const p of loop) await touch("touchMove", p);
+    await touch("touchEnd");
+    await expect.poll(async () => (await items(page)).length).toBe(4);
+    expect(await pixel(page, 195, 480)).toBe(RED);
   });
 });
