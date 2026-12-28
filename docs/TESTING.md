@@ -1,6 +1,18 @@
 # Testing
 
-## Whitey 0.2.27 (draft) · Task board, dates and small helpers · 2026-12-28
+## Whitey 0.3.0 (draft) · Stable build, fixes and checks only · 2026-12-29
+
+- **Boards from every version since 0.2.0, in Chromium on Linux:** each of the 28 versions' own code wrote a board with one item of every kind it knew (33 to 36 of them) plus its templates. All opened, took an edit, saved, reopened, and came back from Back up all boards in a fresh profile, with nothing lost or changed.
+- **The tools together:** 50 random sessions of 40 to 150 steps on one board with ink, shapes, tables, notes, a picture, a GIF and an own font, at a desktop and a phone size. Undoing everything, redoing it, saving and reopening gave the same board each time, without an error. PNG, JPG, PDF and SVG were compared by eye on cream and Night paper.
+- **Long sessions against 0.2.0, in Chromium on Linux without a graphics card,** 1,900 items, 45 seconds each: moving 22 to 25 ms a frame, zooming 17 to 20, drawing 17, the same in both. Script memory stayed at 8 to 9 MB, against 7 to 8.
+- **GIFs and zooming, on Linux with accelerated drawing:** four GIFs and 300 lines stayed between 300 and 405 MB. The 3.9 GB seen on Windows for 0.2.26 didn't appear, so its cause is still open.
+- **Words when typing starts,** at 100, 137, 200 and 300%: Classic, Lora, Inter, JetBrains Mono, small and right-aligned text don't move, Caveat and turned text by less than a pixel. Before, up to 6 pixels. `e2e/quick-edit.spec.ts` compares the pixels. Own handwriting fonts weren't measured, and speech bubbles are unchanged.
+- `src/model/shapes.test.ts` covers crumbs after Cut out, `hand-drawn.test.ts` the shadow of a hand-drawn oval, and `e2e/shapes.spec.ts` the one row of buttons at 1366 pixels.
+- **Updates:** CI installs 0.2.0 and 0.2.27 on Windows and in the Linux Flatpak, opens a real board, updates and compares the files. The pull request shows the results.
+- In the Linux container: typecheck, 1089 unit tests, 690 browser tests, Rust formatting, clippy and 42 Rust tests passed. The website checks passed.
+- **Not tested:** this version as an installed app on a PC or phone, updating on Android, Present in full screen on Windows, a long session on either device, and a real pen or finger.
+
+## Whitey 0.2.27 · Task board, dates and small helpers · 2026-12-28
 
 - `src/model/dates.test.ts` covers the ways to write a date, things that look like dates but aren't, the year of a date without one, and what is left out of Dates. `task-board.test.ts` covers finding the columns, adding cards, growing and boards without columns. `continue-pattern.test.ts` covers gaps, repeating looks, counting numbers and rows without a pattern. `habits.test.ts` covers the menu counts, the usual reminder time and which reminders are due.
 - `e2e/task-board.spec.ts` does this in the app at a desktop and a phone size: the template with and without Hand-drawn, Brain dump from the list to the cards and Undo, Dates and its jump, setting and removing a reminder, one that came due while Whitey was closed, the offer and when it stops, Continue several times, and the commands used often.

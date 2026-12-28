@@ -1244,3 +1244,14 @@ Josh saw this in a video of someone coloring a comic in Clip Studio and asked fo
 - **Only parts all the way inside the loop.** A part the loop cuts through stays as it is, so the paper around a character is never filled. It closes the same openings as a tap, up to 24 pixels. The space between drawings that stand close together stays empty: their lines each go around an area of their own, and none of them makes up most of the edge.
 - **Each part is filled as if it was tapped:** its own shape under the lines, or a new color for a part that has one. So single parts can be recolored afterwards. One Undo takes all of them back. The saved format stays 31.
 - **Not included:** painting only inside one color. Josh may ask for it later.
+
+## D144. Version 0.3.0 is a stable build without new features (2026-12-28)
+
+Josh asked to finish the plan, make a stable build and then stop adding features.
+
+- **Fixes and checks only.** The saved format stays 31.
+- **Updating straight from 0.2.0 is checked too,** next to the version before. People skip versions, and 0.2.0 was the last stable build before this one. Every pull request installs it, opens a real board, updates and compares the files.
+- **Words are typed where the board draws them.** The board places a line by its middle, the browser by the font's own height. The editor moves by the difference, measured for each font. Moving the board's words instead would have shifted text on every saved board.
+- **The shadow of a hand-drawn oval without a color inside follows its line,** because the wobbly line can lie well inside the exact oval. With a color inside, the color already meets the shadow.
+- **Cut out drops pieces thinner than half their line.** They look like dots, not like shapes. The largest piece always stays.
+- **Between 1240 and 1420 pixels wide, the buttons for a selection sit closer together.** Hiding some behind a menu would have moved commands people know.

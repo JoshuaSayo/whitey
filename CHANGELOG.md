@@ -2,6 +2,16 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.3.0
+
+The stable version. It has fixes and checks only, no new features.
+
+- Words in a text box stay where they are when you start typing, also when you're zoomed in.
+- The shadow of a hand-drawn oval meets its line, without a pale gap.
+- Cut out no longer leaves tiny crumbs behind.
+- On a laptop screen, the buttons for a selected shape fit in one row.
+- Boards from every version since 0.2.0 open, save and restore with everything on them.
+
 ## 0.2.27
 
 - New: a Task board template with To do, Doing and Done. Cards are ordinary sticky notes you drag across.
