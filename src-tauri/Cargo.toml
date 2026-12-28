@@ -55,7 +55,7 @@ rten-tensor = "0.28"
 # Find in handwriting: the recognizer built into Windows (Windows Ink).
 [target.'cfg(windows)'.dependencies]
 auto-launch = "0.6.1"
-windows-registry = "0.6"
+windows-registry = "0.101"
 windows = { version = "0.62", features = ["Foundation", "Foundation_Collections", "UI_Input_Inking"] }
 windows-collections = "0.3"
 
