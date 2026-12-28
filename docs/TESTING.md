@@ -1,6 +1,6 @@
 # Testing
 
-## Whitey 0.2.26 (draft) · Study covers, SVG drawings and GIFs · 2026-12-28
+## Whitey 0.2.26 · Study covers, SVG drawings and GIFs · 2026-12-28
 
 - `src/model/covers.test.ts` covers reading damaged covers, and finding the one under a point when the picture is flipped, turned, cropped, locked, hidden, or under ink or a note. `src/model/compatibility.test.ts` has the new fields in format 31.
 - `e2e/pictures.spec.ts` does this in the app: adding, taking off, tapping and covering all at a desktop and a phone size, dragging a covered picture, tapping with the Hand and in Present mode, reopening, and an SVG export without the answers in it. SVG files with sizes in several units, with scripts and outside addresses, with a hundred million repeats, damaged ones and ones that contain themselves. GIFs that play, wait during a pen stroke, stop, stay stopped after reopening, stop off screen, wait when the device asks for less motion, and have one picture.

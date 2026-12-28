@@ -2,6 +2,15 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.2.26
+
+- New: study covers. Select a picture, tap Study and drag over the parts to hide. Then tap a cover to check yourself, and tap again to hide it.
+- New: add SVG drawings. Pick, drop or paste one, and it becomes a sharp picture on your board.
+- New: GIFs play on your board while you can see them. They wait while you draw, and Stop keeps one still.
+- Covers stay closed in PNG, PDF and SVG exports.
+- If your device is set to show less motion, GIFs wait until you tap Play. Exports and previews show their first picture.
+- Boards you save with this version need this version or later. Update your other devices before moving boards to them.
+
 ## 0.2.25
 
 - New: join shapes. Select two or more closed shapes, tap Combine and pick Join to make them one, or Cut out to cut the top ones out of the one below. One Undo brings them back.

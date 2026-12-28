@@ -97,6 +97,12 @@ Choose your device on the [download page](https://whitey-app.vercel.app/#downloa
   <a href="https://whitey-app.vercel.app/#plan"><img src="website/media/plan-excalidraw.jpg" width="720" alt="An Excalidraw drawing opened in Whitey: Mount Fuji, a sun, a train and labeled boxes for a day trip"></a>
 </p>
 
+**Study covers** · Hide the answers in a picture and tap a cover to check yourself. SVG drawings and GIFs work on your board too.
+
+<p align="center">
+  <a href="https://whitey-app.vercel.app/#collect"><img src="website/media/study.jpg" width="720" alt="A drawing of a flower in Whitey with its names hidden by yellow covers. Two covers are open and show the words Petal and Leaf"></a>
+</p>
+
 **Style some words** · Select a few words in a text box and make just those bold, italic, colored or highlighted, even in your own handwriting font.
 
 <p align="center">

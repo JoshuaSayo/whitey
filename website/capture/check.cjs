@@ -226,11 +226,11 @@ const mockDownloads = require("./preview.cjs");
     }
     console.log("All 16 practice guides use the current artwork revision and decode successfully");
     const current = "v" + require("../../package.json").version;
-    const prior = await open({}, "v0.2.24");
+    const prior = await open({}, "v0.2.25");
     await prior.locator("#stable-note").waitFor();
     assert.equal(await prior.locator("#release-note").isVisible(), false);
-    assert.match(await prior.locator("[data-exe]").first().getAttribute("href"), /v0\.2\.24\/.*\.exe$/);
-    assert.match(await prior.locator("[data-flatpak]").getAttribute("href"), /v0\.2\.24\/.*\.flatpak$/);
+    assert.match(await prior.locator("[data-exe]").first().getAttribute("href"), /v0\.2\.25\/.*\.exe$/);
+    assert.match(await prior.locator("[data-flatpak]").getAttribute("href"), /v0\.2\.25\/.*\.flatpak$/);
     await prior.close();
 
     for (const scenario of ["draft", "preview", "different", "empty", "missing hash", "foreign", "offline"]) {
