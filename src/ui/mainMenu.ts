@@ -1,3 +1,5 @@
+import { countCommand, oftenUsed } from "../model/habits";
+import { habits } from "../platform/habits";
 import { ICONS, LOGO, type IconName } from "./icons";
 import { keymap } from "./keymap";
 import type { AppActions } from "./ui";
@@ -161,10 +163,12 @@ export function buildMainMenu(menu: HTMLElement, a: AppActions, options: MenuOpt
     return button;
   }
 
+  const buried = categories.flatMap((group) => group.commands);
   function command(item: Command): HTMLButtonElement {
     const key = item.key ? keymap.label(item.key) : "";
     const button = row(ICONS[item.icon], item.label, () => {
       options.close();
+      if (buried.includes(item)) habits.change((h) => countCommand(h, item.label));
       item.run();
     }, item.count ? undefined : key);
     if (item.id) button.dataset.menu = item.id;
@@ -198,6 +202,18 @@ export function buildMainMenu(menu: HTMLElement, a: AppActions, options: MenuOpt
     aids.className = "command-aids";
     aids.append(...drawing.slice(1).map(command));
     home.append(draw, aids);
+  }
+  // Only an extra row: the menu itself keeps its order, so nothing she knows moves.
+  const often = oftenUsed(habits.load(), buried.map((c) => c.label));
+  if (often.length) {
+    const row = document.createElement("div");
+    row.className = "command-often";
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "You use often");
+    const title = document.createElement("p");
+    title.textContent = "You use often";
+    row.append(title, ...often.map((label) => command(buried.find((c) => c.label === label)!)));
+    home.append(row);
   }
   const groups = document.createElement("div");
   groups.className = "command-groups";

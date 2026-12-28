@@ -384,8 +384,12 @@ export class BrowserPlatform implements Platform {
     return localStorage.getItem(FAKE_UPDATE) !== null || (this.mobile && androidBridge() !== null);
   }
   async notifyUpdate(version: string) {
-    const title = `Whitey ${version} is ready`;
-    const body = "Open Whitey to see what's new. Update now or later, it's up to you.";
+    this.recordNotification(`Whitey ${version} is ready`, "Open Whitey to see what's new. Update now or later, it's up to you.");
+  }
+  async notifyReminder() {
+    this.recordNotification("A reminder from your board", "Open Whitey to see it.");
+  }
+  private recordNotification(title: string, body: string) {
     // Recorded for UI tests; a plain browser tab does not show system notifications here.
     const w = window as unknown as { whiteyNotifications?: { title: string; body: string }[] };
     (w.whiteyNotifications ??= []).push({ title, body });

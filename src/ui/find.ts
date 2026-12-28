@@ -13,9 +13,14 @@ import type { InkIndex } from "../editor/ink-index";
 import { noteLayout } from "../render/renderer";
 import "./unchecked.css";
 import { findMatches, stepMatch, uncheckedMatches, type FindMatch, type UncheckedMatch } from "../model/find";
+import { boardDates, startOfDay, type DateMatch } from "../model/dates";
 import { inflate } from "../model/geometry";
+import { normalizeForFind } from "../model/find";
+import { reminderFor, type Reminder } from "../model/reminders";
 import type { BBox, Item, View } from "../model/types";
+import { DAY_FIRST, momentName, whenIs } from "./date-words";
 import { ICONS } from "./icons";
+import type { Reminders } from "./reminders";
 
 /** Text smaller than this on screen is zoomed in on so it can be read. */
 const READABLE_PX = 15;
@@ -69,7 +74,9 @@ export class FindBar {
   private readonly list = document.createElement("div");
   private readonly back = document.createElement("button");
   private readonly measure = document.createElement("canvas").getContext("2d")!;
+  private readonly dateFilter: HTMLButtonElement;
   private tasks: UncheckedMatch[] | null = null;
+  private dates: DateMatch[] | null = null;
   private previousTool?: Tool;
   private previousView?: View;
   private matches: FindMatch[] = [];
@@ -84,7 +91,8 @@ export class FindBar {
     private readonly editor: Editor,
     private readonly layer: HTMLElement,
     private readonly hooks: FindHooks,
-    private readonly ink: InkIndex | null = null,
+    private readonly ink: InkIndex | null,
+    private readonly reminders: Reminders,
   ) {
     this.bar = document.createElement("div");
     this.bar.id = "find-bar";
@@ -112,13 +120,18 @@ export class FindBar {
     this.prevBtn = mk("up", "Previous match", "Shift+Enter", () => this.step(-1));
     this.nextBtn = mk("down", "Next match", "Enter", () => this.step(1));
     const close = mk("close", "Close find", "Esc", () => this.close(), "find-close");
-    this.filter = document.createElement("button");
-    this.filter.type = "button";
-    this.filter.className = "btn find-unchecked";
-    this.filter.textContent = "Unchecked";
-    this.filter.setAttribute("aria-pressed", "false");
-    this.filter.addEventListener("pointerdown", e => e.preventDefault());
-    this.filter.addEventListener("click", () => this.setUnchecked(this.panel.hidden));
+    const mkList = (label: string, on: () => void) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn find-unchecked";
+      b.textContent = label;
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("pointerdown", e => e.preventDefault());
+      b.addEventListener("click", on);
+      return b;
+    };
+    this.filter = mkList("Unchecked", () => this.setList(this.listed === "unchecked" ? null : "unchecked"));
+    this.dateFilter = mkList("Dates", () => this.setList(this.listed === "dates" ? null : "dates"));
     this.panel.className = "find-tasks";
     this.panel.hidden = true;
     const header = document.createElement("header");
@@ -136,11 +149,14 @@ export class FindBar {
     scope.textContent = "Open boards";
     scope.title = "Find across open boards";
     scope.onclick = () => {
-      const query = this.field.value, tasks = !this.panel.hidden;
+      const query = this.field.value, tasks = this.listed === "unchecked";
       this.close();
       this.hooks.openBoards(query, tasks);
     };
-    this.bar.append(this.filter, scope, this.prevBtn, this.nextBtn, close, this.panel);
+    const lists = document.createElement("div");
+    lists.className = "find-lists";
+    lists.append(this.filter, this.dateFilter, scope);
+    this.bar.append(lists, this.prevBtn, this.nextBtn, close, this.panel);
     this.hint = document.createElement("div");
     this.hint.className = "find-hint";
     this.hint.hidden = true;
@@ -153,7 +169,7 @@ export class FindBar {
 
     this.field.addEventListener("input", () => {
       this.refresh();
-      if (this.tasks) return; // Filter the list without moving the board until she chooses a line.
+      if (this.listed) return; // Filter the list without moving the board until she chooses a line.
       // Glide once she pauses, not on every letter.
       if (this.typeTimer) clearTimeout(this.typeTimer);
       this.typeTimer = setTimeout(() => this.show(this.firstFromHere()), 260);
@@ -186,7 +202,7 @@ export class FindBar {
     });
     editor.onChange((kinds) => {
       if (this.bar.hidden) return;
-      if (kinds.has("load") && this.tasks) return this.close();
+      if (kinds.has("load") && this.listed) return this.close();
       if (kinds.has("tool") && this.editor.tool !== "hand") this.previousTool = undefined;
       if (kinds.has("items")) this.refresh();
       if (kinds.has("view") || kinds.has("items")) this.placePing();
@@ -210,10 +226,11 @@ export class FindBar {
       });
     });
     document.getElementById("stage")!.addEventListener("pointerdown", () => {
-      if (this.tasks) this.field.blur(); // Hand Undo back to the board when checking a box.
+      if (this.listed) this.field.blur(); // Hand Undo back to the board when checking a box.
     });
     ink?.onChange(() => {
       if (this.bar.hidden || this.tasks) return;
+      if (this.dates) return this.refresh();
       // New handwriting was read: if she was waiting on "No matches", jump to the first one.
       const hadNone = this.matches.length === 0;
       this.refresh();
@@ -223,6 +240,16 @@ export class FindBar {
 
   get open(): boolean {
     return !this.bar.hidden;
+  }
+
+  /** Which list is under the bar instead of matches for the words. */
+  private get listed(): "unchecked" | "dates" | null {
+    return this.panel.hidden ? null : this.dateFilter.getAttribute("aria-pressed") === "true" ? "dates" : "unchecked";
+  }
+
+  /** A reminder was set, changed or removed. */
+  remindersChanged(): void {
+    if (this.open && this.dates) this.refresh();
   }
 
   /** Open the bar (or, if it is open, select what she typed), and focus the field. */
@@ -240,7 +267,7 @@ export class FindBar {
   close(): void {
     if (!this.open) return;
     this.bar.hidden = true;
-    if (this.tasks) this.setUnchecked(false);
+    if (this.listed) this.setList(null);
     this.hint.hidden = true;
     this.current = null;
     this.matches = [];
@@ -264,23 +291,24 @@ export class FindBar {
     this.hint.style.top = `${top + this.bar.offsetHeight + 10}px`;
   }
 
-  private setUnchecked(on: boolean): void {
+  private setList(kind: "unchecked" | "dates" | null): void {
     if (this.typeTimer) clearTimeout(this.typeTimer);
     this.typeTimer = null;
     this.current = null;
     this.removePing();
-    this.filter.setAttribute("aria-pressed", String(on));
-    this.panel.hidden = !on;
-    this.field.placeholder = on ? "Filter unchecked lines" : "Find words on the board";
-    this.field.setAttribute("aria-label", on ? "Filter unchecked lines" : "Find words in notes, text boxes and handwriting");
-    if (on) {
-      this.hint.hidden = true;
-    } else {
-      this.restoreTool();
+    this.filter.setAttribute("aria-pressed", String(kind === "unchecked"));
+    this.dateFilter.setAttribute("aria-pressed", String(kind === "dates"));
+    this.panel.hidden = !kind;
+    this.panel.classList.toggle("find-dates", kind === "dates");
+    this.field.placeholder = kind ? (kind === "dates" ? "Filter dates" : "Filter unchecked lines") : "Find words on the board";
+    this.field.setAttribute("aria-label", kind ? this.field.placeholder : "Find words in notes, text boxes and handwriting");
+    this.hint.hidden = true;
+    if (kind !== "unchecked") this.restoreTool();
+    if (!kind) {
       this.back.hidden = true;
       this.previousView = undefined;
       this.list.replaceChildren();
-      this.tasks = null;
+      this.tasks = this.dates = null;
     }
     if (this.open) this.refresh();
   }
@@ -317,6 +345,80 @@ export class FindBar {
     this.list.replaceChildren(rows);
     this.list.hidden = !tasks.length;
     this.markTask();
+  }
+
+  private showDates(dates: DateMatch[]): void {
+    const today = startOfDay(Date.now()), all = this.reminders.all(), board = this.reminders.board();
+    const listed = new Set<Reminder>();
+    const rows = document.createDocumentFragment();
+    let group: HTMLElement | undefined, title = "";
+    const row = (heading: string, words: string, when: string, go: () => void, bell?: { on: boolean; label: string; run: () => void }) => {
+      if (!group || title !== heading) {
+        group = document.createElement("section");
+        const h = document.createElement("h3");
+        h.textContent = title = heading;
+        group.append(h);
+        rows.append(group);
+      }
+      const line = document.createElement("div");
+      line.className = "find-date";
+      const visit = document.createElement("button");
+      visit.type = "button";
+      visit.className = "find-date-line";
+      visit.innerHTML = "<span></span><small></small>";
+      visit.querySelector("span")!.textContent = words;
+      visit.querySelector("small")!.textContent = when;
+      visit.addEventListener("click", go);
+      line.append(visit);
+      if (bell) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "find-bell";
+        b.innerHTML = ICONS.bell;
+        b.setAttribute("aria-pressed", String(bell.on));
+        b.setAttribute("aria-label", `${bell.label}: ${words}`);
+        b.title = bell.label;
+        b.addEventListener("click", bell.run);
+        line.append(b);
+      }
+      group.append(line);
+    };
+    for (const m of dates) {
+      const reminder = reminderFor(all, board, m);
+      if (reminder) listed.add(reminder);
+      const heading = m.day < today ? "Passed" : m.day.getTime() === today.getTime() ? "Today" : "Coming up";
+      row(heading, m.snippet, whenIs(m.day, m.minutes), () => { this.field.blur(); this.show(m.id); }, {
+        on: !!reminder,
+        label: reminder ? `Reminder ${momentName(reminder.at)}` : "Remind me",
+        run: () => this.reminders.edit(m),
+      });
+    }
+    // The line was changed or is on another board, but its reminder still comes.
+    const q = normalizeForFind(this.field.value).trim();
+    const others = all.filter((r) => !listed.has(r) && normalizeForFind(r.text).includes(q)).sort((a, b) => a.at - b.at);
+    for (const r of others) {
+      row("Other reminders", r.text, [momentName(r.at), r.board === board ? "" : this.reminders.boardName(r.board)].filter(Boolean).join(" · "), () => this.reminders.visit(r), {
+        on: true, label: "Change reminder", run: () => this.reminders.change(r),
+      });
+    }
+    const scroll = this.list.scrollTop;
+    this.list.replaceChildren(rows);
+    this.list.scrollTop = scroll;
+    this.list.hidden = !dates.length && !others.length;
+    this.markDate();
+  }
+
+  private markDate(): void {
+    if (!this.dates) return;
+    this.list.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    const row = this.list.querySelectorAll(".find-date-line")[this.dates.findIndex((m) => m.id === this.current)];
+    if (this.current && row) {
+      row.setAttribute("aria-current", "true");
+      row.scrollIntoView({ block: "nearest" });
+    }
+    const reading = this.ink?.state === "reading" ? " Still reading your handwriting." : "";
+    this.tip.textContent = (this.dates.length ? "Tap a line to go there, or the bell for a reminder."
+      : this.field.value.trim() ? "No dates match." : "No dates yet. Write one like Jan 5 or 2027-01-05.") + reading;
   }
 
   private markTask(): void {
@@ -372,13 +474,15 @@ export class FindBar {
     this.updateCount();
     this.markMatches();
     this.markTask();
+    this.markDate();
   }
 
   private refresh(): void {
     const q = this.field.value;
     const old = this.tasks?.find(m => m.id === this.current);
-    this.tasks = this.panel.hidden ? null : uncheckedMatches(this.editor.items, q, n => noteLayout(this.measure, n));
-    this.matches = this.tasks ?? findMatches(this.editor.items, q, this.ink?.readings() ?? []);
+    this.tasks = this.listed !== "unchecked" ? null : uncheckedMatches(this.editor.items, q, n => noteLayout(this.measure, n));
+    this.dates = this.listed !== "dates" ? null : boardDates(this.editor.items, q, this.ink?.readings() ?? [], new Date(), DAY_FIRST);
+    this.matches = this.tasks ?? this.dates ?? findMatches(this.editor.items, q, this.ink?.readings() ?? []);
     if (old && this.tasks?.find(m => m.id === old.id)?.note.text !== old.note.text) this.current = null;
     if (this.current && !this.matches.some((m) => m.id === this.current)) this.current = null;
     const searching = q.trim().length > 0;
@@ -387,6 +491,7 @@ export class FindBar {
     this.updateCount();
     this.markMatches();
     if (this.tasks) this.showTasks(this.tasks);
+    else if (this.dates) this.showDates(this.dates);
     else this.updateHint(searching);
     if (!this.current) this.removePing();
   }
@@ -398,6 +503,12 @@ export class FindBar {
       const ids = [...new Set(this.tasks.map(m => m.note.id))];
       const active = this.tasks.find(m => m.id === this.current);
       this.editor.setFound({ groups: ids.map(id => [id]), current: active ? ids.indexOf(active.note.id) : -1 });
+      return;
+    }
+    if (this.dates) {
+      const groups = new Map(this.dates.map((m) => [m.item, m.ids]));
+      const active = this.dates.find((m) => m.id === this.current);
+      this.editor.setFound({ groups: [...groups.values()], current: active ? [...groups.keys()].indexOf(active.item) : -1 });
       return;
     }
     const current = this.matches.findIndex((m) => m.id === this.current);
@@ -484,7 +595,7 @@ export class FindBar {
 
   private updateCount(): void {
     const n = this.matches.length;
-    if (!this.tasks && !this.field.value.trim()) this.count.textContent = "";
+    if (!this.listed && !this.field.value.trim()) this.count.textContent = "";
     else if (n === 0) this.count.textContent = "No matches";
     else {
       const i = this.matches.findIndex((m) => m.id === this.current);
@@ -514,13 +625,18 @@ export class FindBar {
     this.markMatches();
     this.removePing();
     if (task) return this.visitTask(task);
+    if (this.dates) {
+      this.previousView ??= this.editor.view;
+      this.back.hidden = false;
+      this.markDate();
+    }
     this.aimAtMatch(m, 560);
   }
 
   private aimAtMatch(m: FindMatch, duration: number): void {
     const ed = this.editor;
     const last = this.hint.hidden ? this.bar : this.hint;
-    const top = last.offsetTop + last.offsetHeight;
+    const top = last.offsetTop + last.offsetHeight + (this.panel.hidden ? 0 : this.panel.offsetHeight + 6);
     const { bottom } = this.hooks.insets();
     const target = viewForMatch(m.bbox, matchLetterSize(m, ed.items), ed.view, ed.viewportW, ed.viewportH, { top, bottom });
     if (target) ed.glideTo(target, duration, () => this.startPing());

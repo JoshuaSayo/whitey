@@ -97,6 +97,10 @@
   color: var(--menu-accent);
 }
 .command-aids .menu-item svg { width: 20px; height: 20px; }
+.command-often { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-bottom: 4px; }
+.command-often p { grid-column: 1 / -1; margin: 6px 8px 0; font-size: 12.5px; font-weight: 600; color: var(--menu-muted); }
+.main-menu .command-often .menu-item { flex-direction: column; gap: 3px; padding: 6px 2px; font-size: 12.5px; line-height: 1.2; text-align: center; justify-content: flex-start; white-space: normal; }
+.command-often :is(kbd, .menu-count) { display: none; }
 .command-groups { border-top: 1px solid var(--line); padding-top: 4px; }
 .main-menu .menu-item.command-back {
   border-radius: 0;
@@ -135,7 +139,7 @@
   .command-home { display: grid; grid-template-columns: 1.12fr 1fr; column-gap: 12px; }
   .command-home > :not(.command-groups) { grid-column: 1; }
   .command-groups {
-    grid-area: 1 / 2 / 4 / 3;
+    grid-area: 1 / 2 / 5 / 3;
     border: 0;
     border-left: 1px solid var(--line);
     padding: 0 0 0 8px;

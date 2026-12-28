@@ -416,7 +416,7 @@ function general(pane: HTMLElement, hooks: PrefsHooks, reopen: (id: PrefsSection
 function learnedCard(hooks: PrefsHooks): HTMLElement {
   const card = el("div", "pref-card");
   card.dataset.prefCard = "learned";
-  const hint = el("div", "pref-hint", "Whitey remembers words you correct in Make it text and Ideas to sticky notes, and how you write numbers in tables and sums. This stays on this device, not in your boards or backups.");
+  const hint = el("div", "pref-hint", "Whitey remembers words you correct in Make it text and Ideas to sticky notes, how you write numbers in tables and sums, the menu commands you use often and when you like to be reminded. This stays on this device, not in your boards or backups.");
   const status = el("div", "pref-hint");
   status.setAttribute("role", "status");
   const forget = twoTap("Forget what it learned", "Sure? Tap again to forget", "trash", () => {
@@ -428,7 +428,7 @@ function learnedCard(hooks: PrefsHooks): HTMLElement {
     status.textContent = forget.hidden ? empty : "";
   };
   paint("Nothing learned yet.");
-  card.append(el("div", "pref-label", "Your handwriting"), hint, status, forget);
+  card.append(el("div", "pref-label", "What Whitey learned"), hint, status, forget);
   return card;
 }
 

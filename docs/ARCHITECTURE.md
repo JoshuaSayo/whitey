@@ -63,6 +63,11 @@ src/                      web layer (runs in WebView2)
     board-frames.ts       non-clipping named sections, membership, slide fits and same-board destinations
     tidy.ts               layout of movable units with group, panel and map constraints
     ideas.ts              reviewed lines and sticky note creation
+    task-board.ts         To do / Doing / Done: making the columns, finding them by title, adding cards (D142)
+    dates.ts              dates in words, and every date on a board, soonest first (D142)
+    reminders.ts          reminders: which are due, the time to suggest (D142)
+    habits.ts             what is counted: menu commands, the usual reminder time, offers let pass (D142)
+    continue-pattern.ts   the next piece of an even row (D142)
     practice-copy.ts      isolated reference and learner stroke transforms
     routing.ts            spatial index, connector detours and label clearance
     spots.ts              Spots (saved places): names, view for a spot, reorder, which spot is on screen
@@ -84,7 +89,7 @@ src/                      web layer (runs in WebView2)
     tabs.ts               boards in tabs: the tab list (tabs.json), board ids, add/close/reopen/rename/move, rebuilding a lost list
     tab-groups.ts         tab groups: a folder's open tabs kept together, moving tabs past groups, group colors (D124)
     directory.ts          the Boards list: every board by folder, stars, put away, folder names (D115)
-    templates.ts          New board templates (story planner, webtoon episode, character sheet, mood board, timeline, fic planner in archive style)
+    templates.ts          New board templates (story planner, webtoon episode, character sheet, mood board, timeline, task board, fic planner in archive style)
     changelog.ts          Menu > Release notes: reads the CHANGELOG.md bundled with the app into versions and bullets
     fonts.ts              fonts for text boxes: Whitey's five, her font files (names, checks, the font's own name), CSS font stacks
     links.ts              web links: clean http(s) addresses, site names and kinds, oEmbed addresses, reading a page's title and preview picture, link card sizes
@@ -110,7 +115,8 @@ src/                      web layer (runs in WebView2)
                           ink-text.ts (review handwriting, alternatives and map destination),
                           tour.ts (first-run tour), manual.ts (Help guide), layers.ts (Layers panel, virtualized list),
                           clipboard.ts (Ctrl+C/X/V, drag-and-drop, the Picture tool's file picker),
-                          find.ts (Ctrl+F bar, camera glide, found ring), export.ts (Export dialog),
+                          find.ts (Ctrl+F bar, camera glide, found ring, Dates list), brain-dump.ts, date-words.ts,
+                          reminders.ts (the bell, the offer, what shows when one is due), export.ts (Export dialog),
                           preview.ts (board pictures for backups, Recent boards, export)
                           minimap.ts (overview and Spot navigation), replay.ts and replay-export.ts (review and encoding)
                           quick-menu.ts and pen-settings.ts (radial shortcuts and test pad)
@@ -128,6 +134,7 @@ src/                      web layer (runs in WebView2)
     platform.ts           interface
     tauri.ts              desktop and Android implementation (IPC to Rust, plugins; Android uses the fs plugin for picked files)
     android-update.ts     Android updates: release feed, version check, APK download and installer via window.WhiteyAndroid
+    habits.ts             habits and reminders in localStorage, on this device only (D142)
     browser.ts            localStorage stand-in for development and UI tests
   app.ts                  wires everything; tabs (switching, new board, closing), load/recovery per board, pin, updates
 src-tauri/                desktop shell (Rust)

@@ -42,7 +42,7 @@ export function reviewedIdeas(lines: readonly IdeaLine[]) {
 }
 
 /** Put the whole batch in the first clear space below the target. */
-function clearTop(board: readonly Item[], x: number, y: number, w: number, h: number, gap: number): number {
+export function clearTop(board: readonly Item[], x: number, y: number, w: number, h: number, gap: number): number {
   const obstacles = board.filter(i => !isHidden(i)).map(itemBBox)
     .filter(b => b.maxX + gap > x && b.minX < x + w + gap && b.maxY + gap > y)
     .sort((a, b) => a.minY - b.minY);

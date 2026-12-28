@@ -41,6 +41,7 @@ import type { HistoryEntry } from "../model/history";
 import { shiftItems } from "../model/shift";
 import { combinable, type CombineHow } from "../model/combine";
 import { canRound, roundOf } from "../model/outline-shape";
+import { nextInPattern } from "../model/continue-pattern";
 import { openRepeat } from "./repeat";
 import { copyStyle, hasStyle, pasteStyle, type StyleClip } from "../model/style";
 import { forgetUndo, TextEditor } from "./text-editor";
@@ -97,6 +98,9 @@ export interface AppActions {
   insertPdf(): void;
   insertPicture(): void;
   ideas(): void;
+  brainDump(): void;
+  /** She finished typing in this note or text box, which said `before`. */
+  wrote(id: string, before: string): void;
   presentFrames(id: string): void;
   focusFrame(id: string): void;
   practiceCopy(): void;
@@ -970,6 +974,7 @@ export class WhiteyUI {
           this.tile("handDrawn", ed.sketchy ? "Hand-drawn: on" : "Hand-drawn: off", () => this.toggleSketchy()),
           ...(ed.focusFrameId ? [] : [this.tile("tidy", "Make Room", () => this.makeRoom())]),
           this.tile("inkText", "Ideas to sticky notes", () => this.actions.ideas()),
+          this.tile("brainDump", "Brain dump", () => this.actions.brainDump()),
           this.tile("mindMap", "Mind map", () => this.maps.start(this.screenCenter())),
         ),
       );
@@ -1511,6 +1516,7 @@ export class WhiteyUI {
       }
       if (!ed.focusFrameId) p.append(this.menuItem("tidy", "Make Room", null, () => this.makeRoom()));
       p.append(this.menuItem("inkText", "Ideas to sticky notes", null, () => this.actions.ideas()));
+      p.append(this.menuItem("brainDump", "Brain dump", null, () => this.actions.brainDump()));
       p.append(this.menuItem("mindMap", "Mind map", null, () => this.maps.start(this.screenCenter())));
       p.append(this.menuItem("table", "Table", null, () => this.tables.add(this.screenCenter())));
       p.append(this.menuItem("equation", "Equation", null, () => this.equations.add(this.screenCenter())));
@@ -2601,6 +2607,13 @@ export class WhiteyUI {
       const repeat = labeledButton("repeat", "Repeat", null, () => openRepeat(this, ed, this.renderer));
       repeat.dataset.tip = "Fill an area with copies of this";
       bar.append(repeat);
+      if (sel.length > 2 && nextInPattern(ed.items, ed.selection)) {
+        const next = labeledButton("continuePattern", "Continue", null, () => {
+          if (!ed.continuePattern()) this.toast("This row has no pattern to continue any more.");
+        });
+        next.dataset.tip = "Add the next one in this row";
+        bar.append(next);
+      }
     }
     bar.append(sep(), button("trash", "Delete", "Delete", () => ed.deleteSelection()));
     bar.classList.toggle("as-dock", asDock);
@@ -3179,6 +3192,12 @@ export class WhiteyUI {
   commitNoteEdit(): void {
     const id = this.editingId;
     if (!id) return;
+    const written = this.editor.items.find((i) => i.id === id);
+    this.finishNoteEdit(id);
+    if (written?.type === "note" || written?.type === "text") this.actions.wrote(id, written.text);
+  }
+
+  private finishNoteEdit(id: string): void {
     const box = this.typingText && this.editor.items.find((i) => i.id === id);
     const written = box && box.type === "text" ? this.textEditor.apply(box) : null;
     const text = written ? written.text : this.noteEditor.value;

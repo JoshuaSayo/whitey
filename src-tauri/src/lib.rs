@@ -54,16 +54,17 @@ struct Config {
     settings_path: PathBuf,
 }
 
-/// Only the update notice needs a toast. Keep free-form messages out of the webview API.
+/// Update and reminder notices need a toast. Their words are fixed here, which keeps
+/// free-form messages out of the webview API.
 #[cfg(any(windows, target_os = "macos"))]
-#[tauri::command]
-async fn notify_update(app: tauri::AppHandle, version: semver::Version) -> Result<(), String> {
+async fn show_notice(
+    app: tauri::AppHandle,
+    title: String,
+    body: &'static str,
+) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut notice = notify_rust::Notification::new();
-        notice
-            .summary(&format!("Whitey {version} is ready"))
-            .body("Open Whitey to see what's new. Update now or later, it's up to you.")
-            .auto_icon();
+        notice.summary(&title).body(body).auto_icon();
         #[cfg(windows)]
         if !tauri::is_dev() {
             notice.app_id(&app.config().identifier);
@@ -78,6 +79,28 @@ async fn notify_update(app: tauri::AppHandle, version: semver::Version) -> Resul
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[cfg(any(windows, target_os = "macos"))]
+#[tauri::command]
+async fn notify_update(app: tauri::AppHandle, version: semver::Version) -> Result<(), String> {
+    show_notice(
+        app,
+        format!("Whitey {version} is ready"),
+        "Open Whitey to see what's new. Update now or later, it's up to you.",
+    )
+    .await
+}
+
+#[cfg(any(windows, target_os = "macos"))]
+#[tauri::command]
+async fn notify_reminder(app: tauri::AppHandle) -> Result<(), String> {
+    show_notice(
+        app,
+        "A reminder from your board".into(),
+        "Open Whitey to see it.",
+    )
+    .await
 }
 
 #[tauri::command]
@@ -702,6 +725,8 @@ pub fn run() {
             board_files::board_files,
             #[cfg(any(windows, target_os = "macos"))]
             notify_update,
+            #[cfg(any(windows, target_os = "macos"))]
+            notify_reminder,
             #[cfg(desktop)]
             set_autostart,
             #[cfg(desktop)]

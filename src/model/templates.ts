@@ -7,9 +7,10 @@ import { resolvePanels } from "./masks";
 // Pure: no DOM. Text sizes are a close guess here; the app fits them on arrival.
 
 import { newId } from "./ids";
+import { COLUMN, taskColumns } from "./task-board";
 import { DEFAULT_LOOK, type BBox, type BoardLook, type Item, type NoteItem, type ShapeItem, type Spot, type TextItem } from "./types";
 
-export type TemplateId = "blank" | "story" | "webtoon" | "character" | "mood" | "timeline" | "fic";
+export type TemplateId = "blank" | "story" | "webtoon" | "character" | "mood" | "timeline" | "tasks" | "fic";
 
 export interface BoardTemplate {
   id: TemplateId;
@@ -32,6 +33,7 @@ export interface TemplateBoard {
 export const TEMPLATES: readonly BoardTemplate[] = [
   { id: "blank", name: "Blank board", blurb: "Plain dotted paper, nothing on it.", tabName: "Board" },
   { id: "story", name: "Story planner", blurb: "Characters, world, plot and chapters in four columns.", tabName: "Story plan" },
+  { id: "tasks", name: "Task board", blurb: "To do, Doing and Done. Drag sticky notes across as you go.", tabName: "Tasks" },
   { id: "webtoon", name: "Webtoon episode", blurb: "An 800-wide manhwa strip with staggered panels and a tall reveal.", tabName: "Episode" },
   { id: "character", name: "Character sheet", blurb: "Full body, six expressions and notes about them.", tabName: "Character" },
   { id: "mood", name: "Mood board", blurb: "Spaces for pictures, colors and feelings.", tabName: "Mood board" },
@@ -121,6 +123,22 @@ function story(): TemplateBoard {
     spots.push(spot(c.title, x + 150, 40, 1));
   });
   return { items, look: { ...DEFAULT_LOOK }, spots, focus: bboxOf(items) };
+}
+
+function tasks(hand: boolean): TemplateBoard {
+  const x = -480, y = -280;
+  const items = taskColumns(x, y, hand);
+  const cards: [number, string, string][] = [
+    [0, "Drag a card to the next column", LEMON],
+    [0, "Add many at once: + Add or Shapes, then Brain dump", LEMON],
+    [1, "What you're working on now", PEACH],
+    [2, "Finished!", MINT],
+  ];
+  cards.forEach(([col, words, color], i) => {
+    const row = cards.slice(0, i).filter(([c]) => c === col).length;
+    items.push(note(x + col * COLUMN.step + 20, y + 76 + row * 114, 260, 100, words, color));
+  });
+  return { items, look: { ...DEFAULT_LOOK }, spots: [], focus: bboxOf(items) };
 }
 
 function webtoon(): TemplateBoard {
@@ -378,11 +396,13 @@ function fic(): TemplateBoard {
   return { items, look: { pattern: "plain", paper: "white" }, spots, focus: { minX: L - 20, minY: -920, maxX: R + 20, maxY: top + 24 + tags.length * ROW + 130 } };
 }
 
-/** A fresh board from a template (new ids every time). */
-export function buildTemplate(id: TemplateId): TemplateBoard {
+/** A fresh board from a template (new ids every time). `hand`: new shapes are hand-drawn. */
+export function buildTemplate(id: TemplateId, hand = false): TemplateBoard {
   switch (id) {
     case "story":
       return story();
+    case "tasks":
+      return tasks(hand);
     case "webtoon":
       return webtoon();
     case "character":

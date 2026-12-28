@@ -1,5 +1,13 @@
 # Testing
 
+## Whitey 0.2.27 (draft) · Task board, dates and small helpers · 2026-12-28
+
+- `src/model/dates.test.ts` covers the ways to write a date, things that look like dates but aren't, the year of a date without one, and what is left out of Dates. `task-board.test.ts` covers finding the columns, adding cards, growing and boards without columns. `continue-pattern.test.ts` covers gaps, repeating looks, counting numbers and rows without a pattern. `habits.test.ts` covers the menu counts, the usual reminder time and which reminders are due.
+- `e2e/task-board.spec.ts` does this in the app at a desktop and a phone size: the template with and without Hand-drawn, Brain dump from the list to the cards and Undo, Dates and its jump, setting and removing a reminder, one that came due while Whitey was closed, the offer and when it stops, Continue several times, and the commands used often.
+- **By eye in Chromium on Linux:** all windows at 1280 × 800 in light and dark, and at 390 × 780.
+- In the Linux container: typecheck, 1083 unit tests, Rust formatting, clippy and 42 Rust tests passed. Of 668 browser tests, 667 passed in the full run. The other counted the templates, still expected seven, and passed after that number was updated. The website checks passed.
+- **Not tested:** the installed app on Windows, Android and Linux, the Windows notice for a reminder (it isn't even compiled in the Linux container, CI does that), and a real pen or finger.
+
 ## Whitey 0.2.26 · Study covers, SVG drawings and GIFs · 2026-12-28
 
 - `src/model/covers.test.ts` covers reading damaged covers, and finding the one under a point when the picture is flipped, turned, cropped, locked, hidden, or under ink or a note. `src/model/compatibility.test.ts` has the new fields in format 31.

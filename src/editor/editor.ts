@@ -1,5 +1,6 @@
 import { canLabel } from "../model/shape-label";
 import { combineShapes, type CombineHow } from "../model/combine";
+import { nextInPattern } from "../model/continue-pattern";
 import { canRound, canShade } from "../model/outline-shape";
 import { canSketch, withSketch } from "../model/sketch";
 import type { CellAt } from "../model/table";
@@ -642,10 +643,31 @@ export class Editor {
     this.commit(sendToBack(this.items, this.selection), "Send to back");
   }
 
+  /** The last Duplicate: the copies, and where the original was. */
+  private lastCopy?: { ids: ReadonlySet<string>; from: BBox };
+
+  /** Copies the selection. A copy that was moved and is duplicated again repeats that move. */
   duplicateSelection(): void {
-    const off = 24 / this.view.zoom;
-    const r = duplicateItems(this.items, frameMembers(this.items, this.selection), off);
-    this.commit(r.items, "Duplicate", r.items.slice(this.items.length).filter(isPickable).map(i => i.id));
+    const from = itemsBBox(this.selectedItems()), last = this.lastCopy;
+    let dx = 24 / this.view.zoom, dy = dx;
+    if (last && last.ids.size === this.selection.size && [...last.ids].every((id) => this.selection.has(id))) {
+      const same = (a: number, b: number) => Math.abs(a - b) < 0.05;
+      const x = from.minX - last.from.minX, y = from.minY - last.from.minY;
+      // Only when it was moved, not turned or made larger, and not put back on the original.
+      if (same(from.maxX - last.from.maxX, x) && same(from.maxY - last.from.maxY, y) && Math.hypot(x, y) * this.view.zoom > 4) [dx, dy] = [x, y];
+    }
+    const r = duplicateItems(this.items, frameMembers(this.items, this.selection), dx, dy);
+    const copies = r.items.slice(this.items.length).filter(isPickable).map(i => i.id);
+    this.lastCopy = { ids: new Set(copies), from };
+    this.commit(r.items, "Duplicate", copies);
+  }
+
+  /** Adds the next piece of a row and keeps the whole row selected, so it can go on. */
+  continuePattern(): boolean {
+    const next = nextInPattern(this.items, this.selection);
+    if (!next) return false;
+    this.commit([...this.items, ...next], "Continue pattern", [...this.selection, ...next.map((it) => it.id)]);
+    return true;
   }
 
   /** Turn the selection by `angle` radians around its middle. */

@@ -355,6 +355,14 @@ export class TauriPlatform implements Platform {
       console.warn("notification not shown", err);
     }
   }
+  async notifyReminder() {
+    if (this.mobile || this.linux) return;
+    try {
+      await invoke<void>("notify_reminder");
+    } catch (err) {
+      console.warn("notification not shown", err);
+    }
+  }
 }
 
 export function isTauri(): boolean {

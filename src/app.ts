@@ -20,6 +20,7 @@ import { changeFolder, cleanFolders, folderNames, matchFolder, setLabel } from "
 import { BoardsPanel } from "./ui/boards-panel";
 import { portableItem } from "./model/portable";
 import { openIdeas } from "./ui/ideas";
+import { openBrainDump } from "./ui/brain-dump";
 import { openPracticeCopy } from "./ui/practice-copy";
 import { openAcademy } from "./ui/academy";
 import { openAids } from "./ui/aids";
@@ -116,6 +117,12 @@ import { startFrameFocus } from "./ui/frame-focus";
 import { PageReview } from "./ui/page-review";
 import { openExportDialog } from "./ui/export";
 import { FindBar } from "./ui/find";
+import { Reminders } from "./ui/reminders";
+import { DAY_FIRST } from "./ui/date-words";
+import { boardDates } from "./model/dates";
+import { inDoneColumn } from "./model/task-board";
+import { hasHabits } from "./model/habits";
+import { habits } from "./platform/habits";
 import { InkIndex } from "./editor/ink-index";
 import { previewCanvas, thumbnailDataUrl, thumbnailInSteps } from "./ui/preview";
 import { ICONS, LOGO } from "./ui/icons";
@@ -246,6 +253,7 @@ export class WhiteyApp implements AppActions {
   private readonly pageReview: PageReview;
   readonly connected: Connected;
   readonly find: FindBar;
+  readonly reminders: Reminders;
   /** Reads handwriting in the background so Find can search it. */
   readonly ink: InkIndex;
   readonly presenter: Presenter;
@@ -484,6 +492,16 @@ export class WhiteyApp implements AppActions {
         return { items, spots, look };
       },
     });
+    this.reminders = new Reminders(this.ui, {
+      board: () => this.tabs.active,
+      boardName: (id) => [...this.tabs.tabs, ...this.tabs.closed].find((t) => t.id === id)?.name ?? "a deleted board",
+      visit: (board, item) => void this.connected.goTo(board, item),
+      idle: () => !this.switching && !this.input.busy && !this.ui.isEditingNote && !this.ui.dialog.open && !this.tour.active
+        && !this.presenter.active && performance.now() - this.lastInputAt > UPDATE_POPUP_IDLE_MS,
+      away: () => !this.windowFocused || document.visibilityState === "hidden",
+      notify: () => void this.platform.notifyReminder(),
+      changed: () => this.find.remindersChanged(),
+    });
     this.find = new FindBar(
       this.editor,
       layer,
@@ -498,6 +516,7 @@ export class WhiteyApp implements AppActions {
         insets: () => this.ui.chromeInsets(),
       },
       this.ink,
+      this.reminders,
     );
     this.presenter = new Presenter(this.editor, {
       cancelInput: () => this.input.cancel(),
@@ -608,6 +627,7 @@ export class WhiteyApp implements AppActions {
       });
     }
     setTimeout(() => void this.suggestBackup(), BACKUP_REMINDER_MS);
+    this.reminders.start();
     this.platform.onFilesToOpen?.((files) => {
       for (const file of files) this.filesToOpen = this.filesToOpen.then(() => this.openFromSystem(file));
     });
@@ -937,7 +957,7 @@ export class WhiteyApp implements AppActions {
 
   /** A template as it is made now: on Night paper in dark mode. */
   private template(id: TemplateId): ReturnType<typeof buildTemplate> {
-    const b = buildTemplate(id);
+    const b = buildTemplate(id, this.editor.sketchy);
     return theme.dark ? { ...b, look: { ...b.look, paper: "night" }, items: [...inkFor(b.items, NIGHT)] } : b;
   }
 
@@ -1004,6 +1024,7 @@ export class WhiteyApp implements AppActions {
     if (built.look.pattern !== DEFAULT_LOOK.pattern || built.look.paper !== DEFAULT_LOOK.paper) doc.look = built.look;
     if (built.spots.length) doc.spots = built.spots;
     if (!(await this.addBoard(t.tabName, doc, built.focus))) return;
+    if (t.id === "tasks") return void this.ui.toast("New Task board. Write down everything on your mind, and Whitey makes the cards.", 7000, { label: "Brain dump", run: () => this.brainDump() });
     this.ui.toast(t.id === "blank" ? "New board. Your other boards are in their tabs." : `New board: ${t.name}. Everything on it can be moved, changed or deleted.`, 3500);
   }
 
@@ -1711,6 +1732,23 @@ export class WhiteyApp implements AppActions {
     this.ui.commitNoteEdit();
     this.layers.close();
     openIdeas(this.ui, this.editor, this.ink, this.renderer);
+  }
+
+  brainDump() {
+    if (this.editor.readOnly || this.input.busy) return;
+    this.ui.closePopover();
+    this.ui.commitNoteEdit();
+    this.layers.close();
+    openBrainDump(this.ui, this.editor);
+  }
+
+  wrote(id: string, before: string) {
+    const now = Date.now(), items = this.editor.items, item = items.find((it) => it.id === id);
+    if (!item || inDoneColumn(items)(item)) return;
+    const known = before.split("\n").map((l) => l.replace(/^☐ /, "").replace(/\s+/g, " ").trim());
+    const date = boardDates([item], "", [], new Date(now), DAY_FIRST)
+      .find((m) => m.day.getTime() + (m.minutes ?? 24 * 60) * 60_000 > now && !known.includes(m.snippet));
+    if (date) this.reminders.offer(date);
   }
 
   practiceCopy() {
@@ -2618,10 +2656,11 @@ export class WhiteyApp implements AppActions {
             const dir = await this.platform.dataLocation().catch(() => "");
             return dir ? `${dir}${this.platform.linux ? "/" : "\\"}fonts` : "";
           },
-          hasLearned: () => sumSigns.load().length > 0 || wordCorrections.load().length > 0,
+          hasLearned: () => sumSigns.load().length > 0 || wordCorrections.load().length > 0 || hasHabits(habits.load()),
           forgetLearned: () => {
             sumSigns.forget();
             wordCorrections.forget();
+            habits.forget();
           },
           sideTabs: () => !!this.settings.sideTabs,
           setSideTabs: (on) => this.setSideTabs(on),

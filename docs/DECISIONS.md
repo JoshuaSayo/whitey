@@ -1197,3 +1197,39 @@ Three ideas left in the plan, all about pictures. What others do:
 - Previews, exports, recordings and pinned references show the first picture.
 
 **Saved format 31,** because older versions would drop the covers when saving, and show the answers.
+
+## D142. Task board, dates and small helpers without AI (2026-12-28)
+
+Josh asked for the rest of the plan before the stable build: a task board, dates with reminders, continuing a pattern and learning habits. All of it is fixed rules on the device. Nothing goes online. The saved format stays 31, because everything on the board is an ordinary item.
+
+**Task board and Brain dump**
+
+- **Columns are boxes with a title, cards are sticky notes.** Whitey finds a column by its title, so a renamed one stops being a column. A hidden mark in the file would survive renaming, but would need a new format and a new kind of item.
+- **Columns follow the Hand-drawn setting** for new shapes when the board is made.
+- **Brain dump shows each line as a card first.** Whitey doesn't guess whether a line is a task, an idea or a note. The person unticks.
+- **Columns grow together** when To do is full. Without a To do column, three new ones go in an empty spot.
+- **Not included:** assigning people, sprints, reports, a timer.
+
+**Dates**
+
+- **Read again each time Dates opens,** never saved. The words on the board stay the only source.
+- **Words like tomorrow get the day written behind them** when typing ends, as in "tomorrow (Dec 29)". Otherwise the same note would mean another day each morning. It is part of the same undo step.
+- **A date without a year** counts as passed for 60 days, then as next year's. 3/4 follows the order of the device's language. Hours from 1:00 to 6:59 without am or pm mean the afternoon.
+- Ticked lines, hidden items and cards in Done are left out.
+
+**Reminders**
+
+- **They only work while Whitey is open.** Whitey has no background service, and its [desktop notifications can't be scheduled ahead](https://docs.rs/crate/tauri-plugin-notifications/0.4.6/source/README.md) on every system it runs on. A missed one shows when Whitey opens next. The dialog says so before one is set.
+- **The Windows notice has fixed words** and never shows the note, because it can appear on a locked or shared screen.
+- **Kept on the device,** outside boards and backups. A copy of the board on another device would otherwise remind twice.
+- **An offer appears after writing a date,** and stops after three were let pass. The bell in Dates always works.
+
+**Continue a pattern**
+
+- **Offered only when three or more pieces fit one rule:** even gaps, with looks that repeat or numbers that count by the same step. If they don't fit, there is no button, rather than a wrong guess.
+- **Duplicate repeats the last copy's move,** as [PowerPoint does](https://bugs.launchpad.net/inkscape/+bug/813019).
+
+**Habits**
+
+- **An extra row, never a new order.** In [a study of adaptive menus](https://kgajos.seas.harvard.edu/papers/kgajos-avi06.pdf), people liked a separate row with copies of what they use, and moving the originals disoriented them. So the Menu shows up to three commands from inside its categories after three uses each, in menu order.
+- **Counted on the device only,** and cleared by Forget what it learned.

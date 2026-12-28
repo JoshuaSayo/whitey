@@ -314,9 +314,10 @@ const desktopTopics = (linux: boolean): Topic[] => [
     id: "board-tools",
     icon: "boardFrame",
     title: "Organize your board",
-    keywords: "repeat pattern tile fill background copies tidy up ideas sticky notes list grid row column align spacing practice frame link back chapters make room list style checklist bullets copy share image overview focus frame contents select similar matching same color loose ink",
+    keywords: "continue next sequence numbers repeat pattern tile fill background copies tidy up ideas sticky notes list grid row column align spacing practice frame link back chapters make room list style checklist bullets copy share image overview focus frame contents select similar matching same color loose ink",
     steps: [
       "To repeat a drawing as a pattern, select it and tap Repeat. Drag across the area to fill, or start inside a comic panel to fill only that panel. Choose Rows or Staggered, set the gap and tap Add. Ungroup it to change single pieces.",
+      "To add the next one in a row, select three or more pieces with even gaps and tap Continue. Spacing, colors that take turns and numbers such as Day 1, Day 2, Day 3 carry on. Tap it again for one more. The button only shows when Whitey sees a pattern.",
       "Select notes, pictures or drawings with the lasso and open Board tools. Tidy Up previews a layout before moving anything. Undo brings the whole selection back.",
       "Choose Make Room. Drag the divider and adjust the gap to preview what will move down or right. Apply once, or cancel to leave the board alone.",
       "Select one sticky note and choose List style. Highlight lines or style the whole note. Choose Checklist, Bullets or Plain and save. Tap a box with Select or Hand to tick it off.",
@@ -756,6 +757,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
       "Press Done (or Esc) when it looks right. Reset puts every button back where it started.",
       "Want the whole board to yourself? Menu > Workspace > Hide the toolbar (Ctrl + \\) clears it away. Press it again, Esc, or “Show the toolbar” to bring it back.",
       "Preferences > Toolbar has the same choices as a list, if you'd rather tick boxes.",
+      "Commands you choose often from inside a category also show under You use often, on the first page of the Menu. Nothing else moves. Whitey counts them on this device only. Forget what it learned under Preferences > General clears them.",
     ],
     showMe: '[data-tour="menu"]',
     actions: [
@@ -770,7 +772,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
     keywords: "tabs tab group groups vertical side boards board list directory folder folders star starred sidebar side panel put away new blank template templates story planner webtoon episode character sheet mood timeline fic fanfic fanfiction planner archive ao3 ship chapters word count kudos another second switch close reopen rename move ctrl+n ctrl+w ctrl+tab recently closed",
     steps: [
       "Each board has its own tab along the top, like a web browser. Click a tab to switch boards. Your first board is called “My board”.",
-      "The + at the end of the tabs (or Menu > New) starts a new board. You can start blank or choose a template such as Story planner, Webtoon episode, Character sheet, Mood board, Story timeline or Fic planner (archive style). Fic planner has space for tags, a chapter index, a ship map and word goals. Ctrl + N starts a blank one straight away.",
+      "The + at the end of the tabs (or Menu > New) starts a new board. You can start blank or choose a template such as Story planner, Webtoon episode, Character sheet, Mood board, Story timeline, Task board or Fic planner (archive style). Fic planner has space for tags, a chapter index, a ship map and word goals. Ctrl + N starts a blank one straight away.",
       "Double-click a tab to rename it. Drag a tab sideways to move it. With many tabs open, turn the mouse wheel over them to see the rest.",
       "To group tabs, right-click one and choose Add to a group. Click the group's name to fold its tabs away or show them, and right-click it to rename, ungroup or close them. A group is also a folder in Boards.",
       "Prefer a list? Right-click a tab and choose Tabs down the side. It is also in Preferences > General. A narrow window keeps the tabs along the top.",
@@ -801,6 +803,37 @@ const desktopTopics = (linux: boolean): Topic[] => [
       "Reading uses the same on-device reader as Find. If it’s unavailable, you can still type in each line.",
     ],
     actions: [{ label: "Select", run: tool("lasso"), close: true }],
+  },
+  {
+    id: "tasks",
+    icon: "brainDump",
+    title: "Task board and Brain dump",
+    keywords: "task tasks to do todo doing done kanban columns cards plan project list brain dump thoughts mind chores homework",
+    steps: [
+      "Choose Task board when you start a new board. It has three columns: To do, Doing and Done. If new shapes are set to Hand-drawn, the columns are too.",
+      "Cards are ordinary sticky notes. Drag one to the next column as you go.",
+      "Brain dump makes many cards at once. Find it under + Add or Shapes. Write one thought per line and tap Choose cards. Untick what you don't want, then add the rest to To do.",
+      "The columns grow when they're full. On a board without a To do column, Brain dump adds the three columns in an empty spot.",
+      "Lines with a date also show in Find > Dates. Cards in Done don't.",
+    ],
+    actions: [{ label: "Pick a new board", run: (_e, h) => h.newBoard(), close: true }],
+  },
+  {
+    id: "dates",
+    icon: "bell",
+    title: "Dates and reminders",
+    keywords: "date dates reminder remind deadline due calendar tomorrow today schedule event alarm notification bell",
+    steps: [
+      "Open Find and choose Dates. It lists the dates written on this board, soonest first. Tap one to go there.",
+      "Whitey notices dates like Jan 9, 9 January, 2027-01-09, 1/9 and tomorrow, in notes, text, tables, shape labels and handwriting it can read. Ticked lines and cards in Done are left out.",
+      "Tomorrow or Friday changes meaning the next day, so when you finish typing, Whitey adds the day behind it, like “tomorrow (Dec 29)”.",
+      "Tap the bell beside a date to set a reminder. Whitey suggests a time and remembers which one you like.",
+      "Whitey can only remind you while it's open. If it's closed then, you'll see the reminder the next time you open it. For something you can't miss, use your phone's alarm or calendar too.",
+      "When you write a date, Whitey offers a reminder. Let it pass three times and it stops asking. The bell still works.",
+      "Reminders stay on this device. They aren't in your board files or backups.",
+    ],
+    showMe: ".find-btn",
+    actions: [{ label: "Open Find", run: (_e, h) => h.openFind(), close: true }],
   },
   {
     id: "find",
@@ -1046,7 +1079,7 @@ const TOUCH_TOPICS: Record<string, Partial<Topic>> = {
   boards: {
     steps: [
       "The button under the top bar shows the name of the board you're on. Tap it to see every board you have, open or closed.",
-      "Tap a board to switch to it. Tap New board for a blank board or a template: Story planner, Webtoon episode, Character sheet, Mood board, Story timeline or Fic planner (archive style).",
+      "Tap a board to switch to it. Tap New board for a blank board or a template: Story planner, Webtoon episode, Character sheet, Mood board, Story timeline, Task board or Fic planner (archive style).",
       "Tap ⋯ beside a board to rename it, star it, move it to a folder or close its tab. A closed board stays in the list.",
       "To hide a board you no longer need, close its tab, then tap ⋯ > Put away. It moves to Put away at the end of the list. Nothing is deleted.",
       "Android's back button closes the list of boards.",

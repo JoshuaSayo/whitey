@@ -65,10 +65,11 @@ export function sendToBack(items: readonly Item[], ids: ReadonlySet<string>): re
 export function duplicateItems(
   items: readonly Item[],
   ids: ReadonlySet<string>,
-  offset = 24,
+  dx = 24,
+  dy = dx,
 ): { items: readonly Item[]; newIds: string[] } {
   const originals = items.filter((it) => ids.has(it.id));
-  const copies = copyItems(originals, offset, offset);
+  const copies = copyItems(originals, dx, dy);
   return { items: [...items, ...copies], newIds: copies.map((c) => c.id) };
 }
 

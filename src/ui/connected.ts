@@ -193,6 +193,12 @@ export class Connected {
     }
   }
 
+  /** Go to an item, also on another tab or a closed board. */
+  async goTo(board: string, item: string) {
+    const open = this.access.tabs().tabs.some((t) => t.id === board);
+    await this.visit({ board, entry: { kind: "note", id: item, label: "" } }, false, !open);
+  }
+
   backlinks() {
     if (this.access.busy()) return;
     showBacklinks(this.ui, this.access, ref => void this.visit(ref), refresh => {

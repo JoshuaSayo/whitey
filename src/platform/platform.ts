@@ -286,6 +286,8 @@ export interface Platform {
   canAutoUpdate(): boolean;
   /** Show a system notification (Windows toast). Best effort: never throws. */
   notifyUpdate(version: string): Promise<void>;
+  /** The same for a reminder that is due. It says nothing about the board. */
+  notifyReminder(): Promise<void>;
   relaunch(): Promise<void>;
 
   /** Handwriting recognition for Find (Windows Ink on Windows, ML Kit on Android, a bundled reader on Linux). Never throws. */
