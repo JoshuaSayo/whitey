@@ -108,5 +108,5 @@
   }
 }
 @media (max-height: 440px) {
-  .find-task-list { max-height: 22dvh; }
+  .find-task-list { max-height: 36dvh; }
 }

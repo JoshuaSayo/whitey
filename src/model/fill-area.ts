@@ -289,7 +289,23 @@ export function findArea(c: Cells, tap: number, gap = 0, dist?: Float32Array, lo
       });
       if (real) for (const k of pocket) elsewhere[k] = 1;
     }
-    grow((i) => at[i] === FREE, (i) => elsewhere[i] === 1 || at[i] === BEYOND);
+    const outside = new Uint8Array(at.length);
+    if (!loose) {
+      // Past an opening to the paper around, the color stops where the opening is, also when another line
+      // close by makes a narrow lane there. Narrow corners that lead nowhere still belong to the area.
+      const reach = lineDistance({ ...c, at: cells.map((on) => (on ? INK : FREE)) });
+      const lane = (i: number) => at[i] === FREE && !elsewhere[i] && reach[i] > r + 1;
+      const known = new Uint8Array(at.length);
+      for (let i = 0; i < at.length; i++) {
+        if (known[i] || !lane(i)) continue;
+        let out = false;
+        const cellsOfLane = spread(c, [i], known, lane, (k) => {
+          for (const j of around(c, k)) out ||= j < 0 || at[j] === BEYOND || elsewhere[j] === 1;
+        });
+        if (out && !cellsOfLane.includes(tap)) for (const k of cellsOfLane) outside[k] = 1;
+      }
+    }
+    grow((i) => at[i] === FREE && !outside[i], (i) => elsewhere[i] === 1 || at[i] === BEYOND);
     if (!cells[tap]) return null; // The tap is on the other side of the gap.
   }
   grow((i) => at[i] === INK, (i) => at[i] !== INK);

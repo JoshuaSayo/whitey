@@ -141,6 +141,8 @@ test("Brain dump can be typed instead of read, and says how to use handwriting t
 
 for (const [width, height] of [[1280, 800], [1024, 700], [800, 600]]) test(`after a long brain dump the first card can be read at ${width}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
+  // A PC with a touch screen keeps more room between the bar and the cards.
+  await page.addInitScript(() => Object.defineProperty(navigator, "maxTouchPoints", { get: () => 10 }));
   await start(page);
   await page.evaluate(() => (window as any).whitey.brainDump());
   await dialog(page).getByRole("textbox").fill(Array.from({ length: 30 }, (_, i) => `Thought ${i + 1}`).join("\n"));
@@ -350,5 +352,25 @@ test.describe("on a phone", () => {
     for (const b of await dialog(page).locator(".actions button:visible").all()) expect(await b.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await use.tap();
     await expect(page.getByLabel("Thoughts, one per line")).toHaveValue("Exam Jan 5\nCal Bea");
+  });
+
+  test("new cards can be read on a new Task board, and a reminder's time shows whole", async ({ page }) => {
+    await page.setViewportSize({ width: 392, height: 800 });
+    await start(page, { phone: true });
+    await page.evaluate(() => void (window as any).whitey.newBoard());
+    await dialog(page).getByRole("button", { name: /Task board/ }).tap();
+    await page.evaluate(() => (window as any).whitey.brainDump());
+    await page.getByLabel("Thoughts, one per line").fill("Exam Jan 5\nTwo\nThree\nFour\nFive\nSix");
+    await dialog(page).getByRole("button", { name: "Choose cards" }).tap();
+    await dialog(page).getByRole("button", { name: "Add 6 cards" }).tap();
+    await expect.poll(() => page.evaluate(() => (window as any).whitey.editor.view.zoom)).toBeGreaterThanOrEqual(0.5);
+    await page.locator("#contextbar .dock-done").tap();
+    await page.locator(".find-btn").tap();
+    const bar = page.locator("#find-bar");
+    await bar.getByRole("button", { name: "Dates", exact: true }).tap();
+    await bar.getByRole("button", { name: /^Remind me/ }).tap();
+    // The field has the row to itself, so the phone's own button fits beside AM and PM.
+    const field = (await dialog(page).locator("input").boundingBox())!, box = (await dialog(page).boundingBox())!;
+    expect(field.width).toBeGreaterThan(box.width - 60);
   });
 });

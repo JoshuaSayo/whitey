@@ -283,6 +283,13 @@ test("a loop leaves the space between close drawings empty, and closes openings 
   expect(await items(page)).toHaveLength(10);
 });
 
+test("color stops at an opening, also with another line close beside it", async ({ page }) => {
+  await open(page, [circle("body", 400, 300, 80, 20), stroke("arm", dense([[495, 220], [495, 380]]))]);
+  await page.mouse.click(400, 300);
+  expect(await pixel(page, 472, 300)).toBe(RED);
+  for (const y of [285, 300, 315]) expect(await pixel(page, 489, y)).toBe("#ffffff");
+});
+
 test("a loop around 40 parts is quick", async ({ page }) => {
   await open(page, Array.from({ length: 40 }, (_, i) => circle("c" + i, 200 + (i % 8) * 100, 200 + Math.floor(i / 8) * 100, 32)));
   await page.evaluate(() => addEventListener("pointerup", () => {

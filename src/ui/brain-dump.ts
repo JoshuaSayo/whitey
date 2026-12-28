@@ -144,7 +144,8 @@ export function openBrainDump(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer:
       ed.commit(made.items, "Brain dump", made.notes.map((n) => n.id));
       const added = made.notes.map(itemBBox).reduce(unionBBox);
       const seen = { minX: x + pad.left / zoom, minY: y + pad.top / zoom, maxX: x + (pad.left + w) / zoom, maxY: y + (pad.top + h) / zoom };
-      if (added.minX >= seen.minX && added.maxX <= seen.maxX && added.minY >= seen.minY && added.maxY <= seen.maxY) return;
+      // On a phone a new Task board opens too small to read, so the cards come closer then.
+      if (zoom >= 0.5 && added.minX >= seen.minX && added.maxX <= seen.maxX && added.minY >= seen.minY && added.maxY <= seen.maxY) return;
       // Show the new cards, with the whole column when that stays readable.
       const all = unionBBox(itemBBox(made.column), added);
       const whole = fitView(all, w, h, 24, Math.max(ed.view.zoom, 1));
@@ -152,7 +153,7 @@ export function openBrainDump(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer:
       if (view.zoom < 0.5) {
         // Too many to read at once: start at the first one, with room above it for the selection's bar.
         const z = Math.min(1, w / (added.maxX - added.minX + 48));
-        view = { zoom: z, x: (added.minX + added.maxX) / 2 - w / 2 / z, y: added.minY - Math.max(84, ui.selectionBarHeight() + 32) / z };
+        view = { zoom: z, x: (added.minX + added.maxX) / 2 - w / 2 / z, y: added.minY - Math.max(84, ui.selectionBarHeight() + 40) / z };
       }
       ed.glideTo({ ...view, x: view.x - pad.left / view.zoom, y: view.y - pad.top / view.zoom }, 300);
     };
