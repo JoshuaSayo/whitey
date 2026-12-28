@@ -5,7 +5,7 @@ The app shows the newest entry in the update dialog. Keep it short and readable 
 ## 0.2.27
 
 - New: a Task board template with To do, Doing and Done. Cards are ordinary sticky notes you drag across.
-- New: Brain dump, under + Add or Shapes. Write one thought per line, untick what you don't want, and the rest become cards in To do.
+- New: Brain dump, under + Add or Shapes. Write one thought per line, untick what you don't want, and the rest become cards in To do. It also reads handwriting you select first, and you check the words before they're used.
 - New: Dates in Find. See the dates written on your board, soonest first, and tap one to go there.
 - New: reminders. Tap the bell beside a date and pick a time. Whitey can only remind you while it's open. If it's closed then, you'll see the reminder next time.
 - New: Continue. Select three or more pieces in an even row, and Whitey adds the next one, with its number or color.

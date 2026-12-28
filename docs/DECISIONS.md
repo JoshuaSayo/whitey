@@ -1207,6 +1207,7 @@ Josh asked for the rest of the plan before the stable build: a task board, dates
 - **Columns are boxes with a title, cards are sticky notes.** Whitey finds a column by its title, so a renamed one stops being a column. A hidden mark in the file would survive renaming, but would need a new format and a new kind of item.
 - **Columns follow the Hand-drawn setting** for new shapes when the board is made.
 - **Brain dump shows each line as a card first.** Whitey doesn't guess whether a line is a task, an idea or a note. The person unticks.
+- **Handwriting is read only when selected,** as in Make it text, and the words are checked before they join the list. Selected ink alone opens this step. The handwriting stays on the board. It is all in `src/ui/brain-dump-ink.ts`, so it can be taken out again: Josh asked whether Brain dump reads handwriting, but hasn't confirmed adding it.
 - **Columns grow together** when To do is full. Without a To do column, three new ones go in an empty spot.
 - **Not included:** assigning people, sprints, reports, a timer.
 

@@ -56,6 +56,7 @@ export class BoardTools {
       if (sel.length > 1) options.push({icon:"tidy", label:"Tidy Up", run:()=>openTidy(this.ui,ed,this.renderer)});
       if (sel.some(i=>i.type==="stroke" && isWriting(i))) {
         options.push({ icon: "inkText", label: "Ideas to sticky notes", run: () => this.actions.ideas() });
+        options.push({ icon: "brainDump", label: "Brain dump", run: () => this.actions.brainDump() });
       }
       if (canPracticeCopy(sel)) options.push({icon:"pose",label:"Practice from this",run:()=>this.actions.practiceCopy()});
       if (!ed.focusFrameId && ed.items.some(isBoardFrame)) options.push({icon:"layers",label:"Move to frame",run:()=>this.chooseFrame()});

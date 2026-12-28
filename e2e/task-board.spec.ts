@@ -80,6 +80,59 @@ test("Brain dump on another board makes the columns beside what is there", async
   expect(await items(page)).toHaveLength(1);
 });
 
+/** Three handwritten lines, two of them selected. The pretend reader knows what they say. */
+async function writing(page: Page, phone = false) {
+  await page.addInitScript(() => localStorage.setItem("whitey.e2e.ink", JSON.stringify({ texts: { a: "Exam Jan 5", b: "Cal Bea", c: "not this one" } })));
+  await start(page, { phone });
+  await page.evaluate(() => {
+    const ed = (window as any).whitey.editor;
+    const pen = (id: string, y: number) => ({
+      id, type: "stroke", color: "#755aeb", width: 3, pressure: false, points: [60, y, .5, 72, y + 35, .5, 84, y, .5, 200, y + 30, .5],
+    });
+    ed.setView({ x: 0, y: 0, zoom: 1 });
+    ed.setTool("lasso");
+    ed.commit([pen("a", 180), pen("b", 260), pen("c", 340)], "Ink", ["a", "b"]);
+  });
+}
+
+test("Brain dump reads the selected handwriting, and the words can be fixed first", async ({ page }) => {
+  await writing(page);
+  await page.locator("#contextbar").getByRole("button", { name: "Board tools" }).click();
+  await page.locator(".popover").getByText("Brain dump", { exact: true }).click();
+  const line = (n: number) => page.getByLabel("Handwritten line " + n, { exact: true });
+  await expect(line(1)).toHaveValue("Exam Jan 5");
+  await expect(line(3)).toHaveCount(0);
+  await line(2).fill("Call Bea");
+  const use = dialog(page).getByRole("button", { name: "Use these words" });
+  await use.click();
+  const list = page.getByLabel("Thoughts, one per line");
+  await expect(list).toHaveValue("Exam Jan 5\nCall Bea");
+  // Opened again, the fixed words are still there and no line is added twice.
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => (window as any).whitey.brainDump());
+  await expect(line(2)).toHaveValue("Call Bea");
+  await use.click();
+  await expect(list).toHaveValue("Exam Jan 5\nCall Bea");
+  await dialog(page).getByRole("button", { name: "Choose cards" }).click();
+  await expect(dialog(page).getByRole("listitem").first()).toContainText("In Dates");
+  await dialog(page).getByRole("button", { name: "Add 2 cards" }).click();
+  expect(await notes(page)).toEqual(["Exam Jan 5", "Call Bea"]);
+  expect((await items(page)).filter((i) => i.type === "stroke")).toHaveLength(3);
+});
+
+test("Brain dump can be typed instead of read, and says how to use handwriting that isn't selected", async ({ page }) => {
+  await writing(page);
+  await page.evaluate(() => { (window as any).whitey.platform.recognizeInk = async () => { throw Error("offline"); }; });
+  await page.evaluate(() => (window as any).whitey.brainDump());
+  await expect(dialog(page).getByRole("button", { name: "Use these words" })).toBeDisabled();
+  await dialog(page).getByRole("button", { name: "Type instead" }).click();
+  await expect(page.getByLabel("Thoughts, one per line")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => (window as any).whitey.editor.select([]));
+  await page.evaluate(() => (window as any).whitey.brainDump());
+  await expect(dialog(page)).toContainText("Written by hand already?");
+});
+
 test("after a long brain dump the first card can be read", async ({ page }) => {
   await start(page);
   await page.evaluate(() => (window as any).whitey.brainDump());
@@ -276,5 +329,19 @@ test.describe("on a phone", () => {
     await expect(add).toBeInViewport({ ratio: 1 });
     await add.tap();
     expect(await notes(page)).toHaveLength(31);
+  });
+
+  test("handwriting for Brain dump fits", async ({ page }) => {
+    await writing(page, true);
+    await page.locator("#contextbar").getByRole("button", { name: "Board tools" }).tap();
+    await page.locator(".popover").getByText("Brain dump", { exact: true }).tap();
+    const use = dialog(page).getByRole("button", { name: "Use these words" });
+    const first = page.getByLabel("Handwritten line 1", { exact: true });
+    await first.fill("Exam Jan 5");
+    await expect(use).toBeInViewport({ ratio: 1 });
+    expect(await dialog(page).evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
+    for (const b of await dialog(page).locator(".actions button:visible").all()) expect(await b.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await use.tap();
+    await expect(page.getByLabel("Thoughts, one per line")).toHaveValue("Exam Jan 5\nCal Bea");
   });
 });

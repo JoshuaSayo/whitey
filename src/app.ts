@@ -1740,7 +1740,7 @@ export class WhiteyApp implements AppActions {
     this.ui.closePopover();
     this.ui.commitNoteEdit();
     this.layers.close();
-    openBrainDump(this.ui, this.editor);
+    openBrainDump(this.ui, this.editor, this.ink, this.renderer);
   }
 
   wrote(id: string, before: string) {

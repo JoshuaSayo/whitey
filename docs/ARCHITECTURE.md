@@ -115,7 +115,7 @@ src/                      web layer (runs in WebView2)
                           ink-text.ts (review handwriting, alternatives and map destination),
                           tour.ts (first-run tour), manual.ts (Help guide), layers.ts (Layers panel, virtualized list),
                           clipboard.ts (Ctrl+C/X/V, drag-and-drop, the Picture tool's file picker),
-                          find.ts (Ctrl+F bar, camera glide, found ring, Dates list), brain-dump.ts, date-words.ts,
+                          find.ts (Ctrl+F bar, camera glide, found ring, Dates list), brain-dump.ts, brain-dump-ink.ts, date-words.ts,
                           reminders.ts (the bell, the offer, what shows when one is due), export.ts (Export dialog),
                           preview.ts (board pictures for backups, Recent boards, export)
                           minimap.ts (overview and Spot navigation), replay.ts and replay-export.ts (review and encoding)

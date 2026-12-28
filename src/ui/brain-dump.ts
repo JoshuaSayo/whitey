@@ -1,11 +1,13 @@
 import { fitView } from "../editor/camera";
 import type { Editor } from "../editor/editor";
+import type { InkIndex } from "../editor/ink-index";
 import { datesIn, startOfDay, withDay } from "../model/dates";
 import { noteColorValue } from "../model/document";
 import { itemBBox, unionBBox } from "../model/geometry";
 import { ideaLines, MAX_IDEAS } from "../model/ideas";
 import { addCards, todoColumn } from "../model/task-board";
-import { noteLayout } from "../render/renderer";
+import { noteLayout, type Renderer } from "../render/renderer";
+import { handHint, readThoughts } from "./brain-dump-ink";
 import { dayFirst, dayName } from "./date-words";
 import { ICONS } from "./icons";
 import type { WhiteyUI } from "./ui";
@@ -15,8 +17,8 @@ import "./brain-dump.css";
 /** What she wrote and closed without adding, until Whitey restarts. */
 let draft = "";
 
-/** Brain dump: one thought per line, untick what isn't worth keeping, the rest become To do cards. */
-export function openBrainDump(ui: WhiteyUI, ed: Editor): void {
+/** Brain dump: one thought per line, or the selected handwriting, untick what isn't worth keeping, the rest become To do cards. */
+export function openBrainDump(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer: Renderer): void {
   if (ed.readOnly || ed.inTransient || ed.presenting) return;
   const board = ed.items;
   const pad = ui.chromeInsets();
@@ -30,6 +32,7 @@ export function openBrainDump(ui: WhiteyUI, ed: Editor): void {
     root.style.setProperty("--idea-paper", noteColorValue(ed.noteColor));
     root.innerHTML = `
       <h2>${ICONS.brainDump} Brain dump</h2>
+      <div class="dump-ink" hidden></div>
       <div class="idea-entry">
         <p>Write down everything on your mind, one thought per line. You choose what to keep next.</p>
         <textarea aria-label="Thoughts, one per line" rows="8" autofocus placeholder="Finish chapter 3 by Jan 9&#10;New shoes for the red outfit&#10;Call Bea tomorrow"></textarea>
@@ -53,13 +56,24 @@ export function openBrainDump(ui: WhiteyUI, ed: Editor): void {
       ? "Untick what you don't want. The rest go into To do."
       : "Untick what you don't want. The rest go into To do. This board has no To do column yet, so Whitey adds To do, Doing and Done.";
     list.value = draft;
+    let inkReady = false;
+    let hand = readThoughts(find(".dump-ink"), ed, ink, renderer, (ready) => { inkReady = ready; if (hand) paint(); });
+    find<HTMLElement>(".idea-entry p").append(handHint(ed));
     let thoughts: { text: string; keep: boolean }[] | null = null;
     /** Lines she unticked stay unticked when she goes back to edit the list. */
     const unwanted = new Set<string>();
 
     function paint() {
-      entry.hidden = !!thoughts;
-      review.hidden = back.hidden = !thoughts;
+      find<HTMLElement>(".dump-ink").hidden = !hand;
+      entry.hidden = !!thoughts || !!hand;
+      review.hidden = !thoughts;
+      back.hidden = !thoughts && !hand;
+      back.textContent = hand ? "Type instead" : "Edit list";
+      if (hand) {
+        next.textContent = "Use these words";
+        next.disabled = !inkReady;
+        return;
+      }
       if (!thoughts) {
         const n = ideaLines(list.value).length;
         count.classList.toggle("over", n > MAX_IDEAS);
@@ -104,8 +118,16 @@ export function openBrainDump(ui: WhiteyUI, ed: Editor): void {
     }
 
     list.oninput = () => { draft = list.value; paint(); };
-    back.onclick = () => { thoughts = null; paint(); list.focus(); };
+    back.onclick = () => { hand = thoughts = null; paint(); list.focus(); };
     next.onclick = () => {
+      if (hand) {
+        // Opened again with the same writing: don't add its lines twice.
+        const there = ideaLines(list.value).map((l) => l.text);
+        draft = list.value = [...there, ...hand.take().filter((t) => !there.includes(t))].join("\n");
+        hand = null;
+        paint();
+        return list.focus();
+      }
       if (!thoughts) return choose();
       const texts = thoughts.filter((t) => t.keep).map((t) => t.text);
       if (!texts.length) return;

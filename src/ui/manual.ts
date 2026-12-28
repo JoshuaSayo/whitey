@@ -814,6 +814,7 @@ const desktopTopics = (linux: boolean): Topic[] => [
       "Choose Task board when you start a new board. It has three columns: To do, Doing and Done. If new shapes are set to Hand-drawn, the columns are too.",
       "Cards are ordinary sticky notes. Drag one to the next column as you go.",
       "Brain dump makes many cards at once. Find it under + Add or Shapes. Write one thought per line and tap Choose cards. Untick what you don't want, then add the rest to To do.",
+      "Already wrote it by hand? Select the writing, open Board tools and choose Brain dump. Check the words, and each written line becomes a thought. Your handwriting stays on the board.",
       "The columns grow when they're full. On a board without a To do column, Brain dump adds the three columns in an empty spot.",
       "Lines with a date also show in Find > Dates. Cards in Done don't.",
     ],
