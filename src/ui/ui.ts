@@ -2500,7 +2500,10 @@ export class WhiteyUI {
         ? "Change the color (sticky notes get a soft version of it)"
         : "Change the color of the selected drawing and shapes";
       color.dataset.popoverOwner = "recolor";
-      color.querySelector("svg")!.outerHTML = `<span class="color-dot" style="background:${one ?? "conic-gradient(#d9435a,#ee8427,#d9a514,#3b9a5e,#2e7bd6,#7b5bd5,#d9435a)"}"></span>`;
+      const dot = document.createElement("span");
+      dot.className = "color-dot";
+      dot.style.background = one ?? "conic-gradient(#d9435a,#ee8427,#d9a514,#3b9a5e,#2e7bd6,#7b5bd5,#d9435a)";
+      color.querySelector("svg")!.replaceWith(dot);
       bar.append(color);
     }
     const ink = ed.selectedInk();
@@ -3406,7 +3409,7 @@ export class WhiteyUI {
     if (!t.isConnected) return;
     const kb = t.dataset.kb ? keymap.label(t.dataset.kb, " / ") : "";
     const key = t.dataset.kb ? (kb ? kb + (t.dataset.kbExtra ?? "") : (t.dataset.kbExtra ?? "").replace(/^ \/ /, "")) : t.dataset.key;
-    this.tooltip.innerHTML = `<span>${t.dataset.tip}</span>${key ? `<kbd>${escapeHtml(key)}</kbd>` : ""}`;
+    this.tooltip.innerHTML = `<span>${escapeHtml(t.dataset.tip ?? "")}</span>${key ? `<kbd>${escapeHtml(key)}</kbd>` : ""}`;
     this.tooltip.hidden = false;
     const r = t.getBoundingClientRect();
     const tw = this.tooltip.offsetWidth;

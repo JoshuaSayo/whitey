@@ -6,7 +6,7 @@ import { isAssetName } from "./assets";
 import { cleanMyBrushes } from "./brushes";
 import { isFontFile, sanitizeFontLibrary } from "./fonts";
 import { parseClip } from "./paste";
-import { isBoardId } from "./tabs";
+import { cleanThumb, isBoardId } from "./tabs";
 
 export interface StuffEntry {
   id: string;
@@ -59,7 +59,7 @@ export function parseExtras(json: string | null): ArchiveExtras | null {
     if (!plain(e) || typeof e.id !== "string" || !e.id || typeof e.clip !== "string" || !parseClip(e.clip)) continue;
     stuff.push({
       id: e.id, name: text(e.name, 200), folder: text(e.folder, 200), favorite: e.favorite === true, clip: e.clip,
-      ...(typeof e.thumb === "string" && e.thumb.startsWith("data:image/") ? { thumb: e.thumb } : {}),
+      ...(cleanThumb(e.thumb, Infinity) ? { thumb: e.thumb } : {}),
     });
   }
   const scripts: Record<string, Script> = {};

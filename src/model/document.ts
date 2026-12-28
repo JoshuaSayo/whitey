@@ -181,6 +181,11 @@ export function migrate(raw: any, migrations: Record<number, Migration> = MIGRAT
   return doc;
 }
 
+/** Ink for a line, shape or text whose own color can't be read. */
+const DEFAULT_INK = "#26262e";
+/** Only a real color is kept, written as it was. */
+const inkColor = (raw: unknown): string => (normalizeHex(raw) ? (raw as string) : DEFAULT_INK);
+
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 /** Dashes and opacity of pen ink and shapes, left out when they are off. */
@@ -236,7 +241,7 @@ export function sanitizeItem(raw: any): Item | null {
       return {
         ...base,
         type: "stroke",
-        color: raw.color,
+        color: inkColor(raw.color),
         width: raw.width,
         pressure: !!raw.pressure,
         points: raw.points,
@@ -260,7 +265,7 @@ export function sanitizeItem(raw: any): Item | null {
         y1: raw.y1,
         x2: raw.x2,
         y2: raw.y2,
-        color: raw.color,
+        color: inkColor(raw.color),
         width: raw.width,
         fill: !frame && !!raw.fill,
         ...(outline ? { outline } : {}),
@@ -361,7 +366,7 @@ export function sanitizeItem(raw: any): Item | null {
         w: Math.max(1, raw.w),
         h: Math.max(1, raw.h),
         text: raw.text,
-        color: typeof raw.color === "string" && (!letter||/^#[a-f0-9]{6}$/i.test(raw.color)) ? raw.color : "#26262e",
+        color: inkColor(raw.color),
         fontSize: isNum(raw.fontSize) && raw.fontSize > 0 ? raw.fontSize : 24,
         ...(tex ? { tex: true as const } : {
           ...(raw.bold === true ? { bold: true as const } : {}),

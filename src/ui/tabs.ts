@@ -198,7 +198,7 @@ export class TabStrip {
       tab.setAttribute("aria-description", "F2 to rename, Delete to close");
       tab.tabIndex = t.id === list.active ? 0 : -1;
       tab.setAttribute("aria-selected", String(t.id === list.active));
-      tab.dataset.tip = escapeHtml(t.name);
+      tab.dataset.tip = t.name;
       tab.style.setProperty("--tab-tint", tintOf(t.id));
       if (this.hooks.unsaved(t.id)) tab.dataset.unsaved = "true";
       const letter = document.createElement("span");
@@ -274,7 +274,7 @@ export class TabStrip {
     b.type = "button";
     b.className = "tab-group";
     b.dataset.group = folder;
-    b.dataset.tip = escapeHtml(folder);
+    b.dataset.tip = folder;
     b.style.setProperty("--group-soft", color.soft);
     b.style.setProperty("--group-line", color.line);
     b.setAttribute("aria-expanded", String(!folded));
@@ -535,7 +535,8 @@ export class TabStrip {
           open.type = "button";
           open.className = "recent-open";
           open.dataset.closed = c.id;
-          open.innerHTML = `${c.thumb ? `<img src="${c.thumb}" alt="">` : `<span class="no-thumb">${ICONS.boards}</span>`}<span class="recent-text"><b></b><small></small></span>`;
+          open.innerHTML = `${c.thumb ? `<img alt="">` : `<span class="no-thumb">${ICONS.boards}</span>`}<span class="recent-text"><b></b><small></small></span>`;
+          if (c.thumb) open.querySelector("img")!.src = c.thumb;
           open.querySelector("b")!.textContent = c.name;
           open.querySelector("small")!.textContent = `Closed ${timeAgo(c.closedAt)} · tap to open it again`;
           open.addEventListener("click", () => {

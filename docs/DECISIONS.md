@@ -1156,3 +1156,9 @@ Four ideas left in the plan. What others do:
 - Keep normal swipe inertia. If the phone tools settle between pages, align them after scrolling ends. A second touch cancels pending alignment.
 - Pull requests use test keys. Keep the stable Windows and Android keys in separate jobs with no app build. Check the actual Android certificate bytes and exercise the same reader on development builds. Pin third-party actions. Check the hosted build provenance of all four packages and verify uploaded digests before approving a draft.
 - Direct GitHub download links supersede the country-counting redirect. Serve a restrictive script and frame policy. Local inline styles remain necessary for the drawing demos. See [Security](../SECURITY.md).
+
+## D140. Opened files and the window (2026-12-28)
+
+- Values from a board or backup are checked where the file is read: item colors must be real hex colors (anything else becomes ink, and the item stays) and preview pictures must be complete base64 images. Good values are kept exactly as they were written, so the board format stays at 29.
+- The window only shows Whitey's own pages (`own_page` in `lib.rs`). Links still open in the browser.
+- The content policy in `tauri.conf.json` names scripts, frames, forms and the base address explicitly.

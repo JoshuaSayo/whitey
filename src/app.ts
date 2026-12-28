@@ -1643,9 +1643,10 @@ export class WhiteyApp implements AppActions {
           const open = document.createElement("button");
           open.type = "button";
           open.className = "recent-open";
-          const thumb = r.thumb ? `<img src="${r.thumb}" alt="">` : `<span class="no-thumb">${ICONS.open}</span>`;
+          const thumb = r.thumb ? `<img alt="">` : `<span class="no-thumb">${ICONS.open}</span>`;
           const where = folderOf(r.path);
           open.innerHTML = `${thumb}<span class="recent-text"><b></b><small></small></span>`;
+          if (r.thumb) open.querySelector("img")!.src = r.thumb;
           open.querySelector("b")!.textContent = r.name.replace(/\.whitey$/i, "");
           open.querySelector("small")!.textContent = `${r.action === "saved" ? "Saved" : "Opened"} ${timeAgo(r.at)}${where ? ` · ${where}` : ""}`;
           open.title = r.path;

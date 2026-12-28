@@ -6,8 +6,16 @@
 - `e2e/shapes.spec.ts` does the same in the app at a desktop and a phone size, with undo and the message when shapes don't touch. It compares an SVG with a ring, a turned pill and a hand-drawn ellipse, all with shadows, to the board pixel by pixel.
 - **By eye in Chromium on Linux:** joined and cut shapes, round corners and shadows, clean, hand-drawn and shaded, on cream and Night paper, and the new menus at 1280 × 800 and 390 × 800.
 - **Speed in Chromium on Linux,** without a graphics card: a frame while moving over 300 small shapes took 15 ms with shadows and 7 ms without.
-- In the Linux container: typecheck, 1,028 unit tests, 648 browser tests and the Rust format check passed. No Rust code changed, so clippy and the Rust tests were left to CI.
-- **Not tested yet:** Windows, Android, a real pen or finger, and the speed of shadows on a phone.
+- In the Linux container: typecheck, unit tests, browser tests and the Rust format check passed. Clippy and the Rust tests ran in CI.
+- **Whitey Test on a Windows PC**, build 4aa4838, simulated input, 125% display scaling: 12 sets of shapes joined and cut, corners, shadows on both papers and themes, labels on all three kinds of line, copying the style, undo and redo, PNG, SVG and PDF, restarting, and six window sizes passed. Older boards were unchanged.
+- **Many shadows there:** moving over 300 different shapes ran at 35 to 47 frames per second with shadows and 52 to 59 without (hand-drawn 45 to 53, and 60). Adding all shadows at once froze it for up to 0.36 s. Shadows use smaller pictures since then, not measured there yet.
+- **Not tested yet:** Android, a real pen or finger, and the speed of shadows on a phone.
+
+## Opened files and the window · 2026-12-28
+
+- On Linux with the installed Chromium, type checking, 1,016 unit tests and 645 browser tests passed. Rust formatting, Clippy with warnings denied and 42 tests passed.
+- A debug build of the Linux app started, reloaded and stayed on its own page under WebDriver.
+- Not tested: the installed Windows and Android apps.
 
 ## Whitey 0.2.24 · Updates and local data · 2026-12-27
 
