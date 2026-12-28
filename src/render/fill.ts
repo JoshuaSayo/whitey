@@ -25,7 +25,7 @@ const TAP_REACH = 8;
 /** Specks smaller than this many square screen pixels are colored with the area around them. */
 const SPECK = 9;
 
-export type FillResult = { items: readonly Item[] } | { problem: string };
+export type FillResult = { items: readonly Item[]; note?: string } | { problem: string };
 /** More closed parts than this in one loop is a texture, not a drawing to color. */
 const MAX_PARTS = 150;
 const EMPTY_LOOP = "No closed part is all the way inside your loop. Draw it a little wider, or tap a part to fill it.";
@@ -282,9 +282,9 @@ export function fillInside(r: Renderer, items: readonly Item[], reachable: reado
   });
   mark(BEYOND, (i) => !inside(i));
 
-  const spots = closedSpots(cells, GAPS.filter((gap) => gap <= DOORWAY).map((gap) => gap * px), lineDistance(cells), SPECK * px * px).slice(0, MAX_PARTS);
+  const spots = closedSpots(cells, GAPS.map((gap) => gap * px), lineDistance(cells), SPECK * px * px);
   let now = items, work = reachable, problem = EMPTY_LOOP, filled = false;
-  for (const s of spots) {
+  for (const s of spots.slice(0, MAX_PARTS)) {
     const x = s.at % g.w, y = (s.at - x) / g.w;
     // A window just around this part is enough to look at, and quick.
     const margin = (s.gap ? 40 : 6) / zoom, w = (s.x1 - s.x0 + 1) * g.cell + 2 * margin, h = (s.y1 - s.y0 + 1) * g.cell + 2 * margin;
@@ -303,7 +303,7 @@ export function fillInside(r: Renderer, items: readonly Item[], reachable: reado
     work = now.filter((it) => mine.has(it.id) || !ids.has(it.id));
     filled = true;
   }
-  return filled ? { items: now } : { problem };
+  return filled ? { items: now, note: spots.length > MAX_PARTS ? `Filled the ${MAX_PARTS} largest parts in your loop. Tap or circle the rest.` : undefined } : { problem };
 }
 
 /** Search what is on the screen, then further out when the area goes on beyond it. */

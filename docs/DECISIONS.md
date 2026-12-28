@@ -1241,6 +1241,6 @@ Josh asked for the rest of the plan before the stable build: a task board, dates
 Josh saw this in a video of someone coloring a comic in Clip Studio and asked for it in v0.2.27.
 
 - **It is the bucket, not a new tool.** A tap fills one part as before. Drawing around something at least 16 screen pixels wide and high is a loop. A shorter or flat drag still counts as a tap, so a shaky tap doesn't change.
-- **Only parts all the way inside the loop.** A part the loop cuts through stays as it is, so the paper around a character is never filled. Openings up to 11 pixels are closed. Wider ones, which a tap closes up to 24, are left out, because the loop could take the space between two drawings for a part.
+- **Only parts all the way inside the loop.** A part the loop cuts through stays as it is, so the paper around a character is never filled. It closes the same openings as a tap, up to 24 pixels. The space between drawings that are closed themselves and stand close together stays empty: their lines each close something already, and none of them makes up most of the edge.
 - **Each part is filled as if it was tapped:** its own shape under the lines, or a new color for a part that has one. So single parts can be recolored afterwards. One Undo takes all of them back. The saved format stays 31.
 - **Not included:** painting only inside one color. Josh may ask for it later.

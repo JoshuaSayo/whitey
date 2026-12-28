@@ -2359,6 +2359,12 @@ export class WhiteyUI {
 
   private dockSelection?: ReadonlySet<string>;
 
+  /** How much room the bar above a selection takes, now that it is showing. */
+  selectionBarHeight(): number {
+    this.refreshContextbar();
+    return this.contextbar.hidden || this.contextbar.classList.contains("as-dock") ? 0 : this.contextbar.offsetHeight;
+  }
+
   refreshContextbar(): void {
     const ed = this.editor;
     const bar = this.contextbar;

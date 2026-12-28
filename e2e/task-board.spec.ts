@@ -113,10 +113,16 @@ test("Brain dump reads the selected handwriting, and the words can be fixed firs
   await expect(line(2)).toHaveValue("Call Bea");
   await use.click();
   await expect(list).toHaveValue("Exam Jan 5\nCall Bea");
+  // Corrected once more: the new words take the place of the old ones.
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => (window as any).whitey.brainDump());
+  await line(2).fill("Call Bea soon");
+  await use.click();
+  await expect(list).toHaveValue("Exam Jan 5\nCall Bea soon");
   await dialog(page).getByRole("button", { name: "Choose cards" }).click();
   await expect(dialog(page).getByRole("listitem").first()).toContainText("In Dates");
   await dialog(page).getByRole("button", { name: "Add 2 cards" }).click();
-  expect(await notes(page)).toEqual(["Exam Jan 5", "Call Bea"]);
+  expect(await notes(page)).toEqual(["Exam Jan 5", "Call Bea soon"]);
   expect((await items(page)).filter((i) => i.type === "stroke")).toHaveLength(3);
 });
 
@@ -133,7 +139,8 @@ test("Brain dump can be typed instead of read, and says how to use handwriting t
   await expect(dialog(page)).toContainText("Written by hand already?");
 });
 
-test("after a long brain dump the first card can be read", async ({ page }) => {
+for (const [width, height] of [[1280, 800], [1024, 700], [800, 600]]) test(`after a long brain dump the first card can be read at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
   await start(page);
   await page.evaluate(() => (window as any).whitey.brainDump());
   await dialog(page).getByRole("textbox").fill(Array.from({ length: 30 }, (_, i) => `Thought ${i + 1}`).join("\n"));

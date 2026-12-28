@@ -1546,7 +1546,10 @@ export class InputController {
           ? fillInside(this.renderer, ed.items, ed.interactionItems, ed.view.zoom, g.points, ed.color)
           : fillAt(this.renderer, ed.items, ed.interactionItems, ed.view, ed.viewportW, ed.viewportH, { x: g.points[0], y: g.points[1] }, ed.color);
         if ("problem" in res) this.cb.toast?.(res.problem);
-        else ed.commit(res.items, "Fill");
+        else {
+          ed.commit(res.items, "Fill");
+          if (res.note) this.cb.toast?.(res.note);
+        }
         break;
       }
       case "cover":

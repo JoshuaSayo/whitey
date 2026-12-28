@@ -89,25 +89,74 @@ export interface Spot {
   gap: number;
 }
 
+/** For every cell the nearest line, as the number of the pen lines and shapes that touch each other there. */
+function nearestInk(c: Cells): Int32Array {
+  const { at, w } = c, owner = new Int32Array(at.length), queue = new Int32Array(at.length);
+  let n = 0, end = 0;
+  for (let i = 0; i < at.length; i++) {
+    if (at[i] !== INK || owner[i]) continue;
+    owner[i] = ++n;
+    let k = end;
+    for (queue[end++] = i; k < end; k++) {
+      const j = queue[k], x = j % w;
+      // Corner to corner touches too.
+      for (const up of [-w, 0, w]) for (let side = -1; side <= 1; side++) {
+        const m = j + up + side;
+        if (x + side < 0 || x + side >= w || m < 0 || m >= at.length || at[m] !== INK || owner[m]) continue;
+        owner[m] = n;
+        queue[end++] = m;
+      }
+    }
+  }
+  for (let k = 0; k < end; k++) for (const j of around(c, queue[k])) {
+    if (j < 0 || owner[j]) continue;
+    owner[j] = owner[queue[k]];
+    queue[end++] = j;
+  }
+  return owner;
+}
+
 /**
  * Every area that lines close all around, the largest first: as they are, then with openings
- * of up to each of `gaps` closed. An area that reaches BEYOND or the edge isn't one.
+ * of up to each of `gaps` closed. An area that reaches BEYOND or the edge isn't one, and neither
+ * is the space between drawings that are closed themselves and stand close together.
  */
 export function closedSpots(c: Cells, gaps: readonly number[], dist: Float32Array, smallest: number): Spot[] {
   const { at, w } = c, taken = new Uint8Array(at.length), queue = new Int32Array(at.length);
   const out: Spot[] = [];
+  let ink: Int32Array | undefined;
+  const closers: number[] = [];
+  /** The lines that close an area without help. */
+  const drawings = new Set<number>();
+  /** The area in `queue`: mostly between lines that each close something else already? */
+  const between = (end: number, roomy: (i: number) => boolean) => {
+    const sides = new Map<number, number>();
+    let all = 0;
+    for (let k = 0; k < end; k++) {
+      if (around(c, queue[k]).every((j) => j >= 0 && roomy(j))) continue;
+      const line = ink![queue[k]];
+      sides.set(line, (sides.get(line) ?? 0) + 1);
+      all++;
+    }
+    return [...sides.keys()].every((line) => drawings.has(line)) && Math.max(...sides.values()) < all * 0.6;
+  };
   for (const gap of [0, ...gaps]) {
     const seen = taken.slice();
+    if (gap && !ink) {
+      ink = nearestInk(c);
+      for (const i of closers) drawings.add(ink[i]);
+    }
     const roomy = (i: number) => at[i] === FREE && dist[i] >= gap / 2;
     for (let i = 0; i < at.length; i++) {
       if (seen[i] || !roomy(i)) continue;
-      let end = 0, closed = true, best = i;
+      let end = 0, closed = true, best = i, left = i;
       const box = { x0: w, y0: Infinity, x1: 0, y1: 0 };
       queue[end++] = i;
       seen[i] = 1;
       for (let k = 0; k < end; k++) {
         const j = queue[k], x = j % w, y = (j - x) / w;
         if (dist[j] > dist[best]) best = j;
+        if (x < left % w) left = j;
         box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x);
         box.y0 = Math.min(box.y0, y); box.y1 = Math.max(box.y1, y);
         const near = around(c, j);
@@ -120,6 +169,8 @@ export function closedSpots(c: Cells, gaps: readonly number[], dist: Float32Arra
       // A pocket hardly wider than the opening is a corner of the area around it.
       if (!closed || end < smallest || (gap && dist[best] < gap)) continue;
       for (let k = 0; k < end; k++) taken[queue[k]] = 1;
+      if (!gap) closers.push(left - 1);
+      else if (between(end, roomy)) continue;
       out.push({ at: best, ...box, size: end, gap });
     }
   }

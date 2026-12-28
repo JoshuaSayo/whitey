@@ -121,9 +121,7 @@ export function openBrainDump(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer:
     back.onclick = () => { hand = thoughts = null; paint(); list.focus(); };
     next.onclick = () => {
       if (hand) {
-        // Opened again with the same writing: don't add its lines twice.
-        const there = ideaLines(list.value).map((l) => l.text);
-        draft = list.value = [...there, ...hand.take().filter((t) => !there.includes(t))].join("\n");
+        draft = list.value = hand.take(ideaLines(list.value).map((l) => l.text)).join("\n");
         hand = null;
         paint();
         return list.focus();
@@ -154,7 +152,7 @@ export function openBrainDump(ui: WhiteyUI, ed: Editor, ink: InkIndex, renderer:
       if (view.zoom < 0.5) {
         // Too many to read at once: start at the first one, with room above it for the selection's bar.
         const z = Math.min(1, w / (added.maxX - added.minX + 48));
-        view = { zoom: z, x: (added.minX + added.maxX) / 2 - w / 2 / z, y: added.minY - 84 / z };
+        view = { zoom: z, x: (added.minX + added.maxX) / 2 - w / 2 / z, y: added.minY - Math.max(84, ui.selectionBarHeight() + 32) / z };
       }
       ed.glideTo({ ...view, x: view.x - pad.left / view.zoom, y: view.y - pad.top / view.zoom }, 300);
     };

@@ -126,4 +126,14 @@ describe("the fill bucket's area", () => {
     expect(all).toHaveLength(3);
     expect(all.some((s) => Math.hypot((s.at % SIZE) - 85, Math.floor(s.at / SIZE) - 35) < 4)).toBe(true);
   });
+
+  it("leaves out the space between closed drawings, and keeps an open part among closed ones", () => {
+    const spots = (c: Cells) => closedSpots(c, [4, 8], lineDistance(c), 4).map((s) => s.gap);
+    // Four circles 4 cells apart.
+    const four = [[25, 25], [73, 25], [25, 73], [73, 73]].map(([x, y]) => ring(x, y, 22, 2));
+    expect(spots(draw((x, y) => four.some((f) => f(x, y))))).toEqual([0, 0, 0, 0]);
+    // A body with an opening. It holds a closed button, and a closed head touches it.
+    const body = ring(60, 75, 30, 3), head = ring(60, 32, 14, 3), button = ring(60, 75, 6, 2);
+    expect(spots(draw((x, y) => (body(x, y) && !(x > 60 && Math.abs(y - 75) < 3)) || head(x, y) || button(x, y))).filter((gap) => gap)).toHaveLength(1);
+  });
 });

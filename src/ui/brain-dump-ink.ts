@@ -11,8 +11,8 @@ import { addInkChoices, previewInk, readWriting } from "./ink-text";
 const checked = new WeakMap<StrokeItem, string>();
 
 export interface HandThoughts {
-  /** The words she checked, one line each. Whitey remembers what she corrected. */
-  take(): string[];
+  /** `list` with the words she checked. Lines from the same writing aren't added twice, and a new correction replaces the old one. */
+  take(list: readonly string[]): string[];
 }
 
 /** Said under Brain dump's list when the handwriting on the board isn't being read. */
@@ -55,10 +55,16 @@ export function readThoughts(root: HTMLElement, ed: Editor, ink: InkIndex, rende
     update();
   });
   return {
-    take() {
+    take(list) {
       wordCorrections.learn(rows.map((row, i) => ({ read: read[i]?.[0], text: row.text })));
-      for (const row of rows) checked.set(row.strokes[0], row.text);
-      return rows.map((row) => row.text.replace(/\s+/g, " ").trim()).filter(Boolean);
+      const next = [...list];
+      for (const row of rows) {
+        const text = row.text.replace(/\s+/g, " ").trim(), old = next.indexOf(checked.get(row.strokes[0]) ?? "");
+        checked.set(row.strokes[0], text);
+        if (old >= 0) next[old] = text;
+        else if (!next.includes(text)) next.push(text);
+      }
+      return next.filter(Boolean);
     },
   };
 }

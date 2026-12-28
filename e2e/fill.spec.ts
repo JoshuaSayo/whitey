@@ -271,6 +271,18 @@ test("a loop fills shapes, a drawing on a note and in a panel, and colors under 
   expect(await pixel(page, 760, 380)).toBe("#fff1a6");
 });
 
+test("a loop leaves the space between close drawings empty, and closes openings as wide as a tap does", async ({ page }) => {
+  await open(page, [
+    ...[[300, 260], [366, 260], [300, 326], [366, 326]].map(([x, y], i) => circle("c" + i, x, y, 30)),
+    circle("wide", 620, 300, 80, 18),
+  ]);
+  await around(page, 240, 190, 520, 240);
+  expect(await pixel(page, 333, 293)).toBe("#ffffff");
+  expect(await pixel(page, 300, 260)).toBe(RED);
+  expect(await pixel(page, 620, 300)).toBe(RED);
+  expect(await items(page)).toHaveLength(10);
+});
+
 test("a loop around 40 parts is quick", async ({ page }) => {
   await open(page, Array.from({ length: 40 }, (_, i) => circle("c" + i, 200 + (i % 8) * 100, 200 + Math.floor(i / 8) * 100, 32)));
   await page.evaluate(() => addEventListener("pointerup", () => {
