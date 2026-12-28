@@ -6,6 +6,7 @@ import { reconcileMap } from "../model/mindmap";
 import { isHidden } from "../model/types";
 import { looksLikeFont } from "./fonts";
 import { AssetError, type AssetStore } from "../editor/assets";
+import { isSvg } from "../editor/svg";
 import { screenToWorld, visibleWorldRect } from "../editor/camera";
 import { PEN_COLORS, type Editor } from "../editor/editor";
 import { bboxIntersects, itemsBBox } from "../model/geometry";
@@ -134,10 +135,10 @@ export class ClipboardController {
     const board = this.hooks.board();
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = "image/png,image/jpeg,image/gif,image/webp,image/bmp";
+    input.accept = "image/png,image/jpeg,image/gif,image/webp,image/bmp,image/svg+xml,.svg";
     input.multiple = true;
     input.onchange = () => {
-      const files = [...(input.files ?? [])].filter((f) => f.type.startsWith("image/"));
+      const files = [...(input.files ?? [])].filter(isPicture);
       if (files.length) void this.pasteImages(files, at, board);
     };
     input.click();
@@ -185,7 +186,7 @@ export class ClipboardController {
       this.hooks.addFontFiles(fonts);
       return;
     }
-    if (files.length > 0) this.hooks.toast("Only Excalidraw files, PDF pages, pictures (PNG, JPEG, GIF, WebP, BMP), text and font files can be pasted or dropped.", 4000);
+    if (files.length > 0) this.hooks.toast("Only Excalidraw files, PDF pages, pictures (PNG, JPEG, GIF, WebP, BMP, SVG), text and font files can be pasted or dropped.", 4000);
   }
 
   /** Items copied inside Whitey: same place when it is in view, else the middle of the view. */
@@ -215,8 +216,8 @@ export class ClipboardController {
         // Natural on-screen size (a screenshot looks like the screen it came from),
         // but never bigger than most of the window.
         const dpr = window.devicePixelRatio || 1;
-        let cssW = a.width / dpr;
-        let cssH = a.height / dpr;
+        let cssW = a.shown?.width ?? a.width / dpr;
+        let cssH = a.shown?.height ?? a.height / dpr;
         const fit = Math.min(1, (ed.viewportW * 0.7) / cssW, (ed.viewportH * 0.7) / cssH);
         cssW *= fit;
         cssH *= fit;
@@ -280,15 +281,16 @@ export class ClipboardController {
   }
 }
 
+const isPicture = (f: File) => f.type.startsWith("image/") || isSvg(f);
+
 function imageFiles(dt: DataTransfer): File[] {
   const out: File[] = [];
   for (const item of dt.items ? [...dt.items] : []) {
-    if (item.kind !== "file" || !item.type.startsWith("image/") || item.type === "image/svg+xml") continue;
-    const f = item.getAsFile();
-    if (f) out.push(f);
+    const f = item.kind === "file" ? item.getAsFile() : null;
+    if (f && isPicture(f)) out.push(f);
   }
   if (out.length === 0) {
-    for (const f of dt.files ? [...dt.files] : []) if (f.type.startsWith("image/") && f.type !== "image/svg+xml") out.push(f);
+    for (const f of dt.files ? [...dt.files] : []) if (isPicture(f)) out.push(f);
   }
   return out;
 }

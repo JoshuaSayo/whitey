@@ -235,6 +235,12 @@ export const ICONS = {
   shadow: svg(
     `<rect x="7" y="8.5" width="14" height="12" rx="2.4" fill="#b9b2c4"/><rect x="3.8" y="4.5" width="14" height="12" rx="2.4" fill="#fffdf8" stroke="${O}" stroke-width="1.6"/>`,
   ),
+  /** A picture with one part covered. */
+  study: svg(
+    `<rect x="3" y="5" width="18" height="14" rx="2.4" fill="#fffdf8" stroke="${O}" stroke-width="1.6"/><rect x="6" y="8" width="8" height="4" rx="1" fill="#f4c95d" stroke="${O}" stroke-width="1.2"/><path d="M6.5 15.5h11M17 10h1" stroke="${O}" stroke-width="1.6" stroke-linecap="round"/>`,
+  ),
+  playGif: svg(`<circle cx="12" cy="12" r="8.5" fill="#d9d3fa" stroke="${O}" stroke-width="1.6"/><path d="M10 8.4l5.6 3.6-5.6 3.6z" fill="${O}"/>`),
+  stopGif: svg(`<circle cx="12" cy="12" r="8.5" fill="#d9d3fa" stroke="${O}" stroke-width="1.6"/><path d="M9.8 8.8v6.4M14.2 8.8v6.4" stroke="${O}" stroke-width="2" stroke-linecap="round"/>`),
   corners: svg(
     `<path d="M4.5 19V12A7.5 7.5 0 0 1 12 4.5h7" stroke="${O}" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 8.5v-4h4" stroke="#7466e8" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1.6 2.4"/>`,
   ),

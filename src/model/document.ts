@@ -3,6 +3,7 @@ import { cleanSketch } from "./sketch";
 import { canRound, canShade, cleanOutline } from "./outline-shape";
 import { cleanTable } from "./table";
 import { cleanBrush } from "./brushes";
+import { cleanCovers } from "./covers";
 import { cleanCut, cleanCuts } from "./cut";
 import { isBoardId } from "./tabs";
 import { readPose } from "./pose";
@@ -124,6 +125,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   28: (doc) => ({ ...doc, version: 29 }),
   // 29 → 30 only added corners, shadows, holes in free forms and placed labels. Existing shapes are unchanged.
   29: (doc) => ({ ...doc, version: 30 }),
+  // 30 → 31 only added covers on pictures and GIFs that hold still. Existing pictures are unchanged.
+  30: (doc) => ({ ...doc, version: 31 }),
 };
 
 /** A note's paper as "#rrggbb": a color, or one of the five names older boards used. Unknown values become Lemon. */
@@ -316,12 +319,15 @@ export function sanitizeItem(raw: any): Item | null {
       const crop = cleanCrop(raw.crop);
       if (raw.crop && !crop) return null;
       const smudge = cleanCut(raw.smudge);
+      const covers = cleanCovers(raw.covers);
       return {
         ...base,
         type: "image",
         ...cardFields(raw),
         ...(crop ? { crop } : {}),
         ...(smudge ? { smudge } : {}),
+        ...(covers ? { covers } : {}),
+        ...(raw.still === true ? { still: true as const } : {}),
         x: raw.x,
         y: raw.y,
         w: raw.w,

@@ -27,6 +27,7 @@ src/                      web layer (runs in WebView2)
     fill-area.ts          the fill bucket's search: from a tap to the outline of the area, on a grid (D134)
     night.ts              Night paper: which colors can be read on a paper, what is under a point, making lost ink light or dark (D137)
     smudge.ts             the smudge tool: smearing pixels, what a drag takes along, cutting the smeared cells out (D135)
+    covers.ts             study covers on pictures: reading them, which one is under a point (D141)
     cut.ts                the parts cut out of an item: hit tests, moving along, reading from a file
     operations.ts         group/ungroup, z-order, delete, duplicate
     layers.ts             layer list for the Layers panel (groups and runs of strokes as one layer), drag-restack, overlap filter
@@ -94,6 +95,8 @@ src/                      web layer (runs in WebView2)
     camera.ts             screen <-> world transforms, zoom, fit, two-finger pinch
     autosave.ts           debounced saving + periodic backups, to the board on screen
     assets.ts             AssetStore: stores pasted pictures, decodes and caches bitmaps for drawing
+    svg.ts                turns an SVG file into a picture when it is added, after checking it (D141)
+    gifs.ts               plays the GIFs on screen with ImageDecoder (D141)
     fonts.ts              FontStore: loads Whitey's bundled fonts and hers (FontFace), her font list, missing fonts, fonts in copies and SVGs
   assets/fonts/           Lora, Inter, JetBrains Mono, Caveat (variable WOFF2, Latin + Latin Extended) and OFL.txt, their license
     ink-index.ts          InkIndex queues background Find and explicit selection reads on the same device reader
@@ -176,6 +179,8 @@ Drawing, document state, persistence, OS integration and updating are separate m
 - Version 27 adds `tex: true` on text items (D133): `text` is then LaTeX, and the box is as large as the equation. `src/render/equation-engine.ts` is the only file that imports MathJax. It turns LaTeX into outlines, and `src/render/equation.ts` loads it with the first equation, keeps the results and draws them on the canvas and in SVG. `src/ui/equation.ts` is the window to type in. Whatever draws a picture waits in `FontStore.whenReady`.
 - Version 29 adds the paper `night` (D137). Items are unchanged: `Editor.inkAt` picks the color when something is drawn.
 - Version 30 adds optional things to shapes (D138): `round`, how round the corners are from 0 to 1 of what fits; `shadow: true`; `holes` in an `outline`; and `at` on a connector, where along the line its label sits. Everything that draws or tests a closed shape takes its sides from `shapeLoops` in `outline-shape.ts`: the outer loop, then the holes.
+- Version 31 adds optional things to pictures (D141): `covers`, boxes from 0 to 1 across the whole unflipped picture, and `still: true` for a GIF that was stopped. Which covers are open is kept in the renderer and never saved.
+- **GIFs** are painted in the parts of the board where they are (`renderGifs` in `renderer.ts`): the usual painting code runs with a clip and only the items near them. Previews, exports and recordings use the first picture.
 - Handwritten sums save nothing new on the board (D132). `src/model/sum-match.ts` reads a line of strokes by comparing shapes, `src/model/pen-sums.ts` picks the strokes that can be a sum and works it out with `formula.ts`, and `src/ui/pen-sums.ts` has the offer. The samples are in `src/assets/sums/`. The ones learned from her stay on the device (`src/platform/sum-samples.ts`). Numbers in tables use the same samples (`src/ui/hand-signs.ts`).
 - Corrected words are kept outside the board too (D136): `src/model/corrections.ts` finds what was changed and applies it to the next reading, and `src/platform/word-corrections.ts` stores it.
 - `assets\<sha256>.<png|jpg|gif|webp>`: pasted and dropped pictures, and link cards' preview pictures (`preview`). An image item stores only this name (`src`), so the board file, autosaves and the 60 backups stay small. Names are the SHA-256 of the bytes, so the same picture is stored once, and both TypeScript (`ASSET_NAME_RE`) and Rust (`valid_asset_name`) accept nothing but `hex.ext`, so a name can never leave the folder. Bytes cross the IPC bridge raw (Tauri `InvokeBody::Raw` / `ipc::Response`), not as base64. Pictures over 4096 px on a side are scaled down on paste; other types (BMP and the like) are converted to PNG. Unused pictures remain until a storage review confirms removal (D70).

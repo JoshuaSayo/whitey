@@ -1,5 +1,14 @@
 # Testing
 
+## Whitey 0.2.26 (draft) · Study covers, SVG drawings and GIFs · 2026-12-28
+
+- `src/model/covers.test.ts` covers reading damaged covers, and finding the one under a point when the picture is flipped, turned, cropped, locked, hidden, or under ink or a note. `src/model/compatibility.test.ts` has the new fields in format 31.
+- `e2e/pictures.spec.ts` does this in the app: adding, taking off, tapping and covering all at a desktop and a phone size, dragging a covered picture, tapping with the Hand and in Present mode, reopening, and an SVG export without the answers in it. SVG files with sizes in several units, with scripts and outside addresses, with a hundred million repeats, damaged ones and ones that contain themselves. GIFs that play, wait during a pen stroke, stop, stay stopped after reopening, stop off screen, wait when the device asks for less motion, and have one picture.
+- **By eye in Chromium on Linux:** the covers window, a covered picture and open covers at 1280 × 800 and 390 × 800.
+- **Speed in Chromium on Linux,** without a graphics card, with four GIFs (480 × 270, 20 pictures a second) over 600 pen lines: painting the GIFs took 41 ms and the whole board 166 ms, and all pictures were shown in time.
+- In the Linux container: typecheck, 1034 unit tests and 660 browser tests passed. Two of the browser tests failed in the full run and passed after a change: the Study button had pushed See-through out of view on a narrow phone, and Help has one more topic. Nothing in Rust changed. Its checks run in CI.
+- **Not tested:** Windows, Android and the Linux app, including whether GIFs play in their web views, and a real pen or finger.
+
 ## Whitey 0.2.25 · Combining shapes, corners, shadows and placed labels · 2026-12-27
 
 - `src/model/shapes.test.ts` covers joining, holes, pieces, turned shapes, arrows and labels of combined shapes, corners, shadows, copying them as a style, and sliding a label on all three kinds of line. It also joins and cuts 150 random sets of five shapes, many with shared corners, and checks 40 points in each. `src/model/compatibility.test.ts` has the new fields in format 30.

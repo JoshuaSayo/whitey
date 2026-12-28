@@ -3,6 +3,7 @@ import { asPanel, canClip, centeredIn, divide, episode, type Division, type Cut 
 import { bindPanel, isPanel, panelBox, resolvePanels } from "../model/masks";
 import type { Item, Panel, ShapeItem } from "../model/types";
 import { itemsBBox, translateItem } from "../model/geometry";
+import { editCovers } from "./covers";
 import { cropPicture } from "./crop";
 import { openReader } from "./reader";
 import { previewCanvas } from "./preview";
@@ -10,11 +11,17 @@ import { ICONS } from "./icons";
 import type { StudioDeps } from "./export";
 import "./studio.css";
 
-export function studio(d: StudioDeps, mode: "crop" | "panel" | "reader") {
+export type StudioMode = "crop" | "covers" | "panel" | "reader";
+
+export function studio(d: StudioDeps, mode: StudioMode) {
   const { editor: ed } = d;
   const sel = ed.selectedItems();
   if (mode === "crop") {
     if (sel[0]?.type === "image") void cropPicture(d, sel[0]);
+    return;
+  }
+  if (mode === "covers") {
+    if (sel[0]?.type === "image") void editCovers(d, sel[0]);
     return;
   }
   if (mode === "reader") return reader(d);

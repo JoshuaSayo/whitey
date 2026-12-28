@@ -26,6 +26,8 @@ import { handKey, keptHandLines, paintHandLine, resetHandLines, type HandLine } 
 import { isTextProbe } from "./text-probe";
 import { equationOf, paintEquation } from "./equation";
 import type { AssetStore } from "../editor/assets";
+import { GifPlayer, isGif } from "../editor/gifs";
+import { coverKey } from "../model/covers";
 import type { Editor } from "../editor/editor";
 import { drawOn, labelInk, labelPaper, onNight } from "./on-paper";
 import { PAPER_VALUES } from "../model/night";
@@ -351,6 +353,8 @@ export function noteFill(n: NoteItem): string {
 
 // ----- renderer -----------------------------------------------------------
 
+const COVER = "#f4c95d", COVER_EDGE = "#b98320";
+
 export class Renderer {
   private mainCtx: CanvasRenderingContext2D;
   private overlayCtx: CanvasRenderingContext2D;
@@ -378,6 +382,12 @@ export class Renderer {
   /** The graphics process restarted: small previews elsewhere must be drawn again too. */
   onPicturesLost = () => {};
 
+  /** Study covers she has tapped away for now (see coverKey). */
+  private openCovers = new Set<string>();
+  readonly gifs: GifPlayer;
+  /** GIFs at their next picture since the last paint. */
+  private turned = new Set<string>();
+
   constructor(
     private readonly editor: Editor,
     private readonly main: HTMLCanvasElement,
@@ -385,6 +395,10 @@ export class Renderer {
     private readonly assets: AssetStore,
   ) {
     this.pictures = assets;
+    this.gifs = new GifPlayer((name) => assets.read(name), (name) => {
+      this.turned.add(name);
+      this.schedule();
+    }, () => editor.emit("selection"));
     const again = () => {
       this.mainDirty = this.overlayDirty = true;
       this.schedule();
@@ -412,6 +426,7 @@ export class Renderer {
     this.mainCtx = main.getContext("2d", { alpha: false })!;
     this.overlayCtx = overlay.getContext("2d")!;
     editor.onChange((kinds) => {
+      if (kinds.has("load")) this.openCovers.clear();
       if (kinds.has("items") || kinds.has("view") || kinds.has("editing") || kinds.has("board")) this.mainDirty = true;
       if (kinds.has("overlay") || kinds.has("selection") || kinds.has("view") || kinds.has("items") || kinds.has("tool"))
         this.overlayDirty = true;
@@ -457,11 +472,59 @@ export class Renderer {
       this.renderMain();
       this.lastRenderMs = performance.now() - t0;
       this.mainDirty = false;
-    }
+    } else if (this.turned.size) this.renderGifs();
+    this.turned.clear();
     if (this.overlayDirty) {
       this.renderOverlay();
       this.overlayDirty = false;
     }
+  }
+
+  /** Paint only where a GIF moved on: a full board would be slow to draw again for every picture. */
+  private renderGifs(): void {
+    const e = this.editor, v = e.view, k = v.zoom * this.dpr;
+    const all = paintOrder(this.screenItems(e.items));
+    const ctx = this.mainCtx;
+    const touched = new Set<Item>();
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.beginPath();
+    for (const im of this.viewport.visible(all, visibleWorldRect(v, e.viewportW, e.viewportH))) {
+      if (im.type !== "image" || im.still || !this.turned.has(im.src)) continue;
+      const b = inkedBBox(im);
+      // Whole pixels, so the edges of the part don't show.
+      const x = Math.floor((b.minX - v.x) * k) - 1, y = Math.floor((b.minY - v.y) * k) - 1;
+      const x2 = Math.ceil((b.maxX - v.x) * k) + 1, y2 = Math.ceil((b.maxY - v.y) * k) + 1;
+      ctx.rect(x, y, x2 - x, y2 - y);
+      // Link buttons stick out of their items a little.
+      const near = inflate({ minX: v.x + x / k, minY: v.y + y / k, maxX: v.x + x2 / k, maxY: v.y + y2 / k }, (2 * LINK_BADGE_PX) / v.zoom);
+      for (const it of this.viewport.visible(all, near)) touched.add(it);
+    }
+    ctx.clip();
+    if (touched.size) this.renderMain(ctx, (it) => touched.has(it));
+    ctx.restore();
+  }
+
+  /** Open a study cover, or close it again. */
+  toggleCover(key: string): void {
+    if (!this.openCovers.delete(key)) this.openCovers.add(key);
+    this.mainDirty = true;
+    this.schedule();
+  }
+
+  /** Open or close all covers of a picture. */
+  setCovers(im: ImageItem, open: boolean): void {
+    im.covers?.forEach((_, i) => {
+      const key = coverKey(im.id, i);
+      if (open) this.openCovers.add(key);
+      else this.openCovers.delete(key);
+    });
+    this.mainDirty = true;
+    this.schedule();
+  }
+
+  anyCovered(im: ImageItem): boolean {
+    return !!im.covers?.some((_, i) => !this.openCovers.has(coverKey(im.id, i)));
   }
 
   private applyView(ctx: CanvasRenderingContext2D, v: View): void {
@@ -516,7 +579,10 @@ export class Renderer {
     const onscreen = show ? all.filter(show) : all;
     const used = new Set(referencedAssets(onscreen));
     if (typeof e.brush === "object") for (const name of [e.brush.tip, e.brush.grain]) if (name) used.add(name);
-    if (!show) this.assets.trim(used);
+    if (!show) {
+      this.assets.trim(used);
+      this.gifs.watch(new Set(onscreen.flatMap((it) => (it.type === "image" && !it.still && isGif(it.src) ? [it.src] : []))));
+    }
     // A single paper wash keeps stacked highlighters and opaque pictures
     // equally quiet. Never alter the export renderer or the saved layer order.
     const focus = e.focusFrameId;
@@ -696,11 +762,12 @@ export class Renderer {
 
   private drawImage(ctx: CanvasRenderingContext2D, im: ImageItem): void {
     const side = Math.max(im.w / (im.crop?.w ?? 1), im.h / (im.crop?.h ?? 1));
-    const bmp = this.wet.get(im.id) ?? this.assets.bitmap(im.src, ctx === this.mainCtx ? side * this.editor.view.zoom * this.dpr : 0);
+    const bmp = this.wet.get(im.id) ?? (ctx === this.mainCtx && !im.still ? this.gifs.picture(im.src) : null) ?? this.assets.bitmap(im.src, ctx === this.mainCtx ? side * this.editor.view.zoom * this.dpr : 0);
     if (bmp) {
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
+      const solid = ctx.globalAlpha;
       if (im.opacity !== undefined) ctx.globalAlpha *= im.opacity;
       if (im.flipX || im.flipY) {
         // Mirror around the picture's middle (inside its turn, which drawItem already applied).
@@ -715,6 +782,11 @@ export class Renderer {
         ctx.clip(cropPath(crop, im.x, im.y, im.w, im.h), "evenodd");
         ctx.drawImage(bmp, crop.x * bmp.width, crop.y * bmp.height, crop.w * bmp.width, crop.h * bmp.height, im.x, im.y, im.w, im.h);
       } else ctx.drawImage(bmp, im.x, im.y, im.w, im.h);
+      if (im.covers) {
+        // A see-through picture still hides what is under its covers.
+        ctx.globalAlpha = solid;
+        this.drawCovers(ctx, im);
+      }
       ctx.restore();
       return;
     }
@@ -735,6 +807,23 @@ export class Renderer {
       ctx.fillText("Picture not found", im.x + im.w / 2, im.y + im.h / 2, im.w * 0.9);
     }
     ctx.restore();
+  }
+
+  private drawCovers(ctx: CanvasRenderingContext2D, im: ImageItem): void {
+    const crop = im.crop ?? { x: 0, y: 0, w: 1, h: 1 };
+    const w = im.w / crop.w, h = im.h / crop.h;
+    ctx.lineWidth = Math.max(Math.min(im.w, im.h) * 0.004, 1.5 / Math.max(this.pixelScale(), 0.01));
+    ctx.strokeStyle = COVER_EDGE;
+    ctx.fillStyle = COVER;
+    im.covers!.forEach((c, i) => {
+      const box = [im.x + (c.x - crop.x) * w, im.y + (c.y - crop.y) * h, c.w * w, c.h * h] as const;
+      const open = this.openCovers.has(coverKey(im.id, i));
+      if (!open) ctx.fillRect(...box);
+      // An open one keeps an outline on the board, to tap it again. Exports leave it out.
+      else if (ctx !== this.mainCtx) return;
+      ctx.setLineDash(open ? [ctx.lineWidth * 3, ctx.lineWidth * 3] : []);
+      ctx.strokeRect(...box);
+    });
   }
 
   /**

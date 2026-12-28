@@ -8,6 +8,7 @@ import {
   MAX_ASSET_BYTES,
   type AssetMime,
 } from "../model/assets";
+import { drawSvg, isSvg } from "./svg";
 import type { Platform } from "../platform/platform";
 
 /** Pictures larger than this on either side are scaled down when added. */
@@ -18,6 +19,8 @@ export interface AddedAsset {
   /** Pixel size of the stored picture. */
   width: number;
   height: number;
+  /** How large an SVG drawing should be shown, in screen pixels. */
+  shown?: { width: number; height: number };
 }
 
 export class AssetError extends Error {}
@@ -47,6 +50,10 @@ export class AssetStore {
   constructor(private readonly platform: Platform) {
     this.previewSide = platform.mobile ? 1024 : 1536;
     this.budget = (platform.mobile ? 64 : 192) * 1024 * 1024;
+  }
+
+  read(name: string): Promise<Uint8Array> {
+    return this.platform.readAsset(name);
   }
 
   onLoaded(fn: (name: string) => void): void {
@@ -265,6 +272,17 @@ export class AssetStore {
    * scaled down, and types other than PNG/JPEG/GIF/WebP are converted to PNG.
    */
   async add(blob: Blob): Promise<AddedAsset> {
+    if (isSvg(blob)) {
+      let drawn;
+      try {
+        drawn = await drawSvg(blob);
+      } catch (err) {
+        console.warn("SVG could not be drawn", err);
+        throw new AssetError("That SVG could not be drawn. Try saving it as a PNG.");
+      }
+      const { png, width, height } = drawn;
+      return { ...(await this.add(png)), shown: { width, height } };
+    }
     let bitmap: ImageBitmap;
     try {
       bitmap = await createImageBitmap(blob);

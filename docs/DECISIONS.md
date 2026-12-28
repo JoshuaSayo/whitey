@@ -1162,3 +1162,35 @@ Four ideas left in the plan. What others do:
 - Values from a board or backup are checked where the file is read: item colors must be real hex colors (anything else becomes ink, and the item stays) and preview pictures must be complete base64 images. Good values are kept exactly as they were written, so the board format stays at 29.
 - The window only shows Whitey's own pages (`own_page` in `lib.rs`). Links still open in the browser.
 - The content policy in `tauri.conf.json` names scripts, frames, forms and the base address explicitly.
+
+## D141. Study covers, SVG drawings and GIFs (2026-12-28)
+
+Three ideas left in the plan, all about pictures. What others do:
+
+- **Covers:** [GoodNotes](https://www.goodnotes.com/blog/tape-tool-tips-tricks) has tape that opens with a tap. Its users [asked to show or hide all of it at once](https://feedback.goodnotes.com/forums/191274-customer-suggestions-for-goodnotes-apple/suggestions/48476552--tape-show-hide-remove-all-tapes-at-once?page=2), without deleting it. [RemNote](https://help.remnote.com/en/articles/6511625-image-occlusion-cards) covers parts of a picture and makes a flashcard of each.
+- **GIFs:** in Miro they [play once or for 8 seconds, and start by pointing at them](https://community.miro.com/ask-the-community-45/issues-with-gifs-13295?postid=77360). People there ask for endless looping, and others for a way to stop them.
+- **SVG:** browsers draw an SVG used as a picture [without running its scripts or loading anything](https://developer.mozilla.org/en-US/docs/Web/SVG/Guides/SVG_as_an_image).
+
+**Study covers**
+
+- **Part of the picture,** not items on top of it, so they follow when it is moved, turned, flipped, cropped or copied.
+- **A tap opens or closes one,** with Select, the Hand and in Present mode. Dragging still moves the picture. Ink over a cover doesn't get in the way, so a guess can be written on it. Pens keep drawing.
+- **Which covers are open isn't saved** and can't be undone, because looking isn't a change to the board. A board opens with everything covered.
+- **An open cover keeps a dashed outline** on the board. Exports leave that out, and otherwise show covers as the board does. An SVG export gets a finished picture, so the answers aren't inside the file.
+- **Not included:** scores, a schedule for repeating, covers over other things than pictures, and a choice of color.
+
+**SVG drawings**
+
+- **Turned into a PNG when added,** so nothing from the file but its pixels reaches a board, an export or another device. It is drawn four times larger than shown, from 1,024 up to 4,096 pixels. The cost is that it gets soft when zoomed in further, and its parts can't be edited.
+- **Checked first:** at most 10 MB, and at most 500,000 drawn parts after following everything that repeats. A 1 KB file can ask for millions, which would freeze the app.
+- Pictures in Excalidraw drawings go the same way.
+
+**GIFs**
+
+- **They loop while on screen,** and stop off screen, in a hidden window, and while something is drawn or moved, so the pen stays fast.
+- **Stop is saved with the board** and shows the first picture. If the device asks for less motion, GIFs wait for Play.
+- **The browser reads them** (ImageDecoder), away from the drawing. Where that is missing, they stay still as before. A reader of our own would work everywhere, but would hold up the pen with large GIFs.
+- **Only the area of the GIF is painted again.**
+- Previews, exports, recordings and pinned references show the first picture.
+
+**Saved format 31,** because older versions would drop the covers when saving, and show the answers.

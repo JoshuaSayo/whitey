@@ -9,6 +9,7 @@ import { SmudgeDrag, SmudgeEraser } from "../render/smudge";
 import { panBy, pinchView, screenToWorld, visibleWorldRect, zoomAt } from "./camera";
 import type { Editor } from "./editor";
 import { toggleCheck } from "../model/checklist";
+import { coverAt, coverKey } from "../model/covers";
 import { aimEnd, connectShape, dragEnd, isConnector, isLine, type Connected } from "../model/connectors";
 import { eraseAlong } from "../model/erase";
 import {
@@ -62,6 +63,7 @@ type Gesture =
   | { kind: "pan"; lastX: number; lastY: number; inert?: boolean; quick?: boolean }
   | { kind: "blockedMove"; start: Vec; lockedFrame: boolean }
   | { kind: "check"; note: NoteItem; line: number; sx: number; sy: number; moved: boolean }
+  | { kind: "cover"; key: string; down: PointerEvent; sx: number; sy: number }
   | { kind: "point" }
   | { kind: "pinch"; ids: [number, number]; start: View; a0: Vec; b0: Vec }
   | {
@@ -409,6 +411,11 @@ export class InputController {
           const line = this.renderer.checklistLineAt(note, p);
           if (line !== undefined) check = { kind: "check", note, line, sx, sy, moved: false };
         }
+      }
+      // A tap opens or closes a study cover. A drag does what it always does there.
+      if (!check && !onHandle && !linked && !e.shiftKey) {
+        const cover = coverAt(pool, this.world(e));
+        if (cover) check = { kind: "cover", key: coverKey(cover.id, cover.index), down: e, sx, sy };
       }
       const url = linked && linkOf(linked);
       if (url && this.cb.openLink) {
@@ -912,6 +919,13 @@ export class InputController {
           }
         }
         break;
+      case "cover": {
+        if (Math.hypot(sx - g.sx, sy - g.sy) <= (e.pointerType === "touch" ? 8 : TAP_SLOP)) break;
+        const pans = ed.tool !== "lasso" || ed.presenting || ed.readOnly || (this.active.touch && !this.fingerDraws);
+        this.active.gesture = (pans ? null : this.toolGesture(g.down, g.sx, g.sy)) ?? { kind: "pan", lastX: g.sx, lastY: g.sy };
+        this.onMove(e);
+        break;
+      }
       case "point":
         this.cb.point("move", sx, sy);
         break;
@@ -1516,6 +1530,9 @@ export class InputController {
         else ed.commit(res.items, "Fill");
         break;
       }
+      case "cover":
+        if (!cancelled) this.renderer.toggleCover(g.key);
+        break;
       case "point":
         this.cb.point(cancelled ? "cancel" : "end", e?.clientX ?? 0, e?.clientY ?? 0);
         break;

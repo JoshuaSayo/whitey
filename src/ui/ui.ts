@@ -1,3 +1,4 @@
+import type { StudioMode } from "./panels";
 import { rescueTaps } from "./lost-taps";
 import { startsFormula } from "../model/formula";
 import { isWriting, sameBrush, type StrokeBrush } from "../model/brushes";
@@ -142,7 +143,7 @@ export interface AppActions {
   academy(): void;
   guides(): void;
   comics(page:"panels"|"draw"|"script"|"library"|"edit",id?:string):void;
-  studio(mode: "crop" | "panel" | "reader"): void;
+  studio(mode: StudioMode): void;
   togglePresent(): void;
   isPresenting(): boolean;
   /** Menu > Workspace > Preferences (Ctrl+,), optionally at one section. */
@@ -1288,6 +1289,29 @@ export class WhiteyUI {
   private combine(how: CombineHow): void {
     const problem = this.editor.combineSelection(how);
     if (problem) this.toast(problem, 3600);
+  }
+
+  /** Study covers: open or close them all, or change where they are. */
+  private showStudyMenu(anchor: HTMLElement, pictures: readonly ImageItem[]): void {
+    const covered = pictures.filter((i) => i.covers);
+    if (!covered.length) return this.actions.studio("covers");
+    const hidden = covered.some((i) => this.renderer.anyCovered(i));
+    this.showMenu(anchor, [
+      { icon: hidden ? "eye" : "eyeOff", label: hidden ? "Show all" : "Cover all", run: () => covered.forEach((i) => this.renderer.setCovers(i, hidden)) },
+      ...(pictures.length === 1 ? [{ icon: "study" as const, label: "Change covers", run: () => this.actions.studio("covers") }] : []),
+    ]);
+  }
+
+  /** Play or Stop, for a GIF that moves. Stopping it is saved with the board. */
+  private gifControl(bar: HTMLElement, im: ImageItem): void {
+    const { gifs } = this.renderer;
+    if (!im.still && !gifs.moves(im.src)) return;
+    const playing = !im.still && gifs.playing(im.src);
+    bar.append(labeledButton(playing ? "stopGif" : "playGif", playing ? "Stop" : "Play", null, () => {
+      if (!playing) gifs.ask(im.src);
+      if (playing || im.still) this.editor.patchItem(im.id, (it) => (it.type === "image" ? { ...it, still: playing ? true : undefined } : it), playing ? "Stop GIF" : "Play GIF");
+      else this.editor.emit("selection");
+    }));
   }
 
   /** Corners: a slider for how round they are, and the shadow. Sliding is one undo step. */
@@ -2548,6 +2572,15 @@ export class WhiteyUI {
       bar.append(opacity);
     }
     if (sel.length === 1 && sel[0].type !== "stroke" && sel[0].type !== "pose") this.linkControls(bar, sel[0]);
+    // On a phone, Rotate to Add a link must fit before swiping. These come next.
+    const pictures = sel.filter((i): i is ImageItem => i.type === "image");
+    if (!ed.readOnly && pictures.length === sel.length && (sel.length === 1 || pictures.some((i) => i.covers))) {
+      const study = labeledButton("study", "Study", null, () => this.showStudyMenu(study, pictures));
+      study.dataset.tip = "Cover parts of the picture and tap to check yourself";
+      study.dataset.popoverOwner = "study";
+      bar.append(study);
+      if (sel.length === 1) this.gifControl(bar, pictures[0]);
+    }
     if (pictureDock) addBoardTools();
     if (!ed.readOnly && sel.some(hasStyle)) {
       const style = labeledButton("style", "Style", null, () => {

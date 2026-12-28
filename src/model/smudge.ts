@@ -268,7 +268,7 @@ function covered(it: Item): boolean {
 
 /** Can this earlier smudge be taken into a new one that goes in at `at`, without passing over something in between? */
 export function canTakeIn(items: readonly Item[], old: Smudged, taken: ReadonlySet<string>, at: number): boolean {
-  if (old.rot || old.flipX || old.flipY || old.crop || old.opacity !== undefined || old.link || old.cut) return false;
+  if (old.rot || old.flipX || old.flipY || old.crop || old.covers || old.opacity !== undefined || old.link || old.cut) return false;
   const box = inkedBBox(old);
   for (let i = items.indexOf(old) + 1; i < at; i++) {
     if (!isHidden(items[i]) && !taken.has(items[i].id) && bboxIntersects(inkedBBox(items[i]), box)) return false;

@@ -226,8 +226,8 @@ export function openExportDialog(d: ExportDeps, asImage = false): void {
       }
       previewBox.append(previewCanvas(d.renderer, art(r.items), 440, 200, background, r.bbox));
       const size = exportPixelSize(r.bbox, opts.scale, limits);
-      if (opts.format === "svg") info.textContent = r.items.some(i => i.type==="pose" || i.panelId || (i.type === "image" && i.crop))
-        ? "References and masked artwork are embedded as rendered images." : "Vector file: stays sharp at any size.";
+      if (opts.format === "svg") info.textContent = r.items.some(i => i.type==="pose" || i.panelId || (i.type === "image" && (i.crop || i.covers)))
+        ? "References, masked artwork and covered pictures are embedded as rendered images." : "Vector file: stays sharp at any size.";
       else {
         info.textContent = `${fmtPx(size.w)} × ${fmtPx(size.h)} pixels`;
         if (size.reduced) info.textContent += ` · this board is very big, so it was made a little smaller to fit (${size.scale.toFixed(1)}×)`;

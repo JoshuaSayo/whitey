@@ -31,7 +31,7 @@ import { wordCorrections } from "./platform/word-corrections";
 import { parseClip } from "./model/paste";
 import { onEquationsReady } from "./render/equation";
 import {editLetter,tailHandle} from "./ui/lettering";
-import { studio } from "./ui/panels";
+import { studio, type StudioMode } from "./ui/panels";
 import { Recording } from "./editor/recording";
 import { MiniMap } from "./ui/minimap";
 import { recordBadge, showReplay } from "./ui/replay";
@@ -311,6 +311,8 @@ export class WhiteyApp implements AppActions {
       toast: message => this.ui.toast(message),
     });
     this.ui.input = this.input;
+    // The pen comes first: GIFs wait while something is drawn or moved.
+    this.renderer.gifs.busy = () => this.input.busy;
     this.editor.onFocusBlocked = () => this.ui.toast("Tap Done to edit outside this frame.");
     this.tabStrip = new TabStrip(this.ui, {
       tabs: () => this.tabs,
@@ -1750,7 +1752,7 @@ export class WhiteyApp implements AppActions {
     openComics(this.comicDeps(),this.tabs.active,page,id);
   }
 
-  studio(mode: "crop" | "panel" | "reader") {
+  studio(mode: StudioMode) {
     this.ui.closePopover();
     this.ui.commitNoteEdit();
     studio({ ui: this.ui, editor: this.editor, renderer: this.renderer, platform: this.platform,

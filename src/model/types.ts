@@ -30,6 +30,8 @@ export interface PanelStyle {
   /** Clockwise convex vertices in normalized frame coordinates. */
   outline?: Vec[];
 }
+/** A box over part of a picture, from 0 to 1 across the whole, unflipped picture. */
+export interface Cover { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
 export type Panel = ShapeItem & { panel: PanelStyle };
 /** Resolved like branchState. Never written to a board or recording. */
 export const frameState = Symbol("frameState");
@@ -204,6 +206,10 @@ export interface ImageItem extends BaseItem {
   flipY?: true;
   /** How solid the picture is, 0.1 to 0.99; left out when fully solid (format 7). */
   opacity?: number;
+  /** Parts hidden until they are tapped, to quiz yourself (format 31). Which ones are open is never saved. */
+  covers?: readonly Cover[];
+  /** A GIF that stays on its first picture (format 31). */
+  still?: true;
   /** A web address the picture opens (format 7). */
   link?: string;
 }
@@ -407,7 +413,8 @@ export const DOC_FORMAT = "whitey";
 /** 25 adds more speech bubbles. */
 /** 26 adds styles on part of a text box. */
 /** 28 adds smudges, and the parts they cut out of a drawing. */
-export const DOC_VERSION = 30;
+/** 31 adds covers on pictures, and GIFs that hold still. */
+export const DOC_VERSION = 31;
 
 export interface WhiteyDocument {
   format: typeof DOC_FORMAT;

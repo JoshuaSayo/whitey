@@ -4,7 +4,6 @@ import { serializeClip } from "../model/paste";
 import { newId } from "../model/ids";
 import type { Item } from "../model/types";
 import type { Renderer } from "../render/renderer";
-import { canvasBlob } from "../render/canvas-blob";
 import { digestName, fromBase64, type AssetStore } from "./assets";
 import type { FontStore } from "./fonts";
 
@@ -26,33 +25,11 @@ export function nameOf(file: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-const SVG = /^data:image\/svg\+xml/i;
-/** SVG pictures are drawn at this size, so they stay sharp when she zooms in a little. */
-const SVG_SIDE = 1600;
-
-async function pictureBlob(dataUrl: string): Promise<Blob> {
+function pictureBlob(dataUrl: string): Blob {
   const comma = dataUrl.indexOf(",");
   const head = dataUrl.slice(5, comma), body = dataUrl.slice(comma + 1);
   const bytes = /;base64/i.test(head) ? fromBase64(body.replace(/\s+/g, "")) : new TextEncoder().encode(decodeURIComponent(body));
-  const blob = new Blob([bytes as BlobPart], { type: head.split(";")[0].toLowerCase() });
-  if (!SVG.test(dataUrl)) return blob;
-  // As an <img>, an SVG can't run scripts or fetch anything.
-  const url = URL.createObjectURL(blob);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const w = img.naturalWidth || 512, h = img.naturalHeight || 512, k = SVG_SIDE / Math.max(w, h);
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(w * k));
-    canvas.height = Math.max(1, Math.round(h * k));
-    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const png = await canvasBlob(canvas, "image/png", 1);
-    if (!png) throw Error("This SVG could not be drawn.");
-    return png;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  return new Blob([bytes as BlobPart], { type: head.split(";")[0].toLowerCase() });
 }
 
 let probe: CanvasRenderingContext2D | null = null;
@@ -80,7 +57,7 @@ export async function importDrawing(t: ImportTools, elements: Record<string, any
     const data = files.get(id);
     if (!data) continue;
     try {
-      pictures.set(id, (await t.assets.add(await pictureBlob(data))).name);
+      pictures.set(id, (await t.assets.add(pictureBlob(data))).name);
     } catch (err) {
       console.warn("Excalidraw picture skipped", id, err);
     }
