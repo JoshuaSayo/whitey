@@ -53,14 +53,23 @@ jobs:
           retention-days: 7
 
   installed:
-    name: Ubuntu X11, file picker and upgrade
+    name: Ubuntu X11, file picker and upgrade from ${{ matrix.previous }}
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Pin the public predecessor until the next stable release.
+          - previous: 0.2.27
+            sha256: 8c50e14060e8b36ed2ee1e1fb450fb4d9a6ec0bc63079837293c255077c2b057
+          # The oldest version that must still update in one step.
+          - previous: 0.2.0
+            sha256: fa8228e3721fa087497521dee01c7f36863eadb2639c917634a638450a838d26
     env:
-      # Pin the public predecessor until the next stable release.
-      PREVIOUS: 0.2.26
-      PREVIOUS_SHA256: 54cbb7659a7ff62dcc6d5241ab19df3dd75ab13380ca3d2a2f8d159c2d20b792
+      PREVIOUS: ${{ matrix.previous }}
+      PREVIOUS_SHA256: ${{ matrix.sha256 }}
       BUNDLE_SHA256: ${{ needs.build.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -119,7 +128,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: flatpak-results
+          name: flatpak-results-${{ matrix.previous }}
           path: ${{ runner.temp }}/package-test/results
           retention-days: 7
 

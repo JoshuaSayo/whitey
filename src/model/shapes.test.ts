@@ -52,6 +52,11 @@ it("gives each piece its own shape when a cut goes all the way through", () => {
   expect(shapes.map((s) => [s.id === "bar", s.label, Math.round(s.x1) + 0, Math.round(s.x2)])).toEqual([[true, "Bar", 80, 200], [false, undefined, 0, 60]]);
 });
 
+it("leaves out crumbs thinner than half the line, but keeps thin shapes that were cut on purpose", () => {
+  const cut = (left: number) => combine([box("bar", 0, 0, 200, 40), box("knife", left, -10, 80, 50)], "cut").shapes.length;
+  expect([cut(1), cut(3)]).toEqual([1, 2]);
+});
+
 it("keeps the turn of the shape whose look stays", () => {
   const turned = rotateItem(box("a", 0, 0, 100, 40, solid), 50, 20, 0.6) as ShapeItem;
   const { shapes: [s] } = combine([turned, box("b", 80, 40, 140, 120, { kind: "ellipse" })].reverse(), "join");

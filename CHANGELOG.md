@@ -2,6 +2,21 @@
 
 The app shows the newest entry in the update dialog. Keep it short and readable as plain text.
 
+## 0.3.0
+
+The stable version. It has fixes and checks only, no new features.
+
+- On Windows, reading handwriting can no longer close Whitey on a large board.
+- On Windows, GIFs on a full board use far less memory.
+- On a phone, the board around playing GIFs stays whole instead of showing thin blank strips, apart from a rare tiny spot, and GIFs play more smoothly.
+- Opening an old board again and again no longer pushes out its earlier backups.
+- Words in a text box stay where they are when you start typing, also when you're zoomed in.
+- The shadow of a hand-drawn oval meets its line, without a pale gap.
+- Cut out no longer leaves tiny crumbs behind.
+- On a laptop screen, the buttons for a selected shape fit in one row.
+- On a phone, no more colored specks around the top buttons after you turn it sideways.
+- Boards from every version since 0.2.0 open, save and restore with everything on them.
+
 ## 0.2.27
 
 - New: a Task board template with To do, Doing and Done. Cards are ordinary sticky notes you drag across.

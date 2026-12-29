@@ -60,8 +60,8 @@ html { touch-action: none; }
 body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: pan-x pan-y; }
 
 #app, #stage { position: fixed; inset: 0; }
-#board, #overlay { position: absolute; inset: 0; touch-action: none; }
-#overlay { pointer-events: none; }
+#board, #overlay, #gif-parts { position: absolute; inset: 0; touch-action: none; }
+#overlay, #gif-parts { pointer-events: none; }
 
 #stage[data-tool="pen"] { cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><circle cx='8' cy='8' r='2.2' fill='%2326262e' stroke='white' stroke-width='1.2'/></svg>") 8 8, crosshair; }
 #stage:is([data-tool="eraser"], [data-tool="smudge"]) { cursor: none; }
@@ -287,6 +287,10 @@ kbd {
 }
 #contextbar[hidden] { display: none; }
 #contextbar .btn.labeled + .btn.labeled { margin-left: 2px; }
+/* A single shape has the most buttons. Closer together they stay in one row down to 1280 pixels. */
+@media (min-width: 1240px) and (max-width: 1420px) and (pointer: fine) {
+  #contextbar:not(.as-dock) .btn.labeled { padding: 0 7px 0 5px; gap: 4px; font-size: 12.5px; }
+}
 #contextbar .note-swatch span { border-radius: 6px; width: 20px; height: 20px; }
 /* text controls, Canva style */
 .size-stepper { display: flex; align-items: center; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); }
@@ -2165,6 +2169,9 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
     font-weight: 600;
     font-size: 13.5px;
     color: var(--text);
+    /* On a layer of its own, or Android's web view leaves bits of its shadow: a small gray
+       square after a line is drawn, colored specks after the phone is turned sideways. */
+    will-change: transform;
   }
   .boards-btn svg { flex: none; width: 22px; height: 22px; }
   .boards-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -2193,8 +2200,6 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
     height: 34px;
     max-width: calc(100vw - 40px);
     box-shadow: 0 4px 14px rgba(72, 52, 28, 0.1);
-    /* On a layer of its own, or Android's web view leaves a small gray square of its shadow after a line is drawn. */
-    will-change: transform;
   }
   .appbar .boards-btn:active { transform: translateX(-50%) scale(0.96); }
   #banner { top: 104px; }

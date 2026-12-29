@@ -1244,3 +1244,19 @@ Josh saw this in a video of someone coloring a comic in Clip Studio and asked fo
 - **Only parts all the way inside the loop.** A part the loop cuts through stays as it is, so the paper around a character is never filled. It closes the same openings as a tap, up to 24 pixels. The space between drawings that stand close together stays empty: their lines each go around an area of their own, and none of them makes up most of the edge.
 - **Each part is filled as if it was tapped:** its own shape under the lines, or a new color for a part that has one. So single parts can be recolored afterwards. One Undo takes all of them back. The saved format stays 31.
 - **Not included:** painting only inside one color. Josh may ask for it later.
+
+## D144. Version 0.3.0 is a stable build without new features (2026-12-28)
+
+Josh asked to finish the plan, make a stable build and then stop adding features.
+
+- **Fixes and checks only.** The saved format stays 31.
+- **Updating straight from 0.2.0 is checked too,** next to the version before. People skip versions, and 0.2.0 was the last stable build before this one. Every pull request installs it, opens a real board, updates and compares the files.
+- **Words are typed where the board draws them.** The board places a line by its middle, the browser by the font's own height. The editor moves by the difference, measured for each font. Moving the board's words instead would have shifted text on every saved board.
+- **The shadow of a hand-drawn oval without a color inside follows its line,** because the wobbly line can lie well inside the exact oval. With a color inside, the color already meets the shadow.
+- **Cut out drops pieces thinner than half their line.** They look like dots, not like shapes. The largest piece always stays.
+- **Between 1240 and 1420 pixels wide, the buttons for a selection sit closer together.** Hiding some behind a menu would have moved commands people know.
+- **On Windows, handwriting is read in a process of its own.** Windows' reader still crashed on a board of 1,500 items, although its objects were kept for two seconds (the first crash is under 0.2.20 in [Testing](TESTING.md)). The fault is inside Windows, so Whitey starts itself a second time without a window, for up to 12 lines at a time, and ends that copy when it has the answers. A crash there loses nothing: the lines that are left are read again, and a line that stops the reader twice counts as unread.
+- **On Windows, the part around a playing GIF is shown on a canvas of its own,** in ordinary memory, over the board. Windows' web view keeps what is painted on an accelerated canvas again and again: up to 3.8 GB with four GIFs over 300 lines, even on an untouched board. The real build stayed at 125 to 126 MB in three runs on a PC. Copying the part back to the main canvas took up to 3.7 GB. Taking the graphics chip away from the whole board used the least, but one run in 14 still reached 3.6 GB. Where a brush or a shadow touches a GIF, the main canvas is still painted. Using the separate canvas there too didn't lower the memory.
+- **On Android, a GIF's own picture is kept in ordinary memory too.** On a Xiaomi, a picture in graphics memory left blank strips and stray colors on the board beside the GIF. With it in ordinary memory, 2 of 168 pictures of the finished build had a tiny blank spot, and four GIFs over 300 lines played at 60 instead of 9 frames per second at 100%. The separate canvas was clean there as well, but played at 22, so only Windows uses it.
+- **The Boards button on a phone is always on a layer of its own.** On the same Xiaomi its shadow left colored specks around the top bar after every turn to sideways.
+- **An unchanged backup takes the place of the last one for the same reason.** A board in an older format was backed up each time its tab was opened, also without an edit. In one long test that made 47 copies and pushed out 39 older backups, because each board keeps 60.

@@ -1,7 +1,7 @@
 import { drawBrush, drawKept, forgetBrushPictures, paintBlend, paintOrder, setBrushTips } from "./brush";
 import { cutBox } from "../model/cut";
-import { closedPath, cornerRadius, shadowDepth, shapeLoops } from "../model/outline-shape";
-import { inkedBBox, handDrawn, outlineKey, type HandDrawn } from "../model/hand-drawn";
+import { cornerRadius, shadowDepth, shapeLoops } from "../model/outline-shape";
+import { inkedBBox, handDrawn, outlineKey, shadowEdge, type HandDrawn } from "../model/hand-drawn";
 import { labelColor, labelFont, measuredLabel, resetShapeLabels } from "./shape-label";
 import { columnName } from "../model/formula";
 import { cellBox, type CellAt } from "../model/table";
@@ -26,7 +26,7 @@ import { handKey, keptHandLines, paintHandLine, resetHandLines, type HandLine } 
 import { isTextProbe } from "./text-probe";
 import { equationOf, paintEquation } from "./equation";
 import type { AssetStore } from "../editor/assets";
-import { GifPlayer, isGif } from "../editor/gifs";
+import { GifPlayer, isGif, PAINT_APART } from "../editor/gifs";
 import { coverKey } from "../model/covers";
 import type { Editor } from "../editor/editor";
 import { drawOn, labelInk, labelPaper, onNight } from "./on-paper";
@@ -355,6 +355,8 @@ export function noteFill(n: NoteItem): string {
 
 const COVER = "#f4c95d", COVER_EDGE = "#b98320";
 
+type Part = [x: number, y: number, w: number, h: number];
+
 export class Renderer {
   private mainCtx: CanvasRenderingContext2D;
   private overlayCtx: CanvasRenderingContext2D;
@@ -484,25 +486,69 @@ export class Renderer {
   private renderGifs(): void {
     const e = this.editor, v = e.view, k = v.zoom * this.dpr;
     const all = paintOrder(this.screenItems(e.items));
-    const ctx = this.mainCtx;
     const touched = new Set<Item>();
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.beginPath();
+    const parts: Part[] = [];
+    let apart = PAINT_APART;
     for (const im of this.viewport.visible(all, visibleWorldRect(v, e.viewportW, e.viewportH))) {
-      if (im.type !== "image" || im.still || !this.turned.has(im.src)) continue;
+      if (im.type !== "image" || im.still || !isGif(im.src)) continue;
       const b = inkedBBox(im);
       // Whole pixels, so the edges of the part don't show.
       const x = Math.floor((b.minX - v.x) * k) - 1, y = Math.floor((b.minY - v.y) * k) - 1;
       const x2 = Math.ceil((b.maxX - v.x) * k) + 1, y2 = Math.ceil((b.maxY - v.y) * k) + 1;
-      ctx.rect(x, y, x2 - x, y2 - y);
       // Link buttons stick out of their items a little.
       const near = inflate({ minX: v.x + x / k, minY: v.y + y / k, maxX: v.x + x2 / k, maxY: v.y + y2 / k }, (2 * LINK_BADGE_PX) / v.zoom);
-      for (const it of this.viewport.visible(all, near)) touched.add(it);
+      const around = this.viewport.visible(all, near);
+      // Brushes and shadows are drawn from pictures on the graphics chip, slow to read back for every turn.
+      if (around.some((it) => (it.type === "stroke" && it.brush) || (it.type === "shape" && it.shadow))) apart = false;
+      if (!this.turned.has(im.src)) continue;
+      parts.push([x, y, x2 - x, y2 - y]);
+      for (const it of around) touched.add(it);
     }
+    if (!touched.size) return;
+    const ctx = apart ? this.gifSurface() : this.mainCtx;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.beginPath();
+    for (const part of parts) ctx.rect(...part);
     ctx.clip();
-    if (touched.size) this.renderMain(ctx, (it) => touched.has(it));
+    this.renderMain(ctx, (it) => touched.has(it));
     ctx.restore();
+    if (!apart) return;
+    for (const part of parts) this.gifParts.set(part.join(), part);
+    const cut = [...this.gifParts.values()].map(([x, y, w, h]) => `M${x / this.dpr} ${y / this.dpr}h${w / this.dpr}v${h / this.dpr}h${-w / this.dpr}Z`).join("");
+    if (ctx.canvas.style.clipPath !== `path("${cut}")`) ctx.canvas.style.clipPath = `path("${cut}")`;
+    ctx.canvas.hidden = false;
+  }
+
+  /** Lies over the main canvas and shows only the parts in `gifParts`, until the whole board is painted again. */
+  private gifCtx?: CanvasRenderingContext2D;
+  /** Where GIFs moved on since then, in device pixels. */
+  private readonly gifParts = new Map<string, Part>();
+
+  /** A canvas like the main one, in ordinary memory. */
+  private gifSurface(): CanvasRenderingContext2D {
+    const { width, height, style } = this.main;
+    if (!this.gifCtx) {
+      const canvas = document.createElement("canvas");
+      canvas.id = "gif-parts";
+      canvas.setAttribute("aria-hidden", "true");
+      canvas.hidden = true;
+      this.main.after(canvas);
+      this.gifCtx = canvas.getContext("2d", { alpha: false, willReadFrequently: true })!;
+    }
+    const canvas = this.gifCtx.canvas;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    canvas.style.width = style.width;
+    canvas.style.height = style.height;
+    return this.gifCtx;
+  }
+
+  /** False for exports and previews. */
+  private onScreen(ctx: CanvasRenderingContext2D): boolean {
+    return ctx === this.mainCtx || ctx === this.gifCtx;
   }
 
   /** Open a study cover, or close it again. */
@@ -580,6 +626,8 @@ export class Renderer {
     const used = new Set(referencedAssets(onscreen));
     if (typeof e.brush === "object") for (const name of [e.brush.tip, e.brush.grain]) if (name) used.add(name);
     if (!show) {
+      if (this.gifCtx) this.gifCtx.canvas.hidden = true;
+      this.gifParts.clear();
       this.assets.trim(used);
       this.gifs.watch(new Set(onscreen.flatMap((it) => (it.type === "image" && !it.still && isGif(it.src) ? [it.src] : []))));
     }
@@ -762,7 +810,7 @@ export class Renderer {
 
   private drawImage(ctx: CanvasRenderingContext2D, im: ImageItem): void {
     const side = Math.max(im.w / (im.crop?.w ?? 1), im.h / (im.crop?.h ?? 1));
-    const bmp = this.wet.get(im.id) ?? (ctx === this.mainCtx && !im.still ? this.gifs.picture(im.src) : null) ?? this.assets.bitmap(im.src, ctx === this.mainCtx ? side * this.editor.view.zoom * this.dpr : 0);
+    const bmp = this.wet.get(im.id) ?? (this.onScreen(ctx) && !im.still ? this.gifs.picture(im.src) : null) ?? this.assets.bitmap(im.src, this.onScreen(ctx) ? side * this.editor.view.zoom * this.dpr : 0);
     if (bmp) {
       ctx.save();
       ctx.imageSmoothingEnabled = true;
@@ -820,7 +868,7 @@ export class Renderer {
       const open = this.openCovers.has(coverKey(im.id, i));
       if (!open) ctx.fillRect(...box);
       // An open one keeps an outline on the board, to tap it again. Exports leave it out.
-      else if (ctx !== this.mainCtx) return;
+      else if (!this.onScreen(ctx)) return;
       ctx.setLineDash(open ? [ctx.lineWidth * 3, ctx.lineWidth * 3] : []);
       ctx.strokeRect(...box);
     });
@@ -1032,7 +1080,9 @@ export class Renderer {
   /** The color of the board's pixel at a screen point (the eyedropper on pictures), or null. */
   pixelAt(sx: number, sy: number): string | null {
     try {
-      const d = this.mainCtx.getImageData(Math.round(sx * this.dpr), Math.round(sy * this.dpr), 1, 1).data;
+      const px = Math.round(sx * this.dpr), py = Math.round(sy * this.dpr);
+      const inGif = [...this.gifParts.values()].some(([x, y, w, h]) => px >= x && px < x + w && py >= y && py < y + h);
+      const d = (inGif ? this.gifCtx! : this.mainCtx).getImageData(px, py, 1, 1).data;
       if (d[3] === 0) return null;
       const h = (v: number) => v.toString(16).padStart(2, "0");
       return `#${h(d[0])}${h(d[1])}${h(d[2])}`;
@@ -1177,7 +1227,7 @@ export class Renderer {
     ctx.fillRect(n.x, n.y, n.w, Math.min(n.topic ? 5 : 10, n.h * 0.12));
     if (n.photo) {
       const pad = notePadding(n), h = photoHeight(n,pad), w = n.w - 2*pad;
-      const bmp = this.assets.bitmap(n.photo, ctx === this.mainCtx ? n.w * this.editor.view.zoom * this.dpr : 0);
+      const bmp = this.assets.bitmap(n.photo, this.onScreen(ctx) ? n.w * this.editor.view.zoom * this.dpr : 0);
       if (bmp && w > 0 && h > 0) {
         const k = Math.min(w / bmp.width, h / bmp.height);
         ctx.drawImage(bmp, n.x + (n.w - k*bmp.width)/2, n.y + pad + (h-k*bmp.height)/2, k*bmp.width, k*bmp.height);
@@ -1884,7 +1934,7 @@ function drawShadow(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   const color = shadowColor();
   let look = shadowLooks.get(s);
   if (!look) {
-    look = `shadow|${s.kind}|${[s.x2 - s.x1, s.y2 - s.y1, cornerRadius(s), depth, s.rot ?? 0].map((v) => v.toPrecision(7)).join()}|${outlineKey(s.outline)}|`;
+    look = `shadow|${s.kind}|${[s.x2 - s.x1, s.y2 - s.y1, cornerRadius(s), depth, s.rot ?? 0].map((v) => v.toPrecision(7)).join()}|${s.kind === "ellipse" && s.sketch ? handDrawn(s).look : outlineKey(s.outline)}|`;
     shadowLooks.set(s, look);
   }
   const key = look + color;
@@ -1892,7 +1942,7 @@ function drawShadow(ctx: CanvasRenderingContext2D, s: ShapeItem): void {
   ctx.translate(x, y);
   // Blurring is slow, so the screen keeps a picture of it.
   drawKept(ctx, key, area, (to) => {
-    const edge = closedPath({ ...s, x1: s.x1 - x, x2: s.x2 - x, y1: s.y1 - y, y2: s.y2 - y });
+    const edge = shadowEdge(s);
     const size = { w: area.maxX - area.minX, h: area.maxY - area.minY };
     to.save();
     to.clip(new Path2D(`M${area.minX} ${area.minY}h${size.w}v${size.h}h${-size.w}Z${edge}`), "evenodd");

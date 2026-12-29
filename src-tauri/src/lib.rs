@@ -667,6 +667,10 @@ fn set_autostart(app: tauri::AppHandle, on: bool) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(windows)]
+    if ink::is_reader() {
+        return;
+    }
     let mut builder = tauri::Builder::default();
 
     #[cfg(desktop)]
