@@ -8,7 +8,7 @@ The stable version. It has fixes and checks only, no new features.
 
 - On Windows, reading handwriting can no longer close Whitey on a large board.
 - On Windows, GIFs on a full board use far less memory.
-- On a phone, the board around playing GIFs no longer shows thin blank strips, and GIFs play more smoothly.
+- On a phone, the board around playing GIFs stays whole instead of showing thin blank strips, apart from a rare tiny spot, and GIFs play more smoothly.
 - Opening an old board again and again no longer pushes out its earlier backups.
 - Words in a text box stay where they are when you start typing, also when you're zoomed in.
 - The shadow of a hand-drawn oval meets its line, without a pale gap.
