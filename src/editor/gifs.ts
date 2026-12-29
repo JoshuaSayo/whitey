@@ -18,8 +18,9 @@ const TOGETHER_MS = 50;
 const LOOK_MS = 100;
 
 /** Windows' web view keeps up to gigabytes of what is painted on an accelerated canvas again and again (D141).
+ * Android's can leave blank strips and stray colors beside parts painted again (D144).
  * There GIFs and what is around them are painted in ordinary memory. */
-export const PAINT_APART = /Windows/.test(navigator.userAgent);
+export const PAINT_APART = /Windows|Android/.test(navigator.userAgent);
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 

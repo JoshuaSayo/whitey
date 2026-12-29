@@ -2169,6 +2169,9 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
     font-weight: 600;
     font-size: 13.5px;
     color: var(--text);
+    /* On a layer of its own, or Android's web view leaves bits of its shadow: a small gray
+       square after a line is drawn, colored specks after the phone is turned sideways. */
+    will-change: transform;
   }
   .boards-btn svg { flex: none; width: 22px; height: 22px; }
   .boards-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -2197,8 +2200,6 @@ html[data-picking="true"] .eyedropper-btn { background: var(--accent-soft); box-
     height: 34px;
     max-width: calc(100vw - 40px);
     box-shadow: 0 4px 14px rgba(72, 52, 28, 0.1);
-    /* On a layer of its own, or Android's web view leaves a small gray square of its shadow after a line is drawn. */
-    will-change: transform;
   }
   .appbar .boards-btn:active { transform: translateX(-50%) scale(0.96); }
   #banner { top: 104px; }
