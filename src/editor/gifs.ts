@@ -18,9 +18,10 @@ const TOGETHER_MS = 50;
 const LOOK_MS = 100;
 
 /** Windows' web view keeps up to gigabytes of what is painted on an accelerated canvas again and again (D141).
- * Android's can leave blank strips and stray colors beside parts painted again (D144).
  * There GIFs and what is around them are painted in ordinary memory. */
-export const PAINT_APART = /Windows|Android/.test(navigator.userAgent);
+export const PAINT_APART = /Windows/.test(navigator.userAgent);
+/** On Android a GIF's picture in graphics memory leaves blank strips and stray colors on the board beside it (D144). */
+const PLAIN_MEMORY = PAINT_APART || /Android/.test(navigator.userAgent);
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -109,7 +110,7 @@ export class GifPlayer {
         await sleep(Math.ceil(due / TOGETHER_MS) * TOGETHER_MS - performance.now());
         while (!film.stopped && (this.busy() || document.hidden || !this.allowed(name))) await sleep(LOOK_MS);
         if (film.stopped) return;
-        canvas.getContext("2d", { willReadFrequently: PAINT_APART })!.putImageData(pixels, 0, 0);
+        canvas.getContext("2d", { willReadFrequently: PLAIN_MEMORY })!.putImageData(pixels, 0, 0);
         film.picture = canvas;
         this.turned(name);
         // Its own speed is kept, unless it had to wait.
